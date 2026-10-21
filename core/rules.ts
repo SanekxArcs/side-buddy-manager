@@ -1,0 +1,38 @@
+import { type FolderRule, type State, type TreeNode } from './model';
+
+export function normalizePattern(kind: FolderRule['kind'], pattern: string): string {
+  const value = pattern.trim();
+  if (!value || value.length > 2048)
+    throw new Error('Enter a domain or part of a URL (up to 2048 characters).');
+  if (kind === 'url') return value;
+  let host: string;
+  try {
+    host = new URL(value.includes('://') ? value : `https://${value}`).hostname.toLowerCase();
+  } catch {
+    throw new Error('Enter a valid domain, such as youtube.com.');
+  }
+  if (!host || /[\s/*]/.test(host)) throw new Error('Enter a valid domain.');
+  return host;
+}
+export function matchesRule(rule: FolderRule, url: string): boolean {
+  if (!rule.enabled) return false;
+  if (rule.kind === 'url') return url.includes(rule.pattern);
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return host === rule.pattern || host.endsWith(`.${rule.pattern}`);
+  } catch {
+    return false;
+  }
+}
+export function ruleDestination(s: State, n: TreeNode): string | undefined {
+  if (n.type !== 'tab' || n.home || n.autoRouteDisabled || !n.url) return;
+  return [...(s.rules ?? [])]
+    .filter(
+      (r) =>
+        s.nodes.some((f) => f.id === r.folderId && f.type === 'folder') && matchesRule(r, n.url!),
+    )
+    .sort(
+      (a, b) =>
+        a.priority - b.priority || b.pattern.length - a.pattern.length || a.id.localeCompare(b.id),
+    )[0]?.folderId;
+}

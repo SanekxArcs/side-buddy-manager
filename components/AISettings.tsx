@@ -1,0 +1,165 @@
+import { useEffect, useState } from 'react';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { DEFAULT_AI, AI_ORIGIN, type AISettings as Settings } from '../core/ai';
+import { featureRequest } from '../shared/features';
+export function AISettings() {
+  const [settings, setSettings] = useState<Settings>(DEFAULT_AI);
+  const [models, setModels] = useState<{ id: string; name: string }[]>([]);
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    void chrome.storage.local.get(['nestedAI', 'nestedAIModels']).then((v) => {
+      setSettings({ ...DEFAULT_AI, ...((v.nestedAI as Partial<Settings>) ?? {}) });
+      setLoaded(true);
+      if (Array.isArray(v.nestedAIModels))
+        setModels(
+          v.nestedAIModels.filter(
+            (m: unknown): m is { id: string; name: string } =>
+              !!m &&
+              typeof m === 'object' &&
+              typeof (m as { id?: unknown }).id === 'string' &&
+              typeof (m as { name?: unknown }).name === 'string',
+          ),
+        );
+    });
+  }, []);
+  const options = new Map<string, string>([
+    ['gemini-3.5-flash-lite', 'Gemini 3.5 Flash-Lite'],
+    ['gemini-3.8-flash', 'Gemini 3.8 Flash'],
+    ...models.map((m) => [m.id, m.name] as [string, string]),
+  ]);
+  options.set('gemini-3.5-flash-lite', 'Gemini 3.5 Flash-Lite');
+  if (!options.has(settings.model)) options.set(settings.model, settings.model);
+  const save = async () => {
+    if (!settings.apiKey.trim()) throw Error('Enter your Gemini API key.');
+    const granted = await chrome.permissions.request({ origins: [AI_ORIGIN + '/*'] });
+    if (!granted) throw Error('Gemini access was not granted.');
+    await chrome.storage.local.set({
+      nestedAI: { apiKey: settings.apiKey.trim(), model: settings.model.trim() },
+    });
+  };
+  return (
+    <section className="space-y-3 text-xs" aria-label="AI settings">
+      <p className="text-[11px] leading-relaxed text-muted-foreground">
+        AI runs only when you request it. Grouping sends open-tab titles, URLs and folder metadata
+        to Google Gemini. AI search sends up to 2,000 items from the selected filter. Page contents,
+        cookies and browsing history are not read.
+      </p>
+      <label className="block space-y-1">
+        Gemini API key
+        <Input
+          aria-label="Gemini API key"
+          disabled={!loaded}
+          type="password"
+          autoComplete="off"
+          value={settings.apiKey}
+          onChange={(e) => setSettings({ ...settings, apiKey: e.target.value })}
+          className="h-8 text-xs!"
+        />
+      </label>
+      <div className="space-y-1">
+        <label htmlFor="gemini-model-select">Model</label>
+        <Select
+          value={settings.model}
+          onValueChange={(model) => setSettings({ ...settings, model })}
+          disabled={busy || !loaded}
+        >
+          <SelectTrigger
+            id="gemini-model-select"
+            aria-label="Gemini model"
+            size="sm"
+            className="w-full min-w-0 text-xs shadow-none"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent
+            position="popper"
+            align="start"
+            collisionPadding={8}
+            className="max-h-56 w-[var(--radix-select-trigger-width)] min-w-0"
+          >
+            {Array.from(options, ([id, name]) => (
+              <SelectItem key={id} value={id} className="min-h-7 py-1 text-xs">
+                <span className="truncate" title={id}>
+                  {name}
+                </span>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <p className="text-[10px] text-muted-foreground">
+          Default: Gemini 3.5 Flash-Lite. Load models to add other choices, then save your
+          selection.
+        </p>
+      </div>
+      <div className="flex flex-wrap gap-1">
+        <Button
+          size="xs"
+          disabled={busy || !loaded}
+          onClick={async () => {
+            setBusy(true);
+            setMessage('');
+            try {
+              await save();
+              setMessage('AI settings saved.');
+            } catch (e) {
+              setMessage(String(e));
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          Save AI settings
+        </Button>
+        <Button
+          size="xs"
+          variant="outline"
+          disabled={busy || !loaded}
+          onClick={async () => {
+            setBusy(true);
+            setMessage('');
+            try {
+              await save();
+              const list = await featureRequest<{ id: string; name: string }[]>({
+                type: 'aiModels',
+              });
+              setModels(list);
+              await chrome.storage.local.set({ nestedAIModels: list });
+              setMessage(`Loaded ${list.length} available models. Choose one above.`);
+            } catch (e) {
+              setMessage(String(e));
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          Load models
+        </Button>
+        <Button
+          size="xs"
+          variant="ghost"
+          disabled={busy || !loaded}
+          onClick={async () => {
+            await chrome.storage.local.remove('nestedAI');
+            setSettings(DEFAULT_AI);
+            setMessage('API key removed.');
+          }}
+        >
+          Forget key
+        </Button>
+      </div>
+      {message && (
+        <p role="status" className="break-words text-[11px] text-muted-foreground">
+          {message}
+        </p>
+      )}
+      <p className="text-[10px] text-muted-foreground">
+        The key stays in this extension's local settings and is excluded from project exports.
+        Bookmark Helper remains independent.
+      </p>
+    </section>
+  );
+}

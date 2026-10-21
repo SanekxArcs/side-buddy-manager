@@ -1,0 +1,41 @@
+import { useEffect, useState } from 'react';
+export const themes = [
+  { id: 'dark', name: 'Dark', background: '#111b18', accent: '#83c9a1' },
+  { id: 'light', name: 'White', background: '#ffffff', accent: '#32795b' },
+  { id: 'amoled', name: 'AMOLED', background: '#000000', accent: '#b5f0ce' },
+  { id: 'black', name: 'Black', background: '#181818', accent: '#dddddd' },
+  { id: 'blue', name: 'Blue', background: '#101b30', accent: '#88b7ff' },
+  { id: 'red', name: 'Red', background: '#251416', accent: '#ff9b9b' },
+  { id: 'beige', name: 'Beige', background: '#f4ecdf', accent: '#886143' },
+] as const;
+export type Theme = (typeof themes)[number]['id'];
+export const isDarkTheme = (theme: Theme) => theme !== 'light' && theme !== 'beige';
+export function readTheme(): Theme {
+  const value = localStorage.getItem('nested-theme');
+  return themes.find((t) => t.id === value)?.id ?? 'dark';
+}
+export function applyTheme(theme: Theme) {
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.classList.toggle('dark', isDarkTheme(theme));
+  document.documentElement.style.colorScheme = isDarkTheme(theme) ? 'dark' : 'light';
+}
+export function useTheme() {
+  const [theme, setTheme] = useState<Theme>(readTheme);
+  useEffect(() => {
+    const sync = (event: StorageEvent) => {
+      if (event.key === 'nested-theme' || event.key === null) {
+        const next = readTheme();
+        applyTheme(next);
+        setTheme(next);
+      }
+    };
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, []);
+  const change = (next: Theme) => {
+    localStorage.setItem('nested-theme', next);
+    applyTheme(next);
+    setTheme(next);
+  };
+  return [theme, change] as const;
+}

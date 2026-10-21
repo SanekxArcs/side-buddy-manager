@@ -1,0 +1,303 @@
+import { StatusSettings } from './StatusSettings';
+import { TrackerPreferences } from './ActivityTracker';
+import { useEffect, useState } from 'react';
+import { Check, Settings2 } from 'lucide-react';
+import { Button } from './ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from './ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { Switch } from './ui/switch';
+import { AISettings } from './AISettings';
+import { useBookmarks } from '../lib/use-bookmarks';
+import { themes, type Theme } from '../lib/theme';
+import { children, type State, type ClosePolicy } from '../core/model';
+import type { Command } from '../core/engine';
+import { BUILD_VERSION } from '../shared/protocol';
+import { cn } from '../lib/utils';
+type Props = {
+  statusRequest?: number;
+  state: State;
+  run: (command: Command) => Promise<boolean>;
+  theme: Theme;
+  onThemeChange: (theme: Theme) => void;
+  activeWorkspace: string;
+  onImport: () => void;
+  onExport: () => void;
+  onRecovery: () => void;
+};
+const sections = [
+  'Appearance',
+  'AI',
+  'Search',
+  'Workspaces',
+  'Statuses',
+  'Tracker',
+  'Data',
+] as const;
+export function GeneralSettings(props: Props) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (props.statusRequest) {
+      setSection('Statuses');
+      setOpen(true);
+    }
+  }, [props.statusRequest]);
+  const [section, setSection] = useState<(typeof sections)[number]>('Appearance');
+  const [workspaceId, setWorkspaceId] = useState(props.activeWorkspace);
+  const [saving, setSaving] = useState(false);
+  const bookmarks = useBookmarks();
+  const workspaces = children(props.state, null);
+  const workspace = workspaces.find((n) => n.id === workspaceId) ?? workspaces[0];
+  const leave = (action: () => void) => {
+    setOpen(false);
+    action();
+  };
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(value) => {
+        setOpen(value);
+        if (value) setWorkspaceId(props.activeWorkspace);
+      }}
+    >
+      <DialogTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          aria-label="General settings"
+          title="General settings"
+          className="shrink-0 text-muted-foreground"
+        >
+          <Settings2 className="size-3.5" />
+        </Button>
+      </DialogTrigger>
+      <DialogContent
+        className="compact-dialog flex max-h-[85vh] flex-col overflow-hidden"
+        aria-describedby="general-settings-description"
+      >
+        <DialogHeader className="shrink-0 text-left">
+          <DialogTitle className="text-sm">Settings</DialogTitle>
+          <DialogDescription id="general-settings-description" className="text-[11px]">
+            Make Nested Tabs feel like yours.
+          </DialogDescription>
+        </DialogHeader>
+        <nav aria-label="Settings sections" className="flex shrink-0 flex-wrap gap-1 border-b pb-2">
+          {sections.map((name) => (
+            <Button
+              key={name}
+              variant={name === section ? 'secondary' : 'ghost'}
+              size="xs"
+              aria-pressed={name === section}
+              className="h-6 px-2 text-[10px]"
+              onClick={() => setSection(name)}
+            >
+              {name}
+            </Button>
+          ))}
+        </nav>
+        <div className="min-h-0 min-w-0 overflow-x-hidden overflow-y-auto text-xs [overflow-wrap:anywhere]">
+          {section === 'Statuses' && <StatusSettings state={props.state} run={props.run} />}
+          {section === 'Tracker' && <TrackerPreferences />}
+          {section === 'Appearance' && (
+            <section aria-label="Appearance settings" className="space-y-3">
+              <div>
+                <h3 className="font-medium">Theme</h3>
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  Applied instantly to the panel and search. Saved on this browser.
+                </p>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {themes.map((item) => (
+                  <button
+                    key={item.id}
+                    aria-label={'Theme ' + item.name}
+                    aria-pressed={props.theme === item.id}
+                    onClick={() => props.onThemeChange(item.id)}
+                    className={cn(
+                      'min-w-0 rounded-lg border p-2 text-left hover:bg-muted/50',
+                      props.theme === item.id && 'border-primary bg-accent',
+                    )}
+                  >
+                    <span
+                      className="mb-2 flex h-9 items-center gap-1 rounded border px-2"
+                      style={{ backgroundColor: item.background }}
+                    >
+                      <span
+                        className="h-2 w-2 rounded-full"
+                        style={{ backgroundColor: item.accent }}
+                      />
+                      <span
+                        className="h-1 w-8 rounded"
+                        style={{ backgroundColor: item.accent, opacity: 0.65 }}
+                      />
+                    </span>
+                    <span className="flex items-center justify-between gap-1 text-[11px]">
+                      {item.name}
+                      {props.theme === item.id && (
+                        <Check className="size-3 shrink-0 text-primary" />
+                      )}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+          {section === 'AI' && (
+            <section aria-label="AI settings" className="space-y-3">
+              <p className="text-[11px] text-muted-foreground">
+                Choose your model and manage the local API key. AI grouping and AI search run only
+                when you request them.
+              </p>
+              <AISettings />
+            </section>
+          )}
+          {section === 'Search' && (
+            <section aria-label="Search settings" className="space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <label htmlFor="settings-bookmarks" className="font-medium">
+                  Search Chrome bookmarks
+                </label>
+                <Switch
+                  id="settings-bookmarks"
+                  checked={bookmarks.enabled}
+                  onCheckedChange={() => void bookmarks.toggle()}
+                />
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                Include bookmarks alongside tabs, folders and projects. Access is optional; your
+                bookmarks are never edited.
+              </p>
+              <p className="text-[11px] text-muted-foreground">
+                {bookmarks.enabled
+                  ? `${bookmarks.items.length} bookmarks available`
+                  : 'Bookmark access is off'}
+              </p>
+              {bookmarks.error && (
+                <p role="alert" className="text-destructive">
+                  {bookmarks.error}
+                </p>
+              )}
+              <div className="rounded-lg border p-3 text-[11px] text-muted-foreground">
+                Open quick search with{' '}
+                <kbd className="font-medium text-foreground">Alt + Shift + K</kbd>. Change extension
+                shortcuts in Chrome → Extensions → Keyboard shortcuts.
+              </div>
+            </section>
+          )}
+          {section === 'Workspaces' && workspace && (
+            <section aria-label="Workspace settings" className="space-y-3">
+              <div className="space-y-1">
+                <label htmlFor="settings-workspace">Workspace</label>
+                <Select value={workspace.id} onValueChange={setWorkspaceId}>
+                  <SelectTrigger
+                    id="settings-workspace"
+                    aria-label="Settings workspace"
+                    className="compact-select w-full"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {workspaces.map((n) => (
+                      <SelectItem value={n.id} key={n.id}>
+                        {n.title}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1">
+                <label htmlFor="settings-close-policy">When a tab closes</label>
+                <Select
+                  value={workspace.closePolicy}
+                  disabled={saving}
+                  onValueChange={async (value) => {
+                    setSaving(true);
+                    try {
+                      await props.run({
+                        type: 'edit',
+                        id: workspace.id,
+                        closePolicy: value as ClosePolicy,
+                      });
+                    } finally {
+                      setSaving(false);
+                    }
+                  }}
+                >
+                  <SelectTrigger
+                    id="settings-close-policy"
+                    aria-label="Settings close policy"
+                    className="compact-select w-full"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ask">Ask</SelectItem>
+                    <SelectItem value="save">Save</SelectItem>
+                    <SelectItem value="remove">Remove</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                Ask keeps closures pending for your decision. Save keeps a link to reopen; Remove
+                clears unsaved entries. Saved home tabs remain available.
+              </p>
+              <p className="text-[11px] text-muted-foreground">
+                Folder colors, icons, statuses, routing rules and Chrome group mapping are in each
+                folder’s menu.
+              </p>
+            </section>
+          )}
+          {section === 'Data' && (
+            <section aria-label="Data settings" className="space-y-3">
+              <p className="text-[11px] text-muted-foreground">
+                Back up your workspaces, saved tabs, folders and routing rules. API keys and
+                appearance preferences stay on this browser.
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <Button variant="outline" size="xs" onClick={() => leave(props.onImport)}>
+                  Import JSON
+                </Button>
+                <Button variant="outline" size="xs" onClick={props.onExport}>
+                  Export JSON
+                </Button>
+                <Button
+                  variant="outline"
+                  size="xs"
+                  className="col-span-2"
+                  onClick={() => leave(props.onRecovery)}
+                >
+                  Snapshots and recovery
+                </Button>
+                <Button
+                  variant="outline"
+                  size="xs"
+                  className="col-span-2"
+                  disabled={saving}
+                  onClick={async () => {
+                    setSaving(true);
+                    try {
+                      await props.run({ type: 'reconcile' });
+                    } finally {
+                      setSaving(false);
+                    }
+                  }}
+                >
+                  Refresh open tabs
+                </Button>
+              </div>
+              <p className="text-[10px] text-muted-foreground">
+                Nested Tabs v{BUILD_VERSION} · Stored locally
+              </p>
+            </section>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

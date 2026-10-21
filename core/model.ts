@@ -1,0 +1,347 @@
+export type ClosePolicy = 'ask' | 'save' | 'remove';
+export type Color =
+  | 'grey'
+  | 'blue'
+  | 'red'
+  | 'yellow'
+  | 'green'
+  | 'pink'
+  | 'purple'
+  | 'cyan'
+  | 'orange';
+export interface TreeNode {
+  id: string;
+  parentId: string | null;
+  type: 'workspace' | 'folder' | 'tab';
+  title: string;
+  position: number;
+  pinOrder?: number;
+  pinTile?: { x: number; y: number; w: number; h: number };
+  pinGrid?: { columns: number; rows: number };
+  expanded: boolean;
+  color: Color;
+  nativeEnabled: boolean;
+  closePolicy: ClosePolicy;
+  url?: string;
+  pageTitle?: string;
+  customTitle?: string;
+  home?: { url: string; title: string; pinned: boolean; at: number };
+  icon?: string;
+  status?: string;
+  colorByStatus?: boolean;
+  notes?: string;
+  favorite?: boolean;
+  essential?: boolean;
+  archived?: boolean;
+  autoRouteDisabled?: boolean;
+  lastAccessed?: number;
+  pending?: boolean;
+  updatedAt: number;
+}
+export interface Binding {
+  nodeId: string;
+  tabId: number;
+  windowId: number;
+  groupId: number;
+  index: number;
+  pinned: boolean;
+  active?: boolean;
+  discarded?: boolean;
+  audible?: boolean;
+}
+export interface FolderRule {
+  id: string;
+  folderId: string;
+  kind: 'domain' | 'url';
+  pattern: string;
+  enabled: boolean;
+  priority: number;
+}
+export interface TreeSnapshot {
+  id: string;
+  title: string;
+  at: number;
+  workspaceId?: string;
+  nodes: TreeNode[];
+  rules: FolderRule[];
+  liveNodeIds?: string[];
+}
+export interface TrashItem {
+  id: string;
+  at: number;
+  node: TreeNode;
+}
+export interface Mapping {
+  folderId: string;
+  windowId: number;
+  groupId: number;
+  title: string;
+  color: Color;
+  collapsed: boolean;
+}
+export interface StatusDefinition {
+  id: string;
+  name: string;
+  color: Color;
+}
+export interface State {
+  statuses?: StatusDefinition[];
+  version: 1;
+  nodes: TreeNode[];
+  bindings: Binding[];
+  mappings: Mapping[];
+  session: string;
+  recoveryIds?: string[];
+  recoveryUntil?: number;
+  error?: string;
+  rules?: FolderRule[];
+  history?: TreeSnapshot[];
+  redo?: TreeSnapshot[];
+  snapshots?: TreeSnapshot[];
+  trash?: TrashItem[];
+  lastAIReport?: { moved: number; skipped: number; folders: number; rules: number };
+  focusRequest?: { id: string; token: string };
+}
+export const INBOX = 'inbox';
+export const uid = () => crypto.randomUUID();
+export function makeNode(
+  type: TreeNode['type'],
+  title: string,
+  parentId: string | null,
+  position = 0,
+): TreeNode {
+  return {
+    id: uid(),
+    type,
+    title,
+    parentId,
+    position,
+    expanded: true,
+    color: 'blue',
+    nativeEnabled: false,
+    closePolicy: 'ask',
+    updatedAt: Date.now(),
+  };
+}
+export function initialState(): State {
+  return {
+    version: 1,
+    nodes: [{ ...makeNode('workspace', 'Inbox', null), id: INBOX }],
+    bindings: [],
+    mappings: [],
+    session: '',
+  };
+}
+export const children = (s: State, id: string | null) =>
+  s.nodes
+    .filter((n) => n.parentId === id)
+    .sort((a, b) => a.position - b.position || a.id.localeCompare(b.id));
+export function getNode(s: State, id: string): TreeNode {
+  const n = s.nodes.find((n) => n.id === id);
+  if (!n) throw new Error('This item no longer exists.');
+  return n;
+}
+export function ancestors(s: State, id: string): TreeNode[] {
+  const out: TreeNode[] = [];
+  const seen = new Set<string>();
+  let n: TreeNode | undefined = getNode(s, id);
+  while (n) {
+    if (seen.has(n.id)) throw new Error('Cyclic tree.');
+    seen.add(n.id);
+    out.push(n);
+    n = n.parentId ? getNode(s, n.parentId) : undefined;
+  }
+  return out;
+}
+export const workspace = (s: State, id: string) =>
+  ancestors(s, id).find((n) => n.type === 'workspace')!;
+export function subtree(s: State, id: string): TreeNode[] {
+  const out: TreeNode[] = [];
+  const todo = [id];
+  while (todo.length) {
+    const current = todo.pop()!;
+    out.push(getNode(s, current));
+    todo.push(...children(s, current).map((n) => n.id));
+  }
+  return out;
+}
+export function moveNode(s: State, id: string, parentId: string, beforeId?: string): void {
+  const n = getNode(s, id);
+  const parent = getNode(s, parentId);
+  if (n.type === 'workspace' || parent.type === 'tab')
+    throw new Error('Workspaces stay at the root; tabs cannot contain items.');
+  if (ancestors(s, parentId).some((a) => a.id === id))
+    throw new Error('A folder cannot be moved into itself or its descendants.');
+  if (beforeId === id) return;
+  const siblings = children(s, parentId).filter((a) => a.id !== id);
+  const index = beforeId ? siblings.findIndex((a) => a.id === beforeId) : siblings.length;
+  if (index < 0) throw new Error('Invalid drop target.');
+  n.parentId = parentId;
+  siblings.splice(index, 0, n);
+  siblings.forEach((a, i) => {
+    a.position = i;
+    a.updatedAt = Date.now();
+  });
+}
+export function closeNode(s: State, id: string, explicit?: 'save' | 'remove'): void {
+  const n = getNode(s, id);
+  const policy = explicit ?? workspace(s, id).closePolicy;
+  if (policy === 'save' && !n.home && n.url && reopenable(n.url))
+    n.home = {
+      url: n.url,
+      title: n.title,
+      pinned: s.bindings.find((b) => b.nodeId === id)?.pinned ?? false,
+      at: Date.now(),
+    };
+  s.bindings = s.bindings.filter((b) => b.nodeId !== id);
+  if (n.home) {
+    n.pending = false;
+    n.updatedAt = Date.now();
+  } else if (policy === 'remove') {
+    s.trash = [{ id: uid(), at: Date.now(), node: structuredClone(n) }, ...(s.trash ?? [])].slice(
+      0,
+      100,
+    );
+    s.nodes = s.nodes.filter((a) => a.id !== id);
+  } else {
+    n.pending = policy === 'ask';
+    n.updatedAt = Date.now();
+  }
+}
+export const STATUS_COLORS: Record<string, Color> = {
+  'Not started': 'grey',
+  'In progress': 'blue',
+  Waiting: 'orange',
+  Done: 'green',
+  'On hold': 'purple',
+};
+export const COLOR_HEX: Record<Color, string> = {
+  grey: '#94a3b8',
+  blue: '#6b91d0',
+  red: '#d77676',
+  yellow: '#d1b35d',
+  green: '#7caa86',
+  pink: '#cf90b8',
+  purple: '#a18acb',
+  cyan: '#71b2ba',
+  orange: '#cf9a6b',
+};
+export function* statusNodes(s: State): Generator<TreeNode> {
+  yield* s.nodes;
+  for (const item of s.trash ?? []) yield item.node;
+  for (const snapshot of [...(s.history ?? []), ...(s.redo ?? []), ...(s.snapshots ?? [])])
+    yield* snapshot.nodes;
+}
+export function ensureStatuses(s: State): void {
+  s.statuses ??= Object.entries(STATUS_COLORS).map(([name, color]) => ({ id: uid(), name, color }));
+  for (const n of statusNodes(s))
+    if (n.status) {
+      const existing = s.statuses.find(
+        (v) => v.name.toLocaleLowerCase() === n.status!.toLocaleLowerCase(),
+      );
+      if (existing) n.status = existing.name;
+      else
+        s.statuses.push({
+          id: uid(),
+          name: n.status,
+          color: Object.hasOwn(STATUS_COLORS, n.status) ? STATUS_COLORS[n.status]! : n.color,
+        });
+    }
+}
+export function statusColor(s: State, name: string): Color | undefined {
+  return (
+    s.statuses?.find((v) => v.name === name)?.color ??
+    (Object.hasOwn(STATUS_COLORS, name) ? STATUS_COLORS[name] : undefined)
+  );
+}
+export function normalizeState(s: State): State {
+  ensureStatuses(s);
+  s.rules ??= [];
+  s.history ??= [];
+  s.redo ??= [];
+  s.snapshots ??= [];
+  s.trash ??= [];
+  // Existing saved links become protected homes; live/undecided items stay transient.
+  for (const n of s.nodes)
+    if (
+      n.type === 'tab' &&
+      n.url &&
+      !n.home &&
+      !n.pending &&
+      !s.bindings.some((b) => b.nodeId === n.id)
+    ) {
+      n.home = { url: n.url, title: n.title, pinned: false, at: n.updatedAt };
+      n.customTitle ??= n.title;
+    }
+  s.trash = s.trash.filter((item) => Date.now() - item.at < 30 * 86400000);
+  return s;
+}
+export function displayPath(s: State, id: string): string {
+  return ancestors(s, id)
+    .reverse()
+    .map((n) => n.title)
+    .join(' / ');
+}
+export function reopenable(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return (
+      ['http:', 'https:', 'file:'].includes(new URL(url).protocol) ||
+      ['chrome://newtab/', 'about:blank'].includes(url) ||
+      (parsed.protocol === 'chrome:' &&
+        ['settings', 'extensions', 'history', 'downloads', 'bookmarks'].includes(parsed.hostname))
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** Stable extension order for live and closed pinned places, across native windows. */
+export function pinnedNodes(s: State): TreeNode[] {
+  const bindings = new Map(s.bindings.map((b) => [b.nodeId, b]));
+  return s.nodes
+    .filter((n) => n.type === 'tab' && (bindings.get(n.id)?.pinned ?? n.home?.pinned))
+    .sort(
+      (a, b) =>
+        (a.pinOrder ?? Number.MAX_SAFE_INTEGER) - (b.pinOrder ?? Number.MAX_SAFE_INTEGER) ||
+        a.position - b.position ||
+        a.id.localeCompare(b.id),
+    );
+}
+export function initializePinOrder(s: State): void {
+  const pins = pinnedNodes(s);
+  let next = s.nodes.reduce((max, n) => Math.max(max, n.pinOrder ?? -1), -1) + 1;
+  const bindings = new Map(s.bindings.map((b) => [b.nodeId, b]));
+  // One-time migration follows the old strip order. Existing ranks are never reset.
+  pins
+    .filter((n) => n.pinOrder === undefined)
+    .sort(
+      (a, b) =>
+        (bindings.get(a.id)?.windowId ?? Number.MAX_SAFE_INTEGER) -
+          (bindings.get(b.id)?.windowId ?? Number.MAX_SAFE_INTEGER) ||
+        (bindings.get(a.id)?.index ?? a.position) - (bindings.get(b.id)?.index ?? b.position),
+    )
+    .forEach((n) => {
+      n.pinOrder = next++;
+    });
+}
+export function reorderPin(
+  s: State,
+  id: string,
+  targetId: string,
+  placement: 'before' | 'after',
+): void {
+  const pins = pinnedNodes(s),
+    source = pins.find((n) => n.id === id),
+    target = pins.find((n) => n.id === targetId);
+  if (!source || !target) throw Error('Choose two pinned tabs.');
+  if (workspace(s, id).id !== workspace(s, targetId).id)
+    throw Error('Reorder pins within the same workspace.');
+  if (id === targetId) return;
+  const ordered = pins.filter((n) => n.id !== id),
+    index = ordered.findIndex((n) => n.id === targetId);
+  ordered.splice(index + (placement === 'after' ? 1 : 0), 0, source);
+  ordered.forEach((n, i) => {
+    n.pinOrder = i;
+  });
+}

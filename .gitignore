@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+
+# WXT and production builds
+.wxt/
+.output/
+/dist/
+/build/
+/outputs/
+/*.zip
+
+# Generated test and debugging artifacts
+coverage/
+screenshots/
+test-results/
+playwright-report/
+.cache/
+*.log
+*.tsbuildinfo
+
+# Secrets and machine-specific settings
+.env
+.env.*
+!.env.example
+!.env.*.example
+.nested-install.json
+*.local
+
+# OS and personal editor files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+*.suo
+*.user
+*.code-workspace
