@@ -16,6 +16,7 @@ export interface TrackerView {
   days: string[];
   rows: ActivityInterval[];
   summary?: ActivitySummary;
+  summaryStale?: boolean;
 }
 export function useActivity(day = localDay()) {
   const [data, setData] = useState<TrackerView>();

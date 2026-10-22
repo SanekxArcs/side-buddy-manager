@@ -1,0 +1,177 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { WorkBuddySync, cleanCloudRows, parseWorkBuddyConnection } from '../core/workbuddy-sync';
+import { DEFAULT_TRACKER, localDay, type ActivityInterval } from '../core/activity';
+import type { ActivityService } from '../core/activity-service';
+const at = Date.now() - 5000;
+const row: ActivityInterval = {
+  id: 'visit-day',
+  visitId: 'visit',
+  day: localDay(at),
+  start: at,
+  end: at + 2000,
+  timezone: 'Europe/Warsaw',
+  tabId: 1,
+  url: 'https://user:pass@docs.test/work?token=secret#part',
+  title: 'Research',
+  domain: 'docs.test',
+  workspace: 'Client',
+  folder: 'Docs',
+  project: 'Work Buddy',
+  projectId: 'browser-project',
+};
+afterEach(() => vi.unstubAllGlobals());
+function setup() {
+  const storage: Record<string, unknown> = {};
+  vi.stubGlobal('chrome', {
+    storage: {
+      local: {
+        get: async (key: string) => ({ [key]: storage[key] }),
+        set: async (value: Record<string, unknown>) => Object.assign(storage, value),
+      },
+    },
+    permissions: { contains: async () => true },
+  });
+  let intervals = [{ ...row }];
+  let settings = { ...DEFAULT_TRACKER, enabled: true };
+  const activity = {
+    withBackup: async (fn: (data: unknown) => unknown) => fn({ settings, intervals }),
+  } as unknown as ActivityService;
+  const bodies: Array<Record<string, unknown>> = [];
+  let offline = false;
+  const request: typeof fetch = async (_url, options) => {
+    if (offline) throw Error('offline');
+    const body = JSON.parse(options!.body as string);
+    bodies.push(body);
+    return new Response(
+      JSON.stringify({ sourceId: body.sourceId, day: body.day, syncedAt: Date.now() }),
+    );
+  };
+  const sync = new WorkBuddySync(activity, request);
+  return {
+    sync,
+    storage,
+    bodies,
+    request,
+    activity,
+    setRows: (value: ActivityInterval[]) => {
+      intervals = value;
+    },
+    setExcluded: () => {
+      settings = { ...settings, excludedDomains: ['docs.test'] };
+    },
+    setOffline: (value: boolean) => {
+      offline = value;
+    },
+    setUnlimited: () => {
+      settings = { ...settings, retentionDays: 0 };
+    },
+  };
+}
+describe('Work Buddy browser activity sync', () => {
+  it('imports connection settings without retaining the read key', () => {
+    const result = parseWorkBuddyConnection(
+      'WORK_BUDDY_SITE_URL=https://test.convex.site\nWORK_BUDDY_WRITE_KEY=' +
+        'w'.repeat(32) +
+        '\nWORK_BUDDY_READ_KEY=reader-secret\nWORK_BUDDY_SOURCE_ID=pc',
+    );
+    expect(result.deviceId).toBe('pc');
+    expect(JSON.stringify(result)).not.toContain('reader-secret');
+  });
+  it('cleans addresses and applies current exclusions before upload', () => {
+    const rows = cleanCloudRows([row], DEFAULT_TRACKER, 'browser', 'pc');
+    expect(rows[0]?.url).toBe('https://docs.test/work');
+    expect(rows[0]?.projectName).toBe('Work Buddy');
+    expect(
+      cleanCloudRows(
+        [row],
+        { ...DEFAULT_TRACKER, excludedDomains: ['docs.test'] },
+        'browser',
+        'pc',
+      ),
+    ).toEqual([]);
+    expect(
+      cleanCloudRows([row], { ...DEFAULT_TRACKER, urlMode: 'domain' }, 'browser', 'pc')[0]?.title,
+    ).toBe('docs.test');
+  });
+  it('keeps credentials out of status; refuses non-Convex origins', async () => {
+    const h = setup();
+    await expect(
+      h.sync.configure({
+        enabled: true,
+        siteUrl: 'https://evil.test',
+        deviceId: 'pc',
+        writeKey: 'w'.repeat(32),
+      }),
+    ).rejects.toThrow();
+    await h.sync.configure({
+      enabled: true,
+      siteUrl: 'https://test.convex.site',
+      deviceId: 'pc',
+      writeKey: 'w'.repeat(32),
+    });
+    expect(JSON.stringify(await h.sync.status())).not.toContain('w'.repeat(32));
+  });
+  it('preserves browser source identity across restart and does not reupload unchanged days', async () => {
+    const h = setup();
+    await h.sync.configure({
+      enabled: true,
+      siteUrl: 'https://test.convex.site',
+      deviceId: 'pc',
+      writeKey: 'w'.repeat(32),
+    });
+    await h.sync.sync();
+    const source = (await h.sync.status()).sourceId;
+    await h.sync.sync();
+    expect(h.bodies).toHaveLength(1);
+    const restarted = new WorkBuddySync(h.activity, h.request);
+    expect((await restarted.status()).sourceId).toBe(source);
+    await restarted.sync();
+    expect(h.bodies).toHaveLength(1);
+  });
+  it('publishes empty replacements for deleted days and privacy exclusions', async () => {
+    const h = setup();
+    await h.sync.configure({
+      enabled: true,
+      siteUrl: 'https://test.convex.site',
+      deviceId: 'pc',
+      writeKey: 'w'.repeat(32),
+    });
+    await h.sync.sync();
+    h.setExcluded();
+    await h.sync.sync();
+    expect(h.bodies[1]?.records).toEqual([]);
+    h.setRows([]);
+    await h.sync.sync();
+    expect(h.bodies).toHaveLength(2);
+  });
+  it('retries failed snapshots without losing the locally stored data', async () => {
+    const h = setup();
+    await h.sync.configure({
+      enabled: true,
+      siteUrl: 'https://test.convex.site',
+      deviceId: 'pc',
+      writeKey: 'w'.repeat(32),
+    });
+    h.setOffline(true);
+    await h.sync.sync();
+    expect((await h.sync.status()).error).toBe('offline');
+    h.setOffline(false);
+    await h.sync.sync();
+    expect(h.bodies).toHaveLength(1);
+    expect((await h.sync.status()).error).toBeNull();
+  });
+  it('does not upload when disabled and caps unlimited local retention at 90 cloud days', async () => {
+    const h = setup();
+    h.setUnlimited();
+    await h.sync.sync();
+    expect(h.bodies).toHaveLength(0);
+    await h.sync.configure({
+      enabled: true,
+      siteUrl: 'https://test.convex.site',
+      deviceId: 'pc',
+      writeKey: 'w'.repeat(32),
+    });
+    await h.sync.sync();
+    expect(h.bodies[0]?.retentionDays).toBe(90);
+  });
+});

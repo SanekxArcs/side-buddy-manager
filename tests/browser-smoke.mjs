@@ -94,7 +94,15 @@ try {
       document.querySelector(`[data-node-id="${id}"]`)?.getAttribute('aria-expanded') === 'true',
     folder.id,
   );
-  await page.getByRole('button', { name: 'Link', exact: true }).click();
+  const emptyTree = page.getByTestId('tab-list-scroll');
+  const emptyBounds = await emptyTree.boundingBox();
+  await emptyTree.click({
+    button: 'right',
+    position: { x: emptyBounds.width / 2, y: emptyBounds.height - 15 },
+  });
+  await page.getByRole('button', { name: 'New saved link', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Create in', exact: true }).click();
+  await page.getByRole('option', { name: 'Smoke workspace / Project', exact: true }).click();
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Browser test link');
   await page.getByRole('textbox', { name: 'URL', exact: true }).fill('about:blank');
   await page.getByRole('button', { name: 'Create', exact: true }).click();

@@ -6,11 +6,12 @@ import {
   initialState,
   uid,
   reopenable,
+  subtree,
   type State,
   type TreeNode,
 } from './model';
 
-const nodeSchema = z
+export const nodeSchema = z
   .object({
     id: z.string().min(1).max(128),
     parentId: z.string().max(128).nullable(),
@@ -44,6 +45,7 @@ const nodeSchema = z
         title: z.string().max(500),
         pinned: z.boolean(),
         at: z.number().finite(),
+        allowTemporary: z.boolean().optional(),
       })
       .strict()
       .optional(),
@@ -67,7 +69,7 @@ const nodeSchema = z
     updatedAt: z.number().finite(),
   })
   .strict();
-const ruleSchema = z
+export const ruleSchema = z
   .object({
     id: z.string().min(1).max(128),
     folderId: z.string().min(1).max(128),
@@ -77,7 +79,7 @@ const ruleSchema = z
     priority: z.number().finite(),
   })
   .strict();
-const schema = z
+export const librarySchema = z
   .object({
     version: z.literal(1),
     statuses: z
@@ -106,21 +108,45 @@ const schema = z
     rules: z.array(ruleSchema).max(5000).optional(),
   })
   .strict();
-export function exportBackup(s: State): string {
-  return JSON.stringify(
+export const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
+export function exportBackup(s: State, workspaceId?: string): string {
+  const nodes = workspaceId ? subtree(s, workspaceId) : s.nodes;
+  if (workspaceId && nodes[0]?.type !== 'workspace') throw Error('Choose a workspace to export.');
+  const ids = new Set(nodes.map((n) => n.id));
+  const text = JSON.stringify(
     {
       version: 1,
-      nodes: s.nodes.map((n) => ({ ...n, pending: false })),
-      rules: s.rules ?? [],
+      nodes: nodes.map((n) => ({ ...n, pending: false })),
+      rules: (s.rules ?? []).filter((r) => ids.has(r.folderId)),
       statuses: s.statuses ?? [],
     },
     null,
     2,
   );
+  // Never offer a download that this version cannot restore.
+  try {
+    parseBackup(text);
+  } catch (error) {
+    throw Error(
+      'Cannot create a restorable backup. Try exporting one workspace. ' +
+        (error instanceof Error ? error.message : String(error)),
+    );
+  }
+  return text;
 }
 export function parseBackup(text: string): TreeNode[] {
-  if (text.length > 20 * 1024 * 1024) throw new Error('Backup exceeds 20 MB.');
-  const { nodes, rules, statuses } = schema.parse(JSON.parse(text));
+  if (new TextEncoder().encode(text).byteLength > MAX_BACKUP_BYTES)
+    throw new Error('Backup exceeds 20 MB.');
+  const { nodes, rules, statuses } = librarySchema.parse(JSON.parse(text));
+  validateTree(nodes, rules, statuses);
+  return nodes;
+}
+export function validateTree(
+  nodes: TreeNode[],
+  rules?: State['rules'],
+  statuses?: State['statuses'],
+  subtreeRoot?: string,
+): void {
   if (
     statuses &&
     (new Set(statuses.map((v) => v.id)).size !== statuses.length ||
@@ -135,7 +161,11 @@ export function parseBackup(text: string): TreeNode[] {
     if (byId.get(r.folderId)?.type !== 'folder')
       throw new Error('A routing rule must target a folder.');
   for (const n of nodes) {
-    if (n.type === 'workspace' ? n.parentId !== null : !n.parentId || !byId.has(n.parentId))
+    if (
+      n.type === 'workspace'
+        ? n.parentId !== null
+        : (!n.parentId || !byId.has(n.parentId)) && !(n.id === subtreeRoot && n.type === 'folder')
+    )
       throw new Error('Invalid parent.');
     if (n.parentId && byId.get(n.parentId)?.type === 'tab')
       throw new Error('A tab cannot be a parent.');
@@ -155,11 +185,17 @@ export function parseBackup(text: string): TreeNode[] {
     }
     chain.forEach((id) => done.add(id));
   }
-  return nodes;
 }
 export function importBackup(s: State, text: string): void {
+  const trial = structuredClone(s);
+  mergeBackup(trial, text);
+  // Check combined capacity as well as the incoming file, before committing.
+  exportBackup(trial);
+  Object.assign(s, trial);
+}
+function mergeBackup(s: State, text: string): void {
   const nodes = parseBackup(text); // Validate everything before changing state.
-  const incoming = schema.parse(JSON.parse(text));
+  const incoming = librarySchema.parse(JSON.parse(text));
   ensureStatuses(s);
   const names = new Set(s.statuses!.map((v) => v.name.toLocaleLowerCase()));
   for (const definition of incoming.statuses ?? []) names.add(definition.name.toLocaleLowerCase());

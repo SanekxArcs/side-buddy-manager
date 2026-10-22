@@ -1,5 +1,5 @@
-import { isArchived } from './folder-archive';
 import { getNode, pinnedNodes, workspace, type State, type TreeNode } from './model';
+import { treeIndex } from './tree-index';
 export type Tile = { x: number; y: number; w: number; h: number };
 export const DEFAULT_GRID = { columns: 7, rows: 2 };
 export function gridConfig(node: TreeNode) {
@@ -10,10 +10,10 @@ export function overlaps(a: Tile, b: Tile) {
 }
 // Explicit positions reserve space first. Legacy/new pins fill the remaining cells.
 // Collisions (including a smaller grid or a moved workspace) flow to free cells.
-export function pinLayout(s: State, workspaceId: string, priority?: string) {
+export function pinLayout(s: State, workspaceId: string, priority?: string, index = treeIndex(s)) {
   const config = gridConfig(getNode(s, workspaceId));
   const pins = pinnedNodes(s).filter(
-    (n) => workspace(s, n.id).id === workspaceId && !isArchived(s, n.id),
+    (n) => index.workspace.get(n.id) === workspaceId && !index.archived.has(n.id),
   );
   const ordered = [...pins].sort(
     (a, b) =>

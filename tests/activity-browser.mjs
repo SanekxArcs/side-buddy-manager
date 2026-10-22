@@ -47,7 +47,18 @@ try {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   });
-  // Start automatically from native tab events; no tracker start command is sent.
+  assert.equal((await command({ type: 'trackerRead', day: localDay })).settings.enabled, false);
+  await command({
+    type: 'trackerSettings',
+    settings: {
+      enabled: true,
+      idleSeconds: 60,
+      urlMode: 'full',
+      retentionDays: 0,
+      privacyReviewed: true,
+    },
+  });
+  // Once opted in, recording follows native tab events.
   const web = await context.newPage();
   await web.goto('https://tracker.test/client/a?complete=query#details');
   await web.bringToFront();
@@ -123,7 +134,16 @@ try {
   await worker.evaluate(() => {
     globalThis.testIdle = 'active';
   });
-  await command({ type: 'trackerSettings', settings: { enabled: false, idleSeconds: 60 } });
+  await command({
+    type: 'trackerSettings',
+    settings: {
+      enabled: false,
+      idleSeconds: 60,
+      urlMode: 'full',
+      retentionDays: 0,
+      privacyReviewed: true,
+    },
+  });
   await panel.bringToFront();
   await panel
     .getByRole('navigation', { name: 'Panel views' })
@@ -263,6 +283,13 @@ try {
   });
   assert.equal(await worker.evaluate(() => globalThis.summaryCalls), 0);
   await panel.getByRole('button', { name: 'Summarize day with AI', exact: true }).click();
+  await panel.getByLabel('AI recap data preview').waitFor();
+  assert.equal(
+    await worker.evaluate(() => globalThis.summaryCalls),
+    0,
+    'Preview makes no paid request',
+  );
+  await panel.getByRole('button', { name: 'Send recap to Gemini', exact: true }).click();
   await panel
     .getByText('День роботи над клієнтським проєктом — 1 год 30 хв.', { exact: true })
     .waitFor();
@@ -303,6 +330,42 @@ try {
   await panel.getByText('No recorded activity for this day.', { exact: true }).waitFor();
   data = await command({ type: 'trackerRead', day: localDay });
   assert.ok(data.rows.length > 0, 'Deleting one day must preserve other days');
+  await panel.getByRole('button', { name: 'Options', exact: true }).click();
+  await panel.getByRole('combobox', { name: 'Recorded address detail', exact: true }).click();
+  await panel.getByRole('option', { name: 'Domain only', exact: true }).click();
+  await panel.getByRole('combobox', { name: 'Activity retention', exact: true }).click();
+  await panel.getByRole('option', { name: '7 days', exact: true }).click();
+  await panel
+    .getByLabel('Excluded activity domains', { exact: true })
+    .fill('bank.example\nPRIVATE.example');
+  await panel.getByRole('button', { name: 'Save domain exclusions', exact: true }).click();
+  await panel.waitForFunction(async () => {
+    const r = await chrome.runtime.sendMessage({
+      channel: 'nested-tabs',
+      command: { type: 'trackerRead', day: '2026-10-21' },
+    });
+    return r.value.settings.excludedDomains.includes('private.example');
+  });
+  data = await command({ type: 'trackerRead', day: localDay });
+  assert.equal(data.settings.urlMode, 'domain');
+  assert.equal(data.settings.retentionDays, 7);
+  for (const width of [240, 300, 380]) {
+    await panel.setViewportSize({ width, height: 900 });
+    assert.ok(await panel.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  }
+  await panel.screenshot({
+    path: path.join(root, 'screenshots/activity-privacy.png'),
+    animations: 'disabled',
+  });
+  await panel.getByRole('button', { name: 'Clear all activity…', exact: true }).click();
+  await panel.getByRole('button', { name: 'Delete all activity', exact: true }).click();
+  await panel.waitForFunction(async () => {
+    const r = await chrome.runtime.sendMessage({
+      channel: 'nested-tabs',
+      command: { type: 'trackerRead', day: '2026-10-21' },
+    });
+    return r.value.days.length === 0;
+  });
   assert.deepEqual(errors, []);
   await worker.evaluate((id) => chrome.tabs.remove(id), ids);
   console.log(

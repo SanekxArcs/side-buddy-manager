@@ -57,9 +57,13 @@ try {
     const b = s.bindings.find((b) => b.nodeId === n.id);
     assert.ok(b);
     assert.equal(n.home, undefined);
+    await page.waitForFunction(async (id) => {
+      const tab = await chrome.tabs.get(id);
+      return (tab.pendingUrl || tab.url || '').includes('newtab');
+    }, b.tabId);
     const actual = await worker.evaluate((id) => chrome.tabs.get(id), b.tabId);
     assert.equal(actual.active, true);
-    assert.ok((actual.url ?? actual.pendingUrl ?? '').includes('newtab'));
+    assert.ok((actual.pendingUrl || actual.url || '').includes('newtab'));
     await worker.evaluate(
       (id) => chrome.tabs.update(id, { url: 'https://new-tab.test/project' }),
       b.tabId,

@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { t, errorText } from '../lib/i18n';
+import { useEffect, useMemo, useState } from 'react';
+import { treeIndex } from '../core/tree-index';
 import { Sparkles } from 'lucide-react';
 import { Button } from './ui/button';
 import { Switch } from './ui/switch';
@@ -7,7 +9,15 @@ import { AISettings } from './AISettings';
 import { groupingInput, type AIPlan } from '../core/ai';
 import { displayPath, type State } from '../core/model';
 import { featureRequest } from '../shared/features';
-export function AITools({ state, onState }: { state: State; onState: (s: State) => void }) {
+export function AITools({
+  state,
+  onState,
+  workspaceId,
+}: {
+  state: State;
+  onState: (s: State) => void;
+  workspaceId?: string;
+}) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<'group' | 'settings'>('group');
   const [rules, setRules] = useState(false);
@@ -18,7 +28,25 @@ export function AITools({ state, onState }: { state: State; onState: (s: State) 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [report, setReport] = useState('');
-  const count = groupingInput(state).tabs.length;
+  const [scope, setScope] = useState(workspaceId ?? 'all');
+  const [beforeExcluded, setBeforeExcluded] = useState<Set<string>>(new Set());
+  const input = useMemo(() => groupingInput(state), [state]);
+  const index = useMemo(() => treeIndex(state), [state]);
+  const candidates = input.tabs.filter(
+    (t) =>
+      scope === 'all' ||
+      (scope.startsWith('window:')
+        ? t.windowId === Number(scope.slice(7))
+        : index.workspace.get(t.id) === scope),
+  );
+  const sentTabs = candidates.filter((t) => !beforeExcluded.has(t.id));
+  const count = sentTabs.length;
+  const changeScope = (value: string) => {
+    setScope(value);
+    setBeforeExcluded(new Set());
+    setPlan(undefined);
+  };
+  useEffect(() => changeScope(workspaceId ?? 'all'), [workspaceId]);
   return (
     <>
       <Button
@@ -28,14 +56,14 @@ export function AITools({ state, onState }: { state: State; onState: (s: State) 
         onClick={() => setOpen(true)}
       >
         <Sparkles className="size-3" />
-        AI group
+        {t('AI group')}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="compact-dialog max-h-[90vh] overflow-x-hidden overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-sm">AI grouping</DialogTitle>
+            <DialogTitle className="text-sm">{t('AI grouping')}</DialogTitle>
             <DialogDescription className="text-[11px]">
-              Organize open tabs across all normal windows.
+              {t('Organize open tabs across all normal windows.')}
             </DialogDescription>
           </DialogHeader>
           <div className="flex gap-1">
@@ -44,46 +72,103 @@ export function AITools({ state, onState }: { state: State; onState: (s: State) 
               variant={tab === 'group' ? 'secondary' : 'ghost'}
               onClick={() => setTab('group')}
             >
-              Group tabs
+              {t('Group tabs')}
             </Button>
             <Button
               size="xs"
               variant={tab === 'settings' ? 'secondary' : 'ghost'}
               onClick={() => setTab('settings')}
             >
-              AI settings
+              {t('AI settings')}
             </Button>
           </div>
           {tab === 'settings' ? (
             <AISettings />
           ) : (
             <div className="min-w-0 space-y-3 text-xs">
+              <label className="block space-y-1">
+                <span>{t('Tabs to send to Gemini')}</span>
+                <select
+                  aria-label={t('AI grouping scope')}
+                  className="h-8 w-full rounded border bg-background px-2"
+                  value={scope}
+                  disabled={busy}
+                  onChange={(e) => changeScope(e.target.value)}
+                >
+                  <option value="all">{t('All workspaces and windows')}</option>
+                  {state.nodes
+                    .filter((n) => n.type === 'workspace')
+                    .map((n) => (
+                      <option key={n.id} value={n.id}>
+                        {n.title}
+                      </option>
+                    ))}
+                  {[...new Set(input.tabs.map((t) => t.windowId))].map((id) => (
+                    <option key={id} value={`window:${id}`}>
+                      {t('Window ')}
+                      {id}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <details>
+                <summary className="cursor-pointer text-primary">
+                  {t('Review titles and URLs before sending (')}
+                  {count})
+                </summary>
+                <div className="mt-2 max-h-40 space-y-1 overflow-y-auto">
+                  {candidates.map((tab) => (
+                    <label key={tab.id} className="flex min-w-0 items-start gap-2 text-[10px]">
+                      <input
+                        type="checkbox"
+                        aria-label={t('Send tab {0}', [tab.title])}
+                        disabled={busy}
+                        checked={!beforeExcluded.has(tab.id)}
+                        onChange={() => {
+                          setBeforeExcluded((old) => {
+                            const next = new Set(old);
+                            next.has(tab.id) ? next.delete(tab.id) : next.add(tab.id);
+                            return next;
+                          });
+                          setPlan(undefined);
+                        }}
+                      />
+                      <span className="min-w-0 break-all">
+                        <span className="block font-medium">{tab.title}</span>
+                        {tab.url}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </details>
               <p className="text-[11px] leading-relaxed text-muted-foreground">
-                {count} open web tabs. Gemini reads their titles, URLs and current folder metadata.
-                It proposes existing or new groups; nothing moves until you apply the selection.
-                Page contents are not read.
+                {count}{' '}
+                {t(
+                  ' selected open web tabs. Gemini reads their titles, URLs and folder metadata in the selected workspaces. Nothing moves until you apply the selection. Page contents are not read.',
+                )}
               </p>
               <label className="flex items-center justify-between gap-2">
-                Create routing rules
+                {t('Create routing rules')}
                 <Switch
-                  aria-label="Create AI routing rules"
+                  aria-label={t('Create AI routing rules')}
                   size="sm"
                   checked={rules}
                   onCheckedChange={setRules}
                 />
               </label>
               <label className="flex items-center justify-between gap-2">
-                Create Chrome tab groups
+                {t('Create Chrome tab groups')}
                 <Switch
-                  aria-label="Create AI Chrome groups"
+                  aria-label={t('Create AI Chrome groups')}
                   size="sm"
                   checked={native}
                   onCheckedChange={setNative}
                 />
               </label>
               <p className="text-[10px] text-muted-foreground">
-                Chrome groups are created separately per window. Pinned tabs keep their pin and only
-                move in the logical tree. Saved home addresses stay intact.
+                {t(
+                  'Chrome groups are created separately per window. Pinned tabs keep their pin and only move in the logical tree. Saved home addresses stay intact.',
+                )}
               </p>
               <Button
                 size="xs"
@@ -96,6 +181,13 @@ export function AITools({ state, onState }: { state: State; onState: (s: State) 
                     const result = await featureRequest<AIPlan>({
                       type: 'aiPropose',
                       createRules: rules,
+                      tabIds: sentTabs.map((t) => t.id),
+                      workspaceIds:
+                        scope === 'all'
+                          ? state.nodes.filter((n) => n.type === 'workspace').map((n) => n.id)
+                          : scope.startsWith('window:')
+                            ? [...new Set(sentTabs.map((tab) => index.workspace.get(tab.id)!))]
+                            : [scope],
                     });
                     setPlan(result);
                     setChosen(new Set(result.groups.map((g) => g.id)));
@@ -108,14 +200,15 @@ export function AITools({ state, onState }: { state: State; onState: (s: State) 
                 }}
               >
                 <Sparkles className="size-3" />
-                {busy ? 'Working…' : plan ? 'Analyze again' : 'Analyze open tabs'}
+                {busy ? t('Working…') : plan ? t('Analyze again') : t('Analyze open tabs')}
               </Button>
               {plan && (
                 <div className="min-w-0 space-y-2">
                   <p className="text-[10px] text-muted-foreground">
-                    {plan.tabCount} analyzed · {plan.groups.length} proposed groups
-                    {plan.omitted ? ` · ${plan.omitted} left unchanged` : ''}. Closed, navigated or
-                    manually moved tabs are skipped when applying.
+                    {plan.tabCount} {t(' analyzed · ')}
+                    {plan.groups.length} {t(' proposed groups')}
+                    {plan.omitted ? t(' · {0} left unchanged', [plan.omitted]) : ''}
+                    {t('. Closed, navigated or manually moved tabs are skipped when applying.')}
                   </p>
                   {plan.groups.map((g) => {
                     const dest = state.nodes.find((n) => n.id === (g.folderId ?? g.parentId));
@@ -128,7 +221,7 @@ export function AITools({ state, onState }: { state: State; onState: (s: State) 
                           <input
                             type="checkbox"
                             className="mt-0.5 size-3 shrink-0 accent-emerald-500"
-                            aria-label={`Apply AI group ${g.title}`}
+                            aria-label={t('Apply AI group {0}', [g.title])}
                             checked={chosen.has(g.id)}
                             onChange={() =>
                               setChosen((old) => {
@@ -147,14 +240,16 @@ export function AITools({ state, onState }: { state: State; onState: (s: State) 
                                 {g.folderId ? dest?.title : g.title}
                               </span>
                               <span className="shrink-0 text-[9px] text-primary">
-                                {g.folderId ? 'Existing' : 'New'}
+                                {g.folderId ? t('Existing') : t('New')}
                               </span>
                             </span>
                             <span
                               title={dest ? displayPath(state, dest.id) : undefined}
                               className="block truncate text-[10px] text-muted-foreground"
                             >
-                              {dest ? displayPath(state, dest.id) : 'Destination no longer exists'}
+                              {dest
+                                ? displayPath(state, dest.id)
+                                : t('Destination no longer exists')}
                             </span>
                           </span>
                         </label>
@@ -164,7 +259,7 @@ export function AITools({ state, onState }: { state: State; onState: (s: State) 
                         <details className="min-w-0 max-w-full">
                           <summary className="cursor-pointer text-[10px] text-primary">
                             {g.tabIds.filter((id) => !excluded.has(id)).length} / {g.tabIds.length}{' '}
-                            tabs
+                            {t('tabs')}
                           </summary>
                           <div className="mt-1 min-w-0 max-w-full max-h-32 space-y-1 overflow-x-hidden overflow-y-auto">
                             {g.tabIds.map((id) => {
@@ -177,7 +272,7 @@ export function AITools({ state, onState }: { state: State; onState: (s: State) 
                                   <input
                                     type="checkbox"
                                     className="mt-0.5 size-3 shrink-0 accent-emerald-500"
-                                    aria-label={`Include AI tab ${n?.title ?? id}`}
+                                    aria-label={t('Include AI tab {0}', [n?.title ?? id])}
                                     checked={!excluded.has(id)}
                                     onChange={() =>
                                       setExcluded((old) => {
@@ -191,8 +286,8 @@ export function AITools({ state, onState }: { state: State; onState: (s: State) 
                                     className="block min-w-0 flex-1 truncate"
                                     title={n ? `${n.title} — ${n.url ?? ''}` : undefined}
                                   >
-                                    {n?.title ?? 'Closed tab'}
-                                    {n?.home ? ' · saved home' : ''}
+                                    {n?.title ?? t('Closed tab')}
+                                    {n?.home ? t(' · saved home') : ''}
                                   </span>
                                 </label>
                               );
@@ -201,7 +296,8 @@ export function AITools({ state, onState }: { state: State; onState: (s: State) 
                         </details>
                         {rules && g.rules.length > 0 && (
                           <p className="break-all text-[10px] text-muted-foreground">
-                            Rules: {g.rules.map((r) => `${r.kind}: ${r.pattern}`).join(', ')}
+                            {t('Rules: ')}
+                            {g.rules.map((r) => `${r.kind}: ${r.pattern}`).join(', ')}
                           </p>
                         )}
                       </section>
@@ -235,23 +331,23 @@ export function AITools({ state, onState }: { state: State; onState: (s: State) 
                       }
                     }}
                   >
-                    Apply selected groups
+                    {t('Apply selected groups')}
                   </Button>
                   <p className="text-[10px] text-muted-foreground">
-                    Organization can be undone from Snapshots & recovery.
+                    {t('Organization can be undone from Snapshots & recovery.')}
                   </p>
                 </div>
               )}
               {report && (
                 <p role="status" className="rounded-md bg-primary/10 p-2 text-[11px] text-primary">
-                  {report}
+                  {errorText(report)}
                 </p>
               )}
             </div>
           )}
           {error && (
             <p role="alert" className="break-words text-[11px] text-destructive">
-              {error}
+              {errorText(error)}
             </p>
           )}
         </DialogContent>

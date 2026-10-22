@@ -1,0 +1,159 @@
+import { useEffect, useState } from 'react';
+import { Cloud, RefreshCw } from 'lucide-react';
+import { featureRequest } from '../shared/features';
+import {
+  parseWorkBuddyConnection,
+  type WorkBuddyConnection as Connection,
+} from '../core/workbuddy-sync';
+import { t } from '../lib/i18n';
+import { Button } from './ui/button';
+import { Switch } from './ui/switch';
+
+type Status = {
+  enabled: boolean;
+  siteUrl: string;
+  deviceId: string;
+  sourceId: string;
+  hasKey: boolean;
+  syncing: boolean;
+  lastSyncedAt: number | null;
+  error: string | null;
+};
+export function WorkBuddyConnection() {
+  const [pending, setPending] = useState<Connection>();
+  const [status, setStatus] = useState<Status>();
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const refresh = () =>
+    featureRequest<Status>({ type: 'workBuddyStatus' })
+      .then(setStatus)
+      .catch((e) => setError(String(e)));
+  useEffect(() => {
+    void refresh();
+    const timer = setInterval(() => void refresh(), 5000);
+    return () => clearInterval(timer);
+  }, []);
+  const run = async (fn: () => Promise<unknown>) => {
+    setBusy(true);
+    setError('');
+    try {
+      await fn();
+      await refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section
+      className="space-y-2 rounded-md border p-3 text-xs"
+      aria-label={t('Work Buddy connection')}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <strong className="flex items-center gap-2">
+          <Cloud size={14} />
+          {t('Work Buddy connection')}
+        </strong>
+        <Switch
+          aria-label={t('Send browser activity to Work Buddy')}
+          checked={!!status?.enabled}
+          disabled={busy || !status?.hasKey}
+          onCheckedChange={(enabled) =>
+            void run(() =>
+              featureRequest({
+                type: 'workBuddyConfigure',
+                config: { enabled, siteUrl: status!.siteUrl, deviceId: status!.deviceId },
+              }),
+            )
+          }
+        />
+      </div>
+      <p className="text-muted-foreground">
+        {t(
+          'Share recorded browser activity and project labels with your Work Buddy daily timeline. Query strings and fragments are removed. No page content is sent.',
+        )}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          size="xs"
+          variant="outline"
+          disabled={busy}
+          onClick={() => {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.onchange = () => {
+              const file = input.files?.[0];
+              if (!file) return;
+              void run(async () => {
+                if (file.size > 16384) throw Error('Connection file is too large');
+                const config = parseWorkBuddyConnection(await file.text());
+                const site = new URL(config.siteUrl);
+                if (
+                  site.protocol !== 'https:' ||
+                  !/^[a-z0-9-]+(?:\.[a-z0-9-]+)?\.convex\.site$/.test(site.hostname)
+                )
+                  throw Error('Invalid Work Buddy server');
+                setPending(config);
+              });
+            };
+            input.click();
+          }}
+        >
+          {t('Import Work Buddy connection')}
+        </Button>
+        <Button
+          size="xs"
+          variant="outline"
+          disabled={busy || !status?.enabled}
+          onClick={() => void run(() => featureRequest({ type: 'workBuddySync' }))}
+        >
+          <RefreshCw size={12} />
+          {t('Sync now')}
+        </Button>
+      </div>
+      {pending && (
+        <div className="space-y-2">
+          <p className="break-all">{new URL(pending.siteUrl).hostname}</p>
+          <Button
+            size="xs"
+            disabled={busy}
+            onClick={() => {
+              const permission = chrome.permissions.request({
+                origins: [new URL(pending.siteUrl).origin + '/*'],
+              });
+              void run(async () => {
+                if (!(await permission)) throw Error('Server access was not granted');
+                await featureRequest({ type: 'workBuddyConfigure', config: pending });
+                setPending(undefined);
+              });
+            }}
+          >
+            {t('Connect and allow server access')}
+          </Button>
+          <Button size="xs" variant="ghost" onClick={() => setPending(undefined)}>
+            {t('Cancel')}
+          </Button>
+        </div>
+      )}
+      {status?.hasKey && (
+        <p className="break-all text-muted-foreground">
+          {t('Paired PC')}: {status.deviceId}
+          <br />
+          {t('Last synced')}:{' '}
+          {status.lastSyncedAt ? new Date(status.lastSyncedAt).toLocaleString() : '—'}
+        </p>
+      )}
+      <p className="text-muted-foreground">
+        {t(
+          'Import .env.workbuddy-sync from your PC. Its write key stays in this extension profile; it is not included in the build or backups. Local deletions update the cloud copy on the next successful sync. Cloud retention is at most 90 days.',
+        )}
+      </p>
+      {(error || status?.error) && (
+        <p role="status" className="text-destructive">
+          {error || status?.error}
+        </p>
+      )}
+    </section>
+  );
+}

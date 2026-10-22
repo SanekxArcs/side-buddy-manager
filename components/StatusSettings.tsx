@@ -1,3 +1,4 @@
+import { t, errorText } from '../lib/i18n';
 import { useState } from 'react';
 import { ArrowUp, ArrowDown, Check, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Button } from './ui/button';
@@ -28,15 +29,15 @@ export function FolderStatusPicker({
   const [busy, setBusy] = useState(false);
   return (
     <section
-      aria-label="Folder status controls"
+      aria-label={t('Folder status controls')}
       className="space-y-2 rounded-lg border bg-muted/20 p-2 text-[11px]"
     >
       <div className="flex items-center justify-between gap-2">
         <label htmlFor={'folder-status-' + node.id} className="font-medium">
-          Status
+          {t('Status')}
         </label>
         <button className="text-[10px] text-primary hover:underline" onClick={onManage}>
-          Manage statuses
+          {t('Manage statuses')}
         </button>
       </div>
       <Select
@@ -61,13 +62,13 @@ export function FolderStatusPicker({
       >
         <SelectTrigger
           id={'folder-status-' + node.id}
-          aria-label="Folder status"
+          aria-label={t('Folder status')}
           className="compact-select w-full"
         >
-          <SelectValue placeholder="No status" />
+          <SelectValue placeholder={t('No status')} />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="__none__">No status</SelectItem>
+          <SelectItem value="__none__">{t('No status')}</SelectItem>
           {(state.statuses ?? []).map((status) => (
             <SelectItem key={status.id} value={status.id}>
               <span className="flex min-w-0 items-center gap-2">
@@ -82,7 +83,7 @@ export function FolderStatusPicker({
         </SelectContent>
       </Select>
       <label className="flex items-center justify-between gap-2 text-muted-foreground">
-        Color follows status
+        {t('Color follows status')}
         <Switch
           size="sm"
           checked={!!node.colorByStatus}
@@ -122,11 +123,11 @@ export function StatusSettings({ state, run }: { state: State; run: Run }) {
     setDeleting(undefined);
   };
   return (
-    <section aria-label="Status management" className="space-y-3 text-xs">
+    <section aria-label={t('Status management')} className="space-y-3 text-xs">
       <p className="text-[11px] leading-relaxed text-muted-foreground">
-        Shared across all folders and workspaces. Use ↑ / ↓ to set the order shown in folder
-        selectors. Choose a status in a folder’s menu. Colors match Chrome’s group palette; enable
-        Color follows status to also color its folder icon and mapped Chrome groups.
+        {t(
+          'Shared across all folders and workspaces. Use ↑ / ↓ to set the order shown in folder selectors. Choose a status in a folder’s menu. Colors match Chrome’s group palette; enable Color follows status to also color its folder icon and mapped Chrome groups.',
+        )}
       </p>
       <form
         className="space-y-2 rounded-lg border p-3"
@@ -153,11 +154,11 @@ export function StatusSettings({ state, run }: { state: State; run: Run }) {
         }}
       >
         <label className="block space-y-1">
-          {editing ? 'Rename status' : 'New status'}
+          {editing ? t('Rename status') : t('New status')}
           <Input
-            aria-label="Status name"
+            aria-label={t('Status name')}
             className="h-7 text-xs!"
-            placeholder="For review"
+            placeholder={t('For review')}
             value={name}
             maxLength={40}
             onChange={(e) => {
@@ -167,13 +168,13 @@ export function StatusSettings({ state, run }: { state: State; run: Run }) {
             required
           />
         </label>
-        <div role="group" aria-label="Status color" className="flex flex-wrap gap-1">
+        <div role="group" aria-label={t('Status color')} className="flex flex-wrap gap-1">
           {(Object.keys(COLOR_HEX) as Color[]).map((value) => (
             <button
               key={value}
               type="button"
-              title={value}
-              aria-label={'Status color ' + value}
+              title={t(value)}
+              aria-label={t('Status color {0}', [t(value)])}
               aria-pressed={color === value}
               disabled={busy}
               onClick={() => setColor(value)}
@@ -194,23 +195,23 @@ export function StatusSettings({ state, run }: { state: State; run: Run }) {
         <div className="flex flex-wrap items-center gap-1">
           <Button type="submit" size="xs" disabled={busy || !name.trim()}>
             <Plus className="size-3" />
-            {editing ? 'Save status' : 'Add status'}
+            {editing ? t('Save status') : t('Add status')}
           </Button>
           {editing && (
             <Button type="button" variant="ghost" size="xs" onClick={reset}>
-              Cancel edit
+              {t('Cancel edit')}
             </Button>
           )}
         </div>
         {error && (
           <p role="alert" className="text-[11px] text-destructive">
-            {error}
+            {errorText(error)}
           </p>
         )}
       </form>
       {statuses.length === 0 && (
         <p className="text-[11px] text-muted-foreground">
-          No statuses yet. Add your first one above.
+          {t('No statuses yet. Add your first one above.')}
         </p>
       )}
       <div className="space-y-1">
@@ -224,13 +225,13 @@ export function StatusSettings({ state, run }: { state: State; run: Run }) {
                   style={{ backgroundColor: COLOR_HEX[status.color] }}
                 />
                 <button
-                  title={`${status.name} · ${count} used`}
+                  title={t('{0} · {1} used', [status.name, count])}
                   className="min-w-0 flex-1 text-left text-[11px] font-medium hover:text-primary"
                   onClick={() => edit(status)}
                 >
                   <span className="block truncate">{status.name}</span>
                   <span className="block text-[9px] font-normal text-muted-foreground">
-                    {count} used
+                    {count} {t(' used')}
                   </span>
                 </button>
                 {(['up', 'down'] as const).map((direction) => (
@@ -239,8 +240,8 @@ export function StatusSettings({ state, run }: { state: State; run: Run }) {
                     variant="ghost"
                     size="icon-xs"
                     className="size-5 shrink-0"
-                    title={direction === 'up' ? 'Move up' : 'Move down'}
-                    aria-label={`Move status ${status.name} ${direction}`}
+                    title={direction === 'up' ? t('Move up') : t('Move down')}
+                    aria-label={t('Move status {0} {1}', [status.name, direction])}
                     disabled={
                       busy || (direction === 'up' ? index === 0 : index === statuses.length - 1)
                     }
@@ -266,7 +267,7 @@ export function StatusSettings({ state, run }: { state: State; run: Run }) {
                   variant="ghost"
                   size="icon-xs"
                   className="size-5 shrink-0"
-                  aria-label={'Edit status ' + status.name}
+                  aria-label={t('Edit status {0}', [status.name])}
                   disabled={busy}
                   onClick={() => edit(status)}
                 >
@@ -276,7 +277,7 @@ export function StatusSettings({ state, run }: { state: State; run: Run }) {
                   variant="ghost"
                   size="icon-xs"
                   className="size-5 shrink-0"
-                  aria-label={'Delete status ' + status.name}
+                  aria-label={t('Delete status {0}', [status.name])}
                   disabled={busy}
                   onClick={() => setDeleting(deleting === status.id ? undefined : status.id)}
                 >
@@ -286,8 +287,10 @@ export function StatusSettings({ state, run }: { state: State; run: Run }) {
               {deleting === status.id && (
                 <div className="mt-2 space-y-2 border-t pt-2 text-[10px] text-muted-foreground">
                   <p>
-                    Delete “{status.name}”? It will be cleared from {count} current items and saved
-                    snapshots. Folders and tabs stay.
+                    {t('Delete “')}
+                    {status.name}
+                    {t('”? It will be cleared from ')}
+                    {count} {t(' current items and saved snapshots. Folders and tabs stay.')}
                   </p>
                   <div className="flex gap-1">
                     <Button
@@ -306,10 +309,10 @@ export function StatusSettings({ state, run }: { state: State; run: Run }) {
                         }
                       }}
                     >
-                      Delete status
+                      {t('Delete status')}
                     </Button>
                     <Button variant="ghost" size="xs" onClick={() => setDeleting(undefined)}>
-                      Cancel
+                      {t('Cancel')}
                     </Button>
                   </div>
                 </div>

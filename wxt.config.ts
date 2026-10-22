@@ -21,7 +21,7 @@ export default defineConfig({
       'scripting',
     ],
     optional_permissions: ['bookmarks'],
-    optional_host_permissions: ['https://generativelanguage.googleapis.com/*'],
+    optional_host_permissions: ['https://generativelanguage.googleapis.com/*', 'https://*.convex.site/*'],
     commands: {
       'search-projects': {
         suggested_key: { default: 'Alt+Shift+K' },

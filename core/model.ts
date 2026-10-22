@@ -25,7 +25,7 @@ export interface TreeNode {
   url?: string;
   pageTitle?: string;
   customTitle?: string;
-  home?: { url: string; title: string; pinned: boolean; at: number };
+  home?: { url: string; title: string; pinned: boolean; at: number; allowTemporary?: boolean };
   icon?: string;
   status?: string;
   colorByStatus?: boolean;
@@ -85,6 +85,7 @@ export interface StatusDefinition {
   color: Color;
 }
 export interface State {
+  revision?: number;
   statuses?: StatusDefinition[];
   version: 1;
   nodes: TreeNode[];
@@ -100,6 +101,14 @@ export interface State {
   snapshots?: TreeSnapshot[];
   trash?: TrashItem[];
   lastAIReport?: { moved: number; skipped: number; folders: number; rules: number };
+  lastDuplicateReport?: import('./duplicates').DuplicateReport;
+  backupOpenTabs?: {
+    nodeId: string;
+    window: string;
+    index: number;
+    pinned: boolean;
+    active: boolean;
+  }[];
   focusRequest?: { id: string; token: string };
 }
 export const INBOX = 'inbox';
@@ -142,26 +151,44 @@ export function getNode(s: State, id: string): TreeNode {
   return n;
 }
 export function ancestors(s: State, id: string): TreeNode[] {
+  const byId = new Map(s.nodes.map((n) => [n.id, n]));
   const out: TreeNode[] = [];
   const seen = new Set<string>();
-  let n: TreeNode | undefined = getNode(s, id);
+  let n: TreeNode | undefined = byId.get(id);
+  if (!n) throw Error('This item no longer exists.');
   while (n) {
     if (seen.has(n.id)) throw new Error('Cyclic tree.');
     seen.add(n.id);
     out.push(n);
-    n = n.parentId ? getNode(s, n.parentId) : undefined;
+    const parent: string | null = n.parentId;
+    n = parent ? byId.get(parent) : undefined;
+    if (parent && !n) throw Error('This item no longer exists.');
   }
   return out;
 }
 export const workspace = (s: State, id: string) =>
   ancestors(s, id).find((n) => n.type === 'workspace')!;
 export function subtree(s: State, id: string): TreeNode[] {
+  const byId = new Map(s.nodes.map((n) => [n.id, n]));
+  const byParent = new Map<string | null, TreeNode[]>();
+  for (const n of s.nodes) {
+    const siblings = byParent.get(n.parentId) ?? [];
+    siblings.push(n);
+    byParent.set(n.parentId, siblings);
+  }
+  for (const siblings of byParent.values())
+    siblings.sort((a, b) => a.position - b.position || a.id.localeCompare(b.id));
   const out: TreeNode[] = [];
   const todo = [id];
+  const seen = new Set<string>();
   while (todo.length) {
     const current = todo.pop()!;
-    out.push(getNode(s, current));
-    todo.push(...children(s, current).map((n) => n.id));
+    if (seen.has(current)) throw Error('Cyclic tree.');
+    seen.add(current);
+    const n = byId.get(current);
+    if (!n) throw Error('This item no longer exists.');
+    out.push(n);
+    for (const child of byParent.get(current) ?? []) todo.push(child.id);
   }
   return out;
 }

@@ -308,6 +308,7 @@ describe('serialized browser reconciliation', () => {
     const e = new Engine(h.api, h.repo);
     const before = (await e.execute({ type: 'read' })) as State;
     h.tabs[0]!.windowId = 2;
+    e.invalidate(); // native onAttached/onDetached event
     const after = (await e.execute({ type: 'read' })) as State;
     expect(after.bindings[0]!.nodeId).toBe(before.bindings[0]!.nodeId);
     expect(after.bindings[0]!.windowId).toBe(2);

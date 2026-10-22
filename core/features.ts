@@ -39,9 +39,15 @@ export async function featureCommand(raw: unknown, engine: Engine): Promise<unkn
     throw Error('Enable Gemini access in AI settings first.');
   if (base.type === 'aiModels') return listModels(await settings());
   if (base.type === 'aiPropose') {
-    const c = z.object({ createRules: z.boolean() }).parse(raw);
+    const c = z
+      .object({
+        createRules: z.boolean(),
+        tabIds: z.array(z.string().min(1)).min(1).max(5000).optional(),
+        workspaceIds: z.array(z.string().min(1)).min(1).max(5000).optional(),
+      })
+      .parse(raw);
     const s = (await engine.execute({ type: 'read' })) as State;
-    const plan = await proposeGroups(s, await settings(), c.createRules);
+    const plan = await proposeGroups(s, await settings(), c.createRules, c.tabIds, c.workspaceIds);
     const stored = await chrome.storage.session.get(null);
     const savedPlans = Object.entries(stored)
       .filter(([key]) => key.startsWith('nestedAIPlan:'))

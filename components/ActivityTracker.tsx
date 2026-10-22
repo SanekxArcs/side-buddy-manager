@@ -1,3 +1,5 @@
+import { WorkBuddyConnection } from './WorkBuddyConnection';
+import { t, errorText, readLanguage } from '../lib/i18n';
 import { useEffect, useState } from 'react';
 import {
   ChevronLeft,
@@ -21,26 +23,38 @@ import {
   localDay,
   shiftDay,
   validDay,
+  type ActivitySummaryPreview,
   type ActivityRule,
 } from '../core/activity';
 import { cn } from '../lib/utils';
+import { compactActivity } from '../core/activity-review';
 type Action = (command: Record<string, unknown>) => Promise<unknown>;
 function Preferences({ data, act, busy }: { data: TrackerView; act: Action; busy: boolean }) {
+  const [domains, setDomains] = useState(data.settings.excludedDomains.join('\n'));
+  const [confirmClear, setConfirmClear] = useState(false);
+  const save = (patch: Partial<TrackerView['settings']>) =>
+    act({
+      type: 'trackerSettings',
+      settings: { ...data.settings, ...patch, privacyReviewed: true },
+    });
+  useEffect(
+    () => setDomains(data.settings.excludedDomains.join('\n')),
+    [data.settings.excludedDomains.join('\n')],
+  );
   return (
-    <section aria-label="Tracker preferences" className="space-y-3 text-xs">
+    <section aria-label={t('Tracker preferences')} className="space-y-3 text-xs">
+      <WorkBuddyConnection />
       <div className="flex items-center justify-between gap-3">
-        <label htmlFor="activity-enabled">Automatic tracking</label>
+        <label htmlFor="activity-enabled">{t('Automatic tracking')}</label>
         <Switch
           id="activity-enabled"
           checked={data.settings.enabled}
           disabled={busy}
-          onCheckedChange={(enabled) =>
-            void act({ type: 'trackerSettings', settings: { ...data.settings, enabled } })
-          }
+          onCheckedChange={(enabled) => void save({ enabled })}
         />
       </div>
       <div className="space-y-1">
-        <label htmlFor="activity-idle">Pause when idle after</label>
+        <label htmlFor="activity-idle">{t('Pause when idle after')}</label>
         <Select
           value={String(data.settings.idleSeconds)}
           disabled={busy}
@@ -53,7 +67,7 @@ function Preferences({ data, act, busy }: { data: TrackerView; act: Action; busy
         >
           <SelectTrigger
             id="activity-idle"
-            aria-label="Tracker idle timeout"
+            aria-label={t('Tracker idle timeout')}
             className="compact-select w-full"
           >
             <SelectValue />
@@ -66,21 +80,130 @@ function Preferences({ data, act, busy }: { data: TrackerView; act: Action; busy
               [300, '5 minutes'],
             ].map(([value, name]) => (
               <SelectItem key={value} value={String(value)}>
-                {name}
+                {t(String(name))}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
       </div>
-      <p className="text-[11px] leading-relaxed text-muted-foreground">
-        Counts only the active HTTP(S) tab in the focused Chrome window. Background tabs, incognito,
-        other apps, idle and locked time are excluded. Starts automatically; pause whenever you
-        need.
+      {!data.settings.privacyReviewed && (
+        <div role="status" className="space-y-2 rounded-md border p-2 text-[11px]">
+          <p>
+            {t(
+              'Choose what to record. New installations start paused. Existing recording choices are preserved until you change them.',
+            )}
+          </p>
+          <Button size="xs" variant="outline" disabled={busy} onClick={() => void save({})}>
+            {t('Keep these privacy settings')}
+          </Button>
+        </div>
+      )}
+      <label className="block space-y-1">
+        {t('Recorded address detail')}
+        <Select
+          value={data.settings.urlMode}
+          disabled={busy}
+          onValueChange={(urlMode) =>
+            void save({ urlMode: urlMode as TrackerView['settings']['urlMode'] })
+          }
+        >
+          <SelectTrigger
+            aria-label={t('Recorded address detail')}
+            className="compact-select w-full"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="domain">{t('Domain only')}</SelectItem>
+            <SelectItem value="clean">{t('Address without query or fragment')}</SelectItem>
+            <SelectItem value="full">{t('Full address')}</SelectItem>
+          </SelectContent>
+        </Select>
+      </label>
+      <label className="block space-y-1">
+        {t('Keep activity for')}
+        <Select
+          value={String(data.settings.retentionDays)}
+          disabled={busy}
+          onValueChange={(v) =>
+            void save({ retentionDays: Number(v) as TrackerView['settings']['retentionDays'] })
+          }
+        >
+          <SelectTrigger aria-label={t('Activity retention')} className="compact-select w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="7">{t('7 days')}</SelectItem>
+            <SelectItem value="30">{t('30 days')}</SelectItem>
+            <SelectItem value="90">{t('90 days')}</SelectItem>
+            <SelectItem value="0">{t('Until I delete it')}</SelectItem>
+          </SelectContent>
+        </Select>
+      </label>
+      <p className="text-[10px] text-muted-foreground">
+        {t(
+          'Shortening retention deletes older activity and summaries immediately. Address detail and exclusions apply to future recording and all new AI recaps; existing history is unchanged.',
+        )}
+      </p>
+      <label className="block space-y-1">
+        {t('Excluded domains')}
+        <textarea
+          aria-label={t('Excluded activity domains')}
+          value={domains}
+          onChange={(e) => setDomains(e.target.value)}
+          disabled={busy}
+          rows={3}
+          placeholder={'bank.example\nprivate.example'}
+          className="w-full rounded-md border bg-transparent p-2 text-xs"
+        />
+      </label>
+      <Button
+        size="xs"
+        variant="outline"
+        disabled={busy}
+        onClick={() => void save({ excludedDomains: domains.split(/[\s,]+/).filter(Boolean) })}
+      >
+        {t('Save domain exclusions')}
+      </Button>
+      <p className="text-[10px] text-muted-foreground">
+        {t(
+          'Subdomains are excluded too. Domain-only mode also replaces page titles with the domain. Workspace and folder labels are still recorded.',
+        )}
       </p>
       <p className="text-[11px] leading-relaxed text-muted-foreground">
-        Full URLs and titles stay in local day history until you delete them. Time is checkpointed
-        every minute; unobserved sleep/restart gaps are skipped. No history is imported from Chrome.
+        {t(
+          'Counts only the active HTTP(S) tab in the focused Chrome window. Background tabs, incognito, other apps, idle and locked time are excluded. Enable recording when you need it.',
+        )}
       </p>
+      <p className="text-[11px] leading-relaxed text-muted-foreground">
+        {t(
+          'Time is checkpointed every minute; unobserved sleep/restart gaps are skipped. No history is imported from Chrome. Full addresses may contain sensitive information.',
+        )}
+      </p>
+      {confirmClear ? (
+        <div className="space-y-2 rounded-md border p-2">
+          <p>{t('Delete all activity and AI recaps? Recording can continue if enabled.')}</p>
+          <div className="flex flex-wrap gap-1">
+            <Button
+              size="xs"
+              variant="destructive"
+              disabled={busy}
+              onClick={async () => {
+                if (await act({ type: 'trackerDeleteAll' })) setConfirmClear(false);
+              }}
+            >
+              {t('Delete all activity')}
+            </Button>
+            <Button size="xs" variant="ghost" onClick={() => setConfirmClear(false)}>
+              {t('Cancel')}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <Button size="xs" variant="outline" disabled={busy} onClick={() => setConfirmClear(true)}>
+          {t('Clear all activity…')}
+        </Button>
+      )}
     </section>
   );
 }
@@ -91,11 +214,11 @@ export function TrackerPreferences() {
       {data ? (
         <Preferences data={data} act={act} busy={busy} />
       ) : (
-        <p className="text-xs text-muted-foreground">Loading tracker…</p>
+        <p className="text-xs text-muted-foreground">{t('Loading tracker…')}</p>
       )}
       {error && (
         <p role="alert" className="text-xs text-destructive">
-          {error}
+          {errorText(error)}
         </p>
       )}
     </div>
@@ -106,10 +229,11 @@ function Rules({ rules, act, busy }: { rules: ActivityRule[]; act: Action; busy:
     [kind, setKind] = useState<'domain' | 'url'>('domain'),
     [pattern, setPattern] = useState('');
   return (
-    <section aria-label="Time grouping rules" className="space-y-3 text-xs">
+    <section aria-label={t('Time grouping rules')} className="space-y-3 text-xs">
       <p className="text-[11px] text-muted-foreground">
-        Rules label your time reports, including past days. They do not move tabs. The first enabled
-        match wins; domain matches include subdomains.
+        {t(
+          'Rules label your time reports, including past days. They do not move tabs. The first enabled match wins; domain matches include subdomains.',
+        )}
       </p>
       {rules.map((r, index) => (
         <div key={r.id} className="flex min-w-0 items-center gap-2 rounded-md border p-2">
@@ -182,30 +306,30 @@ function Rules({ rules, act, busy }: { rules: ActivityRule[]; act: Action; busy:
         }}
       >
         <label className="block space-y-1">
-          Group name
+          {t('Group name')}
           <Input
-            aria-label="Time rule group name"
+            aria-label={t('Time rule group name')}
             className="h-7 text-xs!"
             value={name}
             maxLength={100}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Client work"
+            placeholder={t('Client work')}
             required
           />
         </label>
         <Select value={kind} onValueChange={(value) => setKind(value as 'domain' | 'url')}>
-          <SelectTrigger aria-label="Time rule match type" className="compact-select w-full">
+          <SelectTrigger aria-label={t('Time rule match type')} className="compact-select w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="domain">Domain</SelectItem>
-            <SelectItem value="url">URL contains</SelectItem>
+            <SelectItem value="domain">{t('Domain')}</SelectItem>
+            <SelectItem value="url">{t('URL contains')}</SelectItem>
           </SelectContent>
         </Select>
         <label className="block space-y-1">
-          {kind === 'domain' ? 'Domain (without https://)' : 'URL text'}
+          {kind === 'domain' ? t('Domain (without https://)') : t('URL text')}
           <Input
-            aria-label="Time rule pattern"
+            aria-label={t('Time rule pattern')}
             className="h-7 text-xs!"
             value={pattern}
             maxLength={2048}
@@ -220,7 +344,7 @@ function Rules({ rules, act, busy }: { rules: ActivityRule[]; act: Action; busy:
           disabled={busy || !name.trim() || !pattern.trim() || rules.length >= 200}
         >
           <Plus className="size-3" />
-          Add time rule
+          {t('Add time rule')}
         </Button>
       </form>
     </section>
@@ -247,7 +371,7 @@ function TrackedURL({ url }: { url: string }) {
           className="mt-0.5 text-[9px] text-muted-foreground hover:text-foreground"
           onClick={() => setExpanded(!expanded)}
         >
-          {expanded ? 'Collapse URL' : 'Show full URL'}
+          {expanded ? t('Collapse URL') : t('Show full URL')}
         </button>
       )}
     </div>
@@ -265,10 +389,12 @@ export function ActivityTracker() {
     [rulesOpen, setRulesOpen] = useState(false),
     [limit, setLimit] = useState(100),
     [confirmDelete, setConfirmDelete] = useState(false);
+  const [recapPreview, setRecapPreview] = useState<ActivitySummaryPreview>();
   useEffect(() => {
     localStorage.setItem('nested-tracker-day', day);
     setLimit(100);
     setConfirmDelete(false);
+    setRecapPreview(undefined);
   }, [day]);
   const rows = data?.rows ?? [],
     total = rows.reduce((sum, r) => sum + r.end - r.start, 0),
@@ -301,16 +427,20 @@ export function ActivityTracker() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   const time = (at: number) =>
-    new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    new Date(at).toLocaleTimeString(readLanguage(), {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
   return (
-    <section aria-label="Activity tracker" className="flex min-h-0 min-w-0 flex-1 flex-col">
+    <section aria-label={t('Activity tracker')} className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div className="shrink-0 space-y-2 border-b p-2.5">
         <div className="flex min-w-0 items-center gap-1">
           <Button
             variant="ghost"
             size="icon-xs"
             disabled={busy}
-            aria-label="Previous activity day"
+            aria-label={t('Previous activity day')}
             onClick={() => setDay(shiftDay(day, -1))}
           >
             <ChevronLeft className="size-3.5" />
@@ -318,7 +448,7 @@ export function ActivityTracker() {
           <Input
             type="date"
             disabled={busy}
-            aria-label="Activity day"
+            aria-label={t('Activity day')}
             value={day}
             onChange={(e) => {
               if (validDay(e.target.value)) setDay(e.target.value);
@@ -328,14 +458,14 @@ export function ActivityTracker() {
           <Button
             variant="ghost"
             size="icon-xs"
-            aria-label="Next activity day"
+            aria-label={t('Next activity day')}
             disabled={busy || day >= localDay()}
             onClick={() => setDay(shiftDay(day, 1))}
           >
             <ChevronRight className="size-3.5" />
           </Button>
           <Button variant="ghost" size="xs" disabled={busy} onClick={() => setDay(localDay())}>
-            Today
+            {t('Today')}
           </Button>
         </div>
         {data && (
@@ -355,12 +485,16 @@ export function ActivityTracker() {
               size="icon-xs"
               disabled={busy}
               aria-label={
-                data.settings.enabled ? 'Pause activity tracking' : 'Resume activity tracking'
+                data.settings.enabled ? t('Pause activity tracking') : t('Resume activity tracking')
               }
               onClick={() =>
                 void act({
                   type: 'trackerSettings',
-                  settings: { ...data.settings, enabled: !data.settings.enabled },
+                  settings: {
+                    ...data.settings,
+                    enabled: !data.settings.enabled,
+                    privacyReviewed: true,
+                  },
                 })
               }
             >
@@ -371,12 +505,13 @@ export function ActivityTracker() {
         <div className="flex items-baseline justify-between gap-2">
           <strong
             className="text-lg font-semibold tracking-tight tabular-nums"
-            aria-label="Total active time"
+            aria-label={t('Total active time')}
           >
             {formatActivity(total)}
           </strong>
           <span className="text-[10px] text-muted-foreground">
-            {unique} links · {new Set(rows.map((r) => r.visitId)).size} visits
+            {unique} {t(' links · ')}
+            {new Set(rows.map((r) => r.visitId)).size} {t(' visits')}
           </span>
         </div>
         <div className="flex flex-wrap gap-1">
@@ -385,14 +520,21 @@ export function ActivityTracker() {
             variant={view === 'links' ? 'secondary' : 'ghost'}
             onClick={() => setView('links')}
           >
-            Links
+            {t('Links')}
           </Button>
           <Button
             size="xs"
             variant={view === 'timeline' ? 'secondary' : 'ghost'}
             onClick={() => setView('timeline')}
           >
-            Timeline
+            {t('Timeline')}
+          </Button>
+          <Button
+            size="xs"
+            variant={view === 'compact' ? 'secondary' : 'ghost'}
+            onClick={() => setView('compact')}
+          >
+            {t('Compact')}
           </Button>
           <Button
             size="xs"
@@ -403,7 +545,7 @@ export function ActivityTracker() {
               setOptions(false);
             }}
           >
-            Rules
+            {t('Rules')}
           </Button>
           <Button
             size="xs"
@@ -414,7 +556,7 @@ export function ActivityTracker() {
               setRulesOpen(false);
             }}
           >
-            Options
+            {t('Options')}
           </Button>
         </div>
         {!options && !rulesOpen && view === 'links' && (
@@ -425,14 +567,14 @@ export function ActivityTracker() {
               setLimit(100);
             }}
           >
-            <SelectTrigger aria-label="Group activity by" className="compact-select w-full">
+            <SelectTrigger aria-label={t('Group activity by')} className="compact-select w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="domain">Group by domain</SelectItem>
-              <SelectItem value="rules">Group by my rules</SelectItem>
-              <SelectItem value="project">Group by project / folder</SelectItem>
-              <SelectItem value="none">All full links</SelectItem>
+              <SelectItem value="domain">{t('Group by domain')}</SelectItem>
+              <SelectItem value="rules">{t('Group by my rules')}</SelectItem>
+              <SelectItem value="project">{t('Group by project / folder')}</SelectItem>
+              <SelectItem value="none">{t('All full links')}</SelectItem>
             </SelectContent>
           </Select>
         )}
@@ -443,11 +585,13 @@ export function ActivityTracker() {
             role="alert"
             className="rounded-md border border-destructive/30 p-2 text-xs text-destructive [overflow-wrap:anywhere]"
           >
-            {error}
+            {errorText(error)}
           </p>
         )}
         {!data && !error && (
-          <p className="py-8 text-center text-xs text-muted-foreground">Loading day history…</p>
+          <p className="py-8 text-center text-xs text-muted-foreground">
+            {t('Loading day history…')}
+          </p>
         )}
         {data &&
           (options ? (
@@ -456,16 +600,17 @@ export function ActivityTracker() {
               <div className="space-y-2 border-t pt-3">
                 <Button variant="outline" size="xs" onClick={exportDay}>
                   <Download className="size-3" />
-                  Export this day
+                  {t('Export this day')}
                 </Button>
                 <p className="text-[10px] text-muted-foreground">
-                  Activity has a separate backup from your tab workspaces.
+                  {t('Activity has a separate backup from your tab workspaces.')}
                 </p>
                 {confirmDelete ? (
                   <div className="rounded-md border border-destructive/30 p-2 text-xs">
                     <p>
-                      Delete all activity and the AI summary for {day}? Tracking continues if
-                      enabled.
+                      {t('Delete all activity and the AI summary for ')}
+                      {day}
+                      {t('? Tracking continues if enabled.')}
                     </p>
                     <div className="mt-2 flex gap-2">
                       <Button
@@ -477,10 +622,10 @@ export function ActivityTracker() {
                           setConfirmDelete(false);
                         }}
                       >
-                        Delete day
+                        {t('Delete day')}
                       </Button>
                       <Button variant="ghost" size="xs" onClick={() => setConfirmDelete(false)}>
-                        Cancel
+                        {t('Cancel')}
                       </Button>
                     </div>
                   </div>
@@ -492,7 +637,7 @@ export function ActivityTracker() {
                     onClick={() => setConfirmDelete(true)}
                   >
                     <Trash2 className="size-3" />
-                    Clear this day
+                    {t('Clear this day')}
                   </Button>
                 )}
               </div>
@@ -503,8 +648,11 @@ export function ActivityTracker() {
             <>
               {data.days.length > 0 && (
                 <Select value={data.days.includes(day) ? day : undefined} onValueChange={setDay}>
-                  <SelectTrigger aria-label="Saved activity days" className="compact-select w-full">
-                    <SelectValue placeholder="Browse saved days" />
+                  <SelectTrigger
+                    aria-label={t('Saved activity days')}
+                    className="compact-select w-full"
+                  >
+                    <SelectValue placeholder={t('Browse saved days')} />
                   </SelectTrigger>
                   <SelectContent>
                     {data.days.map((date) => (
@@ -518,10 +666,32 @@ export function ActivityTracker() {
               {!rows.length ? (
                 <div className="space-y-2 py-10 text-center text-muted-foreground">
                   <Clock3 className="mx-auto size-6 stroke-1" />
-                  <p className="text-xs">No recorded activity for this day.</p>
+                  <p className="text-xs">{t('No recorded activity for this day.')}</p>
                   <p className="text-[10px]">
-                    Tracking starts with this update. Browse a web page in Chrome to begin.
+                    {t('Tracking starts with this update. Browse a web page in Chrome to begin.')}
                   </p>
+                </div>
+              ) : view === 'compact' ? (
+                <div className="space-y-1" aria-label={t('Compact timeline')}>
+                  {compactActivity(rows)
+                    .slice(0, limit)
+                    .map((group) => (
+                      <details key={group[0]!.id} className="rounded border p-2 text-[10px]">
+                        <summary className="cursor-pointer break-words">
+                          {time(group[0]!.start)} · {group[0]!.domain} · {group.length}{' '}
+                          {t(' visits')} ·{' '}
+                          {formatActivity(group.reduce((sum, r) => sum + r.end - r.start, 0))}
+                        </summary>
+                        {group.map((r) => (
+                          <article key={r.id} className="mt-2 min-w-0 border-t pt-1">
+                            <p className="break-words">
+                              {time(r.start)} — {time(r.end)} · {r.title}
+                            </p>
+                            <TrackedURL url={r.url} />
+                          </article>
+                        ))}
+                      </details>
+                    ))}
                 </div>
               ) : view === 'timeline' ? (
                 <div className="space-y-2">
@@ -591,7 +761,8 @@ export function ActivityTracker() {
                             className="truncate text-[9px] text-muted-foreground"
                             title={l.workspace + ' / ' + l.folder}
                           >
-                            {l.visits} visits · {l.workspace}
+                            {l.visits} {t(' visits · ')}
+                            {l.workspace}
                             {l.folder ? ' / ' + l.folder : ''}
                           </p>
                         </article>
@@ -604,29 +775,94 @@ export function ActivityTracker() {
                 groups.some((g) => g.links.length > limit) ||
                 groups.length > limit) && (
                 <Button variant="outline" size="xs" onClick={() => setLimit(limit + 100)}>
-                  Show more activity
+                  {t('Show more activity')}
                 </Button>
               )}
-              <section aria-label="AI activity summary" className="space-y-2 rounded-lg border p-3">
-                <h3 className="text-xs font-medium">Day recap</h3>
+              <section
+                aria-label={t('AI activity summary')}
+                className="space-y-2 rounded-lg border p-3"
+              >
+                <h3 className="text-xs font-medium">{t('Day recap')}</h3>
                 <p className="text-[10px] leading-relaxed text-muted-foreground">
-                  Only on request: send this day’s full URLs, titles, durations, project/folder
-                  labels, current group names and time rules to your configured Gemini model. No
-                  page content is read.
+                  {t(
+                    'Only on request: send this day’s addresses at your chosen privacy level, titles, durations, project/folder labels and time rules to your configured Gemini model. Excluded domains are omitted. No page content is read.',
+                  )}
                 </p>
                 <Button
                   variant="secondary"
                   size="xs"
                   disabled={busy || !rows.length}
-                  onClick={() => void act({ type: 'trackerSummary', day })}
+                  onClick={async () => {
+                    const preview = await act({ type: 'trackerSummaryPreview', day });
+                    if (preview) setRecapPreview(preview as ActivitySummaryPreview);
+                  }}
                 >
                   <Sparkles className="size-3" />
                   {busy
-                    ? 'Working…'
+                    ? t('Working…')
                     : data.summary
-                      ? 'Regenerate day summary'
-                      : 'Summarize day with AI'}
+                      ? t('Regenerate day summary')
+                      : t('Summarize day with AI')}
                 </Button>
+                {recapPreview && recapPreview.day === day && (
+                  <div
+                    className="space-y-2 rounded-md border p-2"
+                    aria-label={t('AI recap data preview')}
+                  >
+                    <p className="text-[11px]">
+                      {t(
+                        'Review exactly what will be sent to Google Gemini. This preview expires after 5 minutes. Excluded domains and address privacy are already applied.',
+                      )}
+                    </p>
+                    <p className="text-[10px] text-muted-foreground">
+                      {recapPreview.payload.links.length} {t(' links · ')}
+                      {recapPreview.payload.omitted} {t('omitted · ')}
+                      {formatActivity(recapPreview.payload.totalMs)}
+                    </p>
+                    <details>
+                      <summary className="cursor-pointer text-xs">
+                        {t('View all data to send')}
+                      </summary>
+                      <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-all text-[10px]">
+                        {JSON.stringify(recapPreview.payload, null, 2)}
+                      </pre>
+                    </details>
+                    <div className="flex flex-wrap gap-1">
+                      <Button
+                        size="xs"
+                        disabled={busy}
+                        onClick={async () => {
+                          await act({ type: 'trackerSummary', day, previewId: recapPreview.id });
+                          setRecapPreview(undefined);
+                        }}
+                      >
+                        {t('Send recap to Gemini')}
+                      </Button>
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        disabled={busy}
+                        onClick={() => setRecapPreview(undefined)}
+                      >
+                        {t('Cancel')}
+                      </Button>
+                    </div>
+                  </div>
+                )}
+                {data.summary && (
+                  <p className="text-[10px] text-muted-foreground">
+                    {data.summary.inputThrough
+                      ? t('Recap covers activity through {0}', [
+                          new Date(data.summary.inputThrough).toLocaleString(readLanguage()),
+                        ])
+                      : t('Coverage unknown for this older recap.')}
+                    {data.summaryStale && (
+                      <strong className="block text-amber-600 dark:text-amber-400">
+                        {t('New activity or settings changes · regenerate recap')}
+                      </strong>
+                    )}
+                  </p>
+                )}
                 {data.summary && (
                   <div className="space-y-2 text-[11px] leading-relaxed [overflow-wrap:anywhere]">
                     <p className="whitespace-pre-wrap">{data.summary.summary}</p>
@@ -639,7 +875,7 @@ export function ActivityTracker() {
                     )}
                     {data.summary.suggestions.length > 0 && (
                       <div>
-                        <h4 className="font-medium">Suggestions</h4>
+                        <h4 className="font-medium">{t('Suggestions')}</h4>
                         <ul className="mt-1 list-disc space-y-1 pl-4">
                           {data.summary.suggestions.map((text, index) => (
                             <li key={index}>{text}</li>
@@ -648,7 +884,8 @@ export function ActivityTracker() {
                       </div>
                     )}
                     <p className="text-[9px] text-muted-foreground">
-                      {new Date(data.summary.generatedAt).toLocaleString()} · {data.summary.model}
+                      {new Date(data.summary.generatedAt).toLocaleString(readLanguage())} ·{' '}
+                      {data.summary.model}
                     </p>
                   </div>
                 )}

@@ -54,7 +54,31 @@ try {
         'rgb(0, 0, 0)',
       );
   }
+  for (const [name, value] of [
+    ['AMOLED', 'amoled'],
+    ['Black', 'black'],
+    ['Blue', 'blue'],
+    ['Red', 'red'],
+    ['Dark', 'dark'],
+  ]) {
+    await page.getByRole('button', { name: `Theme ${name}`, exact: true }).click();
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Switch to light theme', exact: true }).click();
+    await page.reload();
+    await page.getByRole('button', { name: 'Switch to dark theme', exact: true }).click();
+    await page.waitForFunction((value) => document.documentElement.dataset.theme === value, value);
+    await palette.waitForFunction(
+      (value) => document.documentElement.dataset.theme === value,
+      value,
+    );
+    await page.getByRole('button', { name: 'General settings', exact: true }).click();
+  }
   await page.getByRole('button', { name: 'Theme Beige', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Switch to dark theme', exact: true }).click();
+  await page.getByRole('button', { name: 'Switch to light theme', exact: true }).click();
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'beige');
+  await palette.waitForFunction(() => document.documentElement.dataset.theme === 'beige');
   await page.reload();
   await page.getByLabel('Workspace folders and tabs').waitFor();
   assert.equal(await page.locator('html').getAttribute('data-theme'), 'beige');

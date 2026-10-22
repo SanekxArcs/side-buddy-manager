@@ -6,6 +6,9 @@ export interface ActivityPage {
   domain: string;
   workspace: string;
   folder: string;
+  folderId?: string;
+  project?: string;
+  projectId?: string;
 }
 export interface ActivityCursor {
   id: string;
@@ -22,11 +25,35 @@ export interface ActivityInterval extends ActivityPage {
   timezone: string;
 }
 export const trackerSettingsSchema = z.object({
-  enabled: z.boolean().default(true),
+  enabled: z.boolean().default(false),
   idleSeconds: z.number().int().min(15).max(3600).default(60),
+  urlMode: z.enum(['domain', 'clean', 'full']).default('clean'),
+  retentionDays: z.union([z.literal(0), z.literal(7), z.literal(30), z.literal(90)]).default(30),
+  excludedDomains: z.array(z.string().min(1).max(253)).max(200).default([]),
+  privacyReviewed: z.boolean().default(false),
+  activeProjectId: z.string().min(1).max(128).nullable().optional(),
 });
 export type TrackerSettings = z.infer<typeof trackerSettingsSchema>;
-export const DEFAULT_TRACKER: TrackerSettings = { enabled: true, idleSeconds: 60 };
+export const DEFAULT_TRACKER: TrackerSettings = trackerSettingsSchema.parse({});
+/** Preserve existing recording choices until the user explicitly reviews them. */
+export function normalizeTrackerSettings(raw: unknown): TrackerSettings {
+  const legacy = raw && typeof raw === 'object' && !('urlMode' in raw);
+  return trackerSettingsSchema.parse(legacy ? { urlMode: 'full', retentionDays: 0, ...raw } : raw);
+}
+export function activityAddress(url: string, settings: TrackerSettings): string | null {
+  const domain = webDomain(url);
+  if (!domain || settings.excludedDomains.some((d) => domain === d || domain.endsWith('.' + d)))
+    return null;
+  const parsed = new URL(url);
+  parsed.username = '';
+  parsed.password = '';
+  if (settings.urlMode === 'domain') return parsed.origin + '/';
+  if (settings.urlMode === 'clean') {
+    parsed.search = '';
+    parsed.hash = '';
+  }
+  return parsed.href;
+}
 export const activityRuleSchema = z.object({
   id: z.string().max(100),
   name: z.string().trim().min(1).max(100),
@@ -42,6 +69,78 @@ export interface ActivitySummary {
   summary: string;
   highlights: string[];
   suggestions: string[];
+  language?: 'en' | 'uk' | 'pl';
+  inputDigest?: string;
+  inputThrough?: number;
+  inputTotalMs?: number;
+}
+export function activitySummaryPayload(
+  day: string,
+  source: ActivityInterval[],
+  settings: TrackerSettings,
+  rules: ActivityRule[],
+) {
+  const rows = [...source]
+    .sort((a, b) => a.start - b.start || a.id.localeCompare(b.id))
+    .flatMap((row) => {
+      const url = activityAddress(row.url, settings);
+      return url
+        ? [{ ...row, url, title: settings.urlMode === 'domain' ? row.domain : row.title }]
+        : [];
+    });
+  if (!rows.length) throw Error('No activity for this day after privacy exclusions.');
+  const links = new Map<
+    string,
+    { url: string; title: string; ms: number; workspace: string; folder: string }
+  >();
+  for (const row of rows) {
+    const key = JSON.stringify([row.url, row.workspace, row.folder, row.project]);
+    const prior = links.get(key);
+    if (prior) prior.ms += Math.max(0, row.end - row.start);
+    else
+      links.set(key, {
+        url: row.url,
+        title: row.title,
+        ms: Math.max(0, row.end - row.start),
+        workspace: row.project ? '' : row.workspace,
+        folder: row.project ?? row.folder,
+      });
+  }
+  const all = [...links.values()].sort((a, b) => b.ms - a.ms),
+    included = all.slice(0, 2000);
+  return {
+    day,
+    totalMs: rows.reduce((sum, r) => sum + Math.max(0, r.end - r.start), 0),
+    omitted: all.length - included.length,
+    visits: new Set(rows.map((r) => r.visitId)).size,
+    domainTransitions: rows
+      .slice(1)
+      .filter(
+        (row, index) =>
+          row.domain !== rows[index]!.domain &&
+          row.start >= rows[index]!.end &&
+          row.start - rows[index]!.end <= 1000,
+      ).length,
+    shortVisits: rows.filter((row) => row.end - row.start < 10000).length,
+    through: rows.reduce((end, row) => Math.max(end, row.end), 0),
+    projects: [
+      ...new Set(included.map((r) => [r.workspace, r.folder].filter(Boolean).join(' / '))),
+    ].slice(0, 500),
+    links: included,
+    rules: rules.filter(
+      (rule) =>
+        rule.enabled &&
+        (rule.kind === 'domain' || settings.urlMode === 'full') &&
+        rows.some((row) => trackerGroup(row, 'rules', [rule]) === rule.name),
+    ),
+  };
+}
+export interface ActivitySummaryPreview {
+  id: string;
+  day: string;
+  at: number;
+  privacyEpoch: number;
+  payload: ReturnType<typeof activitySummaryPayload>;
 }
 export function localDay(at = Date.now()) {
   const d = new Date(at);
@@ -65,7 +164,12 @@ export function webDomain(url: string) {
 }
 export function samePage(a: ActivityPage, b: ActivityPage) {
   return (
-    a.tabId === b.tabId && a.url === b.url && a.workspace === b.workspace && a.folder === b.folder
+    a.tabId === b.tabId &&
+    a.url === b.url &&
+    a.workspace === b.workspace &&
+    a.folder === b.folder &&
+    a.projectId === b.projectId &&
+    a.project === b.project
   );
 }
 export function splitActivity(cursor: ActivityCursor, end: number): ActivityInterval[] {
@@ -94,7 +198,10 @@ export function splitActivity(cursor: ActivityCursor, end: number): ActivityInte
 export function trackerGroup(row: ActivityPage, mode: string, rules: ActivityRule[]) {
   if (mode === 'domain') return row.domain;
   if (mode === 'project')
-    return row.folder ? `${row.workspace} / ${row.folder}` : row.workspace || 'Ungrouped';
+    return (
+      row.project ||
+      (row.folder ? `${row.workspace} / ${row.folder}` : row.workspace || 'Ungrouped')
+    );
   if (mode === 'rules')
     return (
       rules.find(

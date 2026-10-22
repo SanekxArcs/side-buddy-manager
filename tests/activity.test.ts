@@ -8,9 +8,11 @@ import {
   shiftDay,
   validDay,
   webDomain,
+  DEFAULT_TRACKER,
   type ActivityPage,
   type ActivityCursor,
   type ActivityRule,
+  type ActivitySummaryPreview,
 } from '../core/activity';
 import { ActivityDatabase } from '../db/activity';
 import { ActivityService } from '../core/activity-service';
@@ -97,6 +99,19 @@ describe('durable tracker service', () => {
       tabs: { ...h.api.tabs, query: async () => h.tabs.filter((t) => t.active) },
     });
     const service = new ActivityService(engine, db);
+    await db.meta.put({
+      id: 'state',
+      cursor: null,
+      rules: [],
+      status: 'Ready',
+      settings: {
+        ...DEFAULT_TRACKER,
+        enabled: true,
+        urlMode: 'full',
+        retentionDays: 0,
+        privacyReviewed: true,
+      },
+    });
     await service.initialize();
     return {
       h,
@@ -111,6 +126,48 @@ describe('durable tracker service', () => {
       },
     };
   }
+  it('captures automatic folder time and explicit shared-tool projects as separate intervals', async () => {
+    const f = await setup();
+    let now = new Date(2026, 9, 21, 10).getTime();
+    vi.spyOn(Date, 'now').mockImplementation(() => now);
+    try {
+      const s = (await f.engine.execute({
+        type: 'create',
+        kind: 'folder',
+        title: 'Client',
+        parentId: 'inbox',
+      })) as import('../core/model').State;
+      const folder = s.nodes.find((n) => n.title === 'Client')!;
+      const nodeId = s.bindings[0]!.nodeId;
+      await f.engine.execute({ type: 'move', id: nodeId, parentId: folder.id });
+      await f.service.capture(now);
+      now += 5000;
+      await f.service.capture(now);
+      await f.engine.execute({ type: 'move', id: nodeId, parentId: 'inbox' });
+      const settings = (await f.db.meta.get('state'))!.settings;
+      await f.service.command({
+        type: 'trackerSettings',
+        settings: { ...settings, activeProjectId: folder.id },
+      });
+      now += 7000;
+      await f.service.capture(now);
+      const rows = (await f.db.intervals.toArray()).filter((r) => r.end > r.start);
+      expect(rows.reduce((sum, r) => sum + r.end - r.start, 0)).toBe(12000);
+      expect(rows.find((r) => r.folderId === folder.id)).toMatchObject({ folder: 'Client' });
+      expect(rows.find((r) => r.projectId === folder.id)).toMatchObject({
+        folder: '',
+        project: 'Inbox / Client',
+      });
+      await expect(
+        f.service.command({
+          type: 'trackerSettings',
+          settings: { ...settings, activeProjectId: 'missing' },
+        }),
+      ).rejects.toThrow('existing project');
+    } finally {
+      await f.db.delete();
+    }
+  });
   it('counts one foreground tab, navigations, pauses and durable same-session restart without overlap', async () => {
     const f = await setup();
     const base = new Date(2026, 9, 21, 10).getTime();
@@ -212,6 +269,232 @@ describe('durable tracker service', () => {
       expect(await f.db.intervals.count()).toBe(0);
       await f.service.capture(now + 5000);
       expect(await f.db.intervals.count()).toBe(0);
+    } finally {
+      await f.db.delete();
+    }
+  });
+  it('records nothing before opt-in and applies exclusions and address privacy to future intervals', async () => {
+    const f = await setup();
+    let now = new Date(2026, 9, 21, 10).getTime();
+    vi.spyOn(Date, 'now').mockImplementation(() => now);
+    try {
+      await f.db.meta.delete('state');
+      await f.service.capture(now);
+      now += 1000;
+      await f.service.capture(now);
+      expect(await f.db.intervals.count()).toBe(0);
+      await f.service.command({
+        type: 'trackerSettings',
+        settings: { ...DEFAULT_TRACKER, enabled: true, privacyReviewed: true },
+      });
+      now += 1000;
+      await f.service.capture(now);
+      expect((await f.db.intervals.toArray())[0]?.url).toBe('https://docs.example.com/client/a');
+      await f.service.command({
+        type: 'trackerSettings',
+        settings: {
+          ...DEFAULT_TRACKER,
+          enabled: true,
+          excludedDomains: ['EXAMPLE.com'],
+          privacyReviewed: true,
+        },
+      });
+      const count = await f.db.intervals.count();
+      now += 1000;
+      await f.service.capture(now);
+      expect(await f.db.intervals.count()).toBe(count);
+      expect((await f.db.meta.get('state'))?.cursor).toBeNull();
+    } finally {
+      await f.db.delete();
+    }
+  });
+  it('prunes expired days and summaries together and supports clearing all history', async () => {
+    const f = await setup();
+    const now = new Date(2026, 9, 21, 10).getTime();
+    vi.spyOn(Date, 'now').mockReturnValue(now);
+    try {
+      await f.db.intervals.bulkPut([
+        { ...splitActivity(cursor(now), now + 1000)[0]!, id: 'old', day: '2026-10-14' },
+        { ...splitActivity(cursor(now), now + 1000)[0]!, id: 'kept', day: '2026-10-15' },
+      ]);
+      await f.db.summaries.put({
+        day: '2026-10-14',
+        model: 'test',
+        generatedAt: now,
+        summary: 'Old private summary',
+        highlights: [],
+        suggestions: [],
+      });
+      await f.service.command({
+        type: 'trackerSettings',
+        settings: { ...DEFAULT_TRACKER, retentionDays: 7 },
+      });
+      expect((await f.db.intervals.toArray()).map((r) => r.id)).toEqual(['kept']);
+      expect(await f.db.summaries.count()).toBe(0);
+      await f.service.command({ type: 'trackerDeleteAll' });
+      expect(await f.db.intervals.count()).toBe(0);
+      expect((await f.db.meta.get('state'))?.cursor).toBeNull();
+    } finally {
+      await f.db.delete();
+    }
+  });
+  it('rejects invalid tracker commands before checkpointing any time', async () => {
+    const f = await setup();
+    const now = new Date(2026, 9, 21, 10).getTime();
+    vi.spyOn(Date, 'now').mockReturnValue(now);
+    try {
+      await f.service.capture(now);
+      const before = await f.db.meta.get('state');
+      await expect(
+        f.service.command({ type: 'trackerSettings', settings: { enabled: 'yes' } }),
+      ).rejects.toThrow();
+      await expect(f.service.command({ type: 'trackerRead', day: 'invalid' })).rejects.toThrow();
+      await expect(f.service.command({ type: 'trackerUnknown' })).rejects.toThrow();
+      expect(await f.db.meta.get('state')).toEqual(before);
+      expect(await f.db.intervals.count()).toBe(0);
+    } finally {
+      await f.db.delete();
+    }
+  });
+  it.each(['trackerDeleteDay', 'trackerDeleteAll', 'trackerSettings'] as const)(
+    'discards an in-flight recap after %s and prevents duplicate requests',
+    async (type) => {
+      const f = await setup();
+      let now = new Date(2026, 9, 21, 10).getTime();
+      vi.spyOn(Date, 'now').mockImplementation(() => now);
+      Object.assign(chrome, { permissions: { contains: async () => true } });
+      Object.assign(chrome.storage, {
+        local: { get: async () => ({ nestedAI: { apiKey: 'fixture', model: 'test' } }) },
+      });
+      let finish!: (response: Response) => void;
+      const fetcher = vi.fn(
+        () =>
+          new Promise<Response>((resolve) => {
+            finish = resolve;
+          }),
+      );
+      vi.stubGlobal('fetch', fetcher);
+      try {
+        await f.service.capture(now);
+        now += 1000;
+        await f.service.capture(now);
+        const preview = (await f.service.command({
+          type: 'trackerSummaryPreview',
+          day: localDay(now),
+        })) as ActivitySummaryPreview;
+        const request = f.service.command({
+          type: 'trackerSummary',
+          day: localDay(now),
+          previewId: preview.id,
+        });
+        const rejected = expect(request).rejects.toThrow(/discarded/);
+        await vi.waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1));
+        await expect(
+          f.service.command({ type: 'trackerSummary', day: localDay(now), previewId: preview.id }),
+        ).rejects.toThrow('already being generated');
+        await f.service.command(
+          type === 'trackerSettings'
+            ? { type, settings: { ...DEFAULT_TRACKER, enabled: false } }
+            : { type, day: localDay(now) },
+        );
+        finish(
+          new Response(
+            JSON.stringify({
+              candidates: [
+                {
+                  finishReason: 'STOP',
+                  content: {
+                    parts: [
+                      {
+                        text: JSON.stringify({
+                          summary: 'Private recap',
+                          highlights: [],
+                          suggestions: [],
+                        }),
+                      },
+                    ],
+                  },
+                },
+              ],
+            }),
+          ),
+        );
+        await rejected;
+        expect(await f.db.summaries.count()).toBe(0);
+        if (type !== 'trackerSettings') expect(await f.db.intervals.count()).toBe(0);
+      } finally {
+        await f.db.delete();
+      }
+    },
+  );
+  it('persists a local preview across worker restart and sends exactly the reviewed payload once', async () => {
+    const f = await setup();
+    let now = new Date(2026, 9, 21, 10).getTime();
+    vi.spyOn(Date, 'now').mockImplementation(() => now);
+    Object.assign(chrome, { permissions: { contains: async () => true } });
+    let recapLanguage = 'en';
+    Object.assign(chrome.storage, {
+      local: {
+        get: async () => ({ nestedAI: { apiKey: 'fixture', model: 'test', recapLanguage } }),
+      },
+    });
+    const fetcher = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            candidates: [
+              {
+                finishReason: 'STOP',
+                content: {
+                  parts: [
+                    {
+                      text: JSON.stringify({
+                        summary: 'Reviewed recap',
+                        highlights: [],
+                        suggestions: [],
+                      }),
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+        ),
+    );
+    vi.stubGlobal('fetch', fetcher);
+    try {
+      await f.service.capture(now);
+      now += 1000;
+      await f.service.capture(now);
+      const preview = (await f.service.command({
+        type: 'trackerSummaryPreview',
+        day: localDay(now),
+      })) as ActivitySummaryPreview;
+      expect(fetcher).not.toHaveBeenCalled();
+      const restarted = new ActivityService(f.engine, f.db);
+      await restarted.initialize();
+      await restarted.command({
+        type: 'trackerSummary',
+        day: localDay(now),
+        previewId: preview.id,
+      });
+      const [, options] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
+      const prompt = JSON.parse(options.body as string).contents[0].parts[0].text as string;
+      expect(prompt).toContain('in English.');
+      expect(JSON.parse(prompt.slice(prompt.indexOf('\n') + 1))).toEqual(preview.payload);
+      const fresh = (await restarted.command({ type: 'trackerRead', day: localDay(now) })) as {
+        summaryStale: boolean;
+      };
+      expect(fresh.summaryStale).toBe(false);
+      recapLanguage = 'uk';
+      const changed = (await restarted.command({ type: 'trackerRead', day: localDay(now) })) as {
+        summaryStale: boolean;
+      };
+      expect(changed.summaryStale).toBe(true);
+      await expect(
+        restarted.command({ type: 'trackerSummary', day: localDay(now), previewId: preview.id }),
+      ).rejects.toThrow('expired');
+      expect(fetcher).toHaveBeenCalledTimes(1);
     } finally {
       await f.db.delete();
     }

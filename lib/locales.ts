@@ -1,0 +1,653 @@
+// English keys remain stable across languages. Names, URLs and user-defined statuses are data.
+const rows = `
+Sync now|Синхронізувати зараз|Synchronizuj teraz
+Work Buddy connection|Підключення Work Buddy|Połączenie Work Buddy
+Send browser activity to Work Buddy|Надсилати активність браузера у Work Buddy|Wysyłaj aktywność przeglądarki do Work Buddy
+Share recorded browser activity and project labels with your Work Buddy daily timeline. Query strings and fragments are removed. No page content is sent.|Додавайте записану активність браузера та назви проєктів до хронології Work Buddy. Параметри URL і фрагменти видаляються. Вміст сторінок не надсилається.|Dodawaj zarejestrowaną aktywność przeglądarki i nazwy projektów do osi czasu Work Buddy. Parametry adresów i fragmenty są usuwane. Treść stron nie jest wysyłana.
+Import Work Buddy connection|Імпортувати підключення Work Buddy|Importuj połączenie Work Buddy
+Connect and allow server access|Підключити й дозволити доступ до сервера|Połącz i zezwól na dostęp do serwera
+Paired PC|Пов’язаний ПК|Sparowany komputer
+Last synced|Остання синхронізація|Ostatnia synchronizacja
+Import .env.workbuddy-sync from your PC. Its write key stays in this extension profile; it is not included in the build or backups. Local deletions update the cloud copy on the next successful sync. Cloud retention is at most 90 days.|Імпортуйте .env.workbuddy-sync з вашого ПК. Ключ запису зберігається в цьому профілі розширення, не у збірці чи резервних копіях. Локальні видалення оновлять хмарну копію після успішної синхронізації. Хмарне зберігання — до 90 днів.|Zaimportuj .env.workbuddy-sync z komputera. Klucz zapisu pozostaje w tym profilu rozszerzenia, poza kompilacją i kopiami zapasowymi. Usunięcia lokalne zaktualizują chmurę przy kolejnej udanej synchronizacji. Dane w chmurze są przechowywane do 90 dni.
+Move to workspace root|Перемістити в корінь простору|Przenieś do katalogu głównego obszaru
+Tracked today|Відстежено сьогодні|Śledzono dzisiaj
+Selection controls|Дії з вибраним|Działania zaznaczenia
+Choose an existing project folder.|Виберіть наявну папку проєкту.|Wybierz istniejący folder projektu.
+Review this sign-in address in the saved home settings before reopening it.|Перед відкриттям перевірте цю адресу входу в налаштуваннях збереженої адреси.|Przed ponownym otwarciem sprawdź ten adres logowania w ustawieniach zapisanego adresu.
+Confirm that you want to keep this sign-in address.|Підтвердьте збереження цієї адреси входу.|Potwierdź zachowanie tego adresu logowania.
+Compact|Компактно|Kompaktowo
+Compact timeline|Компактна хронологія|Kompaktowa oś czasu
+Recap covers activity through {0}|Підсумок охоплює активність до {0}|Podsumowanie obejmuje aktywność do {0}
+Coverage unknown for this older recap.|Для цього старого підсумку межі охоплення невідомі.|Zakres tego starszego podsumowania jest nieznany.
+New activity or settings changes · regenerate recap|Нова активність або зміни налаштувань · оновіть підсумок|Nowa aktywność lub zmiana ustawień · odśwież podsumowanie
+Recap language|Мова підсумку|Język podsumowania
+Independent of the interface language.|Не залежить від мови інтерфейсу.|Niezależny od języka interfejsu.
+Diagnostics downloaded. Contains counts only, without credentials or browsing content.|Діагностику завантажено. Лише кількості, без ключів та вмісту переглядів.|Diagnostyka pobrana. Tylko liczby, bez kluczy i treści przeglądania.
+Share diagnostics|Поділитися діагностикою|Udostępnij diagnostykę
+Edit saved home|Змінити збережену адресу|Edytuj zapisany adres główny
+Home address|Домашня адреса|Adres główny
+This looks like a temporary sign-in address. Choose the application page or explicitly keep this address.|Схоже на тимчасову адресу входу. Виберіть сторінку застосунку або явно залиште цю адресу.|To wygląda na tymczasowy adres logowania. Wybierz stronę aplikacji lub świadomie zachowaj ten adres.
+Keep this sign-in address|Залишити цю адресу входу|Zachowaj ten adres logowania
+Use current page as home|Використати поточну сторінку як домашню|Ustaw bieżącą stronę jako główną
+Save home address|Зберегти домашню адресу|Zapisz adres główny
+Project timing|Час проєктів|Czas projektów
+Working on|Працюю над|Pracuję nad
+Automatic · tab folder|Автоматично · папка вкладки|Automatycznie · folder karty
+Tracking paused|Відстеження призупинено|Śledzenie wstrzymane
+Shared tabs count toward this project until you switch back to Automatic.|Спільні вкладки враховуються в цьому проєкті, доки не повернете автоматичний режим.|Wspólne karty liczą się do tego projektu do powrotu do trybu automatycznego.
+Time follows each tab’s project folder.|Час враховується за папкою проєкту кожної вкладки.|Czas jest przypisywany do folderu projektu każdej karty.
+Recent projects|Недавні проєкти|Ostatnie projekty
+Choose a recent project to reveal its existing tabs.|Виберіть недавній проєкт, щоб показати його вкладки.|Wybierz ostatni projekt, aby pokazać jego istniejące karty.
+Bottom menu|Нижнє меню|Dolne menu
+More actions|Інші дії|Więcej działań
+New folder at root|Нова папка в корені|Nowy folder w katalogu głównym
+Create in|Створити в|Utwórz w
+Workspace root|Корінь робочого простору|Główny folder obszaru
+A folder with this name already exists here.|Папка з такою назвою тут уже існує.|Folder o tej nazwie już tu istnieje.
+Today in this project|Сьогодні в цьому проєкті|Dzisiaj w tym projekcie
+Observed foreground browser time only.|Лише спостережений час у браузері на передньому плані.|Tylko zaobserwowany czas przeglądarki na pierwszym planie.
+Language|Мова|Język
+Appearance|Вигляд|Wygląd
+AI|ШІ|AI
+Search|Пошук|Szukaj
+Workspaces|Робочі простори|Obszary robocze
+Statuses|Статуси|Statusy
+Data|Дані|Dane
+Dark|Темна|Ciemny
+White|Біла|Biały
+Black|Чорна|Czarny
+Blue|Синя|Niebieski
+Red|Червона|Czerwony
+Beige|Бежева|Beżowy
+AMOLED|AMOLED|AMOLED
+30 days|30 днів|30 dni
+7 days|7 днів|7 dni
+90 days|90 днів|90 dni
+A fresh workspace|Новий робочий простір|Nowy obszar roboczy
+A separate space for your next project.|Окремий простір для наступного проєкту.|Osobne miejsce na kolejny projekt.
+AI activity summary|ШІ-підсумок активності|Podsumowanie aktywności AI
+AI group|ШІ-групування|Grupuj z AI
+AI grouping|Групування за допомогою ШІ|Grupowanie z AI
+AI grouping scope|Область ШІ-групування|Zakres grupowania AI
+AI recap data preview|Перегляд даних для ШІ-підсумку|Podgląd danych podsumowania AI
+AI runs only when you request it. Grouping sends open-tab titles, URLs and folder metadata to Google Gemini. AI search sends up to 2,000 items from the selected filter. Page contents, cookies and browsing history are not read.|ШІ працює лише за вашим запитом. Групування надсилає Google Gemini назви й адреси відкритих вкладок та метадані тек. ШІ-пошук надсилає до 2000 елементів вибраного фільтра. Вміст сторінок, cookies та історія браузера не зчитуються.|AI działa tylko na żądanie. Grupowanie wysyła do Google Gemini tytuły i adresy otwartych kart oraz metadane folderów. Wyszukiwanie AI wysyła do 2000 elementów wybranego filtra. Treść stron, pliki cookie i historia przeglądarki nie są odczytywane.
+AI search settings|Налаштування ШІ-пошуку|Ustawienia wyszukiwania AI
+AI settings|Налаштування ШІ|Ustawienia AI
+AI: {0}/{1} items|ШІ: {0}/{1} елементів|AI: {0}/{1} elementów
+Activity day|День активності|Dzień aktywności
+Activity has a separate backup from your tab workspaces.|Активність має окрему резервну копію від робочих просторів.|Aktywność ma osobną kopię zapasową niż obszary robocze.
+Activity retention|Зберігання активності|Przechowywanie aktywności
+Activity tracker|Облік активності|Rejestr aktywności
+Add a folder or a saved link. Your open tabs are in Inbox.|Додайте теку або посилання. Відкриті вкладки містяться в Inbox.|Dodaj folder lub zapisany link. Otwarte karty są w Inbox.
+Add rule|Додати правило|Dodaj regułę
+Add status|Додати статус|Dodaj status
+Add time rule|Додати правило часу|Dodaj regułę czasu
+Address without query or fragment|Адреса без параметрів і фрагмента|Adres bez parametrów i fragmentu
+All full links|Усі повні адреси|Wszystkie pełne adresy
+All workspaces and windows|Усі простори та вікна|Wszystkie obszary i okna
+Already in|Уже в|Już w
+Analyze again|Проаналізувати ще раз|Analizuj ponownie
+Analyze open tabs|Проаналізувати вкладки|Analizuj otwarte karty
+Appearance settings|Налаштування вигляду|Ustawienia wyglądu
+Applied instantly to the panel and search. Saved on this browser.|Одразу застосовується до панелі й пошуку. Зберігається в цьому браузері.|Stosowane od razu w panelu i wyszukiwaniu. Zapisywane w tej przeglądarce.
+Apply grid|Застосувати сітку|Zastosuj siatkę
+Apply rules now|Застосувати правила|Zastosuj reguły teraz
+Apply selected groups|Застосувати вибрані групи|Zastosuj wybrane grupy
+Apply AI group {0}|Застосувати ШІ-групу {0}|Zastosuj grupę AI {0}
+Archive|Архів|Archiwum
+Archive folder|Архівувати теку|Archiwizuj folder
+Archive in {0}|Архів у {0}|Archiwum w {0}
+Archived folders|Архівовані теки|Zarchiwizowane foldery
+Ask|Запитувати|Pytaj
+Ask AI|Запитати ШІ|Zapytaj AI
+Ask keeps closed links in Pending until you decide.|Закриті посилання очікуватимуть на ваше рішення.|Zamknięte linki czekają na Twoją decyzję.
+Ask keeps closures pending for your decision. Save keeps a link to reopen; Remove clears unsaved entries. Saved home tabs remain available.|«Запитувати» залишає закриті вкладки на розгляд. «Зберігати» лишає посилання, «Видаляти» прибирає незбережені записи. Вкладки зі збереженою домашньою адресою залишаються доступними.|„Pytaj” pozostawia zamknięte karty do decyzji. „Zapisuj” zachowuje link, „Usuwaj” usuwa niezapisane wpisy. Karty z adresem domowym pozostają dostępne.
+At home|На домашній адресі|Pod adresem domowym
+Auto-routing rules|Правила автосортування|Reguły automatycznego przenoszenia
+Automatic routing|Автосортування|Automatyczne przenoszenie
+Automatic tracking|Автоматичний облік|Automatyczne rejestrowanie
+Automatically follows active tabs; click to locate again|Стежить за активною вкладкою; натисніть, щоб знайти її|Śledzi aktywną kartę; kliknij, aby znaleźć ją ponownie
+Away from home|Поза домашньою адресою|Poza adresem domowym
+Away from home · return to saved address|Поза домом · повернутися до збереженої адреси|Poza domem · wróć do zapisanego adresu
+Back up your workspaces, saved tabs, folders and routing rules. API keys and appearance preferences stay on this browser.|Резервна копія просторів, вкладок, тек і правил. API-ключі та вигляд залишаються в цьому браузері.|Kopia obszarów, zapisanych kart, folderów i reguł. Klucze API i wygląd pozostają w tej przeglądarce.
+Bookmark|Закладка|Zakładka
+Bookmark access is off|Доступ до закладок вимкнено|Dostęp do zakładek jest wyłączony
+Bookmarks|Закладки|Zakładki
+Bookmarks on|Закладки увімкнено|Zakładki włączone
+Browse saved days|Переглянути збережені дні|Przeglądaj zapisane dni
+By domain|За доменом|Według domeny
+Cancel|Скасувати|Anuluj
+Cancel edit|Скасувати редагування|Anuluj edycję
+Change status for {0}|Змінити статус для {0}|Zmień status dla {0}
+Choose what to record. New installations start paused. Existing recording choices are preserved until you change them.|Виберіть, що записувати. Нове встановлення починає з паузи. Попередні налаштування зберігаються, доки ви їх не зміните.|Wybierz, co rejestrować. Nowa instalacja zaczyna od pauzy. Dotychczasowe ustawienia pozostają do czasu ich zmiany.
+Choose your model and manage the local API key. AI grouping and AI search run only when you request them.|Виберіть модель і налаштуйте локальний API-ключ. ШІ-групування та пошук працюють лише за вашим запитом.|Wybierz model i zarządzaj lokalnym kluczem API. Grupowanie i wyszukiwanie AI działają tylko na żądanie.
+Chrome groups|Групи Chrome|Grupy Chrome
+Chrome groups are created separately per window. Pinned tabs keep their pin and only move in the logical tree. Saved home addresses stay intact.|Групи Chrome створюються окремо для кожного вікна. Закріплені вкладки лишаються закріпленими й переміщуються лише в дереві. Домашні адреси зберігаються.|Grupy Chrome powstają osobno w każdym oknie. Przypięte karty zachowują przypięcie i zmieniają miejsce tylko w drzewie. Adresy domowe pozostają bez zmian.
+Clear all activity…|Очистити всю активність…|Wyczyść całą aktywność…
+Clear this day|Очистити цей день|Wyczyść ten dzień
+Client work|Робота для клієнта|Praca dla klienta
+Close|Закрити|Zamknij
+Close and remove tab|Закрити й видалити вкладку|Zamknij i usuń kartę
+Close item details|Закрити властивості|Zamknij szczegóły
+Close search|Закрити пошук|Zamknij wyszukiwanie
+Close · saved home stays|Закрити · домашня адреса лишається|Zamknij · adres domowy zostaje
+Closed tab|Закрита вкладка|Zamknięta karta
+Collapse URL|Згорнути адресу|Zwiń adres
+Collapse folder|Згорнути теку|Zwiń folder
+Color|Колір|Kolor
+Color follows status|Колір за статусом|Kolor według statusu
+Columns|Стовпці|Kolumny
+Configure pinned grid|Налаштувати сітку закріплених|Ustaw siatkę przypiętych
+Confirm routing|Підтвердити переміщення|Potwierdź przenoszenie
+Counts only the active HTTP(S) tab in the focused Chrome window. Background tabs, incognito, other apps, idle and locked time are excluded. Enable recording when you need it.|Враховується лише активна HTTP(S)-вкладка у вікні Chrome з фокусом. Фонові вкладки, інкогніто, інші програми, простій і блокування виключені. Вмикайте запис за потреби.|Uwzględnia tylko aktywną kartę HTTP(S) w oknie Chrome z fokusem. Karty w tle, incognito, inne aplikacje, bezczynność i blokada są wykluczone. Włączaj zapis w razie potrzeby.
+Create|Створити|Utwórz
+Create AI Chrome groups|Створювати групи Chrome за допомогою ШІ|Twórz grupy Chrome z AI
+Create AI routing rules|Створювати правила за допомогою ШІ|Twórz reguły z AI
+Create Chrome tab groups|Створювати групи вкладок Chrome|Twórz grupy kart Chrome
+Create routing rules|Створювати правила сортування|Twórz reguły przenoszenia
+Custom icon|Власна піктограма|Własna ikona
+Custom name|Власна назва|Własna nazwa
+Data settings|Налаштування даних|Ustawienia danych
+Day recap|Підсумок дня|Podsumowanie dnia
+Default: Gemini 3.5 Flash-Lite. Load models to add other choices, then save your selection.|Типово: Gemini 3.5 Flash-Lite. Завантажте список моделей для інших варіантів і збережіть вибір.|Domyślnie: Gemini 3.5 Flash-Lite. Wczytaj modele, aby dodać inne opcje, i zapisz wybór.
+Delete|Видалити|Usuń
+Delete & keep contents|Видалити, зберігши вміст|Usuń, zachowując zawartość
+Delete all activity|Видалити всю активність|Usuń całą aktywność
+Delete all activity and AI recaps? Recording can continue if enabled.|Видалити всю активність і ШІ-підсумки? Запис може тривати, якщо його ввімкнено.|Usunąć całą aktywność i podsumowania AI? Włączone rejestrowanie może być kontynuowane.
+Delete all activity and the AI summary for|Видалити всю активність і ШІ-підсумок за|Usuń całą aktywność i podsumowanie AI za
+Delete day|Видалити день|Usuń dzień
+Delete rule {0}|Видалити правило {0}|Usuń regułę {0}
+Delete snapshot {0}|Видалити знімок {0}|Usuń migawkę {0}
+Delete status|Видалити статус|Usuń status
+Delete this container?|Видалити цей контейнер?|Usunąć ten kontener?
+Delete “|Видалити «|Usuń „
+Destination no longer exists|Місце призначення вже видалено|Miejsce docelowe już nie istnieje
+Direct live tabs. One group per window.|Безпосередні відкриті вкладки. Одна група на вікно.|Bezpośrednie otwarte karty. Jedna grupa na okno.
+Dismiss error|Приховати помилку|Zamknij błąd
+Domain|Домен|Domena
+Domain (without https://)|Домен (без https://)|Domena (bez https://)
+Domain + subdomains|Домен і піддомени|Domena i subdomeny
+Domain only|Лише домен|Tylko domena
+Drag tiles to any cell. Right-click a tile to change its size or icon. Extra rows appear when needed.|Перетягуйте плитки в будь-яку комірку. Праве клацання змінює розмір чи піктограму. Нові рядки з’являються за потреби.|Przeciągaj kafelki do dowolnej komórki. Prawy przycisk zmienia rozmiar lub ikonę. Dodatkowe wiersze pojawiają się w razie potrzeby.
+Drag {0}|Перетягнути {0}|Przeciągnij {0}
+Drop here for workspace root|Перетягніть сюди в корінь простору|Upuść tutaj w katalogu głównym obszaru
+Duplicate|Дублювати|Duplikuj
+Enable {0}|Увімкнути {0}|Włącz {0}
+Excluded activity domains|Виключені з обліку домени|Domeny wykluczone z rejestru
+Excluded domains|Виключені домени|Wykluczone domeny
+Existing|Наявна|Istniejąca
+Expand folder|Розгорнути теку|Rozwiń folder
+Export|Експорт|Eksport
+Export JSON|Експорт JSON|Eksport JSON
+Export current workspace|Експорт поточного простору|Eksport bieżącego obszaru
+Export this day|Експорт цього дня|Eksport tego dnia
+Favorite|Обране|Ulubione
+Find project, folder or tab|Знайти проєкт, теку чи вкладку|Znajdź projekt, folder lub kartę
+Finding your tabs…|Шукаємо вкладки…|Szukanie kart…
+Folder|Тека|Folder
+Folder archive|Архів тек|Archiwum folderów
+Folder color|Колір теки|Kolor folderu
+Folder colors, icons, statuses, routing rules and Chrome group mapping are in each folder’s menu.|Колір, піктограма, статус, правила та групи Chrome налаштовуються в меню кожної теки.|Kolory, ikony, statusy, reguły i grupy Chrome są w menu każdego folderu.
+Folder settings|Налаштування теки|Ustawienia folderu
+Folder status|Статус теки|Status folderu
+Folder status controls|Керування статусами тек|Zarządzanie statusami folderów
+For review|На перевірку|Do sprawdzenia
+Forget key|Видалити ключ|Usuń klucz
+Forget saved place|Забути збережене місце|Zapomnij zapisane miejsce
+Full address|Повна адреса|Pełny adres
+Gemini API key|API-ключ Gemini|Klucz API Gemini
+Gemini model|Модель Gemini|Model Gemini
+General settings|Загальні налаштування|Ustawienia ogólne
+Go home|На домашню адресу|Wróć do adresu domowego
+Group activity by|Групувати активність за|Grupuj aktywność według
+Group by domain|За доменом|Według domeny
+Group by my rules|За моїми правилами|Według moich reguł
+Group by project / folder|За проєктом / текою|Według projektu / folderu
+Group name|Назва групи|Nazwa grupy
+Group tabs|Групувати вкладки|Grupuj karty
+Icon or emoji|Піктограма або емодзі|Ikona lub emoji
+Import|Імпорт|Import
+Import JSON|Імпорт JSON|Import JSON
+Include AI tab {0}|Включити вкладку ШІ {0}|Uwzględnij kartę AI {0}
+Include bookmarks|Додати закладки|Uwzględnij zakładki
+Include bookmarks alongside tabs, folders and projects. Access is optional; your bookmarks are never edited.|Показувати закладки разом із вкладками, теками й проєктами. Доступ необов’язковий; закладки не змінюються.|Pokazuj zakładki razem z kartami, folderami i projektami. Dostęp jest opcjonalny; zakładki nie są edytowane.
+Its folders and tabs move to its parent, or Inbox for a workspace. Open tabs and saved links are kept.|Вміст переміститься до батьківської теки, або до Inbox для простору. Відкриті вкладки й посилання збережуться.|Zawartość trafi do folderu nadrzędnego lub Inbox w przypadku obszaru. Otwarte karty i zapisane linki zostaną zachowane.
+Keep activity for|Зберігати активність|Przechowuj aktywność przez
+Keep these closed links, or remove them.|Збережіть ці закриті посилання або видаліть їх.|Zachowaj te zamknięte linki lub je usuń.
+Keep these privacy settings|Зберегти ці налаштування приватності|Zachowaj te ustawienia prywatności
+Keep your tree organized, one item at a time.|Упорядковуйте дерево, елемент за елементом.|Porządkuj drzewo, element po elemencie.
+Kept when this tab or Chrome group closes.|Зберігається після закриття вкладки чи групи Chrome.|Zostaje po zamknięciu karty lub grupy Chrome.
+Link|Посилання|Link
+Links|Посилання|Linki
+Live|Відкрита|Otwarta
+Live · window {0}|Відкрита · вікно {0}|Otwarta · okno {0}
+Load models|Завантажити моделі|Wczytaj modele
+Loading day history…|Завантаження історії днів…|Wczytywanie historii dni…
+Loading tracker…|Завантаження обліку…|Wczytywanie rejestru…
+Loading…|Завантаження…|Wczytywanie…
+Local|Локально|Lokalnie
+Local project history and saved copies.|Локальна історія проєктів і збережені копії.|Lokalna historia projektów i zapisane kopie.
+Locate active|Знайти активну|Znajdź aktywną
+Lower priority number wins, then the longest pattern, then rule ID. Saved homes and manual routing overrides stay put.|Перемагає менше число пріоритету, далі довший шаблон, потім ID правила. Домашні адреси та ручні винятки не переміщуються.|Wygrywa niższy numer priorytetu, potem dłuższy wzorzec, następnie ID reguły. Adresy domowe i ręczne wyjątki nie są przenoszone.
+Make Nested Tabs feel like yours.|Налаштуйте Nested Tabs під себе.|Dostosuj Nested Tabs do siebie.
+Manage statuses|Керувати статусами|Zarządzaj statusami
+Mapped Chrome group|Пов’язана група Chrome|Powiązana grupa Chrome
+Matching bookmarks|Знайдені закладки|Pasujące zakładki
+Model|Модель|Model
+Move|Перемістити|Przenieś
+Move down|Нижче|W dół
+Move selected item to|Перемістити вибраний елемент до|Przenieś wybrany element do
+Move selected items to|Перемістити вибрані елементи до|Przenieś wybrane elementy do
+Move status {0} {1}|Перемістити статус {0}: {1}|Przenieś status {0}: {1}
+Move to|Перемістити до|Przenieś do
+Move up|Вище|W górę
+Name|Назва|Nazwa
+New|Нова|Nowa
+New status|Новий статус|Nowy status
+New tab|Нова вкладка|Nowa karta
+New tabs and changed URLs, across windows. Saved homes and manually moved tabs stay put.|Нові вкладки й змінені адреси в усіх вікнах. Домашні адреси та вручну переміщені вкладки залишаються на місці.|Nowe karty i zmienione adresy we wszystkich oknach. Adresy domowe i ręcznie przeniesione karty pozostają na miejscu.
+New workspace|Новий простір|Nowy obszar
+New {0}|Створення: {0}|Utwórz: {0}
+Next activity day|Наступний день активності|Następny dzień aktywności
+No matching bookmarks.|Закладок не знайдено.|Nie znaleziono zakładek.
+No matching items. Try another term or Ask AI.|Нічого не знайдено. Змініть запит або запитайте ШІ.|Brak wyników. Zmień zapytanie lub zapytaj AI.
+No matching tabs.|Відповідних вкладок немає.|Brak pasujących kart.
+No recorded activity for this day.|За цей день активності немає.|Brak zapisanej aktywności z tego dnia.
+No status|Без статусу|Bez statusu
+No statuses yet. Add your first one above.|Статусів ще немає. Додайте перший вище.|Brak statusów. Dodaj pierwszy powyżej.
+Nothing removed.|Нічого не видалено.|Nic nie usunięto.
+On close|При закритті|Przy zamknięciu
+Only on request: send this day’s addresses at your chosen privacy level, titles, durations, project/folder labels and time rules to your configured Gemini model. Excluded domains are omitted. No page content is read.|Лише за запитом: надсилаються адреси цього дня відповідно до приватності, назви, тривалість, назви проєктів/тек і правила часу до вибраної моделі Gemini. Виключені домени пропускаються. Вміст сторінок не зчитується.|Tylko na żądanie: adresy dnia zgodnie z ustawieniami prywatności, tytuły, czas, nazwy projektów/folderów i reguły czasu trafiają do wybranego modelu Gemini. Wykluczone domeny są pomijane. Treść stron nie jest odczytywana.
+Open|Відкрити|Otwórz
+Open a new Chrome tab in this workspace|Відкрити нову вкладку Chrome в цьому просторі|Otwórz nową kartę Chrome w tym obszarze
+Open all|Відкрити все|Otwórz wszystko
+Open all {0} saved tabs|Відкрити збережені вкладки: {0}|Otwórz zapisane karty: {0}
+Open link ↗|Відкрити посилання ↗|Otwórz link ↗
+Open quick search with|Відкрити швидкий пошук:|Otwórz szybkie wyszukiwanie:
+Optional semantic search with Gemini.|Необов’язковий семантичний пошук Gemini.|Opcjonalne wyszukiwanie semantyczne z Gemini.
+Options|Параметри|Opcje
+Organization can be undone from Snapshots & recovery.|Зміни дерева можна скасувати в «Знімках і відновленні».|Zmiany drzewa można cofnąć w „Migawkach i odzyskiwaniu”.
+Organize open tabs across all normal windows.|Упорядкуйте відкриті вкладки у звичайних вікнах.|Uporządkuj otwarte karty w zwykłych oknach.
+Other matches:|Інші збіги:|Inne dopasowania:
+PINNED|ЗАКРІПЛЕНІ|PRZYPIĘTE
+Panel views|Розділи панелі|Widoki panelu
+Pause activity tracking|Призупинити облік активності|Wstrzymaj rejestrowanie aktywności
+Pause when idle after|Пауза при бездіяльності через|Pauza po bezczynności przez
+Pending closure|Очікує рішення|Czeka na decyzję
+Pending closures|Закриті вкладки на розгляд|Zamknięte karty do decyzji
+Pin|Закріпити|Przypnij
+Pinned grid|Сітка закріплених|Siatka przypiętych
+Pinned grid columns|Стовпці сітки закріплених|Kolumny siatki przypiętych
+Pinned grid rows|Рядки сітки закріплених|Wiersze siatki przypiętych
+Pinned tabs|Закріплені вкладки|Przypięte karty
+Pinned tile size|Розмір закріпленої плитки|Rozmiar przypiętego kafelka
+Previous activity day|Попередній день активності|Poprzedni dzień aktywności
+Project|Проєкт|Projekt
+Project notes|Нотатки проєкту|Notatki projektu
+Protected — unchanged|Захищена — без змін|Chroniona — bez zmian
+Ranked local search and optional AI across tabs, projects and bookmarks.|Локальний пошук із ранжуванням і необов’язковим ШІ серед вкладок, проєктів і закладок.|Lokalne wyszukiwanie z rankingiem i opcjonalnym AI w kartach, projektach i zakładkach.
+Recently removed · 30 days|Нещодавно видалені · 30 днів|Ostatnio usunięte · 30 dni
+Recorded address detail|Деталізація записаних адрес|Szczegółowość zapisywanych adresów
+Redo|Повторити|Ponów
+Refresh open tabs|Оновити відкриті вкладки|Odśwież otwarte karty
+Refresh preview|Оновити перегляд|Odśwież podgląd
+Refresh tabs|Оновити вкладки|Odśwież karty
+Regenerate day summary|Повторити підсумок дня|Wygeneruj podsumowanie ponownie
+Remove|Видалити|Usuń
+Remove saved place|Видалити збережене місце|Usuń zapisane miejsce
+Rename|Перейменувати|Zmień nazwę
+Rename status|Перейменувати статус|Zmień nazwę statusu
+Reset icon|Скинути піктограму|Resetuj ikonę
+Restore|Відновити|Przywróć
+Restore copy|Відновити копію|Przywróć kopię
+Restore creates a saved copy. Current projects stay intact.|Відновлення створює збережену копію. Поточні проєкти не змінюються.|Przywracanie tworzy zapisaną kopię. Bieżące projekty pozostają bez zmian.
+Restore folder|Відновити теку|Przywróć folder
+Resume activity tracking|Відновити облік активності|Wznów rejestrowanie aktywności
+Return home {0}|На домашню адресу: {0}|Wróć do adresu domowego: {0}
+Review exactly what will be sent to Google Gemini. This preview expires after 5 minutes. Excluded domains and address privacy are already applied.|Перегляньте точні дані для Google Gemini. Перегляд дійсний 5 хвилин. Виключення доменів і приватність адрес уже враховано.|Sprawdź dokładne dane dla Google Gemini. Podgląd wygasa po 5 minutach. Wykluczenia domen i prywatność adresów są już uwzględnione.
+Review titles and URLs before sending (|Переглянути назви й адреси перед надсиланням (|Sprawdź tytuły i adresy przed wysłaniem (
+Routing changed. Preview again before applying.|Сортування змінилося. Оновіть перегляд перед застосуванням.|Reguły lub karty się zmieniły. Odśwież podgląd przed zastosowaniem.
+Routing pattern|Шаблон сортування|Wzorzec przenoszenia
+Routing preview|Перегляд сортування|Podgląd przenoszenia
+Rows|Рядки|Wiersze
+Rule match type|Тип збігу правила|Typ dopasowania reguły
+Rules|Правила|Reguły
+Rules label your time reports, including past days. They do not move tabs. The first enabled match wins; domain matches include subdomains.|Правила позначають звіти часу, зокрема за минулі дні. Вкладки не переміщуються. Перемагає перше ввімкнене правило; домени включають піддомени.|Reguły opisują raporty czasu, także z poprzednich dni. Nie przenoszą kart. Wygrywa pierwsze włączone dopasowanie; domeny obejmują subdomeny.
+Rules:|Правила:|Reguły:
+Running panel version|Версія відкритої панелі|Wersja otwartego panelu
+Save|Зберегти|Zapisz
+Save & close|Зберегти й закрити|Zapisz i zamknij
+Save & close all|Зберегти й закрити все|Zapisz i zamknij wszystko
+Save & close all {0} open tabs · keep group|Зберегти й закрити вкладки: {0} · зберегти групу|Zapisz i zamknij otwarte karty: {0} · zachowaj grupę
+Save & close · keep in extension|Зберегти й закрити · лишити в розширенні|Zapisz i zamknij · zachowaj w rozszerzeniu
+Save AI settings|Зберегти налаштування ШІ|Zapisz ustawienia AI
+Save a snapshot from a folder or workspace menu.|Збережіть знімок із меню теки чи простору.|Zapisz migawkę z menu folderu lub obszaru.
+Save domain exclusions|Зберегти виключення доменів|Zapisz wykluczenia domen
+Save home|Зберегти домашню адресу|Zapisz adres domowy
+Save homes|Зберегти домашні адреси|Zapisz adresy domowe
+Save status|Зберегти статус|Zapisz status
+Saved|Збережена|Zapisana
+Saved activity days|Збережені дні активності|Zapisane dni aktywności
+Saved home|Збережена домашня адреса|Zapisany adres domowy
+Saved locally|Збережено локально|Zapisano lokalnie
+Saved pinned tab|Збережена закріплена вкладка|Zapisana przypięta karta
+Saving…|Збереження…|Zapisywanie…
+Search Chrome bookmarks|Пошук у закладках Chrome|Szukaj w zakładkach Chrome
+Search all projects · Alt+Shift+K|Пошук у всіх проєктах · Alt+Shift+K|Szukaj we wszystkich projektach · Alt+Shift+K
+Search everything|Пошук усюди|Szukaj wszędzie
+Search settings|Налаштування пошуку|Ustawienia wyszukiwania
+Searching…|Пошук…|Wyszukiwanie…
+Select|Вибрати|Wybierz
+Select pinned {0}|Вибрати закріплену: {0}|Wybierz przypiętą: {0}
+Select visible|Вибрати видимі|Wybierz widoczne
+Select {0}|Вибрати {0}|Wybierz {0}
+Selected item|Вибраний елемент|Wybrany element
+Send recap to Gemini|Надіслати підсумок Gemini|Wyślij podsumowanie do Gemini
+Send tab {0}|Надіслати вкладку {0}|Wyślij kartę {0}
+Settings|Налаштування|Ustawienia
+Settings close policy|Дія при закритті в налаштуваннях|Zachowanie przy zamknięciu w ustawieniach
+Settings sections|Розділи налаштувань|Sekcje ustawień
+Settings workspace|Простір у налаштуваннях|Obszar w ustawieniach
+Shared across all folders and workspaces. Use ↑ / ↓ to set the order shown in folder selectors. Choose a status in a folder’s menu. Colors match Chrome’s group palette; enable Color follows status to also color its folder icon and mapped Chrome groups.|Спільні для всіх тек і просторів. Стрілки ↑ / ↓ змінюють порядок у списках. Статус вибирається в меню теки. Кольори відповідають палітрі Chrome; «Колір за статусом» також змінює піктограму теки й пов’язані групи.|Wspólne dla wszystkich folderów i obszarów. Strzałki ↑ / ↓ zmieniają kolejność na listach. Status wybierasz w menu folderu. Kolory odpowiadają palecie Chrome; „Kolor według statusu” zmienia też ikonę folderu i powiązane grupy.
+Shortening retention deletes older activity and summaries immediately. Address detail and exclusions apply to future recording and all new AI recaps; existing history is unchanged.|Скорочення строку зберігання одразу видаляє старі записи й підсумки. Деталізація адрес і виключення діють для нових записів та ШІ-підсумків; наявна історія не змінюється.|Skrócenie okresu od razu usuwa starszą aktywność i podsumowania. Szczegółowość adresów i wykluczenia dotyczą nowych zapisów i podsumowań AI; istniejąca historia pozostaje bez zmian.
+Show full URL|Показати повну адресу|Pokaż pełny adres
+Show more activity|Показати більше активності|Pokaż więcej aktywności
+Showing the first 100 matches.|Показано перші 100 збігів.|Pokazano pierwsze 100 dopasowań.
+Snapshot|Знімок|Migawka
+Snapshots|Знімки|Migawki
+Snapshots & recovery|Знімки й відновлення|Migawki i odzyskiwanie
+Snapshots and recovery|Знімки та відновлення|Migawki i odzyskiwanie
+Sort A–Z|Сортувати А–Я|Sortuj A–Z
+Status|Статус|Status
+Status color|Колір статусу|Kolor statusu
+Status management|Керування статусами|Zarządzanie statusami
+Status name|Назва статусу|Nazwa statusu
+Subdomains are excluded too. Domain-only mode also replaces page titles with the domain. Workspace and folder labels are still recorded.|Піддомени також виключені. У режимі «Лише домен» назви сторінок замінюються доменом. Назви просторів і тек усе ще записуються.|Subdomeny też są wykluczone. Tryb „Tylko domena” zastępuje tytuły stron domeną. Nazwy obszarów i folderów nadal są zapisywane.
+Suggested by AI|Запропоновано ШІ|Propozycja AI
+Suggestions|Пропозиції|Propozycje
+Summarize day with AI|Підсумувати день за допомогою ШІ|Podsumuj dzień z AI
+Switch to dark theme|Увімкнути темну тему|Włącz ciemny motyw
+Switch to light theme|Увімкнути світлу тему|Włącz jasny motyw
+Switch to tab ↗|Перейти до вкладки ↗|Przejdź do karty ↗
+Tab|Вкладка|Karta
+Tabs|Вкладки|Karty
+Tabs to send to Gemini|Вкладки для надсилання Gemini|Karty do wysłania do Gemini
+Tabs, projects and bookmarks…|Вкладки, проєкти й закладки…|Karty, projekty i zakładki…
+The key stays in this extension's local settings and is excluded from project exports. Bookmark Helper remains independent.|Ключ зберігається локально в налаштуваннях розширення й не експортується з проєктами. Bookmark Helper залишається незалежним.|Klucz pozostaje w lokalnych ustawieniach rozszerzenia i nie jest eksportowany z projektami. Bookmark Helper pozostaje niezależny.
+Theme|Тема|Motyw
+Theme {0}|Тема: {0}|Motyw: {0}
+Tile columns|Стовпці плитки|Kolumny kafelka
+Tile rows|Рядки плитки|Wiersze kafelka
+Time grouping rules|Правила групування часу|Reguły grupowania czasu
+Time is checkpointed every minute; unobserved sleep/restart gaps are skipped. No history is imported from Chrome. Full addresses may contain sensitive information.|Час зберігається щохвилини; невідомі проміжки сну чи перезапуску пропускаються. Історія Chrome не імпортується. Повні адреси можуть містити чутливі дані.|Czas jest zapisywany co minutę; nieobserwowane przerwy snu lub restartu są pomijane. Historia Chrome nie jest importowana. Pełne adresy mogą zawierać dane wrażliwe.
+Time rule group name|Назва групи правила часу|Nazwa grupy reguły czasu
+Time rule match type|Тип збігу правила часу|Typ dopasowania reguły czasu
+Time rule pattern|Шаблон правила часу|Wzorzec reguły czasu
+Timeline|Хронологія|Oś czasu
+Today|Сьогодні|Dzisiaj
+Toggle archive in {0}|Перемкнути архів у {0}|Przełącz archiwum w {0}
+Toggle folder archive|Розгорнути або згорнути архів тек|Rozwiń lub zwiń archiwum folderów
+Total active time|Загальний активний час|Łączny aktywny czas
+Tracker|Облік|Rejestr
+Tracker idle timeout|Час бездіяльності до паузи|Czas bezczynności do pauzy
+Tracker preferences|Налаштування обліку|Ustawienia rejestru
+Tracking starts with this update. Browse a web page in Chrome to begin.|Облік починається з цього оновлення. Відкрийте вебсторінку в Chrome.|Rejestrowanie zaczyna się od tej aktualizacji. Otwórz stronę w Chrome.
+Try again|Спробувати ще раз|Spróbuj ponownie
+URL|Адреса|Adres
+URL contains|Адреса містить|Adres zawiera
+URL text|Текст адреси|Tekst adresu
+Undo restores organization. It does not close or reopen Chrome tabs.|Скасування відновлює структуру. Вкладки Chrome не закриваються й не відкриваються.|Cofanie przywraca strukturę. Nie zamyka ani nie otwiera kart Chrome.
+Undo tree change|Скасувати зміну дерева|Cofnij zmianę drzewa
+Unpin|Відкріпити|Odepnij
+Until I delete it|Доки не видалю|Dopóki nie usunę
+Update home|Оновити домашню адресу|Zaktualizuj adres domowy
+Upload custom icon|Завантажити власну піктограму|Prześlij własną ikonę
+Upload icon|Завантажити піктограму|Prześlij ikonę
+View all data to send|Переглянути всі дані для надсилання|Zobacz wszystkie wysyłane dane
+When a tab closes|При закритті вкладки|Gdy karta się zamyka
+Window|Вікно|Okno
+Winning rule:|Правило-переможець:|Zwycięska reguła:
+Working…|Виконується…|Przetwarzanie…
+Workspace|Простір|Obszar
+Workspace folders and tabs|Теки й вкладки простору|Foldery i karty obszaru
+Workspace settings|Налаштування простору|Ustawienia obszaru
+Workspace · all windows|Простір · усі вікна|Obszar · wszystkie okna
+analyzed ·|проаналізовано ·|przeanalizowano ·
+conflicts|конфліктів|konfliktów
+current items and saved snapshots. Folders and tabs stay.|поточних елементів і збережених знімків. Теки й вкладки залишаться.|bieżących elementów i zapisanych migawek. Foldery i karty zostają.
+links ·|посилань ·|linków ·
+live|відкритих|otwartych
+moves ·|переміщень ·|przeniesień ·
+omitted ·|пропущено ·|pominięto ·
+proposed groups|запропонованих груп|proponowanych grup
+saved|збережених|zapisanych
+selected|вибрано|wybrano
+selected open web tabs. Gemini reads their titles, URLs and ancestor folder metadata. It proposes existing or new groups; nothing moves until you apply the selection. Page contents are not read.|вибраних відкритих вкладок. Gemini отримує їхні назви, адреси й метадані батьківських тек. Він пропонує групи; переміщення відбудеться лише після підтвердження. Вміст сторінок не зчитується.|wybranych otwartych kart. Gemini odczytuje ich tytuły, adresy i metadane folderów nadrzędnych. Proponuje grupy; przenoszenie nastąpi dopiero po zatwierdzeniu. Treść stron nie jest odczytywana.
+tabs|вкладок|kart
+used|використано|użyto
+visits|відвідувань|wizyt
+visits ·|відвідувань ·|wizyt ·
+· Stored locally|· Зберігається локально|· Przechowywane lokalnie
+· saved home|· домашня адреса|· adres domowy
+· {0} left unchanged|· {0} без змін|· {0} bez zmian
+”? It will be cleared from|»? Його буде видалено з|”? Zostanie usunięty z
+? Tracking continues if enabled.|? Облік триватиме, якщо його ввімкнено.|? Włączone rejestrowanie będzie kontynuowane.
+. Change extension shortcuts in Chrome → Extensions → Keyboard shortcuts.|. Змінюйте комбінації в Chrome → Розширення → Комбінації клавіш.|. Zmień skróty w Chrome → Rozszerzenia → Skróty klawiszowe.
+. Closed, navigated or manually moved tabs are skipped when applying.|. Закриті, переміщені вручну вкладки та вкладки зі зміненою адресою пропускаються.|. Zamknięte, ręcznie przeniesione karty i karty ze zmienionym adresem są pomijane.
+{0}{1} results|{0}{1} результатів|{0}{1} wyników
+{0} bookmarks available|Доступно закладок: {0}|Dostępne zakładki: {0}
+{0} · {1} used|{0} · використано: {1}|{0} · użyto: {1}
+↑ ↓ navigate · Enter open · Esc close|↑ ↓ навігація · Enter відкрити · Esc закрити|↑ ↓ nawigacja · Enter otwórz · Esc zamknij
+Action completed.|Дію виконано.|Działanie zakończone.
+Arrow keys navigate. Enter opens or expands. Space selects. Shift+F10 opens actions.|Стрілки — навігація. Enter — відкрити або розгорнути. Пробіл — вибрати. Shift+F10 — дії.|Strzałki — nawigacja. Enter — otwórz lub rozwiń. Spacja — wybierz. Shift+F10 — działania.
+All|Усе|Wszystko
+Projects|Проєкти|Projekty
+New folder|Нова тека|Nowy folder
+New saved link|Нове збережене посилання|Nowy zapisany link
+Search all projects|Пошук у всіх проєктах|Szukaj we wszystkich projektach
+Ask every time|Щоразу запитувати|Pytaj za każdym razem
+Save link|Зберігати посилання|Zapisuj link
+Remove entry|Видаляти запис|Usuwaj wpis
+30 seconds|30 секунд|30 sekund
+1 minute|1 хвилина|1 minuta
+2 minutes|2 хвилини|2 minuty
+5 minutes|5 хвилин|5 minut
+Status color {0}|Колір статусу: {0}|Kolor statusu: {0}
+Edit status {0}|Редагувати статус {0}|Edytuj status {0}
+Delete status {0}|Видалити статус {0}|Usuń status {0}
+grey|сірий|szary
+blue|синій|niebieski
+red|червоний|czerwony
+yellow|жовтий|żółty
+green|зелений|zielony
+pink|рожевий|różowy
+purple|фіолетовий|fioletowy
+cyan|блакитний|błękitny
+orange|помаранчевий|pomarańczowy
+AI settings saved.|Налаштування ШІ збережено.|Ustawienia AI zapisane.
+API key removed.|API-ключ видалено.|Klucz API usunięty.
+Loaded {0} available models. Choose one above.|Завантажено моделей: {0}. Виберіть модель вище.|Wczytano modele: {0}. Wybierz model powyżej.
+Moved {0} tabs · {1} new folders · {2} rules · {3} changed/closed tabs skipped.|Переміщено вкладок: {0} · нових тек: {1} · правил: {2} · пропущено змінених/закритих: {3}.|Przeniesiono kart: {0} · nowych folderów: {1} · reguł: {2} · pominięto zmienionych/zamkniętych: {3}.
+Enter your Gemini API key.|Введіть API-ключ Gemini.|Wprowadź klucz API Gemini.
+Gemini access was not granted.|Доступ до Gemini не надано.|Nie przyznano dostępu do Gemini.
+Add a Gemini API key in AI settings.|Додайте API-ключ Gemini в налаштуваннях ШІ.|Dodaj klucz API Gemini w ustawieniach AI.
+Choose a valid Gemini model.|Виберіть коректну модель Gemini.|Wybierz poprawny model Gemini.
+Could not reach Gemini or the request timed out. Try again.|Не вдалося з’єднатися з Gemini або час запиту вичерпано. Спробуйте ще раз.|Nie udało się połączyć z Gemini lub upłynął limit czasu. Spróbuj ponownie.
+Gemini rejected the API key or model access.|Gemini відхилив ключ або доступ до моделі.|Gemini odrzucił klucz API lub dostęp do modelu.
+Gemini quota or rate limit reached. Try again later.|Вичерпано квоту або ліміт запитів Gemini. Спробуйте пізніше.|Osiągnięto limit Gemini. Spróbuj później.
+This Gemini model is unavailable. Load models in AI settings.|Ця модель Gemini недоступна. Завантажте моделі в налаштуваннях ШІ.|Ten model Gemini jest niedostępny. Wczytaj modele w ustawieniach AI.
+Gemini request failed ({0}). No changes were made.|Запит Gemini завершився помилкою ({0}). Змін не внесено.|Żądanie Gemini nie powiodło się ({0}). Nie wprowadzono zmian.
+Gemini did not complete the response. No changes were made; try again.|Gemini не завершив відповідь. Змін не внесено; спробуйте знову.|Gemini nie zakończył odpowiedzi. Nie wprowadzono zmian; spróbuj ponownie.
+Gemini returned invalid JSON. No changes were made.|Gemini повернув некоректні дані JSON. Змін не внесено.|Gemini zwrócił niepoprawne dane JSON. Nie wprowadzono zmian.
+Enter an API key first.|Спочатку введіть API-ключ.|Najpierw wprowadź klucz API.
+Could not load Gemini models ({0}).|Не вдалося завантажити моделі Gemini ({0}).|Nie udało się wczytać modeli Gemini ({0}).
+Choose up to 5000 distinct open web tabs.|Виберіть до 5000 різних відкритих вебвкладок.|Wybierz do 5000 różnych otwartych kart internetowych.
+Some selected tabs changed or closed. Review the selection and try again.|Деякі вкладки змінилися або закрилися. Перевірте вибір і повторіть.|Niektóre karty zmieniły się lub zamknęły. Sprawdź wybór i spróbuj ponownie.
+AI returned an invalid grouping proposal. Nothing was moved.|ШІ повернув некоректну пропозицію групування. Нічого не переміщено.|AI zwrócił niepoprawną propozycję grupowania. Nic nie przeniesiono.
+AI referenced a missing parent folder. Generate a new proposal.|ШІ вказав відсутню батьківську теку. Створіть нову пропозицію.|AI wskazał brakujący folder nadrzędny. Wygeneruj nową propozycję.
+AI referenced an unknown destination folder.|ШІ вказав невідому теку призначення.|AI wskazał nieznany folder docelowy.
+AI returned an unknown or duplicate tab. No changes were made.|ШІ повернув невідому або повторну вкладку. Змін не внесено.|AI zwrócił nieznaną lub powtórzoną kartę. Nie wprowadzono zmian.
+No open web tabs to organize.|Немає відкритих вебвкладок для групування.|Brak otwartych kart internetowych do uporządkowania.
+The open tab list is too large for one AI request. Close some tabs and try again.|Список завеликий для одного ШІ-запиту. Зменште вибір і повторіть.|Lista jest za duża dla jednego żądania AI. Zmniejsz wybór i spróbuj ponownie.
+This proposal expired. Generate it again.|Пропозиція застаріла. Створіть її знову.|Propozycja wygasła. Wygeneruj ją ponownie.
+Unknown proposal group.|Невідома група пропозиції.|Nieznana grupa propozycji.
+Duplicate tab in proposal.|Повторна вкладка у пропозиції.|Powtórzona karta w propozycji.
+A destination folder was removed. Generate a new proposal.|Теку призначення видалено. Створіть нову пропозицію.|Folder docelowy został usunięty. Wygeneruj nową propozycję.
+A destination workspace was removed.|Простір призначення видалено.|Docelowy obszar został usunięty.
+Enable Gemini access in AI settings first.|Спочатку надайте доступ до Gemini в налаштуваннях ШІ.|Najpierw włącz dostęp do Gemini w ustawieniach AI.
+This proposal is already being applied.|Ця пропозиція вже застосовується.|Ta propozycja jest już stosowana.
+Proposal not found. Generate it again.|Пропозицію не знайдено. Створіть її знову.|Nie znaleziono propozycji. Wygeneruj ją ponownie.
+Enable bookmark search first.|Спочатку ввімкніть пошук закладок.|Najpierw włącz wyszukiwanie zakładek.
+This bookmark address cannot be opened by the extension.|Розширення не може відкрити цю адресу закладки.|Rozszerzenie nie może otworzyć tego adresu zakładki.
+Enter a domain or part of a URL (up to 2048 characters).|Введіть домен або частину адреси (до 2048 символів).|Wprowadź domenę lub fragment adresu (do 2048 znaków).
+Enter a valid domain, such as youtube.com.|Введіть коректний домен, наприклад youtube.com.|Wprowadź poprawną domenę, np. youtube.com.
+Enter a valid domain.|Введіть коректний домен.|Wprowadź poprawną domenę.
+This item no longer exists.|Цей елемент уже видалено.|Ten element już nie istnieje.
+This address cannot be saved.|Цю адресу не можна зберегти.|Tego adresu nie można zapisać.
+Chrome cannot reopen this address.|Chrome не може відкрити цю адресу.|Chrome nie może ponownie otworzyć tego adresu.
+Routing changed since this preview. Preview the rules again before applying.|Після перегляду дані змінилися. Оновіть перегляд правил перед застосуванням.|Dane zmieniły się od podglądu. Odśwież podgląd reguł przed zastosowaniem.
+Choose a tab.|Виберіть вкладку.|Wybierz kartę.
+Use a status name from 1 to 40 characters.|Назва статусу має містити від 1 до 40 символів.|Nazwa statusu musi mieć od 1 do 40 znaków.
+Choose a status color.|Виберіть колір статусу.|Wybierz kolor statusu.
+Status no longer exists.|Цей статус уже видалено.|Ten status już nie istnieje.
+A status with this name already exists.|Статус із такою назвою вже існує.|Status o tej nazwie już istnieje.
+You can create up to 200 statuses.|Можна створити до 200 статусів.|Możesz utworzyć do 200 statusów.
+Choose up or down.|Виберіть напрямок: вище чи нижче.|Wybierz kierunek: w górę lub w dół.
+Choose a folder or workspace.|Виберіть теку або простір.|Wybierz folder lub obszar.
+Open a normal Chrome window first.|Спочатку відкрийте звичайне вікно Chrome.|Najpierw otwórz zwykłe okno Chrome.
+Chrome did not return the new tab.|Chrome не повернув нову вкладку.|Chrome nie zwrócił nowej karty.
+Enter a name.|Введіть назву.|Wprowadź nazwę.
+Use an http, https, file URL, or a blank tab.|Використовуйте адресу http, https, file або порожню вкладку.|Użyj adresu http, https, file lub pustej karty.
+Create this status in General settings first.|Спочатку створіть статус у загальних налаштуваннях.|Najpierw utwórz status w ustawieniach ogólnych.
+Choose an emoji or small image.|Виберіть емодзі або невелике зображення.|Wybierz emoji lub mały obraz.
+Choose an emoji or small PNG/JPEG/WebP image.|Виберіть емодзі або невелике зображення PNG/JPEG/WebP.|Wybierz emoji lub mały obraz PNG/JPEG/WebP.
+Choose an image smaller than 5 MB.|Виберіть зображення менше 5 МБ.|Wybierz obraz mniejszy niż 5 MB.
+Only folders support native groups.|Лише теки підтримують групи Chrome.|Tylko foldery obsługują grupy Chrome.
+Save a home address first.|Спочатку збережіть домашню адресу.|Najpierw zapisz adres domowy.
+Chrome did not duplicate this tab.|Chrome не продублював вкладку.|Chrome nie zduplikował tej karty.
+Choose a folder.|Виберіть теку.|Wybierz folder.
+Snapshot not found.|Знімок не знайдено.|Nie znaleziono migawki.
+Close the live tab before removing its saved entry.|Закрийте відкриту вкладку перед видаленням збереженого запису.|Zamknij otwartą kartę przed usunięciem zapisanego wpisu.
+This closure has already been resolved.|Рішення щодо цієї вкладки вже прийнято.|Ta zamknięta karta została już rozpatrzona.
+The Inbox cannot be deleted.|Inbox не можна видалити.|Nie można usunąć Inbox.
+No activity for this day after privacy exclusions.|За цей день немає активності з урахуванням виключень.|Brak aktywności z tego dnia po uwzględnieniu wykluczeń.
+A summary for this day is already being generated.|Підсумок цього дня вже створюється.|Podsumowanie tego dnia jest już generowane.
+Configure Gemini in General settings → AI first.|Спочатку налаштуйте Gemini: Загальні налаштування → ШІ.|Najpierw skonfiguruj Gemini: Ustawienia ogólne → AI.
+Activity was deleted or privacy settings changed. The summary was discarded.|Активність видалено або приватність змінено. Підсумок відхилено.|Aktywność usunięto lub zmieniono prywatność. Podsumowanie odrzucono.
+This day is outside the retention period. The summary was discarded.|Цей день поза строком зберігання. Підсумок відхилено.|Ten dzień jest poza okresem przechowywania. Podsumowanie odrzucono.
+Choose a workspace to export.|Виберіть простір для експорту.|Wybierz obszar do eksportu.
+Backup exceeds 20 MB.|Резервна копія перевищує 20 МБ.|Kopia zapasowa przekracza 20 MB.
+Duplicate status IDs or names.|Повторні ID або назви статусів.|Powtórzone ID lub nazwy statusów.
+Duplicate item IDs.|Повторні ID елементів.|Powtórzone ID elementów.
+Duplicate rule IDs.|Повторні ID правил.|Powtórzone ID reguł.
+A routing rule must target a folder.|Правило має вказувати на теку.|Reguła musi wskazywać folder.
+Invalid parent.|Некоректний батьківський елемент.|Niepoprawny element nadrzędny.
+A tab cannot be a parent.|Вкладка не може містити інші елементи.|Karta nie może zawierać innych elementów.
+A saved tab needs a URL.|Збережена вкладка повинна мати адресу.|Zapisana karta musi mieć adres.
+Only folders can map native groups.|Лише теки можна пов’язувати з групами Chrome.|Tylko foldery można łączyć z grupami Chrome.
+Backup contains a cycle.|Резервна копія містить циклічну структуру.|Kopia zapasowa zawiera cykl.
+Import would exceed 200 statuses.|Імпорт перевищить ліміт у 200 статусів.|Import przekroczyłby limit 200 statusów.
+Background service unavailable.|Фоновий процес недоступний.|Proces w tle jest niedostępny.
+Background service unavailable. Reload the extension and try again.|Фоновий процес недоступний. Перезавантажте розширення й повторіть.|Proces w tle jest niedostępny. Przeładuj rozszerzenie i spróbuj ponownie.
+Reload Nested Tabs in chrome://extensions to update the background service.|Перезавантажте Nested Tabs на chrome://extensions для оновлення фонового процесу.|Przeładuj Nested Tabs na chrome://extensions, aby zaktualizować proces w tle.
+selected open web tabs. Gemini reads their titles, URLs and folder metadata in the selected workspaces. Nothing moves until you apply the selection. Page contents are not read.|вибраних відкритих вкладок. Gemini отримує їхні назви, адреси й метадані тек у вибраних просторах. Переміщення відбудеться лише після підтвердження. Вміст сторінок не зчитується.|wybranych otwartych kart. Gemini otrzymuje ich tytuły, adresy i metadane folderów w wybranych obszarach. Przenoszenie nastąpi dopiero po zatwierdzeniu. Treść stron nie jest odczytywana.
+Choose a valid workspace scope for the selected tabs.|Виберіть коректні простори для вибраних вкладок.|Wybierz poprawne obszary dla wybranych kart.
+Could not save the status. Try again.|Не вдалося зберегти статус. Повторіть спробу.|Nie udało się zapisać statusu. Spróbuj ponownie.
+Could not change the status order.|Не вдалося змінити порядок статусів.|Nie udało się zmienić kolejności statusów.
+Bookmark access was not granted.|Доступ до закладок не надано.|Nie przyznano dostępu do zakładek.
+This preview expired or activity changed. Review the day again before sending.|Перегляд застарів або активність змінилася. Перегляньте день ще раз перед надсиланням.|Podgląd wygasł lub aktywność się zmieniła. Sprawdź dzień ponownie przed wysłaniem.
+Archived ·|Архів ·|Archiwum ·
+Save and close|Зберегти й закрити|Zapisz i zamknij
+Save and close group|Зберегти й закрити групу|Zapisz i zamknij grupę
+Open group|Відкрити групу|Otwórz grupę
+Close saved tab|Закрити збережену вкладку|Zamknij zapisaną kartę
+Close and remove|Закрити й видалити|Zamknij i usuń
+Switch to pinned|Перейти до закріпленої|Przejdź do przypiętej
+Open saved pinned|Відкрити збережену закріплену|Otwórz zapisaną przypiętą
+Pinned · window {0}|Закріплена · вікно {0}|Przypięta · okno {0}
+Saved pinned · click to reopen|Збережена закріплена · натисніть, щоб відкрити|Zapisana przypięta · kliknij, aby otworzyć
+Duplicates|Дублікати|Duplikaty
+Archived copy|Архівна копія|Zarchiwizowana kopia
+Duplicate manager|Менеджер дублікатів|Menedżer duplikatów
+Find duplicates|Знайти дублікати|Znajdź duplikaty
+Only identical HTTP(S) addresses match, including query parameters and fragments. Open tabs and saved copies are reviewed separately. Nothing changes during scanning.|Збігаються лише повністю однакові HTTP(S)-адреси, включно з параметрами й фрагментами. Відкриті вкладки та збережені копії розглядаються окремо. Пошук нічого не змінює.|Pasują tylko identyczne adresy HTTP(S), wraz z parametrami i fragmentami. Otwarte karty i zapisane kopie są sprawdzane osobno. Skanowanie niczego nie zmienia.
+Duplicate scope|Область пошуку дублікатів|Zakres wyszukiwania duplikatów
+All workspaces|Усі простори|Wszystkie obszary
+Duplicate type|Тип дублікатів|Typ duplikatów
+Open duplicates|Відкриті дублікати|Otwarte duplikaty
+Saved duplicates|Збережені дублікати|Zapisane duplikaty
+Scan duplicates|Шукати дублікати|Skanuj duplikaty
+Duplicate address {0}|Повторна адреса {0}|Powtórzony adres {0}
+{0} copies|Копій: {0}|Kopie: {0}
+Clean up copy {0}|Очистити копію {0}|Usuń nadmiarową kopię {0}
+Keep copy {0}|Залишити копію {0}|Zachowaj kopię {0}
+Keep this copy|Залишити цю копію|Zachowaj tę kopię
+Active tab|Активна вкладка|Aktywna karta
+Pinned|Закріплена|Przypięta
+Playing audio|Відтворює звук|Odtwarza dźwięk
+Essential|Важлива|Niezbędna
+Saved metadata|Збережені метадані|Zapisane metadane
+Previous copies|Попередні копії|Poprzednie kopie
+Next copies|Наступні копії|Następne kopie
+Previous groups|Попередні групи|Poprzednie grupy
+Next groups|Наступні групи|Następne grupy
+Closed: {0} · removed: {1} · changed/skipped: {2} · unfinished: {3}|Закрито: {0} · видалено: {1} · змінено/пропущено: {2} · не завершено: {3}|Zamknięto: {0} · usunięto: {1} · zmieniono/pominięto: {2} · niedokończone: {3}
+Closed tabs remain saved. Removed saved copies are in Recently removed. Scan again before another cleanup.|Закриті вкладки залишаються збереженими. Видалені копії — у нещодавно видалених. Перед наступним очищенням повторіть пошук.|Zamknięte karty pozostają zapisane. Usunięte kopie są w ostatnio usuniętych. Przed kolejnym czyszczeniem przeskanuj ponownie.
+{0} duplicate groups · {1} selected (maximum 100)|Груп дублікатів: {0} · вибрано: {1} (максимум 100)|Grupy duplikatów: {0} · wybrano: {1} (maksymalnie 100)
+Active, pinned, audible, essential and away-from-home tabs are protected. Safe selection also leaves copies with saved metadata untouched.|Активні, закріплені, озвучувані, важливі вкладки та вкладки поза домашньою адресою захищені. Безпечний вибір також залишає копії зі збереженими метаданими.|Aktywne, przypięte, odtwarzające dźwięk, niezbędne karty i karty poza adresem domowym są chronione. Bezpieczny wybór zachowuje też kopie z zapisanymi metadanymi.
+Select safe extras|Вибрати безпечні зайві копії|Wybierz bezpieczne nadmiarowe kopie
+Clear selection|Скасувати вибір|Wyczyść wybór
+No duplicate addresses in this scope.|У цій області однакових адрес немає.|Brak powtórzonych adresów w tym zakresie.
+Review selected copies|Переглянути вибрані копії|Sprawdź wybrane kopie
+Confirm duplicate cleanup|Підтвердження очищення дублікатів|Potwierdzenie czyszczenia duplikatów
+Save and close selected duplicates|Зберегти й закрити вибрані дублікати|Zapisz i zamknij wybrane duplikaty
+Remove selected saved copies|Видалити вибрані збережені копії|Usuń wybrane zapisane kopie
+Links and extension metadata are saved before closing. Forms, navigation history and page sessions cannot be restored from a saved link.|Адреси й метадані розширення зберігаються перед закриттям. Форми, історію переходів і стан сторінки неможливо відновити зі збереженого посилання.|Adresy i metadane rozszerzenia są zapisywane przed zamknięciem. Formularzy, historii nawigacji i sesji strony nie można przywrócić z zapisanego linku.
+Each selected saved copy and its metadata go to Recently removed: up to 100 entries for 30 days.|Кожна вибрана збережена копія з метаданими потрапить у нещодавно видалені: до 100 записів на 30 днів.|Każda wybrana zapisana kopia z metadanymi trafi do ostatnio usuniętych: do 100 wpisów przez 30 dni.
+Confirm save and close|Підтвердити збереження й закриття|Potwierdź zapis i zamknięcie
+Confirm removal|Підтвердити видалення|Potwierdź usunięcie
+Back to selection|Назад до вибору|Wróć do wyboru
+Cleanup could not finish. Scan again and review the remaining copies.|Очищення не завершено. Повторіть пошук і перевірте решту копій.|Nie udało się zakończyć czyszczenia. Przeskanuj ponownie i sprawdź pozostałe kopie.
+Choose a workspace for duplicate review.|Виберіть простір для перегляду дублікатів.|Wybierz obszar do sprawdzenia duplikatów.
+Select between 1 and 100 distinct duplicate copies.|Виберіть від 1 до 100 різних копій дублікатів.|Wybierz od 1 do 100 różnych kopii duplikatów.
+Duplicates changed since this review. Scan again before applying.|Після перегляду дублікати змінилися. Повторіть пошук перед застосуванням.|Duplikaty zmieniły się od podglądu. Przeskanuj ponownie przed zastosowaniem.
+Keep at least one copy of every address.|Залиште хоча б одну копію кожної адреси.|Zachowaj co najmniej jedną kopię każdego adresu.
+Protected copies cannot be cleaned up here.|Захищені копії не можна очистити в цьому інструменті.|Chronionych kopii nie można usunąć w tym narzędziu.
+Select only copies listed in this duplicate review.|Вибирайте лише копії з цього перегляду дублікатів.|Wybieraj tylko kopie z tego podglądu duplikatów.
+Full backup|Повна резервна копія|Pełna kopia zapasowa
+Preparing full backup…|Підготовка повної копії…|Przygotowywanie pełnej kopii…
+Backup part {0} of {1}|Частина копії {0} з {1}|Część kopii {0} z {1}
+Full backup downloaded. Keep this file private.|Повну копію завантажено. Зберігайте цей файл приватно.|Pełna kopia pobrana. Przechowuj ten plik prywatnie.
+Checking full backup…|Перевірка повної копії…|Sprawdzanie pełnej kopii…
+Restoring full backup…|Відновлення повної копії…|Przywracanie pełnej kopii…
+Full backup restored. Reload the panel to continue.|Повну копію відновлено. Перезавантажте панель, щоб продовжити.|Pełna kopia przywrócona. Załaduj panel ponownie, aby kontynuować.
+All workspaces, tabs, folders, notes, icons, rules, snapshots, trash, undo history, tracker history, AI recaps and settings in one file.|Усі простори, вкладки, теки, нотатки, іконки, правила, знімки, кошик, історія скасувань, історія трекера, ШІ-підсумки й налаштування в одному файлі.|Wszystkie obszary, karty, foldery, notatki, ikony, reguły, migawki, kosz, historia cofania, historia śledzenia, podsumowania AI i ustawienia w jednym pliku.
+Include Gemini API key|Включити API-ключ Gemini|Dołącz klucz API Gemini
+The file is not encrypted. It may contain private URLs, notes and your API key. Keep it private.|Файл не зашифровано. Він може містити приватні адреси, нотатки та ваш API-ключ. Зберігайте його приватно.|Plik nie jest zaszyfrowany. Może zawierać prywatne adresy, notatki i klucz API. Przechowuj go prywatnie.
+Export everything|Експортувати все|Eksportuj wszystko
+Restore full backup|Відновити повну копію|Przywróć pełną kopię
+Full backup file|Файл повної резервної копії|Plik pełnej kopii zapasowej
+Backup from {0} · v{1}|Копія від {0} · v{1}|Kopia z {0} · v{1}
+{0} workspaces · {1} folders · {2} tabs · {3} rules|Просторів: {0} · тек: {1} · вкладок: {2} · правил: {3}|Obszary: {0} · foldery: {1} · karty: {2} · reguły: {3}
+{0} snapshots · {1} trash items · {2} undo/redo entries|Знімків: {0} · у кошику: {1} · скасувань/повторів: {2}|Migawki: {0} · kosz: {1} · cofnięcia/ponowienia: {2}
+{0} tracker intervals · {1} AI recaps|Інтервалів трекера: {0} · ШІ-підсумків: {1}|Przedziały śledzenia: {0} · podsumowania AI: {1}
+API key included|API-ключ включено|Klucz API dołączony
+No API key in this file|У цьому файлі немає API-ключа|Ten plik nie zawiera klucza API
+Restoring replaces extension data and settings. Current Chrome tabs stay open. Previously open tabs are restored as saved links.|Відновлення замінить дані й налаштування розширення. Поточні вкладки Chrome залишаться відкритими. Раніше відкриті вкладки відновляться як збережені посилання.|Przywracanie zastąpi dane i ustawienia rozszerzenia. Obecne karty Chrome pozostaną otwarte. Wcześniej otwarte karty zostaną zapisane jako linki.
+I reviewed this backup and want to replace my extension data.|Я перевірив цю копію та хочу замінити дані розширення.|Sprawdziłem tę kopię i chcę zastąpić dane rozszerzenia.
+Confirm full restore|Підтвердити повне відновлення|Potwierdź pełne przywracanie
+Reload panel|Перезавантажити панель|Załaduj panel ponownie
+Chrome cookies, passwords, page contents and native bookmarks are outside this backup. Chrome permissions must be granted again on a new browser.|Копія не містить cookies, паролів, вмісту сторінок і власних закладок Chrome. У новому браузері дозволи Chrome потрібно надати повторно.|Kopia nie obejmuje plików cookie, haseł, treści stron ani zakładek Chrome. W nowej przeglądarce trzeba ponownie przyznać uprawnienia Chrome.
+Workspace exports below contain only the library. Importing them merges saved links and disables imported routing rules.|Експорти просторів нижче містять лише бібліотеку. Їхній імпорт додає збережені посилання та вимикає імпортовані правила.|Poniższe eksporty obszarów zawierają tylko bibliotekę. Import dodaje zapisane linki i wyłącza importowane reguły.
+Full backup exceeds 256 MB.|Повна копія перевищує 256 МБ.|Pełna kopia przekracza 256 MB.
+`;
+export const messages: Record<string, readonly [string, string]> = Object.fromEntries(
+  rows
+    .trim()
+    .split('\n')
+    .map((row) => {
+      const [key, uk, pl] = row.split('|');
+      if (!key || !uk || !pl) throw Error('Invalid translation row');
+      return [key, [uk, pl] as const];
+    }),
+);

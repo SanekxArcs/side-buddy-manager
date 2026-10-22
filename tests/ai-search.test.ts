@@ -193,7 +193,46 @@ describe('ranked library search', () => {
     expect(rankSearch('клієнта', items, 'bookmarks')[0]?.id).toBe('c');
     expect(rankSearch('', items, 'saved').map((n) => n.id)).toEqual(['d']);
   });
+  it('puts matching folders and workspaces before links, then browser bookmarks', () => {
+    const items: SearchItem[] = [
+      { ...item('bookmark', 'Project'), kind: 'bookmark', favorite: true, at: 100 },
+      { ...item('link', 'Project'), favorite: true, at: 90 },
+      { ...item('folder', 'Client project'), kind: 'folder', at: 1 },
+      { ...item('workspace', 'Project'), kind: 'workspace', at: 2 },
+      { ...item('unrelated', 'Other folder'), kind: 'folder' },
+    ];
+    expect(rankSearch('project', items).map((n) => n.id)).toEqual([
+      'workspace',
+      'folder',
+      'link',
+      'bookmark',
+    ]);
+    expect(rankSearch('project', items, 'all', 1)[0]?.id).toBe('workspace');
+    expect(rankSearch('project', items, 'tabs').map((n) => n.id)).toEqual(['link']);
+    expect(rankSearch('project', items, 'bookmarks').map((n) => n.id)).toEqual(['bookmark']);
+    expect(rankSearch('', items)[0]?.id).toBe('bookmark');
+  });
+  it('searches English names, URLs and paths typed on Ukrainian keyboard keys', () => {
+    const items: SearchItem[] = [
+      { ...item('folder', 'Project dashboard'), kind: 'folder' },
+      item('url', 'Other', 'https://project.test'),
+      item('path', 'Notes', '', 'Project / Docs'),
+      item('keys', "qwertyuiop[]asdfghjkl;'zxcvbnm,.\\"),
+      item('not-a-match', 'Unrelated'),
+    ];
+    for (const query of ['зкщоусе', 'ЗКЩОУСЕ', 'proоусе']) {
+      expect(rankSearch(query, items).map((n) => n.id)).toEqual(['folder', 'url', 'path']);
+    }
+    expect(rankSearch('зкщоусе вфірищфкв', items).map((n) => n.id)).toEqual(['folder']);
+    expect(rankSearch('йцукенгшщзхїфівапролджєячсмитьбюґ', items)[0]?.id).toBe('keys');
+    expect(rankSearch('зкщоусе missing', items)).toEqual([]);
+    expect(highlight('Project dashboard', 'ЗКЩОУСЕ')).toContainEqual({
+      text: 'Project',
+      match: true,
+    });
+  });
   it('highlights literal punctuation safely and indexes nested Chrome bookmarks', () => {
+    expect(highlight('Résumé', 'résumé')).toContainEqual({ text: 'Résumé', match: true });
     expect(highlight('React [docs]', '[docs]')).toContainEqual({ text: '[docs]', match: true });
     const items = bookmarkItems([
       {

@@ -1,18 +1,28 @@
+import { t, useLanguage, errorText, readLanguage } from '../lib/i18n';
 import { TreeLines, treeGuides, type Guide } from './TreeLines';
+import { WindowedList } from './WindowedList';
+import { KeyboardTree } from './KeyboardTree';
+import { treeIndex } from '../core/tree-index';
 import { treeCollision } from '../lib/tree-drop';
 import { folderSections, isArchived, type FolderRow } from '../core/folder-archive';
 import { PinGrid, PinGridSettings, PinTileSettings } from './PinGrid';
 import { pinLayout, type Tile } from '../core/pin-grid';
 import { FolderStatusPicker } from './StatusSettings';
 import { ActivityTracker } from './ActivityTracker';
+import { ProjectFocus, ProjectTime } from './ProjectFocus';
+import { useActivity } from '../lib/use-activity';
+import { formatActivity } from '../core/activity';
+import { temporaryHome } from '../core/home';
 import { useTheme, isDarkTheme } from '../lib/theme';
 import { GeneralSettings } from './GeneralSettings';
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
+  type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import {
@@ -23,6 +33,7 @@ import {
   KeyboardSensor,
   PointerSensor,
   useDraggable,
+  useDndContext,
   useDroppable,
   useSensor,
   useSensors,
@@ -41,7 +52,6 @@ import {
   GripVertical,
   Home,
   Layers3,
-  Link2,
   Moon,
   Pin,
   Plus,
@@ -228,6 +238,8 @@ function CompactSelect({
   );
 }
 type RowProps = {
+  tabIndex: number;
+  onNavigate: (event: ReactKeyboardEvent<HTMLElement>) => void;
   guide?: Guide;
   view?: string;
   context?: boolean;
@@ -276,6 +288,8 @@ function TabFavicon({ node, className }: { node: TreeNode; className?: string })
   );
 }
 function Row({
+  tabIndex,
+  onNavigate,
   guide,
   view = 'main',
   context = false,
@@ -305,6 +319,8 @@ function Row({
   activeTab,
   statusTint,
 }: RowProps) {
+  const rowElement = useRef<HTMLDivElement>(null);
+  const keyboardMenu = useRef(false);
   const instance = `${view}:${n.id}`;
   const drag = useDraggable({ id: instance, data: { nodeId: n.id } });
   const dropData = { row: instance, nodeId: n.id, folder: n.type === 'folder' };
@@ -318,6 +334,17 @@ function Row({
   return (
     <div
       role="treeitem"
+      ref={rowElement}
+      tabIndex={tabIndex}
+      aria-label={n.title}
+      className="rounded outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset"
+      onKeyDown={(e) => {
+        if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) keyboardMenu.current = true;
+        onNavigate(e);
+      }}
+      onFocus={(e) => {
+        if (e.target === e.currentTarget) onSelect();
+      }}
       data-node-id={n.id}
       data-tree-view={view}
       aria-level={depth + 1}
@@ -364,6 +391,7 @@ function Row({
             }}
             onKeyDown={(e) => {
               if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
+                keyboardMenu.current = true;
                 e.preventDefault();
                 e.stopPropagation();
                 onSelect();
@@ -400,10 +428,11 @@ function Row({
             {multi && (
               <input
                 type="checkbox"
-                aria-label={`Select ${n.title}`}
+                aria-label={t('Select {0}', [n.title])}
                 checked={checked}
                 onChange={onCheck}
                 className="mx-1 size-3 accent-emerald-500"
+                tabIndex={tabIndex}
               />
             )}
             <button
@@ -411,15 +440,17 @@ function Row({
               ref={drag.setActivatorNodeRef}
               {...drag.attributes}
               onKeyDown={(event) => drag.listeners?.onKeyDown?.(event)}
-              aria-label={`Drag ${n.title}`}
+              aria-label={t('Drag {0}', [n.title])}
+              tabIndex={tabIndex}
             >
               <GripVertical className="size-3" />
             </button>
             {n.type === 'folder' ? (
               <button
                 className="flex size-4 shrink-0 items-center text-muted-foreground"
-                aria-label={n.expanded ? 'Collapse folder' : 'Expand folder'}
+                aria-label={n.expanded ? t('Collapse folder') : t('Expand folder')}
                 onClick={onToggle}
+                tabIndex={tabIndex}
               >
                 {n.expanded || searching ? (
                   <ChevronDown className="size-3" />
@@ -430,7 +461,13 @@ function Row({
             ) : (
               <span
                 className="relative flex size-4 shrink-0 items-center justify-center"
-                title={live ? `Live · window ${windowId}` : n.pending ? 'Pending closure' : 'Saved'}
+                title={
+                  live
+                    ? t('Live · window {0}', [windowId])
+                    : n.pending
+                      ? t('Pending closure')
+                      : t('Saved')
+                }
               >
                 <TabFavicon node={!live && n.home ? { ...n, url: n.home.url } : n} />
                 {live && (
@@ -447,6 +484,7 @@ function Row({
                 else onToggle();
               }}
               title={(!live && n.home ? n.home.url : n.url) || n.title}
+              tabIndex={tabIndex}
             >
               {n.type === 'folder' && (
                 <span className="flex size-3.5 shrink-0 items-center justify-center">
@@ -480,8 +518,9 @@ function Row({
                     borderColor: statusTint ? `${statusTint}50` : undefined,
                   }}
                   title={n.status}
-                  aria-label={`Change status for ${n.title}`}
+                  aria-label={t('Change status for {0}', [n.title])}
                   onClick={onSelect}
+                  tabIndex={tabIndex}
                 >
                   <span
                     className="size-1.5 shrink-0 rounded-full"
@@ -492,18 +531,21 @@ function Row({
               </PopoverTrigger>
             )}
             {n.favorite && (
-              <span className="text-[10px] text-amber-400" title="Favorite">
+              <span className="text-[10px] text-amber-400" title={t('Favorite')}>
                 ★
               </span>
             )}
             {n.nativeEnabled && (
               <Layers3
                 className="size-3 shrink-0 text-primary/60"
-                aria-label="Mapped Chrome group"
+                aria-label={t('Mapped Chrome group')}
               />
             )}
             {n.pending && (
-              <Clock3 className="size-3 shrink-0 text-amber-500" aria-label="Pending closure" />
+              <Clock3
+                className="size-3 shrink-0 text-amber-500"
+                aria-label={t('Pending closure')}
+              />
             )}
             {n.type === 'folder' && (
               <span className="min-w-3 text-right text-[10px] tabular-nums text-muted-foreground/70">
@@ -515,15 +557,16 @@ function Row({
                 variant="ghost"
                 size="icon-xs"
                 className="size-5 shrink-0 text-muted-foreground/70 hover:text-primary"
-                aria-label={`${n.type === 'tab' ? 'Save and close' : liveCount > 0 ? 'Save and close group' : 'Open group'} ${n.title}`}
+                aria-label={`${t(n.type === 'tab' ? 'Save and close' : liveCount > 0 ? 'Save and close group' : 'Open group')} ${n.title}`}
                 title={
                   n.type === 'tab'
-                    ? 'Save & close · keep in extension'
+                    ? t('Save & close · keep in extension')
                     : liveCount > 0
-                      ? `Save & close all ${liveCount} open tabs · keep group`
-                      : `Open all ${count} saved tabs`
+                      ? t('Save & close all {0} open tabs · keep group', [liveCount])
+                      : t('Open all {0} saved tabs', [count])
                 }
                 onClick={n.type === 'tab' || liveCount > 0 ? onSaveClose : onOpenTree}
+                tabIndex={tabIndex}
               >
                 {n.type === 'folder' && liveCount === 0 ? (
                   <Play className="size-3" />
@@ -537,32 +580,34 @@ function Row({
                 variant="ghost"
                 size="icon-xs"
                 className="size-5 shrink-0 text-muted-foreground/70"
-                aria-label={`${n.home ? (live ? 'Close saved tab' : 'Remove saved place') : live ? 'Close and remove' : 'Remove'} ${n.title}`}
+                aria-label={`${t(n.home ? (live ? 'Close saved tab' : 'Remove saved place') : live ? 'Close and remove' : 'Remove')} ${n.title}`}
                 title={
                   n.home
                     ? live
-                      ? 'Close · saved home stays'
-                      : 'Remove saved place'
-                    : 'Close and remove tab'
+                      ? t('Close · saved home stays')
+                      : t('Remove saved place')
+                    : t('Close and remove tab')
                 }
                 onClick={onClose}
+                tabIndex={tabIndex}
               >
                 <X className="size-3" />
               </Button>
             )}
             {n.home && (
               <button
-                aria-label={`Return home ${n.title}`}
+                aria-label={t('Return home {0}', [n.title])}
                 title={
                   live && n.url !== n.home.url
-                    ? 'Away from home · return to saved address'
-                    : 'Saved home'
+                    ? t('Away from home · return to saved address')
+                    : t('Saved home')
                 }
                 className={cn(
                   'flex size-5 shrink-0 items-center justify-center rounded hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
                   live && n.url !== n.home.url ? 'text-amber-400' : 'text-primary/80',
                 )}
                 onClick={onHome}
+                tabIndex={tabIndex}
               >
                 <Home className="size-3.5" />
               </button>
@@ -570,6 +615,13 @@ function Row({
           </div>
         </PopoverAnchor>
         <PopoverContent
+          onCloseAutoFocus={(e) => {
+            if (keyboardMenu.current) {
+              e.preventDefault();
+              rowElement.current?.focus({ preventScroll: true });
+              keyboardMenu.current = false;
+            }
+          }}
           align="end"
           sideOffset={3}
           collisionPadding={8}
@@ -582,11 +634,29 @@ function Row({
     </div>
   );
 }
-function RootDrop({ id }: { id: string }) {
+function RootDrop({ id, busy, onNewTab }: { id: string; busy: boolean; onNewTab: () => void }) {
   const drop = useDroppable({ id: `inside:${id}` });
+  const { active } = useDndContext();
   return (
-    <div ref={drop.setNodeRef} className={cn('root-drop', drop.isOver && 'drop-in')}>
-      Drop here for workspace root
+    <div
+      ref={drop.setNodeRef}
+      className={cn('root-drop', !active && 'border-solid', drop.isOver && 'drop-in')}
+    >
+      {active ? (
+        t('Move to workspace root')
+      ) : (
+        <Button
+          variant="ghost"
+          size="xs"
+          className="h-full w-full justify-center gap-1 text-[10px]"
+          aria-label={t('New tab')}
+          disabled={busy}
+          onClick={onNewTab}
+        >
+          <Plus className="size-3" />
+          {t('New tab')}
+        </Button>
+      )}
     </div>
   );
 }
@@ -603,10 +673,12 @@ function PinnedTab({
   onDuplicate,
   details,
   selection,
+  onCheck,
 }: {
   node: TreeNode;
   tile: Tile;
   selection?: ReactNode;
+  onCheck: () => void;
   onDuplicate: () => void;
   windowId?: number;
   activeTab: boolean;
@@ -656,12 +728,21 @@ function PinnedTab({
               activeTab && 'border-primary bg-accent ring-1 ring-primary/50',
             )}
             aria-current={activeTab ? 'page' : undefined}
-            aria-label={`${live ? 'Switch to pinned' : 'Open saved pinned'} ${node.title}`}
-            title={`${node.title}\n${live ? `Pinned · window ${windowId}` : 'Saved pinned · click to reopen'}\n${(!live && node.home ? node.home.url : node.url) ?? ''}`}
-            onClick={() => {
-              if (!drag.isDragging) onOpen();
+            aria-label={`${t(live ? 'Switch to pinned' : 'Open saved pinned')} ${node.title}`}
+            title={`${node.title}\n${live ? t('Pinned · window {0}', [windowId]) : t('Saved pinned · click to reopen')}\n${(!live && node.home ? node.home.url : node.url) ?? ''}`}
+            onClick={(event) => {
+              if (event.ctrlKey || event.metaKey || event.shiftKey) {
+                event.preventDefault();
+                onCheck();
+              } else if (!drag.isDragging) onOpen();
             }}
             onKeyDownCapture={(e) => {
+              if (e.key === ' ' && (e.ctrlKey || e.metaKey)) {
+                e.preventDefault();
+                e.stopPropagation();
+                onCheck();
+                return;
+              }
               if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
                 e.preventDefault();
                 onDetails(true);
@@ -704,7 +785,7 @@ function PinnedTab({
             {!live && (
               <span
                 className="absolute bottom-1 left-1 size-1 rounded-full bg-muted-foreground/70"
-                aria-label="Saved pinned tab"
+                aria-label={t('Saved pinned tab')}
               />
             )}
           </Button>
@@ -722,7 +803,7 @@ function PinnedTab({
 }
 
 export default function TabPanel() {
-  const [theme, setTheme] = useTheme();
+  const [theme, setTheme, toggleTheme] = useTheme();
   const [archiveExpanded, setArchiveExpanded] = useState<Record<string, boolean>>(() => {
     try {
       return JSON.parse(localStorage.getItem('nested-archive-expanded') ?? '{}');
@@ -736,12 +817,21 @@ export default function TabPanel() {
   const [panelView, setPanelView] = useState<'tabs' | 'tracker'>('tabs');
   const [state, setState] = useState<State>();
   const [active, setActive] = useState(() => localStorage.getItem('nested-workspace') || INBOX);
-  const [multi, setMulti] = useState(false);
   const [checked, setChecked] = useState<Set<string>>(new Set());
+  const multi = checked.size > 0;
+  const { data: todayActivity } = useActivity();
+  const trackedMs = (todayActivity?.rows ?? []).reduce(
+    (sum, row) => sum + Math.max(0, row.end - row.start),
+    0,
+  );
+  const trackedClock = `${Math.floor(trackedMs / 3600000)}:${String(Math.floor(trackedMs / 60000) % 60).padStart(2, '0')}`;
   const [bulkTarget, setBulkTarget] = useState(INBOX);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [dragPin, setDragPin] = useState<string>();
   const [statusRequest, setStatusRequest] = useState(0);
+  const [backupRequest, setBackupRequest] = useState(0);
+  const [duplicateRequest, setDuplicateRequest] = useState(0);
+  const [incomingFullFile, setIncomingFullFile] = useState<File>();
   const focusToken = useRef(localStorage.getItem('nested-focus-token') ?? '');
   useEffect(() => {
     localStorage.setItem('nested-workspace', active);
@@ -752,6 +842,7 @@ export default function TabPanel() {
     if (!state || !f || focusToken.current === f.token || !state.nodes.some((n) => n.id === f.id))
       return;
     focusToken.current = f.token;
+    setKeyboardFocus(undefined);
     localStorage.setItem('nested-focus-token', f.token);
     setActive(workspace(state, f.id).id);
     setSelected(f.id);
@@ -779,6 +870,28 @@ export default function TabPanel() {
     return () => clearTimeout(timer);
   }, [state?.focusRequest?.token]);
   const [selected, setSelected] = useState<string>();
+  useLanguage();
+  const [keyboardFocus, setKeyboardFocus] = useState<{ id: string; view: string; token: string }>();
+  const [announcement, setAnnouncement] = useState('');
+  useEffect(() => {
+    if (!keyboardFocus) return;
+    let frame = 0,
+      attempts = 0;
+    const focus = () => {
+      const element = [
+        ...document.querySelectorAll<HTMLElement>('[data-node-id][data-tree-view]'),
+      ].find(
+        (el) =>
+          el.dataset.nodeId === keyboardFocus.id && el.dataset.treeView === keyboardFocus.view,
+      );
+      if (element) {
+        element.focus({ preventScroll: true });
+        element.scrollIntoView({ block: 'nearest' });
+      } else if (++attempts < 120) frame = requestAnimationFrame(focus);
+    };
+    frame = requestAnimationFrame(focus);
+    return () => cancelAnimationFrame(frame);
+  }, [keyboardFocus]);
   const [detailsId, setDetailsId] = useState<string>();
   const [detailsView, setDetailsView] = useState('main');
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
@@ -787,13 +900,21 @@ export default function TabPanel() {
   const [form, setForm] = useState<Form>();
   const [deleteId, setDeleteId] = useState<string>();
   const [pendingOpen, setPendingOpen] = useState(false);
+  const [emptyMenu, setEmptyMenu] = useState<{ x: number; y: number }>();
+  const [recentOpen, setRecentOpen] = useState(false);
   const actionQueue = useRef<Promise<unknown>>(Promise.resolve());
   const pendingActions = useRef(0);
   const fileRef = useRef<HTMLInputElement>(null);
   const refresh = useCallback(async () => {
     try {
       const value = (await request({ type: 'read' })) as State;
-      setState(value);
+      setState((old) =>
+        old?.revision !== undefined &&
+        old.session === value.session &&
+        old.revision >= (value.revision ?? 0)
+          ? old
+          : value,
+      );
       if (value.error) setError(value.error);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -863,13 +984,32 @@ export default function TabPanel() {
     };
   }, [locateActive]);
   const run = async (command: Command) => {
+    if ((command.type === 'open' || command.type === 'returnHome') && state) {
+      const node = state.nodes.find((n) => n.id === command.id);
+      if (
+        node?.home &&
+        temporaryHome(node.home.url) &&
+        !node.home.allowTemporary &&
+        (command.type === 'returnHome' || !state.bindings.some((b) => b.nodeId === node.id))
+      ) {
+        setDetailsId(node.id);
+        setDetailsView('main');
+        setError('Review this sign-in address in the saved home settings before reopening it.');
+        return false;
+      }
+    }
     pendingActions.current++;
     setBusy(true);
     const task = actionQueue.current.then(async () => {
       setError('');
+      setAnnouncement('');
       try {
         const value = await request(command);
         if (typeof value !== 'string') setState(value);
+        if (!['read', 'reconcile', 'reveal'].includes(command.type))
+          setAnnouncement(
+            `${t('Action completed.')} ${new Date().toLocaleTimeString(readLanguage())}`,
+          );
         return true;
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
@@ -887,16 +1027,36 @@ export default function TabPanel() {
     useSensor(RowPointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor),
   );
+  const indexed = useMemo(() => (state ? treeIndex(state) : undefined), [state]);
+  const workspaceId = indexed?.byId.get(active)?.type === 'workspace' ? active : INBOX;
+  const sectionCache = useMemo(
+    () =>
+      state && indexed ? folderSections(state, workspaceId, archiveExpanded, indexed) : undefined,
+    [state, indexed, workspaceId, archiveExpanded],
+  );
+  const layoutCache = useMemo(
+    () =>
+      state && indexed
+        ? {
+            scope: indexed.descendants(workspaceId),
+            pinned: pinnedNodes(state).filter(
+              (n) => indexed.workspace.get(n.id) === workspaceId && !indexed.archived.has(n.id),
+            ),
+            grid: pinLayout(state, workspaceId, undefined, indexed),
+          }
+        : undefined,
+    [state, indexed, workspaceId],
+  );
   if (!state)
     return (
       <main className="flex min-h-screen flex-col items-center justify-center gap-3 p-5">
         <Layers3 className="size-7 text-primary" />
         <h1 className="text-sm font-semibold">Nested Tabs</h1>
         <p role="status" className="text-center text-xs text-muted-foreground">
-          {error || 'Finding your tabs…'}
+          {errorText(error) || t('Finding your tabs…')}
         </p>
         <Button variant="outline" size="xs" onClick={() => void refresh()}>
-          Try again
+          {t('Try again')}
         </Button>
       </main>
     );
@@ -905,31 +1065,95 @@ export default function TabPanel() {
   const chosen = state.nodes.find((n) => n.id === selected);
   const destination =
     chosen && chosen.type !== 'tab' ? chosen.id : (chosen?.parentId ?? current.id);
-  const scope = subtree(state, current.id);
-  const bindings = new Map(state.bindings.map((b) => [b.nodeId, b]));
+  const scope = layoutCache!.scope;
+  const bindings = indexed!.bindings;
   const pending = state.nodes.filter((n) => n.pending);
   const liveCount = scope.filter((n) => bindings.has(n.id)).length;
   const savedCount = scope.filter(
     (n) => n.type === 'tab' && !n.pending && !bindings.has(n.id),
   ).length;
-  const scopeIds = new Set(scope.map((n) => n.id));
-  const pinned = pinnedNodes(state).filter((n) => scopeIds.has(n.id) && !isArchived(state, n.id));
-  const gridLayout = pinLayout(state, current.id);
-  const folderLists = folderSections(state, current.id, archiveExpanded);
+  const pinned = layoutCache!.pinned;
+  const gridLayout = layoutCache!.grid;
+  const folderLists = sectionCache!;
   const normalGuides = treeGuides(folderLists.guides);
   const globalGuides = treeGuides(
     folderLists.archived.map((r) => ({ id: `global:${r.n.id}`, depth: r.depth })),
   );
+  const uniqueRows = new Set<string>();
   const rows = [
     ...folderLists.normal,
     ...(archiveExpanded[current.id] ? folderLists.archived : []),
-  ].filter(
-    (item, index, all) =>
-      !item.context && all.findIndex((other) => other.n.id === item.n.id) === index,
-  );
+  ].filter((item) => {
+    if (item.context || uniqueRows.has(item.n.id)) return false;
+    uniqueRows.add(item.n.id);
+    return true;
+  });
   const newItem = (kind: Form['kind']) => {
     setDetailsId(undefined);
-    setForm({ kind, parentId: destination, title: '', url: '' });
+    setForm({ kind, parentId: kind === 'folder' ? current.id : destination, title: '', url: '' });
+  };
+  const navigate = (event: ReactKeyboardEvent<HTMLElement>, row: FolderRow) => {
+    const target = event.target as HTMLElement;
+    if (
+      target !== event.currentTarget &&
+      !target.classList.contains('row-title') &&
+      !(row.context && target.tagName === 'BUTTON')
+    )
+      return;
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const { n, view = 'main', context } = row;
+    const list = view === 'global' ? folderLists.archived : folderLists.normal;
+    const at = list.findIndex((r) => r.n.id === n.id && (r.view ?? 'main') === view);
+    const focus = (next?: FolderRow) => {
+      if (!next) return;
+      setSelected(next.n.id);
+      setKeyboardFocus({
+        id: next.n.id,
+        view: next.view ?? 'main',
+        token: String(performance.now()),
+      });
+    };
+    const expanded = context ? (archiveExpanded[`path:${n.id}`] ?? true) : n.expanded;
+    const toggle = (value: boolean) =>
+      context
+        ? setArchiveExpanded((old) => ({ ...old, [`path:${n.id}`]: value }))
+        : void run({ type: 'edit', id: n.id, expanded: value });
+    if (event.key === 'ArrowDown') focus(list[Math.min(list.length - 1, at + 1)]);
+    else if (event.key === 'ArrowUp') focus(list[Math.max(0, at - 1)]);
+    else if (event.key === 'Home') focus(list[0]);
+    else if (event.key === 'End') focus(list[list.length - 1]);
+    else if (event.key === 'ArrowRight') {
+      if (n.type === 'folder') {
+        if (!expanded) toggle(true);
+        else if (list[at + 1]?.n.parentId === n.id) focus(list[at + 1]);
+      }
+    } else if (event.key === 'ArrowLeft') {
+      if (n.type === 'folder' && expanded) toggle(false);
+      else focus(list.find((r) => r.n.id === n.parentId));
+    } else if (event.key === 'Enter') {
+      if (n.type === 'tab') void run({ type: 'open', id: n.id });
+      else toggle(!expanded);
+    } else if (event.key === ' ' && !context) {
+      setChecked((old) => {
+        const next = new Set(old);
+        next.has(n.id) ? next.delete(n.id) : next.add(n.id);
+        return next;
+      });
+    } else if (
+      (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) &&
+      !context
+    ) {
+      setSelected(n.id);
+      setDetailsId(n.id);
+      setDetailsView(view);
+    } else return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  const rowTabIndex = (row: FolderRow) => {
+    const list = row.view === 'global' ? folderLists.archived : folderLists.normal;
+    const selectedRow = list.find((r) => r.n.id === selected) ?? list[0];
+    return selectedRow === row ? 0 : -1;
   };
   const onDragEnd = (e: DragEndEvent) => {
     if (!e.over || busy) return;
@@ -974,9 +1198,9 @@ export default function TabPanel() {
       else void run({ type: 'move', id, parentId: destination.parentId, beforeId });
     }
   };
-  const exportFile = async () => {
+  const exportFile = async (id?: string) => {
     try {
-      const text = (await request({ type: 'export' })) as string;
+      const text = (await request({ type: 'export', ...(id ? { id } : {}) })) as string;
       const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
       const a = document.createElement('a');
       a.href = url;
@@ -992,17 +1216,17 @@ export default function TabPanel() {
       role="alert"
       className="flex items-start justify-between gap-2 rounded-md bg-destructive/5 px-2 py-1.5 text-[11px] text-destructive"
     >
-      <span className="min-w-0 break-words">{error}</span>
-      <button aria-label="Dismiss error" onClick={() => setError('')}>
+      <span className="min-w-0 break-words">{errorText(error)}</span>
+      <button aria-label={t('Dismiss error')} onClick={() => setError('')}>
         <X className="size-3" />
       </button>
     </div>
   );
   const details = (n: TreeNode) => {
     const live = bindings.get(n.id);
-    const excluded = new Set(subtree(state, n.id).map((a) => a.id));
+    const excluded = new Set(indexed!.descendants(n.id).map((a) => a.id));
     return (
-      <section aria-label="Selected item" className="space-y-2.5">
+      <section aria-label={t('Selected item')} className="space-y-2.5">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <h2 className="truncate text-xs font-semibold">{n.title}</h2>
@@ -1010,15 +1234,15 @@ export default function TabPanel() {
               {n.type === 'tab'
                 ? n.url
                 : n.type === 'workspace'
-                  ? 'Workspace · all windows'
-                  : 'Folder settings'}
+                  ? t('Workspace · all windows')
+                  : t('Folder settings')}
             </p>
           </div>
           <Button
             size="icon-xs"
             variant="ghost"
             className="size-4 text-muted-foreground"
-            aria-label="Close item details"
+            aria-label={t('Close item details')}
             onClick={() => setDetailsId(undefined)}
           >
             <X className="size-3" />
@@ -1044,7 +1268,7 @@ export default function TabPanel() {
                 disabled={busy}
                 onClick={() => void run({ type: 'open', id: n.id })}
               >
-                {live ? 'Switch to tab ↗' : 'Open link ↗'}
+                {live ? t('Switch to tab ↗') : t('Open link ↗')}
               </Button>
               <Button
                 size="xs"
@@ -1055,7 +1279,7 @@ export default function TabPanel() {
                 }
               >
                 <Pin className="size-3" />
-                {(live?.pinned ?? n.home?.pinned) ? 'Unpin' : 'Pin'}
+                {(live?.pinned ?? n.home?.pinned) ? t('Unpin') : t('Pin')}
               </Button>
               {live ? (
                 <>
@@ -1065,7 +1289,7 @@ export default function TabPanel() {
                     disabled={busy}
                     onClick={() => void run({ type: 'saveClose', id: n.id })}
                   >
-                    Save & close
+                    {t('Save & close')}
                   </Button>
                   <Button
                     size="xs"
@@ -1073,7 +1297,7 @@ export default function TabPanel() {
                     disabled={busy}
                     onClick={() => void run({ type: 'close', id: n.id })}
                   >
-                    Close
+                    {t('Close')}
                   </Button>
                 </>
               ) : (
@@ -1083,7 +1307,7 @@ export default function TabPanel() {
                   disabled={busy}
                   onClick={() => void run({ type: n.home ? 'forgetPlace' : 'remove', id: n.id })}
                 >
-                  Remove
+                  {t('Remove')}
                 </Button>
               )}
             </>
@@ -1097,7 +1321,7 @@ export default function TabPanel() {
                   setForm({ kind: 'edit', id: n.id, title: n.title, url: '' });
                 }}
               >
-                Rename
+                {t('Rename')}
               </Button>
               <Button
                 size="xs"
@@ -1109,7 +1333,7 @@ export default function TabPanel() {
                 }}
               >
                 <FolderPlus />
-                Folder
+                {t('Folder')}
               </Button>
               {n.type === 'folder' && (
                 <Button
@@ -1122,7 +1346,7 @@ export default function TabPanel() {
                   }}
                 >
                   <Archive className="size-3" />
-                  {n.archived ? 'Restore folder' : 'Archive folder'}
+                  {n.archived ? t('Restore folder') : t('Archive folder')}
                 </Button>
               )}
               {n.id !== INBOX && (
@@ -1135,7 +1359,7 @@ export default function TabPanel() {
                     setDeleteId(n.id);
                   }}
                 >
-                  Delete
+                  {t('Delete')}
                 </Button>
               )}
             </>
@@ -1144,9 +1368,9 @@ export default function TabPanel() {
         <Separator />
         {n.type !== 'workspace' && (
           <div className="flex items-center justify-between gap-2">
-            <span className="shrink-0 text-[11px] text-muted-foreground">Move to</span>
+            <span className="shrink-0 text-[11px] text-muted-foreground">{t('Move to')}</span>
             <CompactSelect
-              label="Move selected item to"
+              label={t('Move selected item to')}
               value={n.parentId ?? INBOX}
               className="max-w-40"
               disabled={busy}
@@ -1162,9 +1386,10 @@ export default function TabPanel() {
         )}
         {n.type === 'folder' && (
           <>
+            <ProjectTime state={state} folderId={n.id} />
             <div className="flex items-center justify-between">
               <label htmlFor={`native-${n.id}`} className="text-[11px]">
-                Chrome groups
+                {t('Chrome groups')}
               </label>
               <Switch
                 id={`native-${n.id}`}
@@ -1175,16 +1400,16 @@ export default function TabPanel() {
               />
             </div>
             <p className="text-[10px] leading-relaxed text-muted-foreground">
-              Direct live tabs. One group per window.
+              {t('Direct live tabs. One group per window.')}
             </p>
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] text-muted-foreground">Color</span>
+              <span className="text-[11px] text-muted-foreground">{t('Color')}</span>
               <CompactSelect
-                label="Folder color"
+                label={t('Folder color')}
                 value={n.color}
                 disabled={busy}
                 onChange={(color) => void run({ type: 'edit', id: n.id, color: color as Color })}
-                items={Object.keys(colors).map((color) => ({ id: color, label: color }))}
+                items={Object.keys(colors).map((color) => ({ id: color, label: t(color) }))}
               />
             </div>
           </>
@@ -1192,9 +1417,9 @@ export default function TabPanel() {
         {n.type === 'workspace' && (
           <>
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] text-muted-foreground">On close</span>
+              <span className="text-[11px] text-muted-foreground">{t('On close')}</span>
               <CompactSelect
-                label="When a tab closes"
+                label={t('When a tab closes')}
                 value={n.closePolicy}
                 disabled={busy}
                 onChange={(closePolicy) =>
@@ -1205,14 +1430,14 @@ export default function TabPanel() {
                   })
                 }
                 items={[
-                  { id: 'ask', label: 'Ask every time' },
-                  { id: 'save', label: 'Save link' },
-                  { id: 'remove', label: 'Remove entry' },
+                  { id: 'ask', label: t('Ask every time') },
+                  { id: 'save', label: t('Save link') },
+                  { id: 'remove', label: t('Remove entry') },
                 ]}
               />
             </div>
             <p className="text-[10px] leading-relaxed text-muted-foreground">
-              Ask keeps closed links in Pending until you decide.
+              {t('Ask keeps closed links in Pending until you decide.')}
             </p>
           </>
         )}
@@ -1222,19 +1447,30 @@ export default function TabPanel() {
       </section>
     );
   };
-  const renderRow = ({ n, depth, view = 'main', context }: FolderRow) => {
+  const renderRow = (row: FolderRow) => {
+    const { n, depth, view = 'main', context } = row;
     const guide = (view === 'global' ? globalGuides : normalGuides).get(`${view}:${n.id}`);
     if (context)
       return (
         <div
           key={`context:${n.id}`}
           role="treeitem"
+          tabIndex={rowTabIndex(row)}
+          data-node-id={n.id}
+          data-tree-view={view}
+          aria-label={n.title}
+          onFocus={(e) => {
+            if (e.target === e.currentTarget) setSelected(n.id);
+          }}
+          onKeyDown={(e) => navigate(e, row)}
+          className="rounded outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset"
           data-archive-context-id={n.id}
           aria-level={depth + 1}
           aria-expanded={archiveExpanded[`path:${n.id}`] ?? true}
         >
           <button
             type="button"
+            tabIndex={-1}
             onClick={() =>
               setArchiveExpanded((old) => ({
                 ...old,
@@ -1259,6 +1495,8 @@ export default function TabPanel() {
       <Row
         key={`${view}:${n.id}`}
         node={n}
+        tabIndex={rowTabIndex(row)}
+        onNavigate={(e) => navigate(e, row)}
         view={view}
         context={context}
         guide={guide}
@@ -1267,7 +1505,6 @@ export default function TabPanel() {
         checked={checked.has(n.id)}
         activeTab={!!bindings.get(n.id)?.active && bindings.get(n.id)?.windowId === focusedWindowId}
         onGesture={(range) => {
-          setMulti(true);
           setChecked((old) => {
             const next = new Set(old);
             const start = rows.findIndex((r) => r.n.id === selected);
@@ -1296,20 +1533,14 @@ export default function TabPanel() {
           })
         }
         onOpenTree={() => void run({ type: 'openTree', id: n.id })}
-        liveCount={
-          n.type === 'folder'
-            ? subtree(state, n.id).filter((a) => a.type === 'tab' && bindings.has(a.id)).length
-            : 0
-        }
+        liveCount={n.type === 'folder' ? (indexed!.live.get(n.id) ?? 0) : 0}
         live={bindings.has(n.id)}
         windowId={bindings.get(n.id)?.windowId}
         selected={selected === n.id}
         detailsOpen={detailsId === n.id && detailsView === view}
         statusTint={n.status ? colors[getStatusColor(state, n.status) ?? n.color] : undefined}
         searching={false}
-        count={
-          n.type === 'folder' ? subtree(state, n.id).filter((a) => a.type === 'tab').length : 0
-        }
+        count={n.type === 'folder' ? (indexed!.tabs.get(n.id) ?? 0) : 0}
         onSelect={() => setSelected(n.id)}
         onDetails={(open) => {
           setDetailsId(open ? n.id : undefined);
@@ -1326,157 +1557,118 @@ export default function TabPanel() {
             id: n.id,
           })
         }
-        details={details(n)}
+        details={detailsId === n.id && detailsView === view ? details(n) : null}
       />
     );
   };
-  const renderNormal = (parentId: string, depth: number, all = false, view = 'main'): ReactNode =>
-    children(state, parentId)
-      .filter((n) => all || n.type !== 'folder' || !n.archived)
-      .map((n) => {
-        const visible = all || !(bindings.get(n.id)?.pinned ?? n.home?.pinned);
-        const archivedChildren = children(state, n.id).filter(
-          (c) => c.type === 'folder' && c.archived,
-        );
-        return (
-          <div key={`${view}:${n.id}`}>
-            {visible && renderRow({ n, depth, view })}
-            {n.type === 'folder' && n.expanded && (
-              <>
-                {renderNormal(n.id, depth + 1, all, view)}
-                {!all && archivedChildren.length > 0 && (
-                  <div data-local-archive={n.id}>
-                    <button
-                      type="button"
-                      style={{ paddingLeft: 21 + Math.min(depth + 1, 6) * 12 }}
-                      aria-label={`Toggle archive in ${n.title}`}
-                      aria-expanded={!!archiveExpanded[n.id]}
-                      onClick={() => setArchiveExpanded((old) => ({ ...old, [n.id]: !old[n.id] }))}
-                      className="relative flex h-7 w-full items-center gap-1.5 rounded px-2 text-[10px] text-muted-foreground hover:bg-muted/50"
-                    >
-                      <TreeLines guide={normalGuides.get(`archive:${n.id}`)} />
-                      {archiveExpanded[n.id] ? (
-                        <ChevronDown className="size-3" />
-                      ) : (
-                        <ChevronRight className="size-3" />
-                      )}
-                      <Archive className="size-3" />
-                      <span>Archive</span>
-                      <span className="ml-auto pr-1">{archivedChildren.length}</span>
-                    </button>
-                    {archiveExpanded[n.id] && (
-                      <div role="group" aria-label={`Archive in ${n.title}`}>
-                        {archivedChildren.map((child) => (
-                          <div key={child.id}>
-                            {renderRow({ n: child, depth: depth + 1, view: `local:${n.id}` })}
-                            {child.expanded &&
-                              renderNormal(child.id, depth + 2, true, `local:${n.id}`)}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </>
-            )}
+  const normalByKey = new Map(
+    folderLists.normal.filter((r) => r.view === 'main').map((r) => [`main:${r.n.id}`, r]),
+  );
+  const normalItems = folderLists.guides.filter(
+    (g) => normalByKey.has(g.id) || g.id.startsWith('archive:'),
+  );
+  const focusId = keyboardFocus?.id ?? state.focusRequest?.id;
+  const listFocusToken = keyboardFocus?.token ?? state.focusRequest?.token;
+  const focusRow = focusId ? folderLists.normal.find((r) => r.n.id === focusId) : undefined;
+  const mainFocusKey = focusRow?.view?.startsWith('local:')
+    ? `archive:${focusRow.view.slice(6)}`
+    : focusId
+      ? `main:${focusId}`
+      : undefined;
+  const renderArchive = ({ id, depth }: { id: string; depth: number }) => {
+    const n = indexed!.byId.get(id.slice(8))!;
+    const local = folderLists.localRows.get(`local:${n.id}`) ?? [];
+    const archivedChildren = (indexed!.byParent.get(n.id) ?? []).filter(
+      (c) => c.type === 'folder' && c.archived,
+    );
+    return (
+      <div data-local-archive={n.id}>
+        <button
+          type="button"
+          style={{ paddingLeft: 21 + Math.min(depth, 6) * 12 }}
+          aria-label={t('Toggle archive in {0}', [n.title])}
+          aria-expanded={!!archiveExpanded[n.id]}
+          onClick={() => setArchiveExpanded((old) => ({ ...old, [n.id]: !old[n.id] }))}
+          className="relative flex h-7 w-full items-center gap-1.5 rounded px-2 text-[10px] text-muted-foreground hover:bg-muted/50"
+        >
+          <TreeLines guide={normalGuides.get(id)} />
+          {archiveExpanded[n.id] ? (
+            <ChevronDown className="size-3" />
+          ) : (
+            <ChevronRight className="size-3" />
+          )}
+          <Archive className="size-3" />
+          <span>{t('Archive')}</span>
+          <span className="ml-auto pr-1">{archivedChildren.length}</span>
+        </button>
+        {archiveExpanded[n.id] && (
+          <div role="group" aria-label={t('Archive in {0}', [n.title])}>
+            <WindowedList
+              items={local}
+              itemKey={(r) => r.n.id}
+              render={renderRow}
+              focusKey={focusId}
+              focusToken={listFocusToken}
+            />
           </div>
-        );
-      });
+        )}
+      </div>
+    );
+  };
   return (
     <TooltipProvider delayDuration={450}>
-      <main aria-busy={busy} className="flex h-dvh min-w-0 flex-col overflow-hidden">
-        <header className="flex h-11 shrink-0 items-center gap-2 border-b px-3">
-          <span className="flex size-6 items-center justify-center rounded-md bg-primary text-primary-foreground">
-            <Layers3 className="size-3.5" />
-          </span>
-          <h1 className="mr-auto shrink-0 text-xs font-semibold tracking-tight">Nested Tabs</h1>
-          <span
-            className="hidden text-[9px] text-muted-foreground/60 min-[300px]:inline"
-            title="Running panel version"
-          >
-            v{BUILD_VERSION}
-          </span>
-          <Badge
-            variant="secondary"
-            className="ml-auto hidden h-4.5 gap-1 min-[360px]:flex rounded px-1.5 text-[9px] font-normal text-muted-foreground"
-          >
-            <span className="size-1 rounded-full bg-emerald-500" />
-            Local
-          </Badge>
-          <IconButton
-            label="Search all projects · Alt+Shift+K"
-            onClick={() => setGlobalSearchOpen(true)}
-          >
-            <Search className="size-3.5" />
-          </IconButton>
-          <IconButton
-            label={isDarkTheme(theme) ? 'Switch to light theme' : 'Switch to dark theme'}
-            onClick={() => setTheme(isDarkTheme(theme) ? 'light' : 'dark')}
-          >
-            {isDarkTheme(theme) ? <Sun className="size-3.5" /> : <Moon className="size-3.5" />}
-          </IconButton>
-          <GeneralSettings
-            statusRequest={statusRequest}
-            state={state}
-            run={run}
-            theme={theme}
-            onThemeChange={setTheme}
-            activeWorkspace={current.id}
-            onImport={() => fileRef.current?.click()}
-            onExport={() => void exportFile()}
-            onRecovery={() => setLibraryOpen(true)}
-          />
-        </header>
-        <nav
-          aria-label="Panel views"
-          className="flex h-8 shrink-0 items-center gap-1 border-b px-2.5"
-        >
-          <Button
-            size="xs"
-            variant={panelView === 'tabs' ? 'secondary' : 'ghost'}
-            aria-pressed={panelView === 'tabs'}
-            onClick={() => {
-              setPanelView('tabs');
-              void locateActive(true).catch(() => {});
-            }}
-          >
-            <Layers3 className="size-3" />
-            Tabs
-          </Button>
-          <Button
-            size="xs"
-            variant={panelView === 'tracker' ? 'secondary' : 'ghost'}
-            aria-pressed={panelView === 'tracker'}
-            onClick={() => setPanelView('tracker')}
-          >
-            <Clock3 className="size-3" />
-            Tracker
-          </Button>
-          <Button
-            size="xs"
-            variant="secondary"
-            className="ml-auto h-6 gap-1 px-2 text-[10px]"
-            aria-label="New tab"
-            title="Open a new Chrome tab in this workspace"
-            disabled={busy}
-            onClick={() => {
-              setPanelView('tabs');
-              void run({ type: 'newTab', parentId: current.id });
-            }}
-          >
-            <Plus className="size-3" />
-            New tab
-          </Button>
-        </nav>
+      <main
+        aria-busy={busy}
+        className="flex h-dvh min-w-0 flex-col overflow-hidden"
+        onKeyDown={(event) => {
+          if (
+            event.key === 'Escape' &&
+            multi &&
+            !event.defaultPrevented &&
+            !(event.target as HTMLElement).closest(
+              '[role=dialog], [role=listbox], [data-slot=popover-content]',
+            )
+          ) {
+            setChecked(new Set());
+            event.preventDefault();
+          }
+        }}
+      >
+        <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+          {announcement}
+        </p>
+        <p id="tree-keyboard-help" className="sr-only">
+          {t(
+            'Arrow keys navigate. Enter opens or expands. Space selects. Shift+F10 opens actions.',
+          )}
+        </p>
+
         {panelView === 'tracker' ? (
-          <ActivityTracker />
+          <>
+            <div className="flex shrink-0 items-start gap-1 border-b px-3 py-2">
+              <div className="min-w-0 flex-1">
+                <ProjectFocus state={state} />
+              </div>
+              <IconButton
+                label={t('New tab')}
+                disabled={busy}
+                onClick={() => {
+                  setPanelView('tabs');
+                  void run({ type: 'newTab', parentId: current.id });
+                }}
+              >
+                <Plus className="size-3.5" />
+              </IconButton>
+            </div>
+            <ActivityTracker />
+          </>
         ) : (
           <>
             <section className="shrink-0 space-y-2 px-2.5 pt-2.5 pb-2">
               <div className="flex items-center gap-1">
                 <Layers3 className="mx-1 size-3.5 shrink-0 text-muted-foreground" />
                 <CompactSelect
-                  label="Workspace"
+                  label={t('Workspace')}
                   value={current.id}
                   className="flex-1 border-transparent bg-muted/60 font-medium"
                   items={children(state, null).map((n) => ({ id: n.id, label: n.title }))}
@@ -1498,7 +1690,7 @@ export default function TabPanel() {
                     <Button
                       variant="ghost"
                       size="icon-xs"
-                      aria-label="Workspace settings"
+                      aria-label={t('Workspace settings')}
                       className="text-muted-foreground"
                     >
                       <Settings2 className="size-3.5" />
@@ -1509,86 +1701,79 @@ export default function TabPanel() {
                     collisionPadding={8}
                     className="w-64 max-h-[75vh] overflow-y-auto p-3"
                   >
-                    {details(current)}
+                    {detailsId === current.id ? details(current) : null}
                   </PopoverContent>
                 </Popover>
-                <IconButton label="New workspace" onClick={() => newItem('workspace')}>
+                <IconButton label={t('New workspace')} onClick={() => newItem('workspace')}>
                   <Plus className="size-3.5" />
                 </IconButton>
               </div>
-            </section>
-            <div className="flex h-7 shrink-0 items-center justify-between px-3">
-              <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
-                <span className="size-1 rounded-full bg-emerald-500" />
-                {liveCount} live<span className="text-border">/</span>
-                {savedCount} saved
-              </div>
-              <div className="flex items-center gap-0.5">
-                <AITools state={state} onState={setState} />
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  className="h-5 px-1.5 text-[10px] text-muted-foreground"
-                  disabled={busy}
-                  onClick={() => newItem('folder')}
-                >
-                  <FolderPlus className="size-3" />
-                  Folder
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  className="h-5 px-1.5 text-[10px] text-muted-foreground"
-                  disabled={busy}
-                  onClick={() => newItem('tab')}
-                >
-                  <Link2 className="size-3" />
-                  Link
-                </Button>
-              </div>
-            </div>
-            <div className="flex shrink-0 flex-wrap items-center gap-1 px-3 pb-1">
-              <Button
-                size="xs"
-                variant={multi ? 'secondary' : 'ghost'}
-                className="h-5 px-1.5 text-[10px]"
-                onClick={() => {
-                  setMulti(!multi);
-                  setChecked(new Set());
-                }}
-              >
-                Select
-              </Button>
-              {multi && (
-                <>
+
+              <Popover open={recentOpen} onOpenChange={setRecentOpen}>
+                <PopoverTrigger asChild>
                   <Button
                     size="xs"
                     variant="ghost"
-                    className="h-5 text-[10px]"
-                    onClick={() =>
-                      setChecked(new Set([...rows.map((r) => r.n.id), ...pinned.map((n) => n.id)]))
-                    }
+                    className="h-5 px-1 text-[10px] text-muted-foreground"
                   >
-                    Select visible
+                    {t('Recent projects')}
+                    <ChevronDown className="size-3" />
                   </Button>
-                  <span className="text-[10px] text-muted-foreground">{checked.size} selected</span>
-                </>
-              )}
-              <Button
-                size="xs"
-                variant="ghost"
-                className="ml-auto h-5 px-1.5 text-[10px] text-muted-foreground"
-                title="Automatically follows active tabs; click to locate again"
-                onClick={() => void locateActive(true).catch((e) => setError(String(e)))}
-              >
-                Locate active
-              </Button>
-            </div>
+                </PopoverTrigger>
+                <PopoverContent align="start" className="w-64 max-h-[65vh] overflow-y-auto p-2">
+                  <ProjectFocus state={state} />
+                  <div className="mt-2 space-y-1 border-t pt-2">
+                    {recentOpen &&
+                      scope
+                        .filter((n) => n.type === 'folder' && !isArchived(state, n.id))
+                        .map((folder) => ({
+                          folder,
+                          recent: Math.max(
+                            0,
+                            ...(indexed!.byParent.get(folder.id) ?? [])
+                              .filter((n) => n.type === 'tab')
+                              .map((n) => n.lastAccessed ?? 0),
+                          ),
+                        }))
+                        .filter((item) => item.recent > 0)
+                        .sort((a, b) => b.recent - a.recent)
+                        .slice(0, 6)
+                        .map(({ folder }) => {
+                          const nodes = indexed!
+                            .descendants(folder.id)
+                            .filter((n) => n.type === 'tab');
+                          const live = nodes.filter((n) => bindings.has(n.id)).length;
+                          return (
+                            <Button
+                              key={folder.id}
+                              variant="ghost"
+                              size="xs"
+                              className="h-auto w-full justify-between gap-2 py-1 text-[10px]"
+                              onClick={() => {
+                                setRecentOpen(false);
+                                void run({ type: 'reveal', id: folder.id });
+                              }}
+                            >
+                              <span className="truncate">{folder.title}</span>
+                              <span className="shrink-0 text-muted-foreground">
+                                {live} {t(' live')} / {nodes.length - live} {t(' saved')}
+                              </span>
+                            </Button>
+                          );
+                        })}
+                    <p className="text-[9px] text-muted-foreground">
+                      {t('Choose a recent project to reveal its existing tabs.')}
+                    </p>
+                  </div>
+                </PopoverContent>
+              </Popover>
+            </section>
+
             {multi && checked.size > 0 && (
               <div className="mx-2 mb-2 shrink-0 space-y-1 rounded-md border bg-muted/40 p-2">
                 <div className="flex gap-1">
                   <CompactSelect
-                    label="Move selected items to"
+                    label={t('Move selected items to')}
                     value={bulkTarget}
                     items={state.nodes
                       .filter((n) => n.type !== 'tab' && !checked.has(n.id))
@@ -1606,7 +1791,7 @@ export default function TabPanel() {
                       })
                     }
                   >
-                    Move
+                    {t('Move')}
                   </Button>
                 </div>
                 <div className="flex gap-1">
@@ -1618,10 +1803,10 @@ export default function TabPanel() {
                       onClick={() => void run({ type: 'bulk', ids: [...checked], action })}
                     >
                       {action === 'close'
-                        ? 'Save & close'
+                        ? t('Save & close')
                         : action === 'save'
-                          ? 'Save homes'
-                          : 'Open'}
+                          ? t('Save homes')
+                          : t('Open')}
                     </Button>
                   ))}
                 </div>
@@ -1638,7 +1823,7 @@ export default function TabPanel() {
                   onClick={() => setPendingOpen(!pendingOpen)}
                 >
                   <Clock3 className="size-3" />
-                  Pending closures
+                  {t('Pending closures')}
                   <Badge
                     variant="secondary"
                     className="h-4 rounded bg-amber-100 px-1 text-[9px] text-amber-800 dark:bg-amber-900/60 dark:text-amber-300"
@@ -1650,7 +1835,7 @@ export default function TabPanel() {
                 {pendingOpen && (
                   <div className="max-h-44 overflow-y-auto border-t border-amber-100 p-1.5 dark:border-amber-800/50">
                     <p className="px-0.5 pb-1 text-[10px] text-amber-800/65 dark:text-amber-300/70">
-                      Keep these closed links, or remove them.
+                      {t('Keep these closed links, or remove them.')}
                     </p>
                     {pending.map((n) => (
                       <div key={n.id} className="flex items-center gap-1 py-0.5">
@@ -1664,7 +1849,7 @@ export default function TabPanel() {
                           disabled={busy}
                           onClick={() => void run({ type: 'resolve', id: n.id, decision: 'save' })}
                         >
-                          Save
+                          {t('Save')}
                         </Button>
                         <Button
                           variant="ghost"
@@ -1675,7 +1860,7 @@ export default function TabPanel() {
                             void run({ type: 'resolve', id: n.id, decision: 'remove' })
                           }
                         >
-                          Remove
+                          {t('Remove')}
                         </Button>
                       </div>
                     ))}
@@ -1683,7 +1868,19 @@ export default function TabPanel() {
                 )}
               </section>
             )}
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden pb-2">
+            <div
+              className="flex min-h-0 flex-1 flex-col overflow-hidden pb-2"
+              onContextMenu={(event) => {
+                if (
+                  (event.target as HTMLElement).closest(
+                    '[data-node-id], [data-pinned-node-id], button, input, [role=dialog]',
+                  )
+                )
+                  return;
+                event.preventDefault();
+                setEmptyMenu({ x: event.clientX, y: event.clientY });
+              }}
+            >
               <DndContext
                 sensors={sensors}
                 collisionDetection={(args) => {
@@ -1713,10 +1910,13 @@ export default function TabPanel() {
                 }}
               >
                 {pinned.length > 0 && (
-                  <section aria-label="Pinned tabs" className="mx-2 mb-2 shrink-0 border-b pb-2">
+                  <section
+                    aria-label={t('Pinned tabs')}
+                    className="mx-2 mb-2 shrink-0 border-b pb-2"
+                  >
                     <div className="flex h-5 items-center gap-1 px-0.5 text-[9px] font-medium tracking-wide text-muted-foreground">
                       <Pin className="size-2.5" />
-                      PINNED
+                      {t('PINNED')}
                       <span className="ml-0.5 font-normal tabular-nums text-muted-foreground/60">
                         {pinned.length}
                       </span>
@@ -1732,7 +1932,7 @@ export default function TabPanel() {
                             multi ? (
                               <input
                                 type="checkbox"
-                                aria-label={`Select pinned ${n.title}`}
+                                aria-label={t('Select pinned {0}', [n.title])}
                                 checked={checked.has(n.id)}
                                 onChange={() =>
                                   setChecked((old) => {
@@ -1746,6 +1946,13 @@ export default function TabPanel() {
                             ) : undefined
                           }
                           onDuplicate={() => void run({ type: 'duplicate', id: n.id })}
+                          onCheck={() =>
+                            setChecked((old) => {
+                              const next = new Set(old);
+                              next.has(n.id) ? next.delete(n.id) : next.add(n.id);
+                              return next;
+                            })
+                          }
                           windowId={bindings.get(n.id)?.windowId}
                           activeTab={
                             !!bindings.get(n.id)?.active &&
@@ -1761,33 +1968,58 @@ export default function TabPanel() {
                             }
                           }}
                           onOpen={() => void run({ type: 'open', id: n.id })}
-                          details={details(n)}
+                          details={detailsId === n.id ? details(n) : null}
                         />
                       ))}
                     </PinGrid>
                   </section>
                 )}
                 <div data-testid="tab-list-scroll" className="min-h-0 flex-1 overflow-y-auto">
-                  <div className="tree px-1.5" role="tree" aria-label="Workspace folders and tabs">
-                    {renderNormal(current.id, 0)}
+                  <KeyboardTree
+                    className="tree px-1.5"
+                    role="tree"
+                    aria-describedby="tree-keyboard-help"
+                    aria-label={t('Workspace folders and tabs')}
+                  >
+                    <WindowedList
+                      items={normalItems}
+                      itemKey={(g) => g.id}
+                      size={(g) =>
+                        g.id.startsWith('archive:')
+                          ? 28 *
+                            (1 + (folderLists.localRows.get(`local:${g.id.slice(8)}`)?.length ?? 0))
+                          : 28
+                      }
+                      render={(g) =>
+                        g.id.startsWith('archive:')
+                          ? renderArchive(g)
+                          : renderRow(normalByKey.get(g.id)!)
+                      }
+                      focusKey={mainFocusKey}
+                      focusToken={listFocusToken}
+                    />
                     {folderLists.normal.length === 0 &&
                       folderLists.roots.length === 0 &&
                       pinned.length === 0 && (
                         <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
                           <Folder className="size-7 stroke-1 text-muted-foreground/30" />
-                          <h2 className="text-xs font-medium">A fresh workspace</h2>
+                          <h2 className="text-xs font-medium">{t('A fresh workspace')}</h2>
                           <p className="max-w-48 text-[11px] leading-relaxed text-muted-foreground">
-                            Add a folder or a saved link. Your open tabs are in Inbox.
+                            {t('Add a folder or a saved link. Your open tabs are in Inbox.')}
                           </p>
                         </div>
                       )}
-                  </div>
-                  <RootDrop id={current.id} />
+                  </KeyboardTree>
+                  <RootDrop
+                    id={current.id}
+                    busy={busy}
+                    onNewTab={() => void run({ type: 'newTab', parentId: current.id })}
+                  />
                   {folderLists.roots.length > 0 && (
-                    <section aria-label="Folder archive" className="mx-1.5 mt-3 border-t pt-1">
+                    <section aria-label={t('Folder archive')} className="mx-1.5 mt-3 border-t pt-1">
                       <button
                         type="button"
-                        aria-label="Toggle folder archive"
+                        aria-label={t('Toggle folder archive')}
                         aria-expanded={!!archiveExpanded[current.id]}
                         aria-controls="folder-archive-tree"
                         onClick={() =>
@@ -1801,20 +2033,26 @@ export default function TabPanel() {
                           <ChevronRight className="size-3" />
                         )}
                         <Archive className="size-3" />
-                        <span>Archive</span>
+                        <span>{t('Archive')}</span>
                         <span className="ml-auto text-[10px] tabular-nums">
                           {folderLists.roots.length}
                         </span>
                       </button>
                       {archiveExpanded[current.id] && (
-                        <div
+                        <KeyboardTree
                           id="folder-archive-tree"
                           role="tree"
-                          aria-label="Archived folders"
+                          aria-label={t('Archived folders')}
                           className="tree"
                         >
-                          {folderLists.archived.map(renderRow)}
-                        </div>
+                          <WindowedList
+                            items={folderLists.archived}
+                            itemKey={(r) => r.n.id}
+                            render={renderRow}
+                            focusKey={focusId}
+                            focusToken={listFocusToken}
+                          />
+                        </KeyboardTree>
                       )}
                     </section>
                   )}
@@ -1844,50 +2082,264 @@ export default function TabPanel() {
                 </DragOverlay>
               </DndContext>
             </div>
-            <footer className="flex h-8 shrink-0 items-center justify-between gap-1 border-t px-3">
-              <span className="flex items-center gap-1 text-[9px] text-muted-foreground">
-                <Check className="size-2.5 text-primary/70" />
-                {busy ? 'Saving…' : 'Saved locally'}
-              </span>
-              <div className="flex items-center gap-0.5">
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  className="h-5 px-1.5 text-[10px] text-muted-foreground"
-                  disabled={busy}
-                  onClick={() => fileRef.current?.click()}
-                >
-                  Import
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  className="h-5 px-1.5 text-[10px] text-muted-foreground"
-                  disabled={busy}
-                  onClick={() => void exportFile()}
-                >
-                  Export
-                </Button>
-                <IconButton label="Snapshots and recovery" onClick={() => setLibraryOpen(true)}>
-                  <Clock3 className="size-3" />
-                </IconButton>
-                <IconButton
-                  label="Refresh tabs"
-                  disabled={busy}
-                  onClick={() => void run({ type: 'reconcile' })}
-                >
-                  <RefreshCw className={cn('size-3', busy && 'animate-spin')} />
-                </IconButton>
-              </div>
-            </footer>
           </>
         )}
+
+        <footer
+          aria-label={t('Bottom menu')}
+          className="shrink-0 border-t bg-background pb-[env(safe-area-inset-bottom)]"
+        >
+          {panelView === 'tabs' && (
+            <>
+              {multi && (
+                <div
+                  className="flex shrink-0 flex-wrap items-center gap-1 px-3 pb-1"
+                  aria-label={t('Selection controls')}
+                >
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    className="h-5 px-1.5 text-[10px]"
+                    onClick={() => {
+                      setChecked(new Set());
+                    }}
+                  >
+                    {t('Clear selection')}
+                  </Button>
+                  {multi && (
+                    <>
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        className="h-5 text-[10px]"
+                        onClick={() =>
+                          setChecked(
+                            new Set([...rows.map((r) => r.n.id), ...pinned.map((n) => n.id)]),
+                          )
+                        }
+                      >
+                        {t('Select visible')}
+                      </Button>
+                      <span className="text-[10px] text-muted-foreground">
+                        {checked.size} {t(' selected')}
+                      </span>
+                    </>
+                  )}
+                </div>
+              )}
+              <div className="flex min-h-7 shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 py-1">
+                <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[10px] text-muted-foreground">
+                  <span className="size-1 rounded-full bg-emerald-500" />
+                  {liveCount} {t(' live')}
+                  <span className="text-border">/</span>
+                  {savedCount} {t(' saved')}
+                </div>
+                <div className="flex items-center gap-0.5">
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    className="h-5 px-1.5 text-[10px] text-muted-foreground"
+                    disabled={busy}
+                    onClick={() => newItem('folder')}
+                  >
+                    <FolderPlus className="size-3" />
+                    {t('Folder')}
+                  </Button>
+                </div>
+              </div>
+            </>
+          )}
+          <nav
+            aria-label={t('Panel views')}
+            className="flex min-h-8 shrink-0 flex-wrap items-center gap-0.5 border-b px-2 py-1"
+          >
+            <Button
+              size="xs"
+              variant={panelView === 'tabs' ? 'secondary' : 'ghost'}
+              className="h-6 gap-1 px-1.5 text-[10px]"
+              aria-pressed={panelView === 'tabs'}
+              onClick={() => {
+                setPanelView('tabs');
+                void locateActive(true).catch(() => {});
+              }}
+            >
+              <Layers3 className="size-3" />
+              {t('Tabs')}
+            </Button>
+            <Button
+              size="xs"
+              variant={panelView === 'tracker' ? 'secondary' : 'ghost'}
+              className="h-6 gap-1 px-1.5 text-[10px]"
+              aria-label={t('Tracker')}
+              aria-pressed={panelView === 'tracker'}
+              onClick={() => setPanelView('tracker')}
+            >
+              <Clock3 className="size-3" />
+              {t('Tracker')}
+              <span
+                className="text-[9px] tabular-nums text-muted-foreground"
+                aria-label={t('Tracked today')}
+                title={`${t('Tracked today')}: ${formatActivity(trackedMs)}`}
+              >
+                {trackedClock}
+              </span>
+            </Button>
+            <div className="ml-auto shrink-0">
+              <AITools state={state} onState={setState} workspaceId={current.id} />
+            </div>
+          </nav>
+          <header className="flex h-10 shrink-0 items-center gap-2 border-t px-2">
+            <span className="flex size-6 items-center justify-center rounded-md bg-primary text-primary-foreground">
+              <Layers3 className="size-3.5" />
+            </span>
+            <h1 className="mr-auto shrink-0 text-xs font-semibold tracking-tight">Nested Tabs</h1>
+            <span
+              className="hidden text-[9px] text-muted-foreground/60 min-[300px]:inline"
+              title={t('Running panel version')}
+            >
+              v{BUILD_VERSION}
+            </span>
+            <Badge
+              variant="secondary"
+              className="ml-auto hidden h-4.5 gap-1 min-[360px]:flex rounded px-1.5 text-[9px] font-normal text-muted-foreground"
+            >
+              <span className="size-1 rounded-full bg-emerald-500" />
+              {t('Local')}
+            </Badge>
+            <IconButton
+              label={t('Search all projects · Alt+Shift+K')}
+              onClick={() => setGlobalSearchOpen(true)}
+            >
+              <Search className="size-3.5" />
+            </IconButton>
+            <IconButton
+              label={isDarkTheme(theme) ? t('Switch to light theme') : t('Switch to dark theme')}
+              onClick={toggleTheme}
+            >
+              {isDarkTheme(theme) ? <Sun className="size-3.5" /> : <Moon className="size-3.5" />}
+            </IconButton>
+            <GeneralSettings
+              backupRequest={backupRequest}
+              duplicateRequest={duplicateRequest}
+              incomingFullFile={incomingFullFile}
+              onIncomingConsumed={() => setIncomingFullFile(undefined)}
+              statusRequest={statusRequest}
+              state={state}
+              run={run}
+              theme={theme}
+              onThemeChange={setTheme}
+              activeWorkspace={current.id}
+              onImport={() => fileRef.current?.click()}
+              onExport={(id) => void exportFile(id)}
+              onRecovery={() => setLibraryOpen(true)}
+            />
+
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="ghost" size="icon-xs" aria-label={t('More actions')}>
+                  <ChevronDown className="size-3.5" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                side="top"
+                align="end"
+                className="w-64 max-h-[65vh] overflow-y-auto p-2"
+              >
+                <div className="space-y-2">
+                  <span className="flex items-center gap-1 text-[9px] text-muted-foreground">
+                    <Check className="size-2.5 text-primary/70" />
+                    {busy ? t('Saving…') : t('Saved locally')}
+                  </span>
+                  <div className="flex items-center gap-0.5">
+                    <Button
+                      variant="ghost"
+                      size="xs"
+                      className="h-5 px-1.5 text-[10px] text-muted-foreground"
+                      disabled={busy}
+                      onClick={() => fileRef.current?.click()}
+                    >
+                      {t('Import')}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="xs"
+                      className="h-5 px-1.5 text-[10px] text-muted-foreground"
+                      disabled={busy}
+                      onClick={() => setBackupRequest((n) => n + 1)}
+                    >
+                      {t('Export')}
+                    </Button>
+                    <IconButton
+                      label={t('Snapshots and recovery')}
+                      onClick={() => setLibraryOpen(true)}
+                    >
+                      <Clock3 className="size-3" />
+                    </IconButton>
+                    <IconButton
+                      label={t('Refresh tabs')}
+                      disabled={busy}
+                      onClick={() => void run({ type: 'reconcile' })}
+                    >
+                      <RefreshCw className={cn('size-3', busy && 'animate-spin')} />
+                    </IconButton>
+                    <Button
+                      variant="ghost"
+                      size="xs"
+                      className="h-5 px-1.5 text-[10px]"
+                      onClick={() => setDuplicateRequest((n) => n + 1)}
+                    >
+                      {t('Duplicates')}
+                    </Button>
+                  </div>
+                </div>
+              </PopoverContent>
+            </Popover>
+          </header>
+        </footer>
+        <Popover
+          open={!!emptyMenu}
+          onOpenChange={(open) => {
+            if (!open) setEmptyMenu(undefined);
+          }}
+        >
+          <PopoverAnchor asChild>
+            <span
+              className="pointer-events-none fixed size-px"
+              style={{ left: emptyMenu?.x ?? 0, top: emptyMenu?.y ?? 0 }}
+            />
+          </PopoverAnchor>
+          <PopoverContent align="start" side="top" className="w-48 p-1" collisionPadding={8}>
+            <Button
+              variant="ghost"
+              size="xs"
+              className="w-full justify-start"
+              onClick={() => {
+                setEmptyMenu(undefined);
+                newItem('folder');
+              }}
+            >
+              <FolderPlus className="size-3" />
+              {t('New folder at root')}
+            </Button>
+            <Button
+              variant="ghost"
+              size="xs"
+              className="w-full justify-start"
+              onClick={() => {
+                setEmptyMenu(undefined);
+                setForm({ kind: 'tab', parentId: current.id, title: '', url: '' });
+              }}
+            >
+              {t('New saved link')}
+            </Button>
+          </PopoverContent>
+        </Popover>
         <Dialog open={globalSearchOpen} onOpenChange={setGlobalSearchOpen}>
           <DialogContent className="compact-dialog flex h-[min(600px,85vh)] flex-col gap-0 p-0 [&>button]:hidden">
             <DialogHeader className="sr-only">
-              <DialogTitle>Search everything</DialogTitle>
+              <DialogTitle>{t('Search everything')}</DialogTitle>
               <DialogDescription>
-                Ranked local search and optional AI across tabs, projects and bookmarks.
+                {t('Ranked local search and optional AI across tabs, projects and bookmarks.')}
               </DialogDescription>
             </DialogHeader>
             <UnifiedSearch
@@ -1899,8 +2351,8 @@ export default function TabPanel() {
         <Dialog open={libraryOpen} onOpenChange={setLibraryOpen}>
           <DialogContent className="compact-dialog max-h-[85vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>Snapshots & recovery</DialogTitle>
-              <DialogDescription>Local project history and saved copies.</DialogDescription>
+              <DialogTitle>{t('Snapshots & recovery')}</DialogTitle>
+              <DialogDescription>{t('Local project history and saved copies.')}</DialogDescription>
             </DialogHeader>
             <Library state={state} run={run} />
           </DialogContent>
@@ -1914,11 +2366,21 @@ export default function TabPanel() {
             const file = e.target.files?.[0];
             e.target.value = '';
             if (!file) return;
-            if (file.size > 20 * 1024 * 1024) {
-              setError('Backup exceeds 20 MB.');
+            if (file.size > 256 * 1024 * 1024) {
+              setError('Full backup exceeds 256 MB.');
               return;
             }
-            await run({ type: 'import', text: await file.text() });
+            const text = await file.text();
+            try {
+              if (JSON.parse(text)?.kind === 'nested-tabs-full-backup') {
+                setIncomingFullFile(file);
+                setBackupRequest((n) => n + 1);
+                return;
+              }
+            } catch {
+              /* The legacy importer displays its validation error. */
+            }
+            await run({ type: 'import', text });
           }}
         />
         <Dialog
@@ -1931,13 +2393,17 @@ export default function TabPanel() {
             <DialogHeader className="gap-1 text-left">
               <DialogTitle className="text-sm">
                 {form?.kind === 'edit'
-                  ? 'Rename'
-                  : `New ${form?.kind === 'tab' ? 'saved link' : (form?.kind ?? 'item')}`}
+                  ? t('Rename')
+                  : form?.kind === 'tab'
+                    ? t('New saved link')
+                    : form?.kind === 'folder'
+                      ? t('New folder')
+                      : t('New workspace')}
               </DialogTitle>
               <DialogDescription className="text-[11px]">
                 {form?.kind === 'workspace'
-                  ? 'A separate space for your next project.'
-                  : 'Keep your tree organized, one item at a time.'}
+                  ? t('A separate space for your next project.')
+                  : t('Keep your tree organized, one item at a time.')}
               </DialogDescription>
             </DialogHeader>
             {form && (
@@ -1960,7 +2426,7 @@ export default function TabPanel() {
                 }}
               >
                 <label className="block space-y-1 text-[11px]">
-                  Name
+                  {t('Name')}
                   <Input
                     autoFocus
                     required
@@ -1970,9 +2436,43 @@ export default function TabPanel() {
                     onChange={(e) => setForm({ ...form, title: e.target.value })}
                   />
                 </label>
+                {(form.kind === 'folder' || form.kind === 'tab') && (
+                  <label className="block space-y-1 text-[11px]">
+                    {t('Create in')}
+                    <CompactSelect
+                      label={t('Create in')}
+                      value={form.parentId ?? current.id}
+                      onChange={(parentId) => setForm({ ...form, parentId })}
+                      className="w-full"
+                      items={state.nodes
+                        .filter((n) => n.type !== 'tab')
+                        .map((n) => ({
+                          id: n.id,
+                          label:
+                            n.type === 'workspace'
+                              ? `${n.title} · ${t('Workspace root')}`
+                              : ancestors(state, n.id)
+                                  .reverse()
+                                  .map((p) => p.title)
+                                  .join(' / '),
+                        }))}
+                    />
+                    {form.kind === 'folder' &&
+                      state.nodes.some(
+                        (n) =>
+                          n.type === 'folder' &&
+                          n.parentId === form.parentId &&
+                          n.title.trim().toLowerCase() === form.title.trim().toLowerCase(),
+                      ) && (
+                        <p role="status" className="text-amber-600">
+                          {t('A folder with this name already exists here.')}
+                        </p>
+                      )}
+                  </label>
+                )}
                 {form.kind === 'tab' && (
                   <label className="block space-y-1 text-[11px]">
-                    URL
+                    {t('URL')}
                     <Input
                       required
                       type="url"
@@ -1991,10 +2491,10 @@ export default function TabPanel() {
                     variant="outline"
                     onClick={() => setForm(undefined)}
                   >
-                    Cancel
+                    {t('Cancel')}
                   </Button>
                   <Button size="xs" disabled={busy}>
-                    {form.kind === 'edit' ? 'Save' : 'Create'}
+                    {form.kind === 'edit' ? t('Save') : t('Create')}
                   </Button>
                 </div>
               </form>
@@ -2009,16 +2509,17 @@ export default function TabPanel() {
         >
           <DialogContent className="compact-dialog">
             <DialogHeader className="text-left">
-              <DialogTitle className="text-sm">Delete this container?</DialogTitle>
+              <DialogTitle className="text-sm">{t('Delete this container?')}</DialogTitle>
               <DialogDescription className="text-xs leading-relaxed">
-                Its folders and tabs move to its parent, or Inbox for a workspace. Open tabs and
-                saved links are kept.
+                {t(
+                  'Its folders and tabs move to its parent, or Inbox for a workspace. Open tabs and saved links are kept.',
+                )}
               </DialogDescription>
             </DialogHeader>
             {errorMessage}
             <div className="flex justify-end gap-1.5">
               <Button size="xs" variant="outline" onClick={() => setDeleteId(undefined)}>
-                Cancel
+                {t('Cancel')}
               </Button>
               <Button
                 size="xs"
@@ -2030,7 +2531,7 @@ export default function TabPanel() {
                   }
                 }}
               >
-                Delete & keep contents
+                {t('Delete & keep contents')}
               </Button>
             </div>
           </DialogContent>

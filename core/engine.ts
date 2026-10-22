@@ -1,4 +1,5 @@
 import { configureGrid, placeTile, type Tile } from './pin-grid';
+import { temporaryHome } from './home';
 import {
   initializePinOrder,
   reorderPin,
@@ -22,9 +23,10 @@ import {
   type State,
 } from './model';
 import { exportBackup, importBackup } from './backup';
-import { COMMANDS } from '../shared/protocol';
+import { parseCommand } from './commands';
 import { applyPlan, type AIPlan } from './ai';
-import { normalizePattern, ruleDestination } from './rules';
+import { normalizePattern, ruleDestination, routingFingerprint } from './rules';
+import { validateDuplicateCleanup, type DuplicateMode, type DuplicateReport } from './duplicates';
 
 export type BrowserApi = Pick<typeof chrome, 'tabs' | 'tabGroups' | 'windows' | 'storage'>;
 export interface Repository {
@@ -32,7 +34,8 @@ export interface Repository {
   save(s: State): Promise<void>;
 }
 export type Command =
-  | { type: 'read' | 'reconcile' | 'export' }
+  | { type: 'read' | 'reconcile' }
+  | { type: 'export'; id?: string }
   | { type: 'newTab'; parentId: string }
   | { type: 'statusUpsert'; id?: string; name: string; color: Color }
   | { type: 'statusDelete'; id: string }
@@ -72,6 +75,7 @@ export type Command =
   | { type: 'replace'; added: number; removed: number }
   | { type: 'pin'; id: string; pinned: boolean }
   | { type: 'import'; text: string }
+  | { type: 'setHome'; id: string; url: string; allowTemporary?: boolean }
   | {
       type:
         | 'savePlace'
@@ -90,9 +94,10 @@ export type Command =
       parentId?: string;
       beforeId?: string;
     }
-  | { type: 'ruleUpsert'; rule: FolderRule }
+  | { type: 'ruleUpsert'; rule: FolderRule; expectedRouting?: string }
   | { type: 'ruleDelete' | 'restoreTrash' | 'restoreSnapshot' | 'deleteSnapshot'; id: string }
-  | { type: 'applyRules' | 'undo' | 'redo' | 'emptyTrash' }
+  | { type: 'applyRules'; expectedRouting?: string }
+  | { type: 'undo' | 'redo' | 'emptyTrash' }
   | { type: 'snapshot'; id: string; title?: string }
   | {
       type: 'aiApply';
@@ -101,6 +106,14 @@ export type Command =
       createRules: boolean;
       nativeGroups: boolean;
     }
+  | {
+      type: 'deduplicate';
+      mode: DuplicateMode;
+      workspaceId?: string;
+      ids: string[];
+      expected: string;
+      requestId: string;
+    }
   | { type: 'sort'; id: string; by: 'title' | 'domain' };
 
 export class Engine {
@@ -108,28 +121,133 @@ export class Engine {
   private state?: State;
   private fresh = false;
   private formerlyLive = new Set<string>();
+  private dirtyGeneration = 1;
+  private observedGeneration = 0;
+  private savedSignature?: string;
+  private savePending = true;
+  private observedUrls = new Map<number, string>();
+  observeTabUrl(tabId: number, url: string): void {
+    if (!url) return;
+    this.observedUrls.set(tabId, url);
+    this.invalidate();
+  }
+  forgetTab(tabId: number): void {
+    this.observedUrls.delete(tabId);
+    this.invalidate();
+  }
+  /** Chrome listeners call this synchronously, before their debounced refresh. */
+  invalidate(): void {
+    this.dirtyGeneration++;
+  }
+  private signature(s: State): string {
+    // Browser-only refreshes cannot change history/snapshots. Compare the live projection;
+    // logical commands force persistence, including metadata inside undo snapshots.
+    return JSON.stringify([
+      s.nodes,
+      s.bindings,
+      s.mappings,
+      s.session,
+      s.recoveryIds,
+      s.recoveryUntil,
+      s.statuses,
+      s.error,
+      s.trash,
+    ]);
+  }
+  private async persist(s: State, force = false): Promise<void> {
+    const signature = this.signature(s);
+    if (!force && !this.savePending && signature === this.savedSignature) return;
+    const next = { ...s, revision: (s.revision ?? 0) + 1 };
+    this.savePending = true;
+    await this.repo.save(next);
+    s.revision = next.revision;
+    this.savedSignature = signature;
+    this.savePending = false;
+  }
   constructor(
     private api: BrowserApi,
     private repo: Repository,
   ) {}
   // Browser events and every panel share one serialized writer.
-  execute(command: Command): Promise<State | string> {
-    if (!COMMANDS.has(command.type))
-      return Promise.reject(
-        new Error(
-          `Unsupported command: ${command.type}. Reload the extension to update its background service.`,
-        ),
-      );
-    const task = this.tail.then(() => this.run(command));
+  private recoveryBlocked = false;
+  blockForRecovery() {
+    this.recoveryBlocked = true;
+  }
+  private checkRecovery() {
+    if (this.recoveryBlocked) throw Error('Reopen the extension to recover the previous data.');
+  }
+  withBackup<T>(
+    fn: (state: State, replace: (next: State) => Promise<void>) => Promise<T>,
+  ): Promise<T> {
+    const task = this.tail.then(async () => {
+      this.checkRecovery();
+      const current = (await this.run({ type: 'reconcile' })) as State;
+      return fn(structuredClone(current), async (next) => {
+        const value = structuredClone(next);
+        value.revision = Math.max(value.revision ?? 0, this.state?.revision ?? 0);
+        await this.persist(value, true);
+        this.state = value;
+        this.invalidate();
+      });
+    });
+    this.tail = task.catch(() => undefined);
+    return task;
+  }
+  execute(raw: unknown): Promise<State | string> {
+    let command: Command;
+    try {
+      command = parseCommand(raw);
+    } catch (error) {
+      return Promise.reject(error);
+    }
+    const task = this.tail.then(async () => {
+      this.checkRecovery();
+      const value = await this.run(command);
+      return typeof value === 'string' ? value : structuredClone(value);
+    });
+    this.tail = task.catch(() => undefined);
+    return task;
+  }
+  /** Tracker needs two labels, not copies of the full library and 30 undo snapshots. */
+  projectContext(id: string): Promise<string | null> {
+    const task = this.tail.then(async () => {
+      const s = (await this.run({ type: 'read' })) as State;
+      const node = s.nodes.find((n) => n.id === id && n.type === 'folder');
+      if (!node) return null;
+      return [...ancestors(s, id)]
+        .reverse()
+        .map((n) => n.title)
+        .join(' / ');
+    });
+    this.tail = task.catch(() => undefined);
+    return task;
+  }
+  tabContext(tabId: number): Promise<{ workspace: string; folder: string; folderId?: string }> {
+    const task = this.tail.then(async () => {
+      const s = (await this.run({ type: 'read' })) as State;
+      const binding = s.bindings.find((b) => b.tabId === tabId);
+      const path = binding ? ancestors(s, binding.nodeId).slice(1).reverse() : [];
+      return {
+        workspace: path.find((n) => n.type === 'workspace')?.title ?? 'Inbox',
+        folderId: path.filter((n) => n.type === 'folder').at(-1)?.id,
+        folder: path
+          .filter((n) => n.type === 'folder')
+          .map((n) => n.title)
+          .join(' / '),
+      };
+    });
     this.tail = task.catch(() => undefined);
     return task;
   }
   private async init(): Promise<State> {
     if (this.state) return this.state;
-    const s = normalizeState(await this.repo.load());
+    const loaded = await this.repo.load();
+    this.savedSignature = this.signature(loaded);
+    this.savePending = loaded.revision === undefined;
+    const s = normalizeState(loaded);
     const stored = await this.api.storage.session.get('sessionId');
     const sessionId = typeof stored.sessionId === 'string' ? stored.sessionId : uid();
-    await this.api.storage.session.set({ sessionId });
+    if (typeof stored.sessionId !== 'string') await this.api.storage.session.set({ sessionId });
     if (s.session !== sessionId) {
       this.fresh = true;
       this.formerlyLive = new Set(s.bindings.map((b) => b.nodeId));
@@ -152,9 +270,8 @@ export class Engine {
   private async pull(s: State): Promise<void> {
     const changed = new Set<string>();
     const tabs = await this.actual();
-    const groups = (await this.api.tabGroups.query({})).filter((g) =>
-      tabs.some((t) => t.groupId === g.id),
-    );
+    const liveGroups = new Set(tabs.map((t) => t.groupId));
+    const groups = (await this.api.tabGroups.query({})).filter((g) => liveGroups.has(g.id));
     const tabIds = new Set(tabs.map((t) => t.id!));
     const oldBindings = [...s.bindings];
     for (const b of oldBindings)
@@ -163,10 +280,17 @@ export class Engine {
       groups.some((g) => g.id === m.groupId && g.windowId === m.windowId),
     );
     const used = new Set(s.bindings.map((b) => b.nodeId));
+    const byId = new Map(s.nodes.map((n) => [n.id, n]));
+    const byTab = new Map(s.bindings.map((b) => [b.tabId, b]));
+    const node = (id: string) => {
+      const n = byId.get(id);
+      if (!n) throw Error('This item no longer exists.');
+      return n;
+    };
     for (const t of tabs) {
-      let b = s.bindings.find((b) => b.tabId === t.id);
+      let b = byTab.get(t.id!);
       if (!b) {
-        const url = t.pendingUrl ?? t.url ?? 'about:blank';
+        const url = t.pendingUrl || this.observedUrls.get(t.id!) || t.url || 'about:blank';
         const recovering = Date.now() < (s.recoveryUntil ?? 0);
         const candidates = s.nodes.filter(
           (n) =>
@@ -184,6 +308,7 @@ export class Engine {
         if (!n) {
           n = { ...makeNode('tab', t.title || url || 'New tab', INBOX, s.nodes.length), url };
           s.nodes.push(n);
+          byId.set(n.id, n);
         }
         b = {
           nodeId: n.id,
@@ -194,15 +319,22 @@ export class Engine {
           pinned: t.pinned,
         };
         s.bindings.push(b);
+        byTab.set(b.tabId, b);
         used.add(n.id);
         changed.add(n.id);
         s.recoveryIds = s.recoveryIds?.filter((id) => id !== n.id);
       }
-      const n = getNode(s, b.nodeId);
-      if (n.url !== (t.pendingUrl ?? t.url)) changed.add(n.id);
+      const n = node(b.nodeId);
+      // Chrome can temporarily report an empty URL while committing navigation.
+      // Preserve the last observed address until a non-empty URL arrives.
+      const observedUrl = t.pendingUrl || this.observedUrls.get(t.id!) || t.url;
+      if (observedUrl && n.url !== observedUrl) changed.add(n.id);
       n.pageTitle = t.title?.slice(0, 500) || n.pageTitle;
       n.title = n.customTitle || t.title?.slice(0, 500) || n.title;
-      n.url = t.pendingUrl ?? t.url ?? n.url;
+      n.url = observedUrl || n.url;
+      const nativeAccessed = (t as chrome.tabs.Tab & { lastAccessed?: number }).lastAccessed;
+      if (typeof nativeAccessed === 'number' && Number.isFinite(nativeAccessed))
+        n.lastAccessed = Math.max(n.lastAccessed ?? 0, nativeAccessed);
       n.pending = false;
       // Pinning makes a durable place; retain it after Chrome closes the tab.
       if (t.pinned && !n.home && n.url && reopenable(n.url)) this.savePlace(s, n);
@@ -214,9 +346,9 @@ export class Engine {
       if (!m) {
         const members = tabs
           .filter((t) => t.groupId === g.id)
-          .map((t) => s.bindings.find((b) => b.tabId === t.id)!)
+          .map((t) => byTab.get(t.id!)!)
           .filter(Boolean);
-        const parentIds = new Set(members.map((b) => getNode(s, b.nodeId).parentId));
+        const parentIds = new Set(members.map((b) => node(b.nodeId).parentId));
         let folder =
           parentIds.size === 1
             ? s.nodes.find(
@@ -235,6 +367,7 @@ export class Engine {
             expanded: !g.collapsed,
           };
           s.nodes.push(folder);
+          byId.set(folder.id, folder);
         }
         m = {
           folderId: folder.id,
@@ -246,7 +379,7 @@ export class Engine {
         };
         s.mappings.push(m);
       } else {
-        const folder = getNode(s, m.folderId);
+        const folder = node(m.folderId);
         if (m.title !== (g.title ?? '')) folder.title = g.title || 'Chrome group';
         if (m.color !== g.color) folder.color = g.color as Color;
         if (m.collapsed !== g.collapsed) folder.expanded = !g.collapsed;
@@ -256,16 +389,11 @@ export class Engine {
       }
     }
     for (const t of tabs) {
-      const b = s.bindings.find((b) => b.tabId === t.id)!;
-      const n = getNode(s, b.nodeId);
+      const b = byTab.get(t.id!)!;
+      const n = node(b.nodeId);
       const mapped = s.mappings.find((m) => m.groupId === t.groupId && m.windowId === t.windowId);
       if (mapped) n.parentId = mapped.folderId;
-      else if (
-        b.groupId !== -1 &&
-        t.groupId === -1 &&
-        getNode(s, n.parentId!).nativeEnabled &&
-        !t.pinned
-      )
+      else if (b.groupId !== -1 && t.groupId === -1 && node(n.parentId!).nativeEnabled && !t.pinned)
         n.parentId = INBOX;
       // External ordering affects live siblings in the same physical window only.
       if (
@@ -292,7 +420,7 @@ export class Engine {
       this.formerlyLive.clear();
     }
     for (const id of changed) {
-      const n = getNode(s, id);
+      const n = node(id);
       const target = ruleDestination(s, n);
       if (target) moveNode(s, id, target);
     }
@@ -306,6 +434,7 @@ export class Engine {
       title: n.title,
       pinned: s.bindings.find((b) => b.nodeId === n.id)?.pinned ?? n.home?.pinned ?? false,
       at: Date.now(),
+      ...(n.home?.url === n.url && n.home.allowTemporary ? { allowTemporary: true } : {}),
     };
     n.pending = false;
   }
@@ -313,6 +442,8 @@ export class Engine {
     if (n.type !== 'tab') return;
     const b = s.bindings.find((b) => b.nodeId === n.id);
     const url = home ? n.home?.url : (n.home?.url ?? n.url);
+    if ((!b || home) && url && temporaryHome(url) && !n.home?.allowTemporary)
+      throw Error('Review this sign-in address in the saved home settings before reopening it.');
     if (b) {
       if (active) await this.api.windows.update(b.windowId, { focused: true });
       await this.api.tabs.update(b.tabId, {
@@ -356,9 +487,15 @@ export class Engine {
     };
   }
   private async project(s: State): Promise<void> {
+    const byId = new Map(s.nodes.map((n) => [n.id, n]));
+    const node = (id: string) => {
+      const n = byId.get(id);
+      if (!n) throw Error('This item no longer exists.');
+      return n;
+    };
     for (const b of s.bindings) {
-      const n = getNode(s, b.nodeId);
-      const parent = getNode(s, n.parentId!);
+      const n = node(b.nodeId);
+      const parent = node(n.parentId!);
       const desired = s.mappings.find((m) => m.folderId === parent.id && m.windowId === b.windowId);
       if (
         b.groupId !== -1 &&
@@ -369,9 +506,7 @@ export class Engine {
       }
     }
     for (const folder of s.nodes.filter((n) => n.type === 'folder' && n.nativeEnabled)) {
-      const members = s.bindings.filter(
-        (b) => getNode(s, b.nodeId).parentId === folder.id && !b.pinned,
-      );
+      const members = s.bindings.filter((b) => node(b.nodeId).parentId === folder.id && !b.pinned);
       for (const windowId of new Set(members.map((b) => b.windowId))) {
         const windowMembers = members.filter((b) => b.windowId === windowId);
         let m = s.mappings.find((m) => m.folderId === folder.id && m.windowId === windowId);
@@ -424,14 +559,133 @@ export class Engine {
   }
   private async run(c: Command): Promise<State | string> {
     const s = await this.init();
+    if (c.type === 'read' && this.observedGeneration === this.dirtyGeneration && !this.savePending)
+      return s;
+    const observed = this.dirtyGeneration;
     try {
       if (c.type === 'replace') {
+        const url = this.observedUrls.get(c.removed);
+        if (url) this.observedUrls.set(c.added, url);
+        this.observedUrls.delete(c.removed);
         const binding = s.bindings.find((b) => b.tabId === c.removed);
         if (binding) binding.tabId = c.added;
       }
       await this.pull(s);
-      const before = this.snapshot(s, c.type);
-      if (c.type === 'aiApply') {
+      const cleanup =
+        c.type === 'deduplicate'
+          ? validateDuplicateCleanup(s, c.mode, c.ids, c.expected, c.workspaceId)
+          : undefined;
+      if (
+        (c.type === 'ruleUpsert' || c.type === 'applyRules') &&
+        c.expectedRouting &&
+        c.expectedRouting !== routingFingerprint(s)
+      )
+        throw Error('Routing changed since this preview. Preview the rules again before applying.');
+      if (
+        ['open', 'returnHome', 'forgetPlace', 'duplicate', 'savePlace'].includes(c.type) &&
+        getNode(s, (c as { id: string }).id).type !== 'tab'
+      )
+        throw Error('Choose a tab.');
+      const recordHistory =
+        ![
+          'open',
+          'returnHome',
+          'read',
+          'reconcile',
+          'export',
+          'replace',
+          'undo',
+          'redo',
+          'reveal',
+          'statusUpsert',
+          'statusDelete',
+          'statusMove',
+        ].includes(c.type) &&
+        !(
+          c.type === 'edit' &&
+          Object.keys(c).every((key) => ['type', 'id', 'expanded'].includes(key))
+        );
+      const before =
+        recordHistory || c.type === 'undo' || c.type === 'redo'
+          ? this.snapshot(s, c.type)
+          : undefined;
+      if (c.type === 'deduplicate') {
+        const report: DuplicateReport = {
+          id: c.requestId,
+          closed: 0,
+          removed: 0,
+          skipped: 0,
+          failed: 0,
+        };
+        if (c.mode === 'saved') {
+          const ids = new Set(c.ids);
+          const removed = cleanup!.map(({ item }) => ({
+            id: uid(),
+            at: Date.now(),
+            node: structuredClone(item.node),
+          }));
+          s.trash = [...removed, ...(s.trash ?? [])].slice(0, 100);
+          s.nodes = s.nodes.filter((n) => !ids.has(n.id));
+          report.removed = removed.length;
+        } else {
+          const trial = structuredClone(s);
+          for (const { item } of cleanup!)
+            if (!item.node.home) this.savePlace(trial, getNode(trial, item.node.id));
+          s.nodes = trial.nodes;
+          // All selected addresses must be durable before the first Chrome close.
+          await this.repo.save(s);
+          for (let i = 0; i < cleanup!.length; i++) {
+            const { item, group } = cleanup![i]!;
+            const eligible = (tab: chrome.tabs.Tab) =>
+              !tab.incognito &&
+              !tab.active &&
+              !tab.pinned &&
+              !tab.audible &&
+              (tab.pendingUrl || tab.url) === group.url &&
+              tab.windowId === item.binding!.windowId;
+            try {
+              const tab = await this.api.tabs.get(item.binding!.tabId);
+              if (!eligible(tab)) {
+                report.skipped++;
+                this.invalidate();
+                continue;
+              }
+              let survivor = false;
+              for (const other of group.members.filter((m) => !c.ids.includes(m.node.id))) {
+                try {
+                  const kept = await this.api.tabs.get(other.binding!.tabId);
+                  if (!kept.incognito && (kept.pendingUrl || kept.url) === group.url) {
+                    survivor = true;
+                    break;
+                  }
+                } catch {
+                  /* A concurrent native close requires a fresh review. */
+                }
+              }
+              if (!survivor) {
+                report.skipped++;
+                this.invalidate();
+                continue;
+              }
+              // Checking another tab awaited Chrome; protect a newly activated/navigated candidate again.
+              if (!eligible(await this.api.tabs.get(item.binding!.tabId))) {
+                report.skipped++;
+                this.invalidate();
+                continue;
+              }
+              await this.api.tabs.remove(item.binding!.tabId);
+              closeNode(s, item.node.id, 'save');
+              report.closed++;
+            } catch {
+              // Do not retry a potentially completed native operation or continue blindly.
+              report.failed = cleanup!.length - i;
+              this.invalidate();
+              break;
+            }
+          }
+        }
+        s.lastDuplicateReport = report;
+      } else if (c.type === 'aiApply') {
         s.lastAIReport = applyPlan(s, c.plan, c.groupIds, c.createRules, c.nativeGroups);
       } else if (c.type === 'pinGrid') {
         configureGrid(s, c.id, c.columns, c.rows);
@@ -489,7 +743,7 @@ export class Engine {
         if (tab.id == null) throw Error('Chrome did not return the new tab.');
         const n = {
           ...makeNode('tab', tab.title || 'New tab', parent.id, s.nodes.length),
-          url: tab.pendingUrl ?? tab.url ?? 'chrome://newtab/',
+          url: tab.pendingUrl || tab.url || 'chrome://newtab/',
         };
         s.nodes.push(n);
         s.bindings
@@ -603,6 +857,19 @@ export class Engine {
         await this.openTab(s, n, true);
       } else if (c.type === 'savePlace') {
         this.savePlace(s, getNode(s, c.id));
+      } else if (c.type === 'setHome') {
+        const n = getNode(s, c.id);
+        if (n.type !== 'tab' || !reopenable(c.url)) throw Error('This address cannot be saved.');
+        if (temporaryHome(c.url) && !c.allowTemporary)
+          throw Error('Confirm that you want to keep this sign-in address.');
+        n.home = {
+          url: c.url,
+          title: n.title,
+          pinned: s.bindings.find((b) => b.nodeId === n.id)?.pinned ?? n.home?.pinned ?? false,
+          at: Date.now(),
+          ...(c.allowTemporary ? { allowTemporary: true } : {}),
+        };
+        n.pending = false;
       } else if (c.type === 'forgetPlace') {
         const n = getNode(s, c.id);
         delete n.home;
@@ -617,7 +884,7 @@ export class Engine {
         if (t.pinned) await this.api.tabs.update(t.id!, { pinned: false });
         const copy = {
           ...makeNode('tab', n.pageTitle || n.title, n.parentId, s.nodes.length),
-          url: t.url ?? n.url,
+          url: t.url || n.url,
           autoRouteDisabled: true,
         };
         s.nodes.push(copy);
@@ -659,7 +926,10 @@ export class Engine {
         } else {
           const tabs = nodes.filter((n) => n.type === 'tab');
           if (action === 'save' || action === 'close') {
-            for (const n of tabs) if (action === 'save' || !n.home) this.savePlace(s, n);
+            const trial = structuredClone(s);
+            for (const n of tabs)
+              if (action === 'save' || !n.home) this.savePlace(trial, getNode(trial, n.id));
+            s.nodes = trial.nodes;
             await this.repo.save(s);
           }
           for (const n of tabs) {
@@ -703,7 +973,7 @@ export class Engine {
           const n = structuredClone(old);
           n.id = map.get(old.id)!;
           n.parentId = map.get(old.parentId ?? '') ?? (n.type === 'workspace' ? null : INBOX);
-          if (old.id === root.id) n.title += ' · restored';
+          if (old.id === root.id) n.title = n.title.slice(0, 489) + ' · restored';
           if (n.type === 'tab' && n.url && !n.home)
             n.home = { url: n.url, title: n.title, pinned: false, at: Date.now() };
           s.nodes.push(n);
@@ -722,7 +992,7 @@ export class Engine {
           const n = structuredClone(item.node);
           if (!s.nodes.some((x) => x.id === n.parentId)) n.parentId = INBOX;
           if (!s.nodes.some((x) => x.id === n.id)) s.nodes.push(n);
-          if (n.url) this.savePlace(s, n);
+          if (n.url && !n.home) this.savePlace(s, n);
           s.trash = s.trash?.filter((x) => x.id !== c.id);
         }
       } else if (c.type === 'emptyTrash') {
@@ -746,7 +1016,7 @@ export class Engine {
         const source = c.type === 'undo' ? s.history : s.redo;
         const snap = source?.pop();
         if (snap) {
-          (c.type === 'undo' ? s.redo! : s.history!).push(before);
+          (c.type === 'undo' ? s.redo! : s.history!).push(before!);
           const liveIds = new Set(s.bindings.map((b) => b.nodeId));
           const nodes = structuredClone(snap.nodes);
           for (const n of s.nodes.filter(
@@ -802,32 +1072,25 @@ export class Engine {
         }
         s.mappings = s.mappings.filter((m) => m.folderId !== n.id);
       } else if (c.type === 'import') importBackup(s, c.text);
-      if (
-        ![
-          'read',
-          'reconcile',
-          'export',
-          'replace',
-          'undo',
-          'redo',
-          'reveal',
-          'statusUpsert',
-          'statusDelete',
-          'statusMove',
-        ].includes(c.type)
-      ) {
-        s.history = [...(s.history ?? []), before].slice(-30);
+      if (recordHistory) {
+        s.history = [...(s.history ?? []), before!].slice(-30);
         s.redo = [];
       }
       await this.project(s);
-      s.error = undefined;
-      await this.repo.save(s);
-      return c.type === 'export' ? exportBackup(s) : structuredClone(s);
+      if (c.type !== 'read') s.error = undefined;
+      await this.persist(s, !['read', 'reconcile', 'export'].includes(c.type));
+      this.observedGeneration = observed;
+      return c.type === 'export' ? exportBackup(s, c.id) : s;
     } catch (e) {
       // Keep intentional tree mutations after partial API success. Next reconciliation
       // reads browser truth; no blind retries of destructive operations.
       s.error = e instanceof Error ? e.message : String(e);
-      await this.repo.save(s);
+      this.invalidate();
+      try {
+        await this.persist(s, true);
+      } catch {
+        this.savePending = true;
+      } // Preserve the original API/storage failure.
       throw e;
     }
   }

@@ -79,6 +79,7 @@ describe('durable project places', () => {
     await e.execute({ type: 'savePlace', id });
     h.tabs[0]!.url = 'https://example.com/elsewhere';
     h.tabs[0]!.title = 'Different page';
+    e.invalidate(); // native onUpdated event
     s = (await e.execute({ type: 'read' })) as State;
     expect(s.nodes.find((n) => n.id === id)).toMatchObject({
       title: 'Client dashboard',
@@ -211,6 +212,7 @@ describe('folder routing', () => {
     const f = s.nodes.find((n) => n.title === 'Video')!;
     await e.execute({ type: 'ruleUpsert', rule: { ...rule, folderId: f.id } });
     h.addTab(1, 'https://youtube.com/watch', 2);
+    e.invalidate(); // native onCreated event
     s = (await e.execute({ type: 'read' })) as State;
     const id = s.bindings[0]!.nodeId;
     expect(s.nodes.find((n) => n.id === id)?.parentId).toBe(f.id);

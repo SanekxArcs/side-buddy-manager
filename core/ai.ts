@@ -1,12 +1,18 @@
 import { z } from 'zod';
-import { ancestors, displayPath, makeNode, moveNode, uid, type State, type Color } from './model';
+import { ancestors, makeNode, moveNode, uid, type State, type Color } from './model';
 import { matchesRule, normalizePattern } from './rules';
+import { treeIndex } from './tree-index';
 import type { SearchItem } from './search';
 export interface AISettings {
   apiKey: string;
   model: string;
+  recapLanguage?: 'en' | 'uk' | 'pl';
 }
-export const DEFAULT_AI: AISettings = { apiKey: '', model: 'gemini-3.5-flash-lite' };
+export const DEFAULT_AI: AISettings = {
+  apiKey: '',
+  model: 'gemini-3.5-flash-lite',
+  recapLanguage: 'uk',
+};
 export const AI_ORIGIN = 'https://generativelanguage.googleapis.com';
 const ruleSchema = z
   .object({ kind: z.enum(['domain', 'url']), pattern: z.string().min(1).max(2048) })
@@ -145,8 +151,9 @@ export async function listModels(settings: AISettings): Promise<{ id: string; na
   return result;
 }
 export function groupingInput(s: State) {
+  const index = treeIndex(s, true);
   const tabs = s.bindings
-    .map((b) => ({ b, n: s.nodes.find((n) => n.id === b.nodeId)! }))
+    .map((b) => ({ b, n: index.byId.get(b.nodeId)! }))
     .filter(({ n }) => n?.type === 'tab' && /^https?:\/\//i.test(n.url ?? ''));
   const folders = s.nodes
     .filter((n) => n.type !== 'tab')
@@ -154,7 +161,7 @@ export function groupingInput(s: State) {
       id: n.id,
       type: n.type,
       title: n.title,
-      path: displayPath(s, n.id),
+      path: index.paths.get(n.id) ?? n.title,
       parentId: n.parentId,
       native: n.nativeEnabled,
       status: n.status,
@@ -170,6 +177,41 @@ export function groupingInput(s: State) {
       saved: !!n.home,
     })),
     folders,
+  };
+}
+/** Limit both tabs and folder metadata before constructing any provider payload. */
+export function groupingScope(s: State, tabIds: string[], workspaceIds?: string[]): State {
+  if (tabIds.length > 5000 || new Set(tabIds).size !== tabIds.length)
+    throw Error('Choose up to 5000 distinct open web tabs.');
+  const input = groupingInput(s);
+  const available = new Set(input.tabs.map((t) => t.id));
+  if (!tabIds.length || tabIds.some((id) => !available.has(id)))
+    throw Error('Some selected tabs changed or closed. Review the selection and try again.');
+  const ids = new Set(tabIds);
+  const index = treeIndex(s);
+  if (workspaceIds) {
+    const roots = new Set(workspaceIds);
+    if (
+      !roots.size ||
+      roots.size !== workspaceIds.length ||
+      workspaceIds.some((id) => index.byId.get(id)?.type !== 'workspace') ||
+      tabIds.some((id) => !roots.has(index.workspace.get(id)!))
+    )
+      throw Error('Choose a valid workspace scope for the selected tabs.');
+    for (const n of s.nodes)
+      if (n.type !== 'tab' && roots.has(index.workspace.get(n.id)!)) ids.add(n.id);
+  }
+  for (const id of tabIds) {
+    let parent = index.byId.get(id)?.parentId;
+    while (parent && !ids.has(parent)) {
+      ids.add(parent);
+      parent = index.byId.get(parent)?.parentId;
+    }
+  }
+  return {
+    ...s,
+    nodes: s.nodes.filter((n) => ids.has(n.id)),
+    bindings: s.bindings.filter((b) => ids.has(b.nodeId)),
   };
 }
 export function validatePlan(raw: unknown, s: State): AIPlan {
@@ -224,7 +266,10 @@ export async function proposeGroups(
   s: State,
   settings: AISettings,
   includeRules: boolean,
+  tabIds?: string[],
+  workspaceIds?: string[],
 ): Promise<AIPlan> {
+  if (tabIds) s = groupingScope(s, tabIds, workspaceIds);
   const input = groupingInput(s);
   if (!input.tabs.length) throw Error('No open web tabs to organize.');
   const payload = JSON.stringify(input);

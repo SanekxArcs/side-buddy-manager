@@ -46,6 +46,18 @@ try {
       (c) => chrome.runtime.sendMessage({ channel: 'nested-tabs', command: c }),
       c,
     );
+    if (!r.ok)
+      console.error(
+        'Fixture command failed:',
+        { type: c.type, id: c.id },
+        await page.evaluate(async () =>
+          (await chrome.tabs.query({})).map((t) => ({
+            id: t.id,
+            url: t.url,
+            pendingUrl: t.pendingUrl,
+          })),
+        ),
+      );
     assert.equal(r.ok, true, r.error);
     return r.value;
   };
@@ -173,6 +185,7 @@ try {
     id: n.id,
     parent: n.parentId,
   }));
+  await page.getByLabel('AI grouping scope', { exact: true }).selectOption('all');
   await page.getByRole('button', { name: 'Analyze open tabs', exact: true }).click();
   await page.getByRole('button', { name: 'Apply selected groups', exact: true }).waitFor();
   assert.deepEqual(
@@ -181,7 +194,7 @@ try {
     'Generating a proposal must not move tabs',
   );
   const aiDialog = page.getByRole('dialog');
-  await aiDialog.locator('details > summary').first().click();
+  await aiDialog.locator('section details > summary').first().click();
   for (const width of [240, 300, 380]) {
     await page.setViewportSize({ width, height: 1000 });
     await page.evaluate(
@@ -378,6 +391,7 @@ try {
   await page.getByRole('button', { name: 'AI settings', exact: true }).click();
   await page.getByRole('button', { name: 'Forget key', exact: true }).click();
   await page.getByRole('button', { name: 'Group tabs', exact: true }).click();
+  await page.getByLabel('AI grouping scope', { exact: true }).selectOption('all');
   await page.getByRole('button', { name: 'Analyze open tabs', exact: true }).click();
   await page.getByRole('alert').filter({ hasText: 'API key' }).waitFor();
   assert.deepEqual(errors, []);

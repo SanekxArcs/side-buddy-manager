@@ -1,0 +1,432 @@
+import 'fake-indexeddb/auto';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Engine } from '../core/engine';
+import { ActivityService } from '../core/activity-service';
+import { ActivityDatabase } from '../db/activity';
+import { TransferDatabase } from '../db/transfers';
+import { FullBackupService, restoredTree } from '../core/full-backup-service';
+import {
+  parseFullBackup,
+  portableLibrary,
+  TRANSFER_CHARS,
+  type FullBackup,
+  type BackupPreferences,
+} from '../core/full-backup-format';
+import { DEFAULT_TRACKER } from '../core/activity';
+import { initialState, makeNode } from '../core/model';
+import { harness } from './helpers';
+
+const preferences: BackupPreferences = {
+  theme: 'beige',
+  language: 'uk',
+  workspace: 'inbox',
+  trackerDay: '2026-10-21',
+  archiveExpanded: { folder: true },
+};
+function fixture(): FullBackup {
+  const s = initialState(),
+    folder = {
+      ...makeNode('folder', 'Проєкт', 'inbox'),
+      id: 'folder',
+      notes: 'Нотатки',
+      icon: '📁',
+      pinGrid: { columns: 4, rows: 3 },
+      favorite: true,
+    };
+  const tab = {
+    ...makeNode('tab', 'Вкладка', folder.id),
+    id: 'tab',
+    url: 'https://example.com/path?all=yes#part',
+    home: { url: 'https://example.com/home', title: 'Home', pinned: true, at: 123 },
+    status: 'Робота',
+    customTitle: 'Власна назва',
+    icon: '⭐',
+    essential: true,
+    archived: true,
+    pinOrder: 7,
+    pinTile: { x: 0, y: 0, w: 2, h: 1 },
+  };
+  s.nodes.push(folder, tab);
+  s.statuses = [{ id: 'status', name: 'Робота', color: 'blue' }];
+  s.rules = [
+    {
+      id: 'rule',
+      folderId: folder.id,
+      kind: 'domain',
+      pattern: 'example.com',
+      enabled: true,
+      priority: 1,
+    },
+  ];
+  const snapshot = {
+    id: 'snap',
+    title: 'Знімок теки',
+    at: Date.now(),
+    workspaceId: folder.id,
+    nodes: structuredClone([folder, tab]),
+    rules: s.rules,
+    liveNodeIds: ['tab'],
+  };
+  s.snapshots = [snapshot];
+  s.history = [{ ...snapshot, id: 'undo' }];
+  s.redo = [{ ...snapshot, id: 'redo' }];
+  s.trash = [{ id: 'trash', at: Date.now(), node: { ...tab, id: 'deleted' } }];
+  s.backupOpenTabs = [
+    { nodeId: 'tab', window: 'original-window', index: 2, pinned: true, active: true },
+  ];
+  return {
+    kind: 'nested-tabs-full-backup',
+    formatVersion: 2,
+    appVersion: '0.7.8',
+    createdAt: Date.now(),
+    includesApiKey: true,
+    preferences,
+    settings: {
+      ai: { apiKey: 'fixture-secret-never-real', model: 'fixture-model' },
+      models: [{ id: 'fixture-model', name: 'Fixture' }],
+    },
+    access: { bookmarks: true, gemini: true },
+    library: portableLibrary(s),
+    activity: {
+      settings: { ...DEFAULT_TRACKER, retentionDays: 0 },
+      rules: [
+        { id: 'time', name: 'Робота', kind: 'domain', pattern: 'example.com', enabled: true },
+      ],
+      intervals: [
+        {
+          id: 'interval',
+          visitId: 'visit',
+          tabId: 100,
+          url: tab.url,
+          title: tab.title,
+          domain: 'example.com',
+          workspace: 'Inbox',
+          folder: 'Проєкт',
+          day: '2026-10-21',
+          start: 1000,
+          end: 6000,
+          timezone: 'Europe/Warsaw',
+        },
+      ],
+      summaries: [
+        {
+          day: '2026-10-21',
+          generatedAt: 7000,
+          model: 'fixture-model',
+          summary: 'Підсумок',
+          highlights: ['Все'],
+          suggestions: ['Далі'],
+        },
+      ],
+    },
+  };
+}
+it('round-trips independent recap language, coverage, home consent and stable project IDs', () => {
+  const data = fixture();
+  data.settings.ai!.recapLanguage = 'uk';
+  data.activity.settings.activeProjectId = 'folder';
+  Object.assign(data.activity.intervals[0]!, {
+    folderId: 'folder',
+    projectId: 'folder',
+    project: 'Inbox / Проєкт',
+  });
+  Object.assign(data.activity.summaries[0]!, {
+    language: 'uk',
+    inputDigest: 'abc123',
+    inputThrough: 6000,
+    inputTotalMs: 5000,
+  });
+  data.library.nodes.find((n) => n.id === 'tab')!.home!.allowTemporary = true;
+  expect(parseFullBackup(JSON.stringify(data))).toEqual(data);
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+describe('full portable backup', () => {
+  it('round-trips every portable field including folder snapshots, history, tracker and credentials', () => {
+    const data = fixture();
+    expect(parseFullBackup(JSON.stringify(data))).toEqual(data);
+    expect(restoredTree(data, initialState()).snapshots).toEqual(data.library.snapshots);
+  });
+  it.each([
+    'cycle',
+    'foreign-open',
+    'duplicate-activity',
+    'key-flag',
+    'unknown-field',
+    'missing-inbox',
+  ])('rejects %s before restoration', (kind) => {
+    const data = fixture();
+    if (kind === 'cycle') data.library.nodes[1]!.parentId = 'folder';
+    if (kind === 'foreign-open') data.library.openTabs[0]!.nodeId = 'missing';
+    if (kind === 'duplicate-activity') data.activity.intervals.push(data.activity.intervals[0]!);
+    if (kind === 'key-flag') data.includesApiKey = false;
+    if (kind === 'unknown-field') Object.assign(data.settings.ai!, { unrecognized: true });
+    if (kind === 'missing-inbox') {
+      data.library.nodes[0]!.id = 'other';
+      data.library.nodes[1]!.parentId = 'other';
+    }
+    expect(() => parseFullBackup(JSON.stringify(data))).toThrow();
+  });
+  async function setup() {
+    const h = harness(),
+      engine = new Engine(h.api, h.repo);
+    const stored: Record<string, unknown> = {
+      nestedAI: { apiKey: 'local-before', model: 'before' },
+      unrelated: 'preserve',
+    };
+    const local = {
+      get: vi.fn(async (keys: string | string[]) =>
+        Object.fromEntries(
+          (typeof keys === 'string' ? [keys] : keys)
+            .filter((k) => k in stored)
+            .map((k) => [k, structuredClone(stored[k])]),
+        ),
+      ),
+      set: vi.fn(async (next: object) => {
+        Object.assign(stored, structuredClone(next));
+      }),
+      remove: vi.fn(async (keys: string | string[]) => {
+        for (const k of typeof keys === 'string' ? [keys] : keys) delete stored[k];
+      }),
+    };
+    vi.stubGlobal('chrome', {
+      ...h.api,
+      storage: { ...h.api.storage, local },
+      idle: { setDetectionInterval: vi.fn() },
+      permissions: { contains: async () => true },
+    });
+    const activity = new ActivityService(
+      engine,
+      new ActivityDatabase('backup-activity-' + crypto.randomUUID()),
+    );
+    await activity.initialize();
+    const transfer = new TransferDatabase('backup-transfer-' + crypto.randomUUID()),
+      service = new FullBackupService(engine, activity, h.repo, transfer);
+    return { h, engine, activity, transfer, service, stored, local };
+  }
+  async function upload(service: FullBackupService, data: FullBackup) {
+    const text = JSON.stringify(data),
+      parts = Math.ceil(text.length / TRANSFER_CHARS);
+    const { id } = (await service.command({
+      type: 'fullBackupUpload',
+      parts,
+      chars: text.length,
+    })) as { id: string };
+    for (let index = 0; index < parts; index++)
+      await service.command({
+        type: 'fullBackupUploadChunk',
+        id,
+        index,
+        text: text.slice(index * TRANSFER_CHARS, (index + 1) * TRANSFER_CHARS),
+      });
+    return id;
+  }
+  it('previews without replacing data, restores all stores, exports chunks and survives a fresh service', async () => {
+    const x = await setup(),
+      data = fixture();
+    // More than two transport chunks, including non-ASCII data.
+    for (let i = 0; i < 22; i++)
+      data.library.nodes.push({
+        ...data.library.nodes[2]!,
+        id: 'large-' + i,
+        icon: 'data:image/png;base64,' + 'A'.repeat(65000),
+        notes: '🙂Україна',
+      });
+    const id = await upload(x.service, data);
+    await expect(
+      x.service.command({
+        type: 'fullBackupRestore',
+        id,
+        confirmed: true,
+        currentPreferences: preferences,
+      }),
+    ).rejects.toThrow('Review');
+    const before = x.h.persisted();
+    expect(await x.service.command({ type: 'fullBackupPreview', id })).toMatchObject({
+      intervals: 1,
+      summaries: 1,
+      hasApiKey: true,
+      tabs: 23,
+    });
+    expect(x.h.persisted()).toEqual(before);
+    await x.service.command({
+      type: 'fullBackupRestore',
+      id,
+      confirmed: true,
+      currentPreferences: preferences,
+    });
+    expect(x.stored.nestedAI).toEqual(data.settings.ai);
+    expect(x.stored.unrelated).toBe('preserve');
+    expect(x.h.persisted()).toMatchObject({
+      snapshots: data.library.snapshots,
+      history: data.library.history,
+      redo: data.library.redo,
+      trash: data.library.trash,
+    });
+    await x.activity.withBackup(async (actual) => {
+      expect(actual).toEqual(data.activity);
+    });
+    expect(await x.transfer.journal.count()).toBe(0);
+    await expect(
+      x.service.command({
+        type: 'fullBackupRestore',
+        id,
+        confirmed: true,
+        currentPreferences: preferences,
+      }),
+    ).rejects.toThrow('expired');
+    const restarted = new FullBackupService(
+      new Engine(x.h.api, x.h.repo),
+      x.activity,
+      x.h.repo,
+      x.transfer,
+    );
+    const result = (await restarted.command({
+      type: 'fullBackupExport',
+      includeApiKey: true,
+      preferences,
+    })) as { id: string; parts: number };
+    expect(result.parts).toBeGreaterThan(2);
+    const chunks: string[] = [];
+    for (let index = 0; index < result.parts; index++)
+      chunks.push(
+        (await restarted.command({ type: 'fullBackupChunk', id: result.id, index })) as string,
+      );
+    const exported = parseFullBackup(chunks.join(''));
+    expect(exported.library).toEqual(data.library);
+    expect(exported.activity).toEqual(data.activity);
+    expect(exported.settings).toEqual(data.settings);
+    const keyless = (await restarted.command({
+      type: 'fullBackupExport',
+      includeApiKey: false,
+      preferences,
+    })) as { id: string; parts: number };
+    const keylessChunks = [];
+    for (let index = 0; index < keyless.parts; index++)
+      keylessChunks.push(
+        await restarted.command({ type: 'fullBackupChunk', id: keyless.id, index }),
+      );
+    expect(parseFullBackup(keylessChunks.join('')).settings.ai?.apiKey).toBeUndefined();
+  });
+  it('rolls back library, tracker and credentials on a storage failure', async () => {
+    const x = await setup(),
+      data = fixture(),
+      id = await upload(x.service, data);
+    await x.service.command({ type: 'fullBackupPreview', id });
+    const before = x.h.persisted();
+    x.local.set.mockRejectedValueOnce(Error('fixture storage failure'));
+    await expect(
+      x.service.command({
+        type: 'fullBackupRestore',
+        id,
+        confirmed: true,
+        currentPreferences: preferences,
+      }),
+    ).rejects.toThrow('fixture storage failure');
+    expect(x.h.persisted().nodes).toEqual(before.nodes);
+    expect(x.stored.nestedAI).toEqual({ apiKey: 'local-before', model: 'before' });
+    expect(await x.activity.db.intervals.count()).toBe(0);
+    expect(await x.transfer.journal.count()).toBe(0);
+  });
+  it('recovers an interrupted cross-store restore before processing new commands', async () => {
+    const x = await setup(),
+      data = fixture(),
+      oldTree = x.h.persisted();
+    await x.transfer.journal.put({
+      id: 'restore',
+      tree: oldTree,
+      activity: { ...data.activity, intervals: [], summaries: [] },
+      settings: { nestedAI: { apiKey: 'before-crash', model: 'old' } },
+      preferences,
+    });
+    await x.activity.replaceBackup(data.activity);
+    x.stored.nestedAI = data.settings.ai;
+    await x.service.recover();
+    expect(x.stored.nestedAI).toEqual({ apiKey: 'before-crash', model: 'old' });
+    expect(x.stored.nestedPendingPreferences).toMatchObject({ preferences });
+    expect(await x.activity.db.intervals.count()).toBe(0);
+    expect(x.h.persisted().nodes).toEqual(oldTree.nodes);
+    expect(await x.transfer.journal.count()).toBe(0);
+  });
+  it('rolls back all stores if the library commit fails', async () => {
+    const x = await setup(),
+      data = fixture(),
+      id = await upload(x.service, data);
+    await x.service.command({ type: 'fullBackupPreview', id });
+    await x.engine.execute({ type: 'reconcile' });
+    const save = x.h.repo.save.bind(x.h.repo);
+    vi.spyOn(x.h.repo, 'save')
+      .mockRejectedValueOnce(Error('fixture disk failure'))
+      .mockImplementation(save);
+    await expect(
+      x.service.command({
+        type: 'fullBackupRestore',
+        id,
+        confirmed: true,
+        currentPreferences: preferences,
+      }),
+    ).rejects.toThrow('fixture disk failure');
+    expect(x.h.persisted().nodes).toHaveLength(1);
+    expect(x.stored.nestedAI).toEqual({ apiKey: 'local-before', model: 'before' });
+    expect(await x.activity.db.intervals.count()).toBe(0);
+  });
+  it('blocks further writes if rollback fails and retains its recovery journal', async () => {
+    const x = await setup(),
+      id = await upload(x.service, fixture());
+    await x.service.command({ type: 'fullBackupPreview', id });
+    x.local.set
+      .mockRejectedValueOnce(Error('restore failure'))
+      .mockRejectedValueOnce(Error('rollback failure'));
+    await expect(
+      x.service.command({
+        type: 'fullBackupRestore',
+        id,
+        confirmed: true,
+        currentPreferences: preferences,
+      }),
+    ).rejects.toThrow('interrupted');
+    expect(await x.transfer.journal.count()).toBe(1);
+    await expect(
+      x.engine.execute({ type: 'create', kind: 'workspace', title: 'Blocked' }),
+    ).rejects.toThrow('recover');
+    await expect(x.activity.capture()).rejects.toThrow('recover');
+  });
+  it('expires abandoned chunks containing credentials', async () => {
+    const x = await setup(),
+      id = await upload(x.service, fixture());
+    await x.transfer.jobs.update(id, { at: Date.now() - 61 * 60000 });
+    await expect(x.service.command({ type: 'fullBackupPreview', id })).rejects.toThrow('expired');
+    expect(await x.transfer.chunks.where('job').equals(id).count()).toBe(0);
+  });
+  it('keeps current Chrome tabs and never applies imported native identities', async () => {
+    const x = await setup();
+    x.h.addTab(7, 'https://current.example/');
+    const current = await x.engine.execute({ type: 'reconcile' });
+    if (typeof current === 'string') throw Error('state');
+    const restored = restoredTree(fixture(), current);
+    expect(restored.bindings).toHaveLength(1);
+    expect(restored.bindings[0]?.tabId).toBe(7);
+    expect(restored.nodes.find((n) => n.id === restored.bindings[0]?.nodeId)?.url).toBe(
+      'https://current.example/',
+    );
+    expect(x.h.mocks.tabs.remove).not.toHaveBeenCalled();
+  });
+  it('rejects out-of-order chunks and incomplete preview without changing stores', async () => {
+    const x = await setup(),
+      text = JSON.stringify(fixture());
+    const { id } = (await x.service.command({
+      type: 'fullBackupUpload',
+      parts: 1,
+      chars: text.length,
+    })) as { id: string };
+    await expect(
+      x.service.command({ type: 'fullBackupUploadChunk', id, index: 1, text }),
+    ).rejects.toThrow('order');
+    await expect(x.service.command({ type: 'fullBackupPreview', id })).rejects.toThrow(
+      'incomplete',
+    );
+    expect(x.stored.nestedAI).toEqual({ apiKey: 'local-before', model: 'before' });
+  });
+});

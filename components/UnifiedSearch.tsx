@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { t, useLanguage, errorText } from '../lib/i18n';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, Folder, Bookmark, FileText, Layers3, Sparkles, X, Settings2 } from 'lucide-react';
 import { Input } from './ui/input';
 import { Button } from './ui/button';
@@ -38,9 +39,12 @@ export function BookmarkMatches({ query }: { query: string }) {
   if (!query.trim()) return null;
   const hits = rankSearch(query, bm.items, 'bookmarks', 6);
   return (
-    <section aria-label="Matching bookmarks" className="space-y-1 border-t pt-1">
+    <section aria-label={t('Matching bookmarks')} className="space-y-1 border-t pt-1">
       <div className="flex items-center justify-between text-[10px] text-muted-foreground">
-        <span>Bookmarks{bm.enabled ? ` · ${hits.length}${hits.length === 6 ? '+' : ''}` : ''}</span>
+        <span>
+          {t('Bookmarks')}
+          {bm.enabled ? ` · ${hits.length}${hits.length === 6 ? '+' : ''}` : ''}
+        </span>
         {!bm.enabled && (
           <Button
             size="xs"
@@ -48,7 +52,7 @@ export function BookmarkMatches({ query }: { query: string }) {
             className="h-5 px-1 text-[10px]"
             onClick={() => void bm.toggle()}
           >
-            Include bookmarks
+            {t('Include bookmarks')}
           </Button>
         )}
       </div>
@@ -65,11 +69,11 @@ export function BookmarkMatches({ query }: { query: string }) {
         </button>
       ))}
       {bm.enabled && !hits.length && (
-        <p className="text-[10px] text-muted-foreground">No matching bookmarks.</p>
+        <p className="text-[10px] text-muted-foreground">{t('No matching bookmarks.')}</p>
       )}
       {(error || bm.error) && (
         <p role="alert" className="text-[10px] text-destructive">
-          {error || bm.error}
+          {errorText(error || bm.error)}
         </p>
       )}
     </section>
@@ -84,6 +88,7 @@ export function UnifiedSearch({
   onOpened?: () => void;
   onClose?: () => void;
 }) {
+  useLanguage();
   const [state, setState] = useState<State>();
   const [query, setQuery] = useState(initialQuery);
   const [filter, setFilter] = useState<SearchFilter>('all');
@@ -107,7 +112,14 @@ export function UnifiedSearch({
     const load = () =>
       void featureRequest<State>({ type: 'read' })
         .then((s) => {
-          if (active) setState(s);
+          if (active)
+            setState((old) =>
+              old?.revision !== undefined &&
+              old.session === s.session &&
+              old.revision >= (s.revision ?? 0)
+                ? old
+                : s,
+            );
         })
         .catch((e) => {
           if (active) setError(String(e));
@@ -130,13 +142,16 @@ export function UnifiedSearch({
       window.removeEventListener('focus', focus);
     };
   }, []);
-  const all = [
-    ...(state
-      ? searchItems(state).filter((n) => !n.url.startsWith(chrome.runtime.getURL('/')))
-      : []),
-    ...bm.items,
-  ];
-  const local = rankSearch(query, all, filter, 80);
+  const all = useMemo(
+    () => [
+      ...(state
+        ? searchItems(state).filter((n) => !n.url.startsWith(chrome.runtime.getURL('/')))
+        : []),
+      ...bm.items,
+    ],
+    [state, bm.items],
+  );
+  const local = useMemo(() => rankSearch(query, all, filter, 80), [query, all, filter]);
   const extra =
     ai?.query === query && ai.filter === filter
       ? ai.items.filter(
@@ -210,14 +225,14 @@ export function UnifiedSearch({
           aria-expanded="true"
           aria-controls="search-results"
           aria-activedescendant={results[index] ? `search-${key(results[index]!)}` : undefined}
-          aria-label="Find project, folder or tab"
-          placeholder="Tabs, projects and bookmarks…"
+          aria-label={t('Find project, folder or tab')}
+          placeholder={t('Tabs, projects and bookmarks…')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           className="h-8 min-w-0 border-0 bg-transparent text-sm! shadow-none focus-visible:ring-0"
         />
         {onClose && (
-          <Button size="icon-xs" variant="ghost" aria-label="Close search" onClick={onClose}>
+          <Button size="icon-xs" variant="ghost" aria-label={t('Close search')} onClick={onClose}>
             <X className="size-4" />
           </Button>
         )}
@@ -240,7 +255,7 @@ export function UnifiedSearch({
             className="h-6 px-1.5 text-[10px]"
             onClick={() => setFilter(id)}
           >
-            {label}
+            {t(label)}
           </Button>
         ))}
       </div>
@@ -252,7 +267,7 @@ export function UnifiedSearch({
           onClick={() => void bm.toggle()}
         >
           <Bookmark className="size-3" />
-          {bm.enabled ? 'Bookmarks on' : 'Include bookmarks'}
+          {bm.enabled ? t('Bookmarks on') : t('Include bookmarks')}
         </Button>
         <Button
           size="xs"
@@ -279,12 +294,12 @@ export function UnifiedSearch({
           }}
         >
           <Sparkles className="size-3" />
-          {busy ? 'Searching…' : 'Ask AI'}
+          {busy ? t('Searching…') : t('Ask AI')}
         </Button>
         <Button
           size="icon-xs"
           variant="ghost"
-          aria-label="AI search settings"
+          aria-label={t('AI search settings')}
           onClick={() => setSettingsOpen(true)}
         >
           <Settings2 className="size-3" />
@@ -292,7 +307,7 @@ export function UnifiedSearch({
       </div>
       {(error || bm.error) && (
         <p role="alert" className="shrink-0 break-words px-3 py-2 text-[11px] text-destructive">
-          {error || bm.error}
+          {errorText(error || bm.error)}
         </p>
       )}
       <div
@@ -303,13 +318,13 @@ export function UnifiedSearch({
       >
         {!results.length && (
           <p className="px-3 py-8 text-center text-xs text-muted-foreground">
-            {state ? 'No matching items. Try another term or Ask AI.' : 'Loading…'}
+            {state ? t('No matching items. Try another term or Ask AI.') : t('Loading…')}
           </p>
         )}
         {results.map((n, i) => (
           <div key={key(n)}>
             {i === local.length && extra.length > 0 && (
-              <p className="px-2 py-2 text-[10px] text-primary">Suggested by AI</p>
+              <p className="px-2 py-2 text-[10px] text-primary">{t('Suggested by AI')}</p>
             )}
             <button
               role="option"
@@ -341,36 +356,36 @@ export function UnifiedSearch({
                 </span>
               </span>
               <span className="shrink-0 text-[9px] text-muted-foreground">
-                {n.archived && 'Archived · '}
+                {n.archived && t('Archived · ')}
                 {n.kind === 'bookmark'
-                  ? 'Bookmark'
+                  ? t('Bookmark')
                   : n.kind === 'tab'
                     ? n.live
-                      ? 'Live'
+                      ? t('Live')
                       : n.homeUrl
-                        ? 'Saved'
-                        : 'Tab'
+                        ? t('Saved')
+                        : t('Tab')
                     : n.kind === 'folder'
-                      ? 'Folder'
-                      : 'Project'}
+                      ? t('Folder')
+                      : t('Project')}
               </span>
             </button>
           </div>
         ))}
       </div>
       <footer className="flex shrink-0 flex-wrap justify-between gap-1 border-t px-3 py-2 text-[9px] text-muted-foreground">
-        <span>↑ ↓ navigate · Enter open · Esc close</span>
+        <span>{t('↑ ↓ navigate · Enter open · Esc close')}</span>
         <span>
           {currentAI
-            ? `AI: ${currentAI.considered}/${currentAI.total} items`
-            : `${results.length}${local.length === 80 ? '+' : ''} results`}
+            ? t('AI: {0}/{1} items', [currentAI.considered, currentAI.total])
+            : t('{0}{1} results', [results.length, local.length === 80 ? '+' : ''])}
         </span>
       </footer>
       <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
         <DialogContent className="compact-dialog max-h-[85vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>AI search settings</DialogTitle>
-            <DialogDescription>Optional semantic search with Gemini.</DialogDescription>
+            <DialogTitle>{t('AI search settings')}</DialogTitle>
+            <DialogDescription>{t('Optional semantic search with Gemini.')}</DialogDescription>
           </DialogHeader>
           <AISettings />
         </DialogContent>

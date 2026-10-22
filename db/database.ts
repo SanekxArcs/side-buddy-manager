@@ -20,7 +20,9 @@ export class Database extends Dexie {
       });
   }
   async load(): Promise<State> {
-    return normalizeState((await this.snapshots.get('current'))?.value ?? initialState());
+    // The engine normalizes after recording the persisted signature, so a migration
+    // or expired trash is written once while unchanged worker restarts stay read-only.
+    return (await this.snapshots.get('current'))?.value ?? initialState();
   }
   async save(value: State): Promise<void> {
     await this.transaction('rw', this.snapshots, async () => {

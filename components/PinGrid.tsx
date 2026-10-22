@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n';
 import { useState, type ReactNode } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { Grid2X2 } from 'lucide-react';
@@ -32,7 +33,7 @@ export function PinGrid({
   return (
     <div
       className="max-h-[40vh] min-h-0 overflow-y-auto overflow-x-hidden p-0.5"
-      aria-label="Pinned grid"
+      aria-label={t('Pinned grid')}
     >
       <div
         className="grid gap-1.5"
@@ -63,18 +64,19 @@ export function PinGridSettings({
         <Button
           variant="ghost"
           size="icon-xs"
-          aria-label="Configure pinned grid"
-          title="Configure pinned grid"
+          aria-label={t('Configure pinned grid')}
+          title={t('Configure pinned grid')}
           className="ml-auto size-5"
         >
           <Grid2X2 className="size-3" />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-56 max-w-[calc(100vw-16px)] space-y-3 p-3 text-xs">
-        <p className="font-medium">Pinned grid</p>
+        <p className="font-medium">{t('Pinned grid')}</p>
         <p className="text-[10px] text-muted-foreground">
-          Drag tiles to any cell. Right-click a tile to change its size or icon. Extra rows appear
-          when needed.
+          {t(
+            'Drag tiles to any cell. Right-click a tile to change its size or icon. Extra rows appear when needed.',
+          )}
         </p>
         <form
           className="space-y-3"
@@ -90,9 +92,9 @@ export function PinGridSettings({
         >
           <div className="grid grid-cols-2 gap-2">
             <label>
-              Columns
+              {t('Columns')}
               <Input
-                aria-label="Pinned grid columns"
+                aria-label={t('Pinned grid columns')}
                 type="number"
                 min={2}
                 max={12}
@@ -103,9 +105,9 @@ export function PinGridSettings({
               />
             </label>
             <label>
-              Rows
+              {t('Rows')}
               <Input
-                aria-label="Pinned grid rows"
+                aria-label={t('Pinned grid rows')}
                 type="number"
                 min={1}
                 max={24}
@@ -117,7 +119,7 @@ export function PinGridSettings({
             </label>
           </div>
           <Button size="xs" type="submit" disabled={busy}>
-            Apply grid
+            {t('Apply grid')}
           </Button>
         </form>
       </PopoverContent>
@@ -144,15 +146,15 @@ export function PinTileSettings({
   };
   return (
     <div className="space-y-2 border-t pt-2 text-[11px]">
-      <p className="font-medium">Pinned tile size</p>
+      <p className="font-medium">{t('Pinned tile size')}</p>
       <div className="grid grid-cols-2 gap-2">
         {(['w', 'h'] as const).map((key) => (
           <label key={key} className="min-w-0">
-            {key === 'w' ? 'Columns' : 'Rows'}
+            {key === 'w' ? t('Columns') : t('Rows')}
             <Select value={String(tile[key])} onValueChange={(v) => resize(key, Number(v))}>
               <SelectTrigger
                 size="sm"
-                aria-label={key === 'w' ? 'Tile columns' : 'Tile rows'}
+                aria-label={key === 'w' ? t('Tile columns') : t('Tile rows')}
                 className="mt-1 h-7! w-full text-xs"
               >
                 <SelectValue />

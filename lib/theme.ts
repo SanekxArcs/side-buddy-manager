@@ -14,6 +14,15 @@ export function readTheme(): Theme {
   const value = localStorage.getItem('nested-theme');
   return themes.find((t) => t.id === value)?.id ?? 'dark';
 }
+export function preferredTheme(dark: boolean): Theme {
+  const current = readTheme();
+  if (isDarkTheme(current) === dark) return current;
+  const value = localStorage.getItem(dark ? 'nested-dark-theme' : 'nested-light-theme');
+  return (
+    themes.find((item) => item.id === value && isDarkTheme(item.id) === dark)?.id ??
+    (dark ? 'dark' : 'light')
+  );
+}
 export function applyTheme(theme: Theme) {
   document.documentElement.dataset.theme = theme;
   document.documentElement.classList.toggle('dark', isDarkTheme(theme));
@@ -33,9 +42,16 @@ export function useTheme() {
     return () => window.removeEventListener('storage', sync);
   }, []);
   const change = (next: Theme) => {
+    const current = readTheme();
+    localStorage.setItem(
+      isDarkTheme(current) ? 'nested-dark-theme' : 'nested-light-theme',
+      current,
+    );
+    localStorage.setItem(isDarkTheme(next) ? 'nested-dark-theme' : 'nested-light-theme', next);
     localStorage.setItem('nested-theme', next);
     applyTheme(next);
     setTheme(next);
   };
-  return [theme, change] as const;
+  const toggle = () => change(preferredTheme(!isDarkTheme(readTheme())));
+  return [theme, change, toggle] as const;
 }

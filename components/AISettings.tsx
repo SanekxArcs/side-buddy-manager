@@ -1,3 +1,4 @@
+import { t, errorText } from '../lib/i18n';
 import { useEffect, useState } from 'react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
@@ -12,7 +13,10 @@ export function AISettings() {
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     void chrome.storage.local.get(['nestedAI', 'nestedAIModels']).then((v) => {
-      setSettings({ ...DEFAULT_AI, ...((v.nestedAI as Partial<Settings>) ?? {}) });
+      setSettings({
+        ...DEFAULT_AI,
+        ...((v.nestedAI as Partial<Settings>) ?? {}),
+      });
       setLoaded(true);
       if (Array.isArray(v.nestedAIModels))
         setModels(
@@ -35,23 +39,29 @@ export function AISettings() {
   if (!options.has(settings.model)) options.set(settings.model, settings.model);
   const save = async () => {
     if (!settings.apiKey.trim()) throw Error('Enter your Gemini API key.');
-    const granted = await chrome.permissions.request({ origins: [AI_ORIGIN + '/*'] });
+    const granted = await chrome.permissions.request({
+      origins: [AI_ORIGIN + '/*'],
+    });
     if (!granted) throw Error('Gemini access was not granted.');
     await chrome.storage.local.set({
-      nestedAI: { apiKey: settings.apiKey.trim(), model: settings.model.trim() },
+      nestedAI: {
+        apiKey: settings.apiKey.trim(),
+        model: settings.model.trim(),
+        recapLanguage: settings.recapLanguage ?? 'uk',
+      },
     });
   };
   return (
-    <section className="space-y-3 text-xs" aria-label="AI settings">
+    <section className="space-y-3 text-xs" aria-label={t('AI settings')}>
       <p className="text-[11px] leading-relaxed text-muted-foreground">
-        AI runs only when you request it. Grouping sends open-tab titles, URLs and folder metadata
-        to Google Gemini. AI search sends up to 2,000 items from the selected filter. Page contents,
-        cookies and browsing history are not read.
+        {t(
+          'AI runs only when you request it. Grouping sends open-tab titles, URLs and folder metadata to Google Gemini. AI search sends up to 2,000 items from the selected filter. Page contents, cookies and browsing history are not read.',
+        )}
       </p>
       <label className="block space-y-1">
-        Gemini API key
+        {t('Gemini API key')}
         <Input
-          aria-label="Gemini API key"
+          aria-label={t('Gemini API key')}
           disabled={!loaded}
           type="password"
           autoComplete="off"
@@ -61,7 +71,7 @@ export function AISettings() {
         />
       </label>
       <div className="space-y-1">
-        <label htmlFor="gemini-model-select">Model</label>
+        <label htmlFor="gemini-model-select">{t('Model')}</label>
         <Select
           value={settings.model}
           onValueChange={(model) => setSettings({ ...settings, model })}
@@ -69,7 +79,7 @@ export function AISettings() {
         >
           <SelectTrigger
             id="gemini-model-select"
-            aria-label="Gemini model"
+            aria-label={t('Gemini model')}
             size="sm"
             className="w-full min-w-0 text-xs shadow-none"
           >
@@ -79,7 +89,7 @@ export function AISettings() {
             position="popper"
             align="start"
             collisionPadding={8}
-            className="max-h-56 w-[var(--radix-select-trigger-width)] min-w-0"
+            className="max-h-56 w-(--radix-select-trigger-width) min-w-0"
           >
             {Array.from(options, ([id, name]) => (
               <SelectItem key={id} value={id} className="min-h-7 py-1 text-xs">
@@ -91,10 +101,33 @@ export function AISettings() {
           </SelectContent>
         </Select>
         <p className="text-[10px] text-muted-foreground">
-          Default: Gemini 3.5 Flash-Lite. Load models to add other choices, then save your
-          selection.
+          {t(
+            'Default: Gemini 3.5 Flash-Lite. Load models to add other choices, then save your selection.',
+          )}
         </p>
       </div>
+      <label className="block space-y-1">
+        {t('Recap language')}
+        <Select
+          value={settings.recapLanguage ?? 'uk'}
+          onValueChange={(recapLanguage) =>
+            setSettings({ ...settings, recapLanguage: recapLanguage as 'en' | 'uk' | 'pl' })
+          }
+          disabled={!loaded || busy}
+        >
+          <SelectTrigger aria-label={t('Recap language')} className="compact-select w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="uk">Українська</SelectItem>
+            <SelectItem value="en">English</SelectItem>
+            <SelectItem value="pl">Polski</SelectItem>
+          </SelectContent>
+        </Select>
+        <p className="text-[10px] text-muted-foreground">
+          {t('Independent of the interface language.')}
+        </p>
+      </label>
       <div className="flex flex-wrap gap-1">
         <Button
           size="xs"
@@ -112,7 +145,7 @@ export function AISettings() {
             }
           }}
         >
-          Save AI settings
+          {t('Save AI settings')}
         </Button>
         <Button
           size="xs"
@@ -136,7 +169,7 @@ export function AISettings() {
             }
           }}
         >
-          Load models
+          {t('Load models')}
         </Button>
         <Button
           size="xs"
@@ -148,17 +181,18 @@ export function AISettings() {
             setMessage('API key removed.');
           }}
         >
-          Forget key
+          {t('Forget key')}
         </Button>
       </div>
       {message && (
-        <p role="status" className="break-words text-[11px] text-muted-foreground">
-          {message}
+        <p role="status" className="wrap-break-word text-[11px] text-muted-foreground">
+          {errorText(message)}
         </p>
       )}
       <p className="text-[10px] text-muted-foreground">
-        The key stays in this extension's local settings and is excluded from project exports.
-        Bookmark Helper remains independent.
+        {t(
+          "The key stays in this extension's local settings and is excluded from project exports. Bookmark Helper remains independent.",
+        )}
       </p>
     </section>
   );
