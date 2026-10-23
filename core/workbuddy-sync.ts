@@ -7,6 +7,25 @@ export interface WorkBuddyConnection {
   deviceId: string;
   writeKey?: string;
 }
+export interface WorkBuddyProject {
+  id: string;
+  name: string;
+  archived: boolean;
+  color?: string;
+}
+export interface WorkBuddyRegistry {
+  deviceId: string;
+  workProjects: WorkBuddyProject[];
+  browserProjects: Array<WorkBuddyProject & { sourceId: string }>;
+  links: Array<{
+    browserSourceId: string;
+    browserProjectId: string;
+    projectId: string | null;
+    revision: number;
+  }>;
+  updatedAt: number | null;
+  error?: string;
+}
 interface StoredConnection extends WorkBuddyConnection {
   sourceId: string;
   writeKey: string;
@@ -59,7 +78,9 @@ export function cleanCloudRows(
           0,
           500,
         ),
-        ...(row.projectId ? { browserProjectId: row.projectId } : {}),
+        ...((row.projectId ?? row.folderId)
+          ? { browserProjectId: row.projectId ?? row.folderId }
+          : {}),
       },
     ];
   });
@@ -70,7 +91,79 @@ export class WorkBuddySync {
   constructor(
     private activity: ActivityService,
     private request: typeof fetch = (...args) => fetch(...args),
+    private projectProvider?: () => Promise<WorkBuddyProject[]>,
   ) {}
+  private async projectRequest(path: string, method: 'GET' | 'PUT', body?: unknown) {
+    const connection = await this.stored();
+    if (!connection.enabled) throw Error('Enable the Work Buddy connection first');
+    const result = await this.request(connection.siteUrl + path, {
+      method,
+      redirect: 'error',
+      signal: AbortSignal.timeout(20000),
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${connection.writeKey}`,
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+    if (!result.ok)
+      throw Error(
+        result.status === 409
+          ? 'Project link changed in another app. Refresh projects and try again.'
+          : `Project sync returned HTTP ${result.status}`,
+      );
+    return result.json();
+  }
+  async projects(refresh = true): Promise<WorkBuddyRegistry> {
+    const connection = await this.stored(),
+      cacheKey = 'workBuddyProjects:' + connection.siteUrl + ':' + connection.deviceId;
+    if (!refresh)
+      return (
+        ((await chrome.storage.local.get(cacheKey))[cacheKey] as WorkBuddyRegistry | undefined) ?? {
+          deviceId: connection.deviceId,
+          workProjects: [],
+          browserProjects: [],
+          links: [],
+          updatedAt: null,
+        }
+      );
+    if (this.projectProvider)
+      await this.projectRequest('/work-buddy/projects', 'PUT', {
+        deviceId: connection.deviceId,
+        sourceId: connection.sourceId,
+        kind: 'browser',
+        capturedAt: Date.now(),
+        projects: await this.projectProvider(),
+      });
+    const result = (await this.projectRequest(
+      '/work-buddy/projects?deviceId=' + encodeURIComponent(connection.deviceId),
+      'GET',
+    )) as WorkBuddyRegistry;
+    if (
+      result.deviceId !== connection.deviceId ||
+      !Array.isArray(result.links) ||
+      !Array.isArray(result.workProjects) ||
+      !Array.isArray(result.browserProjects)
+    )
+      throw Error('Invalid project catalog');
+    await chrome.storage.local.set({ [cacheKey]: result });
+    return result;
+  }
+  async linkProject(input: {
+    browserProjectId: string;
+    projectId: string | null;
+    expectedRevision: number;
+  }) {
+    const connection = await this.stored();
+    await this.projectRequest('/work-buddy/project-link', 'PUT', {
+      deviceId: connection.deviceId,
+      browserSourceId: connection.sourceId,
+      browserProjectId: input.browserProjectId,
+      projectId: input.projectId,
+      expectedRevision: input.expectedRevision,
+    });
+    return this.projects();
+  }
   private async stored(): Promise<StoredConnection> {
     return (
       ((await chrome.storage.local.get(KEY))[KEY] as StoredConnection | undefined) ?? {
@@ -205,12 +298,26 @@ export class WorkBuddySync {
           },
           body,
         });
-        if (!response.ok)
+        if (!response.ok) {
+          const rejected = (await response.json().catch(() => null)) as {
+            error?: string;
+            detail?: string;
+          } | null;
+          const known = [
+            'Invalid activity day',
+            'Activity is outside retention',
+            'Activity day exceeds 5 MB',
+          ];
+          const detail =
+            rejected && known.includes(rejected.error ?? '')
+              ? `: ${rejected.error}${['Invalid activity envelope', 'Invalid activity record', 'Activity outside labelled day', 'Invalid activity context', 'Invalid URL'].includes(rejected.detail ?? '') ? ' (' + rejected.detail + ')' : ''}`
+              : '';
           throw Error(
             response.status === 401
               ? 'Work Buddy write key was rejected'
-              : `Work Buddy sync returned HTTP ${response.status}`,
+              : `Work Buddy sync returned HTTP ${response.status} for ${day}${detail}`,
           );
+        }
         const receipt = await response.json();
         if (
           receipt.sourceId !== connection.sourceId ||
@@ -226,6 +333,12 @@ export class WorkBuddySync {
       );
       connection.lastSyncedAt = Date.now();
       connection.error = null;
+      if (this.projectProvider)
+        try {
+          await this.projects();
+        } catch (error) {
+          connection.error = error instanceof Error ? error.message : String(error);
+        }
     } catch (error) {
       connection.error = error instanceof Error ? error.message : 'Work Buddy sync failed';
     }

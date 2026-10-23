@@ -1,5 +1,11 @@
 // English keys remain stable across languages. Names, URLs and user-defined statuses are data.
 const rows = `
+Shared project links|Спільні зв’язки проєктів|Wspólne powiązania projektów
+Link browser folders to Work Buddy projects. Links are shared across both apps and survive folder renames. Only folder labels are shared.|Пов’яжіть папки браузера з проєктами Work Buddy. Зв’язки спільні для обох застосунків і зберігаються після перейменування папок. Передаються лише назви папок.|Połącz foldery przeglądarki z projektami Work Buddy. Powiązania są wspólne dla obu aplikacji i pozostają po zmianie nazw folderów. Udostępniane są tylko etykiety folderów.
+Refresh projects|Оновити проєкти|Odśwież projekty
+Sync Work Buddy on your PC first to share its projects.|Спочатку синхронізуйте Work Buddy на ПК, щоб поділитися проєктами.|Najpierw zsynchronizuj Work Buddy na komputerze, aby udostępnić projekty.
+Work Buddy project|Проєкт Work Buddy|Projekt Work Buddy
+No shared link|Без спільного зв’язку|Bez wspólnego powiązania
 Sync now|Синхронізувати зараз|Synchronizuj teraz
 Work Buddy connection|Підключення Work Buddy|Połączenie Work Buddy
 Send browser activity to Work Buddy|Надсилати активність браузера у Work Buddy|Wysyłaj aktywność przeglądarki do Work Buddy

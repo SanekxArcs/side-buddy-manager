@@ -314,3 +314,7 @@ Tracker → Options → **Work Buddy connection** can send recorded foreground b
 Only cleaned addresses, recorded titles, timestamps and project/workspace/folder labels are shared. URL credentials, query strings and fragments are removed before upload. Current domain/privacy exclusions are applied again to retained history. Source identity survives worker/browser restarts; failed uploads retry on the next minute alarm. Deleted days become empty replacements on the next successful sync. Unlimited local retention is capped at 90 cloud days.
 
 Connection keys remain in this extension profile, outside builds and backups. The imported read key is discarded. Disable sharing with the connection switch; this leaves the last cloud copy. To delete a day, delete it in the tracker while connected and sync successfully. Reload the unpacked extension in `chrome://extensions` after rebuilding.
+
+## 0.8.2 · Work Buddy sync compatibility
+
+The shared activity endpoint now accepts the browser tracker's real colon/day interval IDs. This resolves HTTP 400 uploads without changing stored IDs or deleting browser history. Reload the unpacked extension in `chrome://extensions`; its updated error message identifies the affected day and safe server validation reason if a later upload is rejected. Update Work Buddy too for browser readback and corrections with those IDs. The shared development backend fix is already deployed.

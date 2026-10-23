@@ -12,7 +12,7 @@ export default defineBackground(() => {
   const repository = new Database();
   const engine = new Engine(chrome, repository);
   const activity = new ActivityService(engine);
-  const workBuddy = new WorkBuddySync(activity);
+  const workBuddy = new WorkBuddySync(activity, undefined, () => engine.workBuddyProjects());
   const backup = new FullBackupService(engine, activity, repository);
   const activityReady = backup.recover().then(() => activity.initialize());
   const track = () => {
@@ -32,7 +32,8 @@ export default defineBackground(() => {
   chrome.idle.onStateChanged.addListener(() => track());
   chrome.runtime.onStartup.addListener(() => track());
   chrome.alarms.onAlarm.addListener((alarm) => {
-    if (alarm.name === 'workbuddy-sync') void activityReady.then(() => workBuddy.sync()).catch(console.error);
+    if (alarm.name === 'workbuddy-sync')
+      void activityReady.then(() => workBuddy.sync()).catch(console.error);
     if (alarm.name === 'activity-checkpoint') track();
   });
   void chrome.alarms.create('workbuddy-sync', { periodInMinutes: 1 });
@@ -106,14 +107,31 @@ export default defineBackground(() => {
       return;
     if (message.command.type.startsWith('workBuddy')) {
       if (sender.url?.split(/[?#]/)[0] !== chrome.runtime.getURL('/sidepanel.html')) {
-        sendResponse({ok:false,error:'Open the Work Buddy connection in the side panel.'});return;
+        sendResponse({ ok: false, error: 'Open the Work Buddy connection in the side panel.' });
+        return;
       }
-      void activityReady.then(async()=>{
-        if(message.command.type==='workBuddyStatus')return workBuddy.status();
-        if(message.command.type==='workBuddyConfigure')return workBuddy.configure(message.command.config);
-        if(message.command.type==='workBuddySync'){await workBuddy.sync();return workBuddy.status();}
-        throw Error('Unknown Work Buddy command');
-      }).then(value=>sendResponse({ok:true,value})).catch(error=>sendResponse({ok:false,error:error instanceof Error?error.message:String(error)}));
+      void activityReady
+        .then(async () => {
+          if (message.command.type === 'workBuddyProjects')
+            return workBuddy.projects(message.command.refresh !== false);
+          if (message.command.type === 'workBuddyProjectLink')
+            return workBuddy.linkProject(message.command.link);
+          if (message.command.type === 'workBuddyStatus') return workBuddy.status();
+          if (message.command.type === 'workBuddyConfigure')
+            return workBuddy.configure(message.command.config);
+          if (message.command.type === 'workBuddySync') {
+            await workBuddy.sync();
+            return workBuddy.status();
+          }
+          throw Error('Unknown Work Buddy command');
+        })
+        .then((value) => sendResponse({ ok: true, value }))
+        .catch((error) =>
+          sendResponse({
+            ok: false,
+            error: error instanceof Error ? error.message : String(error),
+          }),
+        );
       return true;
     }
     if (message.command.type === 'handshake') {
@@ -142,7 +160,17 @@ export default defineBackground(() => {
     if (message.command.type.startsWith('tracker')) {
       void activityReady
         .then(() => activity.command(message.command))
-        .then(async value => { if (["trackerSettings","trackerDeleteDay","trackerDeleteAll"].includes(message.command.type)) { await workBuddy.sync(); await workBuddy.sync(); } return value; })
+        .then(async (value) => {
+          if (
+            ['trackerSettings', 'trackerDeleteDay', 'trackerDeleteAll'].includes(
+              message.command.type,
+            )
+          ) {
+            await workBuddy.sync();
+            await workBuddy.sync();
+          }
+          return value;
+        })
         .then((value) => sendResponse({ ok: true, value }))
         .catch((error) =>
           sendResponse({

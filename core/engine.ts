@@ -209,6 +209,27 @@ export class Engine {
     return task;
   }
   /** Tracker needs two labels, not copies of the full library and 30 undo snapshots. */
+  workBuddyProjects(): Promise<Array<{ id: string; name: string; archived: boolean }>> {
+    const task = this.tail.then(async () => {
+      const s = (await this.run({ type: 'read' })) as State;
+      return s.nodes
+        .filter((n) => n.type === 'folder')
+        .map((n) => {
+          const path = ancestors(s, n.id);
+          return {
+            id: n.id,
+            name: [...path]
+              .reverse()
+              .map((p) => p.title)
+              .join(' / ')
+              .slice(0, 1000),
+            archived: path.some((p) => p.archived),
+          };
+        });
+    });
+    this.tail = task.catch(() => undefined);
+    return task;
+  }
   projectContext(id: string): Promise<string | null> {
     const task = this.tail.then(async () => {
       const s = (await this.run({ type: 'read' })) as State;

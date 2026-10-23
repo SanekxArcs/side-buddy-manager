@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WorkBuddySync, cleanCloudRows, parseWorkBuddyConnection } from '../core/workbuddy-sync';
-import { DEFAULT_TRACKER, localDay, type ActivityInterval } from '../core/activity';
+import { DEFAULT_TRACKER, localDay, splitActivity, type ActivityInterval } from '../core/activity';
 import type { ActivityService } from '../core/activity-service';
 const at = Date.now() - 5000;
 const row: ActivityInterval = {
@@ -68,6 +68,34 @@ function setup() {
   };
 }
 describe('Work Buddy browser activity sync', () => {
+  it('retains IDs produced by the real tracker and reports safe rejection details for the failing day', async () => {
+    const actual = splitActivity(
+      { id: '7e8c0022-b616-4594-ae70-23e1a47da248', since: at, page: row, session: 'test' },
+      at + 2000,
+    )[0]!;
+    expect(cleanCloudRows([actual], DEFAULT_TRACKER, 'browser', 'pc')[0]?.id).toBe(actual.id);
+    expect(actual.id).toContain(':');
+    const h = setup();
+    await h.sync.configure({
+      enabled: true,
+      siteUrl: 'https://test.convex.site',
+      deviceId: 'pc',
+      writeKey: 'w'.repeat(32),
+    });
+    const rejected = new WorkBuddySync(
+      h.activity,
+      async () =>
+        new Response(
+          JSON.stringify({ error: 'Invalid activity day', detail: 'Invalid activity record' }),
+          { status: 400 },
+        ),
+    );
+    await rejected.sync();
+    const status = await rejected.status();
+    expect(status.error).toContain(row.day);
+    expect(status.error).toContain('Invalid activity record');
+    expect(status.error).not.toContain('w'.repeat(32));
+  });
   it('imports connection settings without retaining the read key', () => {
     const result = parseWorkBuddyConnection(
       'WORK_BUDDY_SITE_URL=https://test.convex.site\nWORK_BUDDY_WRITE_KEY=' +
@@ -174,4 +202,54 @@ describe('Work Buddy browser activity sync', () => {
     await h.sync.sync();
     expect(h.bodies[0]?.retentionDays).toBe(90);
   });
+});
+
+it('uses a stable captured folder ID when no explicit browser project was selected', () => {
+  const clean = cleanCloudRows(
+    [{ ...row, projectId: undefined, folderId: 'stable-folder' }],
+    DEFAULT_TRACKER,
+    'browser',
+    'pc',
+  );
+  expect(clean[0]?.browserProjectId).toBe('stable-folder');
+});
+it('shares labels and revisioned project links without exposing its key', async () => {
+  const h = setup();
+  await h.sync.configure({
+    enabled: true,
+    siteUrl: 'https://test.convex.site',
+    deviceId: 'pc',
+    writeKey: 'w'.repeat(32),
+  });
+  const connection = await h.sync.status(),
+    requests: Array<{ path: string; body: unknown }> = [];
+  const registry = {
+    deviceId: 'pc',
+    workProjects: [{ id: 'work', name: 'Client', archived: false }],
+    browserProjects: [
+      { id: 'folder', sourceId: connection.sourceId, name: 'Research', archived: false },
+    ],
+    links: [],
+    updatedAt: Date.now(),
+  };
+  const sync = new WorkBuddySync(
+    h.activity,
+    async (url, options) => {
+      requests.push({
+        path: String(url),
+        body: options?.body ? JSON.parse(options.body as string) : null,
+      });
+      return new Response(JSON.stringify(options?.method === 'GET' ? registry : { ok: true }));
+    },
+    async () => [{ id: 'folder', name: 'Research', archived: false }],
+  );
+  expect((await sync.projects()).workProjects[0]?.id).toBe('work');
+  await sync.linkProject({ browserProjectId: 'folder', projectId: 'work', expectedRevision: 0 });
+  expect(requests.find((r) => r.path.endsWith('/project-link'))?.body).toMatchObject({
+    browserSourceId: connection.sourceId,
+    expectedRevision: 0,
+    projectId: 'work',
+  });
+  expect(JSON.stringify(await sync.projects(false))).not.toContain('w'.repeat(32));
+  expect(JSON.stringify(requests)).not.toContain(row.url);
 });

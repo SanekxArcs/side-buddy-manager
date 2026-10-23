@@ -59,6 +59,48 @@ try {
         body: JSON.stringify({ sourceId: data.sourceId, day: data.day, syncedAt: Date.now() }),
       });
     });
+  let catalog = [],
+    links = [];
+  if (!live) {
+    await context.route('https://test.convex.site/work-buddy/projects*', async (route) => {
+      if (route.request().method() === 'PUT') {
+        catalog = route.request().postDataJSON().projects;
+        return route.fulfill({ contentType: 'application/json', body: '{"ok":true}' });
+      }
+      const status = await command({ type: 'workBuddyStatus' });
+      return route.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify({
+          deviceId,
+          workProjects: [{ id: 'work', name: 'Work Buddy Project', archived: false }],
+          browserProjects: catalog.map((p) => ({ ...p, sourceId: status.sourceId })),
+          links,
+          updatedAt: Date.now(),
+        }),
+      });
+    });
+    await context.route('https://test.convex.site/work-buddy/project-link', async (route) => {
+      const body = route.request().postDataJSON();
+      links = [
+        {
+          browserSourceId: body.browserSourceId,
+          browserProjectId: body.browserProjectId,
+          projectId: body.projectId,
+          revision: body.expectedRevision + 1,
+        },
+      ];
+      return route.fulfill({ contentType: 'application/json', body: '{"conflict":false}' });
+    });
+  }
+  let library = await command({ type: 'create', kind: 'workspace', title: 'Sync verification' });
+  const workspace = library.nodes.find((n) => n.title === 'Sync verification');
+  library = await command({
+    type: 'create',
+    kind: 'folder',
+    title: 'Research link test',
+    parentId: workspace.id,
+  });
+  const folder = library.nodes.find((n) => n.title === 'Research link test');
   assert.equal((await command({ type: 'workBuddyStatus' })).enabled, false);
   await page
     .getByRole('navigation', { name: 'Panel views' })
@@ -85,6 +127,33 @@ try {
   const status = await command({ type: 'workBuddyStatus' });
   assert.equal(status.enabled, true);
   assert.ok(!JSON.stringify(status).includes('w'.repeat(32)));
+  if (live) {
+    const response = await fetch(site + '/work-buddy/projects', {
+      method: 'PUT',
+      headers: { Authorization: 'Bearer ' + writeKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        deviceId,
+        sourceId: 'verification-work-' + deviceId,
+        kind: 'desktop',
+        capturedAt: Date.now(),
+        projects: [{ id: 'work', name: 'Work Buddy Project', archived: false }],
+      }),
+    });
+    assert.equal(response.status, 200);
+  }
+  await page.getByText('Shared project links', { exact: true }).click();
+  await page.getByRole('button', { name: 'Refresh projects', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Work Buddy project', exact: true }).first().click();
+  await page.getByRole('option', { name: 'Work Buddy Project', exact: true }).click();
+  await page.waitForFunction(async () => {
+    const r = await chrome.runtime.sendMessage({
+      channel: 'nested-tabs',
+      command: { type: 'workBuddyProjects', refresh: false },
+    });
+    return r.value.links.some((l) => l.projectId === 'work');
+  });
+  const shared = await command({ type: 'workBuddyProjects' });
+  assert.equal(shared.links[0].browserProjectId, folder.id);
   const day = await page.evaluate(async () => {
     const d = new Date(),
       day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -96,7 +165,7 @@ try {
     await new Promise((resolve, reject) => {
       const tx = db.transaction('intervals', 'readwrite');
       tx.objectStore('intervals').put({
-        id: 'sync-test',
+        id: '7e8c0022-b616-4594-ae70-23e1a47da248:' + day,
         visitId: 'sync-test',
         day,
         start: Date.now() - 5000,
@@ -146,6 +215,24 @@ try {
     const last = bodies.at(-1);
     assert.deepEqual(last.records, []);
   }
+  await command({
+    type: 'workBuddyProjectLink',
+    link: {
+      browserProjectId: folder.id,
+      projectId: null,
+      expectedRevision: shared.links[0].revision,
+    },
+  });
+  if (live)
+    for (const [sourceId, kind] of [
+      ['verification-work-' + deviceId, 'desktop'],
+      [status.sourceId, 'browser'],
+    ])
+      await fetch(site + '/work-buddy/projects', {
+        method: 'PUT',
+        headers: { Authorization: 'Bearer ' + writeKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ deviceId, sourceId, kind, capturedAt: Date.now(), projects: [] }),
+      });
   const region = page.getByRole('region', { name: 'Work Buddy connection' });
   await region.scrollIntoViewIfNeeded();
   await mkdir(path.join(root, '.artifacts', 'workbuddy'), { recursive: true });

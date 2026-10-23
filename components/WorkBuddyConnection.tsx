@@ -1,7 +1,9 @@
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { useEffect, useState } from 'react';
 import { Cloud, RefreshCw } from 'lucide-react';
 import { featureRequest } from '../shared/features';
 import {
+  type WorkBuddyRegistry,
   parseWorkBuddyConnection,
   type WorkBuddyConnection as Connection,
 } from '../core/workbuddy-sync';
@@ -20,6 +22,7 @@ type Status = {
   error: string | null;
 };
 export function WorkBuddyConnection() {
+  const [registry, setRegistry] = useState<WorkBuddyRegistry>();
   const [pending, setPending] = useState<Connection>();
   const [status, setStatus] = useState<Status>();
   const [error, setError] = useState('');
@@ -149,6 +152,75 @@ export function WorkBuddyConnection() {
           'Import .env.workbuddy-sync from your PC. Its write key stays in this extension profile; it is not included in the build or backups. Local deletions update the cloud copy on the next successful sync. Cloud retention is at most 90 days.',
         )}
       </p>
+      {status?.enabled && (
+        <details className="space-y-2">
+          <summary className="cursor-pointer font-medium">{t('Shared project links')}</summary>
+          <p className="text-muted-foreground">
+            {t(
+              'Link browser folders to Work Buddy projects. Links are shared across both apps and survive folder renames. Only folder labels are shared.',
+            )}
+          </p>
+          <Button
+            size="xs"
+            variant="outline"
+            disabled={busy}
+            onClick={() =>
+              void run(async () => {
+                setRegistry(await featureRequest<WorkBuddyRegistry>({ type: 'workBuddyProjects' }));
+              })
+            }
+          >
+            {t('Refresh projects')}
+          </Button>
+          {registry && !registry.workProjects.length && (
+            <p>{t('Sync Work Buddy on your PC first to share its projects.')}</p>
+          )}
+          {registry?.browserProjects
+            .filter((p) => p.sourceId === status.sourceId && !p.archived)
+            .map((p) => {
+              const link = registry.links.find(
+                (l) => l.browserSourceId === p.sourceId && l.browserProjectId === p.id,
+              );
+              return (
+                <div className="space-y-1" key={p.id}>
+                  <p className="break-words">{p.name}</p>
+                  <Select
+                    disabled={busy}
+                    value={link?.projectId ?? 'none'}
+                    onValueChange={(projectId) =>
+                      void run(async () => {
+                        setRegistry(
+                          await featureRequest<WorkBuddyRegistry>({
+                            type: 'workBuddyProjectLink',
+                            link: {
+                              browserProjectId: p.id,
+                              projectId: projectId === 'none' ? null : projectId,
+                              expectedRevision: link?.revision ?? 0,
+                            },
+                          }),
+                        );
+                      })
+                    }
+                  >
+                    <SelectTrigger className="h-7 text-xs" aria-label={t('Work Buddy project')}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">{t('No shared link')}</SelectItem>
+                      {registry.workProjects
+                        .filter((p) => !p.archived)
+                        .map((p) => (
+                          <SelectItem key={p.id} value={p.id}>
+                            {p.name}
+                          </SelectItem>
+                        ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              );
+            })}
+        </details>
+      )}
       {(error || status?.error) && (
         <p role="status" className="text-destructive">
           {error || status?.error}
