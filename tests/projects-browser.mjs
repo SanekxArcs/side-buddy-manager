@@ -144,7 +144,7 @@ try {
   );
   await panel.getByRole('checkbox', { name: `Select ${copy.title}`, exact: true }).check();
   await panel.getByRole('combobox', { name: 'Move selected items to', exact: true }).click();
-  await panel.getByRole('option', { name: 'Acme client', exact: true }).click();
+  await panel.getByRole('option', { name: 'Acme client · Workspace root', exact: true }).click();
   await panel.getByRole('button', { name: 'Move', exact: true }).click();
   await panel.waitForFunction(
     async (ids) => {
@@ -210,15 +210,17 @@ try {
     return r.value.bindings.some((b) => b.nodeId === id);
   }, n.id);
   // Exercise the production iframe injector on an ordinary page, including resource isolation.
+  // Web pages may embed the palette only through its dynamic (per-session) extension URL.
+  const paletteUrl = await worker.evaluate(() => chrome.runtime.getURL('/palette.html'));
   const src = await readFile(path.join(root, 'core/page-palette.ts'), 'utf8');
   const js = ts
     .transpile(src, { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext })
     .replace('export function', 'function');
   await routed.evaluate(
-    ({ js, url }) => {
-      new Function(js + ';mountPalette(arguments[0]);')(url);
+    ({ js, url, origin }) => {
+      new Function(js + ';mountPalette(arguments[0], arguments[1]);')(url, origin);
     },
-    { js, url: `chrome-extension://${id}/palette.html` },
+    { js, url: paletteUrl, origin: `chrome-extension://${id}` },
   );
   const frame = await new Promise((resolve, reject) => {
     const start = Date.now();
@@ -266,10 +268,10 @@ try {
     timeout: 12000,
   });
   await routed.evaluate(
-    ({ js, url }) => {
-      new Function(js + ';mountPalette(arguments[0]);')(url);
+    ({ js, url, origin }) => {
+      new Function(js + ';mountPalette(arguments[0], arguments[1]);')(url, origin);
     },
-    { js, url: `chrome-extension://${id}/palette.html` },
+    { js, url: paletteUrl, origin: `chrome-extension://${id}` },
   );
   const visualFrame = await nextFrame;
   await visualFrame.getByLabel('Find project, folder or tab').fill('Acme');

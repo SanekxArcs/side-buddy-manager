@@ -63,6 +63,17 @@ describe('conservative duplicate discovery', () => {
     n.customTitle = 'A user label';
     expect(duplicatePreview(s, 'open').fingerprint).not.toBe(before);
   });
+  it('ignores native tab order and discard state but not protection flags in fingerprints', () => {
+    const s = initialState(),
+      n = add(s, 'a', 'https://same.test', true);
+    add(s, 'b', n.url, true);
+    const before = duplicatePreview(s, 'open').fingerprint;
+    s.bindings[0]!.index = 7;
+    s.bindings[1]!.discarded = true;
+    expect(duplicatePreview(s, 'open').fingerprint).toBe(before);
+    s.bindings[1]!.pinned = true;
+    expect(duplicatePreview(s, 'open').fingerprint).not.toBe(before);
+  });
   it('matches exact addresses, preserves query/fragment/case and separates open and saved copies', () => {
     const s = initialState(),
       address = 'https://copies.test/page?a=1#one';

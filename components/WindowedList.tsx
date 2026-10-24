@@ -1,10 +1,13 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
+/** Shared default so the offsets memo is not invalidated by a fresh arrow on every render. */
+const defaultSize = () => 28;
+
 export function WindowedList<T>({
   items,
   itemKey,
   render,
-  size = () => 28,
+  size = defaultSize,
   focusKey,
   focusToken,
 }: {

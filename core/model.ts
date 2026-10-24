@@ -21,6 +21,7 @@ export interface TreeNode {
   expanded: boolean;
   color: Color;
   nativeEnabled: boolean;
+  importedGroup?: boolean;
   closePolicy: ClosePolicy;
   url?: string;
   pageTitle?: string;

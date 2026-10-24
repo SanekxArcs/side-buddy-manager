@@ -51,6 +51,7 @@ const sections = [
 export function GeneralSettings(props: Props) {
   const [language, changeLanguage] = useLanguage();
   const [open, setOpen] = useState(false);
+  const [section, setSection] = useState<(typeof sections)[number]>('Appearance');
   useEffect(() => {
     if (props.duplicateRequest) {
       setSection('Duplicates');
@@ -69,7 +70,6 @@ export function GeneralSettings(props: Props) {
       setOpen(true);
     }
   }, [props.statusRequest]);
-  const [section, setSection] = useState<(typeof sections)[number]>('Appearance');
   const [workspaceId, setWorkspaceId] = useState(props.activeWorkspace);
   const [saving, setSaving] = useState(false);
   const bookmarks = useBookmarks();
@@ -141,7 +141,7 @@ export function GeneralSettings(props: Props) {
                 <span>{t('Language')}</span>
                 <select
                   aria-label={t('Language')}
-                  className="h-8 w-full rounded border bg-background px-2"
+                  className="h-7 w-full rounded-md border border-input bg-background px-2 text-xs"
                   value={language}
                   onChange={(e) => changeLanguage(e.target.value as Language)}
                 >

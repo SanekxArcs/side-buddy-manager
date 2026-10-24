@@ -240,7 +240,7 @@ describe('explicit UI localization', () => {
     expect(t('__proto__')).toBe('__proto__');
     expect(errorText('constructor')).toBe('constructor');
     expect(t('Select {0}', ['Folder <script>'])).toBe('Вибрати Folder <script>');
-    expect(t(' saved')).toBe(' збережених');
+    expect(t('{0} saved', [3])).toBe('3 збережених');
     expect(errorText('Error: Gemini request failed (429). No changes were made.')).toBe(
       'Запит Gemini завершився помилкою (429). Змін не внесено.',
     );

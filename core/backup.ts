@@ -35,6 +35,7 @@ export const nodeSchema = z
     expanded: z.boolean(),
     color: z.enum(['grey', 'blue', 'red', 'yellow', 'green', 'pink', 'purple', 'cyan', 'orange']),
     nativeEnabled: z.boolean(),
+    importedGroup: z.boolean().optional(),
     closePolicy: z.enum(['ask', 'save', 'remove']),
     url: z.string().max(32768).optional(),
     pageTitle: z.string().max(500).optional(),

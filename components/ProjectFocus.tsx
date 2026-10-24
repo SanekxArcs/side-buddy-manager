@@ -2,7 +2,7 @@ import { useActivity } from '../lib/use-activity';
 import { projectDuration } from '../core/activity-review';
 import { formatActivity } from '../core/activity';
 import { ancestors, type State } from '../core/model';
-import { t } from '../lib/i18n';
+import { t, errorText } from '../lib/i18n';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 
 export function ProjectFocus({ state }: { state: State }) {
@@ -64,7 +64,7 @@ export function ProjectFocus({ state }: { state: State }) {
       )}
       {error && (
         <p role="alert" className="text-[10px] text-destructive">
-          {error}
+          {errorText(error)}
         </p>
       )}
     </section>

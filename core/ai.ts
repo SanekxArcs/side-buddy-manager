@@ -339,7 +339,8 @@ export function applyPlan(
     dest.expanded = true;
     for (const id of members) {
       moveNode(trial, id, dest.id);
-      trial.nodes.find((n) => n.id === id)!.autoRouteDisabled = !createRules;
+      // Never clear a user's explicit routing opt-out; only moves without rules disable routing.
+      if (!createRules) trial.nodes.find((n) => n.id === id)!.autoRouteDisabled = true;
       report.moved++;
     }
     if (createRules)

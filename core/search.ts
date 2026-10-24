@@ -152,17 +152,38 @@ export function rankSearch(
     .slice(0, limit)
     .map((x) => x.item);
 }
+/** Mark the parts of `text` matching the query under the same folding ranking uses. */
 export function highlight(text: string, query: string): { text: string; match: boolean }[] {
   const terms = [
-    ...new Set(queryVariants(query).flatMap((q) => q.trim().split(/\s+/).filter(Boolean))),
-  ];
-  if (!terms.length) return [{ text, match: false }];
-  const re = new RegExp(
-    `(${terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`,
-    'gi',
-  );
-  return text
-    .split(re)
-    .filter(Boolean)
-    .map((part) => ({ text: part, match: terms.includes(part.toLowerCase()) }));
+    ...new Set(
+      queryVariants(query).flatMap((q) => q.trim().split(/\s+/).filter(Boolean).map(norm)),
+    ),
+  ].filter(Boolean);
+  if (!terms.length || !text) return [{ text, match: false }];
+  // Fold character by character so every folded code unit maps back to the original
+  // offset that produced it (decomposition changes lengths).
+  let folded = '';
+  const starts: number[] = [];
+  let offset = 0;
+  for (const char of text) {
+    const part = norm(char);
+    for (let i = 0; i < part.length; i++) starts.push(offset);
+    folded += part;
+    offset += char.length;
+  }
+  const hit = new Array<boolean>(folded.length).fill(false);
+  for (const term of terms)
+    for (let at = folded.indexOf(term); at >= 0; at = folded.indexOf(term, at + 1))
+      hit.fill(true, at, at + term.length);
+  const result: { text: string; match: boolean }[] = [];
+  let runStart = 0;
+  for (let i = 1; i <= folded.length; i++)
+    if (i === folded.length || hit[i] !== hit[runStart]) {
+      // Characters that fold to nothing (combining marks) stay with the preceding run.
+      const from = runStart === 0 ? 0 : starts[runStart]!,
+        to = i === folded.length ? text.length : starts[i]!;
+      if (to > from) result.push({ text: text.slice(from, to), match: hit[runStart]! });
+      runStart = i;
+    }
+  return result.length ? result : [{ text, match: false }];
 }

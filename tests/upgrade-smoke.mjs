@@ -15,7 +15,9 @@ await writeFile(
   path.join(extension, 'background.js'),
   process.argv.includes('--stalled')
     ? `chrome.runtime.onMessage.addListener(()=>true);`
-    : `chrome.runtime.onMessage.addListener((message,sender,respond)=>{if(message.channel==='nested-tabs')respond({ok:true,value:{version:1,nodes:[],bindings:[],mappings:[]}});});`,
+    : process.argv.includes('--previous-build')
+      ? `chrome.runtime.onMessage.addListener((message,sender,respond)=>{if(message.channel==='nested-tabs')respond(message.command.type==='handshake'?{ok:true,value:{version:'0.8.3',protocol:15}}:{ok:false,error:'Invalid command: action: Invalid enum value'});});`
+      : `chrome.runtime.onMessage.addListener((message,sender,respond)=>{if(message.channel==='nested-tabs')respond({ok:true,value:{version:1,nodes:[],bindings:[],mappings:[]}});});`,
 );
 // Match a real unpacked installation: Chrome requires Developer mode on reload.
 await mkdir(path.join(temp, 'profile', 'Default'), { recursive: true });
@@ -82,7 +84,7 @@ try {
     return result.value;
   };
   const hello = await command({ type: 'handshake' });
-  assert.equal(hello.protocol, 15);
+  assert.equal(hello.protocol, 16);
   assert.equal(
     hello.version,
     JSON.parse(await readFile(path.join(project, 'package.json'), 'utf8')).version,
@@ -92,6 +94,13 @@ try {
       async () => !!(await chrome.storage.local.get('backgroundUpgrade')).backgroundUpgrade,
     ),
     'Upgrade handshake must detect the stale worker',
+  );
+  const folders = await command({ type: 'create', kind: 'folder', title: 'Upgrade delete check' });
+  const folder = folders.nodes.find((n) => n.title === 'Upgrade delete check');
+  const deleted = await command({ type: 'bulk', ids: [folder.id], action: 'deleteFolders' });
+  assert.equal(
+    deleted.nodes.some((n) => n.id === folder.id),
+    false,
   );
   const tab = await page.evaluate(() =>
     chrome.tabs.create({ url: 'https://example.com/?upgrade-smoke=1', active: false }),

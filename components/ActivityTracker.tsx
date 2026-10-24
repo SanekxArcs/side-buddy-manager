@@ -2,6 +2,7 @@ import { WorkBuddyConnection } from './WorkBuddyConnection';
 import { t, errorText, readLanguage } from '../lib/i18n';
 import { useEffect, useState } from 'react';
 import {
+  CalendarDays,
   ChevronLeft,
   ChevronRight,
   Clock3,
@@ -238,7 +239,7 @@ function Rules({ rules, act, busy }: { rules: ActivityRule[]; act: Action; busy:
       {rules.map((r, index) => (
         <div key={r.id} className="flex min-w-0 items-center gap-2 rounded-md border p-2">
           <Switch
-            aria-label={'Enable time rule ' + r.name}
+            aria-label={t('Enable time rule {0}', [r.name])}
             size="sm"
             disabled={busy}
             checked={r.enabled}
@@ -252,14 +253,14 @@ function Rules({ rules, act, busy }: { rules: ActivityRule[]; act: Action; busy:
           <span className="min-w-0 flex-1">
             <strong className="block truncate">{r.name}</strong>
             <span className="block truncate text-[10px] text-muted-foreground" title={r.pattern}>
-              {r.kind}: {r.pattern}
+              {t(r.kind === 'domain' ? 'Domain' : 'URL contains')}: {r.pattern}
             </span>
           </span>
           <Button
             variant="ghost"
             size="icon-xs"
             disabled={busy || index === 0}
-            aria-label={'Move time rule up ' + r.name}
+            aria-label={t('Move time rule up {0}', [r.name])}
             onClick={() => {
               const next = [...rules];
               [next[index - 1], next[index]] = [next[index]!, next[index - 1]!];
@@ -272,7 +273,7 @@ function Rules({ rules, act, busy }: { rules: ActivityRule[]; act: Action; busy:
             variant="ghost"
             size="icon-xs"
             disabled={busy}
-            aria-label={'Delete time rule ' + r.name}
+            aria-label={t('Delete time rule {0}', [r.name])}
             onClick={() =>
               void act({ type: 'trackerRules', rules: rules.filter((item) => item.id !== r.id) })
             }
@@ -453,7 +454,7 @@ export function ActivityTracker() {
             onChange={(e) => {
               if (validDay(e.target.value)) setDay(e.target.value);
             }}
-            className="h-7 min-w-0 flex-1 text-xs!"
+            className="h-7 min-w-0 flex-1 px-1 text-xs!"
           />
           <Button
             variant="ghost"
@@ -464,8 +465,15 @@ export function ActivityTracker() {
           >
             <ChevronRight className="size-3.5" />
           </Button>
-          <Button variant="ghost" size="xs" disabled={busy} onClick={() => setDay(localDay())}>
-            {t('Today')}
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            disabled={busy}
+            aria-label={t('Today')}
+            title={t('Today')}
+            onClick={() => setDay(localDay())}
+          >
+            <CalendarDays className="size-3.5" />
           </Button>
         </div>
         {data && (
@@ -477,7 +485,7 @@ export function ActivityTracker() {
               )}
             />
             <span className="min-w-0 flex-1 truncate" title={data.current?.url}>
-              {data.status}
+              {t(data.status)}
               {data.current ? ' · ' + data.current.domain : ''}
             </span>
             <Button
@@ -510,8 +518,7 @@ export function ActivityTracker() {
             {formatActivity(total)}
           </strong>
           <span className="text-[10px] text-muted-foreground">
-            {unique} {t(' links · ')}
-            {new Set(rows.map((r) => r.visitId)).size} {t(' visits')}
+            {t('{0} links · {1} visits', [unique, new Set(rows.map((r) => r.visitId)).size])}
           </span>
         </div>
         <div className="flex flex-wrap gap-1">
@@ -608,9 +615,10 @@ export function ActivityTracker() {
                 {confirmDelete ? (
                   <div className="rounded-md border border-destructive/30 p-2 text-xs">
                     <p>
-                      {t('Delete all activity and the AI summary for ')}
-                      {day}
-                      {t('? Tracking continues if enabled.')}
+                      {t(
+                        'Delete all activity and the AI summary for {0}? Tracking continues if enabled.',
+                        [day],
+                      )}
                     </p>
                     <div className="mt-2 flex gap-2">
                       <Button
@@ -618,8 +626,7 @@ export function ActivityTracker() {
                         variant="destructive"
                         disabled={busy}
                         onClick={async () => {
-                          await act({ type: 'trackerDeleteDay', day });
-                          setConfirmDelete(false);
+                          if (await act({ type: 'trackerDeleteDay', day })) setConfirmDelete(false);
                         }}
                       >
                         {t('Delete day')}
@@ -647,7 +654,12 @@ export function ActivityTracker() {
           ) : (
             <>
               {data.days.length > 0 && (
-                <Select value={data.days.includes(day) ? day : undefined} onValueChange={setDay}>
+                <Select
+                  value={data.days.includes(day) ? day : ''}
+                  onValueChange={(value) => {
+                    if (validDay(value)) setDay(value);
+                  }}
+                >
                   <SelectTrigger
                     aria-label={t('Saved activity days')}
                     className="compact-select w-full"
@@ -678,8 +690,8 @@ export function ActivityTracker() {
                     .map((group) => (
                       <details key={group[0]!.id} className="rounded border p-2 text-[10px]">
                         <summary className="cursor-pointer break-words">
-                          {time(group[0]!.start)} · {group[0]!.domain} · {group.length}{' '}
-                          {t(' visits')} ·{' '}
+                          {time(group[0]!.start)} · {group[0]!.domain} ·{' '}
+                          {t('{0} visits', [group.length])} ·{' '}
                           {formatActivity(group.reduce((sum, r) => sum + r.end - r.start, 0))}
                         </summary>
                         {group.map((r) => (
@@ -761,9 +773,10 @@ export function ActivityTracker() {
                             className="truncate text-[9px] text-muted-foreground"
                             title={l.workspace + ' / ' + l.folder}
                           >
-                            {l.visits} {t(' visits · ')}
-                            {l.workspace}
-                            {l.folder ? ' / ' + l.folder : ''}
+                            {t('{0} visits · {1}', [
+                              l.visits,
+                              l.workspace + (l.folder ? ' / ' + l.folder : ''),
+                            ])}
                           </p>
                         </article>
                       ))}
@@ -815,9 +828,11 @@ export function ActivityTracker() {
                       )}
                     </p>
                     <p className="text-[10px] text-muted-foreground">
-                      {recapPreview.payload.links.length} {t(' links · ')}
-                      {recapPreview.payload.omitted} {t('omitted · ')}
-                      {formatActivity(recapPreview.payload.totalMs)}
+                      {t('{0} links · {1} omitted · {2}', [
+                        recapPreview.payload.links.length,
+                        recapPreview.payload.omitted,
+                        formatActivity(recapPreview.payload.totalMs),
+                      ])}
                     </p>
                     <details>
                       <summary className="cursor-pointer text-xs">
@@ -832,8 +847,10 @@ export function ActivityTracker() {
                         size="xs"
                         disabled={busy}
                         onClick={async () => {
-                          await act({ type: 'trackerSummary', day, previewId: recapPreview.id });
-                          setRecapPreview(undefined);
+                          if (
+                            await act({ type: 'trackerSummary', day, previewId: recapPreview.id })
+                          )
+                            setRecapPreview(undefined);
                         }}
                       >
                         {t('Send recap to Gemini')}
@@ -857,7 +874,7 @@ export function ActivityTracker() {
                         ])
                       : t('Coverage unknown for this older recap.')}
                     {data.summaryStale && (
-                      <strong className="block text-amber-600 dark:text-amber-400">
+                      <strong className="block text-warning">
                         {t('New activity or settings changes · regenerate recap')}
                       </strong>
                     )}

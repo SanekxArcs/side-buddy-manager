@@ -1,5 +1,11 @@
 // English keys remain stable across languages. Names, URLs and user-defined statuses are data.
 const rows = `
+Delete selected folders; keep their tabs and links.|Видалити вибрані папки, зберігши вкладки та посилання.|Usuń zaznaczone foldery, zachowując karty i linki.
+Delete selected folders?|Видалити вибрані папки?|Usunąć zaznaczone foldery?
+Tabs, links and unselected folders move to the parent or Inbox. Open tabs stay open. Routing rules for deleted folders are removed. You can undo this deletion.|Вкладки, посилання та невибрані папки перемістяться до батьківської папки або Вхідних. Відкриті вкладки залишаться відкритими. Правила маршрутизації видалених папок буде видалено. Видалення можна скасувати.|Karty, linki i niezaznaczone foldery zostaną przeniesione do folderu nadrzędnego lub Skrzynki. Otwarte karty pozostaną otwarte. Reguły kierowania usuniętych folderów zostaną usunięte. Możesz cofnąć to usunięcie.
+Delete selected|Видалити вибрані|Usuń zaznaczone
+Select only empty folders without routing rules.|Виберіть лише порожні папки без правил маршрутизації.|Wybierz tylko puste foldery bez reguł kierowania.
+This container is empty.|Цей контейнер порожній.|Ten kontener jest pusty.
 Shared project links|Спільні зв’язки проєктів|Wspólne powiązania projektów
 Link browser folders to Work Buddy projects. Links are shared across both apps and survive folder renames. Only folder labels are shared.|Пов’яжіть папки браузера з проєктами Work Buddy. Зв’язки спільні для обох застосунків і зберігаються після перейменування папок. Передаються лише назви папок.|Połącz foldery przeglądarki z projektami Work Buddy. Powiązania są wspólne dla obu aplikacji i pozostają po zmianie nazw folderów. Udostępniane są tylko etykiety folderów.
 Refresh projects|Оновити проєкти|Odśwież projekty
@@ -160,13 +166,11 @@ Delete|Видалити|Usuń
 Delete & keep contents|Видалити, зберігши вміст|Usuń, zachowując zawartość
 Delete all activity|Видалити всю активність|Usuń całą aktywność
 Delete all activity and AI recaps? Recording can continue if enabled.|Видалити всю активність і ШІ-підсумки? Запис може тривати, якщо його ввімкнено.|Usunąć całą aktywność i podsumowania AI? Włączone rejestrowanie może być kontynuowane.
-Delete all activity and the AI summary for|Видалити всю активність і ШІ-підсумок за|Usuń całą aktywność i podsumowanie AI za
 Delete day|Видалити день|Usuń dzień
 Delete rule {0}|Видалити правило {0}|Usuń regułę {0}
 Delete snapshot {0}|Видалити знімок {0}|Usuń migawkę {0}
 Delete status|Видалити статус|Usuń status
 Delete this container?|Видалити цей контейнер?|Usunąć ten kontener?
-Delete “|Видалити «|Usuń „
 Destination no longer exists|Місце призначення вже видалено|Miejsce docelowe już nie istnieje
 Direct live tabs. One group per window.|Безпосередні відкриті вкладки. Одна група на вікно.|Bezpośrednie otwarte karty. Jedna grupa na okno.
 Dismiss error|Приховати помилку|Zamknij błąd
@@ -244,7 +248,6 @@ Move|Перемістити|Przenieś
 Move down|Нижче|W dół
 Move selected item to|Перемістити вибраний елемент до|Przenieś wybrany element do
 Move selected items to|Перемістити вибрані елементи до|Przenieś wybrane elementy do
-Move status {0} {1}|Перемістити статус {0}: {1}|Przenieś status {0}: {1}
 Move to|Перемістити до|Przenieś do
 Move up|Вище|W górę
 Name|Назва|Nazwa
@@ -311,7 +314,6 @@ Restore folder|Відновити теку|Przywróć folder
 Resume activity tracking|Відновити облік активності|Wznów rejestrowanie aktywności
 Return home {0}|На домашню адресу: {0}|Wróć do adresu domowego: {0}
 Review exactly what will be sent to Google Gemini. This preview expires after 5 minutes. Excluded domains and address privacy are already applied.|Перегляньте точні дані для Google Gemini. Перегляд дійсний 5 хвилин. Виключення доменів і приватність адрес уже враховано.|Sprawdź dokładne dane dla Google Gemini. Podgląd wygasa po 5 minutach. Wykluczenia domen i prywatność adresów są już uwzględnione.
-Review titles and URLs before sending (|Переглянути назви й адреси перед надсиланням (|Sprawdź tytuły i adresy przed wysłaniem (
 Routing changed. Preview again before applying.|Сортування змінилося. Оновіть перегляд перед застосуванням.|Reguły lub karty się zmieniły. Odśwież podgląd przed zastosowaniem.
 Routing pattern|Шаблон сортування|Wzorzec przenoszenia
 Routing preview|Перегляд сортування|Podgląd przenoszenia
@@ -319,7 +321,6 @@ Rows|Рядки|Wiersze
 Rule match type|Тип збігу правила|Typ dopasowania reguły
 Rules|Правила|Reguły
 Rules label your time reports, including past days. They do not move tabs. The first enabled match wins; domain matches include subdomains.|Правила позначають звіти часу, зокрема за минулі дні. Вкладки не переміщуються. Перемагає перше ввімкнене правило; домени включають піддомени.|Reguły opisują raporty czasu, także z poprzednich dni. Nie przenoszą kart. Wygrywa pierwsze włączone dopasowanie; domeny obejmują subdomeny.
-Rules:|Правила:|Reguły:
 Running panel version|Версія відкритої панелі|Wersja otwartego panelu
 Save|Зберегти|Zapisz
 Save & close|Зберегти й закрити|Zapisz i zamknij
@@ -418,28 +419,12 @@ Workspace|Простір|Obszar
 Workspace folders and tabs|Теки й вкладки простору|Foldery i karty obszaru
 Workspace settings|Налаштування простору|Ustawienia obszaru
 Workspace · all windows|Простір · усі вікна|Obszar · wszystkie okna
-analyzed ·|проаналізовано ·|przeanalizowano ·
-conflicts|конфліктів|konfliktów
-current items and saved snapshots. Folders and tabs stay.|поточних елементів і збережених знімків. Теки й вкладки залишаться.|bieżących elementów i zapisanych migawek. Foldery i karty zostają.
-links ·|посилань ·|linków ·
-live|відкритих|otwartych
-moves ·|переміщень ·|przeniesień ·
-omitted ·|пропущено ·|pominięto ·
-proposed groups|запропонованих груп|proponowanych grup
 saved|збережених|zapisanych
 selected|вибрано|wybrano
-selected open web tabs. Gemini reads their titles, URLs and ancestor folder metadata. It proposes existing or new groups; nothing moves until you apply the selection. Page contents are not read.|вибраних відкритих вкладок. Gemini отримує їхні назви, адреси й метадані батьківських тек. Він пропонує групи; переміщення відбудеться лише після підтвердження. Вміст сторінок не зчитується.|wybranych otwartych kart. Gemini odczytuje ich tytuły, adresy i metadane folderów nadrzędnych. Proponuje grupy; przenoszenie nastąpi dopiero po zatwierdzeniu. Treść stron nie jest odczytywana.
 tabs|вкладок|kart
 used|використано|użyto
-visits|відвідувань|wizyt
-visits ·|відвідувань ·|wizyt ·
 · Stored locally|· Зберігається локально|· Przechowywane lokalnie
-· saved home|· домашня адреса|· adres domowy
-· {0} left unchanged|· {0} без змін|· {0} bez zmian
-”? It will be cleared from|»? Його буде видалено з|”? Zostanie usunięty z
-? Tracking continues if enabled.|? Облік триватиме, якщо його ввімкнено.|? Włączone rejestrowanie będzie kontynuowane.
 . Change extension shortcuts in Chrome → Extensions → Keyboard shortcuts.|. Змінюйте комбінації в Chrome → Розширення → Комбінації клавіш.|. Zmień skróty w Chrome → Rozszerzenia → Skróty klawiszowe.
-. Closed, navigated or manually moved tabs are skipped when applying.|. Закриті, переміщені вручну вкладки та вкладки зі зміненою адресою пропускаються.|. Zamknięte, ręcznie przeniesione karty i karty ze zmienionym adresem są pomijane.
 {0}{1} results|{0}{1} результатів|{0}{1} wyników
 {0} bookmarks available|Доступно закладок: {0}|Dostępne zakładki: {0}
 {0} · {1} used|{0} · використано: {1}|{0} · użyto: {1}
@@ -556,7 +541,6 @@ Import would exceed 200 statuses.|Імпорт перевищить ліміт �
 Background service unavailable.|Фоновий процес недоступний.|Proces w tle jest niedostępny.
 Background service unavailable. Reload the extension and try again.|Фоновий процес недоступний. Перезавантажте розширення й повторіть.|Proces w tle jest niedostępny. Przeładuj rozszerzenie i spróbuj ponownie.
 Reload Nested Tabs in chrome://extensions to update the background service.|Перезавантажте Nested Tabs на chrome://extensions для оновлення фонового процесу.|Przeładuj Nested Tabs na chrome://extensions, aby zaktualizować proces w tle.
-selected open web tabs. Gemini reads their titles, URLs and folder metadata in the selected workspaces. Nothing moves until you apply the selection. Page contents are not read.|вибраних відкритих вкладок. Gemini отримує їхні назви, адреси й метадані тек у вибраних просторах. Переміщення відбудеться лише після підтвердження. Вміст сторінок не зчитується.|wybranych otwartych kart. Gemini otrzymuje ich tytuły, adresy i metadane folderów w wybranych obszarach. Przenoszenie nastąpi dopiero po zatwierdzeniu. Treść stron nie jest odczytywana.
 Choose a valid workspace scope for the selected tabs.|Виберіть коректні простори для вибраних вкладок.|Wybierz poprawne obszary dla wybranych kart.
 Could not save the status. Try again.|Не вдалося зберегти статус. Повторіть спробу.|Nie udało się zapisać statusu. Spróbuj ponownie.
 Could not change the status order.|Не вдалося змінити порядок статусів.|Nie udało się zmienić kolejności statusów.
@@ -646,6 +630,84 @@ Reload panel|Перезавантажити панель|Załaduj panel ponownie
 Chrome cookies, passwords, page contents and native bookmarks are outside this backup. Chrome permissions must be granted again on a new browser.|Копія не містить cookies, паролів, вмісту сторінок і власних закладок Chrome. У новому браузері дозволи Chrome потрібно надати повторно.|Kopia nie obejmuje plików cookie, haseł, treści stron ani zakładek Chrome. W nowej przeglądarce trzeba ponownie przyznać uprawnienia Chrome.
 Workspace exports below contain only the library. Importing them merges saved links and disables imported routing rules.|Експорти просторів нижче містять лише бібліотеку. Їхній імпорт додає збережені посилання та вимикає імпортовані правила.|Poniższe eksporty obszarów zawierają tylko bibliotekę. Import dodaje zapisane linki i wyłącza importowane reguły.
 Full backup exceeds 256 MB.|Повна копія перевищує 256 МБ.|Pełna kopia przekracza 256 MB.
+{0} live|{0} відкритих|{0} otwartych
+{0} saved|{0} збережених|{0} zapisanych
+{0} selected|{0} вибрано|{0} wybrano
+Panel header|Заголовок панелі|Nagłówek panelu
+Tracking|Відстеження|Śledzenie
+Paused|Призупинено|Wstrzymano
+Idle or locked|Бездіяльність або блокування|Bezczynność lub blokada
+Chrome is not focused|Chrome не у фокусі|Chrome nie jest aktywny
+No active web page|Немає активної вебсторінки|Brak aktywnej strony internetowej
+Excluded domain|Виключений домен|Wykluczona domena
+Waiting for a Chrome window|Очікування вікна Chrome|Oczekiwanie na okno Chrome
+Starting|Запуск|Uruchamianie
+Restored|Відновлено|Przywrócono
+Enable time rule {0}|Увімкнути правило часу {0}|Włącz regułę czasu {0}
+Move time rule up {0}|Перемістити правило часу {0} вище|Przenieś regułę czasu {0} w górę
+Delete time rule {0}|Видалити правило часу {0}|Usuń regułę czasu {0}
+Delete all activity and the AI summary for {0}? Tracking continues if enabled.|Видалити всю активність і ШІ-підсумок за {0}? Облік триватиме, якщо його ввімкнено.|Usunąć całą aktywność i podsumowanie AI za {0}? Włączone rejestrowanie będzie kontynuowane.
+{0} links · {1} visits|{0} посилань · {1} відвідувань|{0} linków · {1} wizyt
+{0} visits|{0} відвідувань|{0} wizyt
+{0} visits · {1}|{0} відвідувань · {1}|{0} wizyt · {1}
+{0} links · {1} omitted · {2}|{0} посилань · {1} пропущено · {2}|{0} linków · {1} pominięto · {2}
+Connection file is too large|Файл підключення завеликий|Plik połączenia jest za duży
+Invalid Work Buddy server|Недійсний сервер Work Buddy|Nieprawidłowy serwer Work Buddy
+Server access was not granted|Доступ до сервера не надано|Nie przyznano dostępu do serwera
+{0} moves · {1} conflicts|{0} переміщень · {1} конфліктів|{0} przeniesień · {1} konfliktów
+Delete “{0}”? It will be cleared from {1} current items and saved snapshots. Folders and tabs stay.|Видалити «{0}»? Його буде видалено з {1} поточних елементів і збережених знімків. Теки й вкладки залишаться.|Usunąć „{0}”? Zostanie usunięty z {1} bieżących elementów i zapisanych migawek. Foldery i karty zostają.
+Move status {0} up|Перемістити статус {0} вище|Przenieś status {0} w górę
+Move status {0} down|Перемістити статус {0} нижче|Przenieś status {0} w dół
+Window {0}|Вікно {0}|Okno {0}
+Review titles and URLs before sending ({0})|Переглянути назви й адреси перед надсиланням ({0})|Sprawdź tytuły i adresy przed wysłaniem ({0})
+{0} selected open web tabs. Gemini reads their titles, URLs and folder metadata in the selected workspaces. Nothing moves until you apply the selection. Page contents are not read.|{0} вибраних відкритих вкладок. Gemini отримує їхні назви, адреси й метадані тек у вибраних просторах. Переміщення відбудеться лише після підтвердження. Вміст сторінок не зчитується.|{0} wybranych otwartych kart. Gemini otrzymuje ich tytuły, adresy i metadane folderów w wybranych obszarach. Przenoszenie nastąpi dopiero po zatwierdzeniu. Treść stron nie jest odczytywana.
+{0} analyzed · {1} proposed groups · {2} left unchanged. Closed, navigated or manually moved tabs are skipped when applying.|{0} проаналізовано · {1} запропонованих груп · {2} без змін. Закриті, переміщені вручну вкладки та вкладки зі зміненою адресою пропускаються.|{0} przeanalizowano · {1} proponowanych grup · {2} bez zmian. Zamknięte, ręcznie przeniesione karty i karty ze zmienionym adresem są pomijane.
+{0} analyzed · {1} proposed groups. Closed, navigated or manually moved tabs are skipped when applying.|{0} проаналізовано · {1} запропонованих груп. Закриті, переміщені вручну вкладки та вкладки зі зміненою адресою пропускаються.|{0} przeanalizowano · {1} proponowanych grup. Zamknięte, ręcznie przeniesione karty i karty ze zmienionym adresem są pomijane.
+{0} / {1} tabs|{0} / {1} вкладок|{0} / {1} kart
+{0} · saved home|{0} · домашня адреса|{0} · adres domowy
+Rules: {0}|Правила: {0}|Reguły: {0}
+Reopen the extension to recover the previous data.|Відкрийте розширення знову, щоб відновити попередні дані.|Otwórz rozszerzenie ponownie, aby odzyskać poprzednie dane.
+Time rule IDs must be unique.|Ідентифікатори правил часу мають бути унікальними.|Identyfikatory reguł czasu muszą być unikatowe.
+Unknown tracker command.|Невідома команда трекера.|Nieznane polecenie trackera.
+Unsupported command. Reload the extension to update its background service.|Непідтримувана команда. Перезавантажте розширення, щоб оновити фонову службу.|Nieobsługiwane polecenie. Przeładuj rozszerzenie, aby zaktualizować usługę w tle.
+Choose a destination for the bulk move.|Виберіть місце призначення для групового переміщення.|Wybierz miejsce docelowe dla zbiorczego przeniesienia.
+Select only folders.|Виберіть лише папки.|Wybierz tylko foldery.
+Unsupported feature command.|Непідтримувана команда функції.|Nieobsługiwane polecenie funkcji.
+Full backup is missing Inbox.|У повній резервній копії відсутні Вхідні.|W pełnej kopii zapasowej brakuje Skrzynki.
+Invalid snapshot live references.|Недійсні посилання знімка на відкриті вкладки.|Nieprawidłowe odwołania migawki do otwartych kart.
+Invalid open tab references.|Недійсні посилання на відкриті вкладки.|Nieprawidłowe odwołania do otwartych kart.
+Backup key flag does not match its contents.|Позначка ключа резервної копії не відповідає її вмісту.|Flaga klucza kopii zapasowej nie odpowiada jej zawartości.
+Restored library and current open tabs would exceed 50000 items.|Відновлена бібліотека разом із відкритими вкладками перевищить 50000 елементів.|Przywrócona biblioteka wraz z otwartymi kartami przekroczyłaby 50000 elementów.
+Backup transfer expired. Select the file again.|Передавання резервної копії прострочено. Виберіть файл знову.|Transfer kopii zapasowej wygasł. Wybierz plik ponownie.
+Backup transfer is incomplete.|Передавання резервної копії не завершено.|Transfer kopii zapasowej jest niekompletny.
+Too many backup transfers. Finish or cancel the previous transfer.|Забагато передавань резервних копій. Завершіть або скасуйте попереднє.|Za dużo transferów kopii zapasowych. Zakończ lub anuluj poprzedni transfer.
+Invalid backup part.|Недійсна частина резервної копії.|Nieprawidłowa część kopii zapasowej.
+Invalid backup transfer size.|Недійсний розмір передавання резервної копії.|Nieprawidłowy rozmiar transferu kopii zapasowej.
+Invalid backup part order.|Недійсний порядок частин резервної копії.|Nieprawidłowa kolejność części kopii zapasowej.
+Review this full backup before restoring it.|Перегляньте цю повну резервну копію перед відновленням.|Sprawdź tę pełną kopię zapasową przed przywróceniem.
+Unknown full backup command.|Невідома команда повної резервної копії.|Nieznane polecenie pełnej kopii zapasowej.
+Cyclic tree.|Циклічне дерево.|Cykliczne drzewo.
+Workspaces stay at the root; tabs cannot contain items.|Простори залишаються в корені; вкладки не можуть містити елементи.|Obszary pozostają w katalogu głównym; karty nie mogą zawierać elementów.
+A folder cannot be moved into itself or its descendants.|Папку не можна перемістити в себе або у вкладені папки.|Folderu nie można przenieść do niego samego ani do jego podfolderów.
+Invalid drop target.|Недійсне місце перетягування.|Nieprawidłowe miejsce upuszczenia.
+Choose two pinned tabs.|Виберіть дві закріплені вкладки.|Wybierz dwie przypięte karty.
+Reorder pins within the same workspace.|Змінюйте порядок закріплених вкладок у межах одного простору.|Zmieniaj kolejność przypiętych kart w obrębie jednego obszaru.
+Choose a workspace.|Виберіть простір.|Wybierz obszar.
+Use 2–12 columns and 1–24 rows.|Використовуйте 2–12 стовпців і 1–24 рядки.|Użyj 2–12 kolumn i 1–24 wierszy.
+Choose a pinned tab.|Виберіть закріплену вкладку.|Wybierz przypiętą kartę.
+Choose a tile size and position inside the grid.|Виберіть розмір і положення плитки в межах сітки.|Wybierz rozmiar i położenie kafelka w obrębie siatki.
+Tree contains a cycle or missing parent.|Дерево містить цикл або відсутню батьківську папку.|Drzewo zawiera cykl lub brakujący element nadrzędny.
+Enable the Work Buddy connection first|Спочатку ввімкніть підключення Work Buddy|Najpierw włącz połączenie Work Buddy
+Invalid project catalog|Недійсний каталог проєктів|Nieprawidłowy katalog projektów
+Wait for Work Buddy sync to finish|Зачекайте завершення синхронізації Work Buddy|Poczekaj na zakończenie synchronizacji Work Buddy
+Invalid Work Buddy connection|Недійсне підключення Work Buddy|Nieprawidłowe połączenie Work Buddy
+Use your https://deployment.convex.site URL|Використовуйте свою адресу https://deployment.convex.site|Użyj swojego adresu https://deployment.convex.site
+Import the Work Buddy connection file to pair this PC|Імпортуйте файл підключення Work Buddy, щоб пов’язати цей ПК|Zaimportuj plik połączenia Work Buddy, aby sparować ten komputer
+Enter the write key for the new deployment|Введіть ключ запису для нового розгортання|Wprowadź klucz zapisu dla nowego wdrożenia
+A Work Buddy write key is required|Потрібен ключ запису Work Buddy|Wymagany jest klucz zapisu Work Buddy
+Allow access to the Work Buddy server first|Спочатку дозвольте доступ до сервера Work Buddy|Najpierw zezwól na dostęp do serwera Work Buddy
+Browser activity day exceeds the 5 MB sync limit|День активності браузера перевищує ліміт синхронізації 5 МБ|Dzień aktywności przeglądarki przekracza limit synchronizacji 5 MB
+Invalid Work Buddy sync confirmation|Недійсне підтвердження синхронізації Work Buddy|Nieprawidłowe potwierdzenie synchronizacji Work Buddy
 `;
 export const messages: Record<string, readonly [string, string]> = Object.fromEntries(
   rows

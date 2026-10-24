@@ -59,7 +59,7 @@ const shapes = {
     expanded: z.boolean().optional(),
     closePolicy: z.enum(['ask', 'save', 'remove']).optional(),
     icon: icon.optional(),
-    status: z.string().max(40).optional(),
+    status: z.string().trim().max(40).optional(),
     notes: z.string().max(10000).optional(),
     colorByStatus: z.boolean().optional(),
     favorite: z.boolean().optional(),
@@ -118,7 +118,7 @@ const shapes = {
   },
   bulk: {
     ids: z.array(id).min(1).max(50000),
-    action: z.enum(['move', 'save', 'close', 'open']),
+    action: z.enum(['move', 'save', 'close', 'open', 'deleteEmptyFolders', 'deleteFolders']),
     parentId: id.optional(),
     beforeId: id.optional(),
   },

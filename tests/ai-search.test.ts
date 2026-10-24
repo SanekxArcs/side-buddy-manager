@@ -233,6 +233,16 @@ describe('ranked library search', () => {
   });
   it('highlights literal punctuation safely and indexes nested Chrome bookmarks', () => {
     expect(highlight('Résumé', 'résumé')).toContainEqual({ text: 'Résumé', match: true });
+    expect(highlight('Café', 'cafe')).toEqual([{ text: 'Café', match: true }]);
+    expect(highlight('Visit the Café today', 'cafe')).toEqual([
+      { text: 'Visit the ', match: false },
+      { text: 'Café', match: true },
+      { text: ' today', match: false },
+    ]);
+    expect(highlight('Café menu', 'café')).toEqual([
+      { text: 'Café', match: true },
+      { text: ' menu', match: false },
+    ]);
     expect(highlight('React [docs]', '[docs]')).toContainEqual({ text: '[docs]', match: true });
     const items = bookmarkItems([
       {

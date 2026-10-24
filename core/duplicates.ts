@@ -63,11 +63,9 @@ export function duplicatePreview(s: State, mode: DuplicateMode, workspaceId?: st
             binding.tabId,
             binding.windowId,
             binding.groupId,
-            binding.index,
             binding.pinned,
             !!binding.active,
             !!binding.audible,
-            !!binding.discarded,
           ]
         : null,
     ]);

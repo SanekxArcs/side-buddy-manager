@@ -1,4 +1,4 @@
-# Nested Tab Manager · 0.8.0
+# Nested Tab Manager · 0.8.4
 
 ## Daily workflow improvements · 0.8.0
 
@@ -18,7 +18,7 @@ A slim, local Chrome MV3 side panel for daily project work. WXT + React + TypeSc
 
 The installed unpacked folder is the sibling `outputs/nested-tab-manager-chrome`. `npm run build` and `npm run zip` update it directly, copying the manifest last. Open `chrome://extensions` and click **Reload** on Nested Tab Manager. Keep Developer mode enabled. Keep the same folder to preserve the extension identity and local data.
 
-The bottom menu shows v0.8.0 (protocol 15). A compiled version/protocol handshake detects an old background worker and requests one automatic reload. Reopen the panel afterward. A repeated mismatch shows an error instead of silently ignoring buttons.
+The bottom menu shows v0.8.4 (protocol 16). A compiled version/protocol handshake detects an old background worker and requests one automatic reload. Reopen the panel afterward. A repeated mismatch shows an error instead of silently ignoring buttons.
 
 The header's light/dark button remembers the most recently selected theme in each mode. For example, Blue → light → dark returns to Blue, and Beige → dark → light returns to Beige. Both choices survive panel reloads, synchronize with search documents and are included in full backups. Older full backups remain importable; missing mode choices fall back to the imported active theme and standard White/Dark.
 
@@ -96,7 +96,7 @@ Pinned tiles stay above the independently scrolling folder/tab list, with their 
 
 The permanent workspace search field has been removed. Use the header magnifier or Alt+Shift+K for ranked global search, bookmarks, filters and optional AI search.
 
-Active-tab following is automatic when the panel opens, Chrome activates another tab, or a normal Chrome window gains focus. The panel selects the corresponding workspace, expands ancestors, highlights the active row/tile and scrolls it into view. It follows the actual native window/tab ID, rather than whichever workspace was last browsed. Locate active remains available to jump back manually. Browsing folders is allowed until the next native activation/focus event; ordinary reconciliation does not keep resetting the scroll position. Switching native tabs while viewing Tracker updates the tab destination without closing Tracker.
+Active-tab following is automatic when the panel opens, Chrome activates another tab, or a normal Chrome window gains focus. The panel selects the corresponding workspace, expands ancestors, highlights the active row/tile and scrolls it into view. It follows the actual native window/tab ID, rather than whichever workspace was last browsed. Following is automatic; the manual Locate active button was removed in 0.8.0. Browsing folders is allowed until the next native activation/focus event; ordinary reconciliation does not keep resetting the scroll position. Switching native tabs while viewing Tracker updates the tab destination without closing Tracker.
 
 `npm run test:follow` verifies a long nested list, sticky pins, compact search, native tab activation across two windows, workspace changes, ancestor expansion, scrolling, initial opening and pinned highlighting. Headless Chrome reports window focus imperfectly, so window transitions in this test also trigger real tab-activation events; physical desktop focus remains a manual verification boundary.
 
@@ -209,7 +209,7 @@ Folder/workspace menus provide **Resume all**, **Save & close all**, **Snapshot*
 
 Middle-click any regular or pinned tab to duplicate its current live page (or a closed entry's home). The copy has no custom name or saved home, is unpinned, and starts with automatic routing disabled. It remains in the same logical folder. Its **Automatic routing** switch can re-enable rules.
 
-The current workspace and theme are remembered. Live active tabs have a subtle accent. **Locate active** reveals the active tab in the last-focused normal window.
+The current workspace and theme are remembered. Live active tabs have a subtle accent. Active-tab following is automatic; the manual **Locate active** button was removed in 0.8.0.
 
 ## Automatic folder rules
 
@@ -311,7 +311,7 @@ Tracker groups start collapsed on opening Tracker or changing the date/grouping 
 
 Tracker → Options → **Work Buddy connection** can send recorded foreground browser activity to the same private Convex backend used by Work Buddy. Import your local `.env.workbuddy-sync`, then click **Connect and allow server access**. Use the same paired PC ID in the desktop app. Recording and cloud sharing are separate switches; enable the browser's Automatic tracking if it is paused.
 
-Only cleaned addresses, recorded titles, timestamps and project/workspace/folder labels are shared. URL credentials, query strings and fragments are removed before upload. Current domain/privacy exclusions are applied again to retained history. Source identity survives worker/browser restarts; failed uploads retry on the next minute alarm. Deleted days become empty replacements on the next successful sync. Unlimited local retention is capped at 90 cloud days.
+Only cleaned addresses, recorded titles, timestamps and project/workspace/folder labels are shared. For project linking, the folder names and paths of all workspaces are also sent to the connected Work Buddy deployment as a folder catalog; it is re-sent only when it changes. URL credentials, query strings and fragments are removed before upload. Current domain/privacy exclusions are applied again to retained history. Source identity survives worker/browser restarts; failed uploads retry on the next minute alarm. Deleted days become empty replacements on the next successful sync. Unlimited local retention is capped at 90 cloud days.
 
 Connection keys remain in this extension profile, outside builds and backups. The imported read key is discarded. Disable sharing with the connection switch; this leaves the last cloud copy. To delete a day, delete it in the tracker while connected and sync successfully. Reload the unpacked extension in `chrome://extensions` after rebuilding.
 

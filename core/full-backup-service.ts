@@ -67,6 +67,12 @@ export function restoredTree(backup: FullBackup, current: State): State {
 }
 export class FullBackupService {
   private queue: Promise<unknown> = Promise.resolve();
+  /**
+   * Work already done for a transfer in this worker: the UTF-8 size accumulated chunk by
+   * chunk and the validated preview. Lost on worker restart, in which case the chunks are
+   * measured and parsed again.
+   */
+  private memo = new Map<string, { bytes?: number; data?: FullBackup }>();
   constructor(
     private engine: Engine,
     private activity: ActivityService,
@@ -105,6 +111,7 @@ export class FullBackupService {
     for (const job of stale) await this.remove(job.id);
   }
   private async remove(id: string) {
+    this.memo.delete(id);
     await this.db.transaction('rw', this.db.jobs, this.db.chunks, async () => {
       await this.db.chunks.where('job').equals(id).delete();
       await this.db.jobs.delete(id);
@@ -137,7 +144,7 @@ export class FullBackupService {
         const c = z
           .object({ preferences: preferencesSchema, includeApiKey: z.boolean() })
           .parse(raw);
-        const text = await this.activity.withBackup((activity) =>
+        const { text, bytes } = await this.activity.withBackup((activity) =>
           this.engine.withBackup(async (tree) => {
             const stored = await chrome.storage.local.get(['nestedAI', 'nestedAIModels']);
             const ai = stored.nestedAI
@@ -159,9 +166,10 @@ export class FullBackupService {
               library: portableLibrary(tree),
               activity,
             };
-            const result = JSON.stringify(data);
-            parseFullBackup(result); // The download must pass the same parser as restoration.
-            return result;
+            const result = JSON.stringify(data),
+              size = new TextEncoder().encode(result).byteLength;
+            parseFullBackup(result, size); // The download must pass the same parser as restoration.
+            return { text: result, bytes: size };
           }),
         );
         const id = uid(),
@@ -182,7 +190,7 @@ export class FullBackupService {
             chars: text.length,
           });
         });
-        return { id, parts, bytes: new TextEncoder().encode(text).byteLength };
+        return { id, parts, bytes };
       }
       if (raw.type === 'fullBackupChunk') {
         const c = z.object({ id: jobId, index: z.number().int().nonnegative() }).parse(raw);
@@ -210,6 +218,7 @@ export class FullBackupService {
           received: 0,
           chars: c.chars,
         });
+        this.memo.set(id, { bytes: 0 });
         return { id };
       }
       if (raw.type === 'fullBackupUploadChunk') {
@@ -232,12 +241,16 @@ export class FullBackupService {
           await this.db.chunks.put({ job: c.id, index: c.index, text: c.text });
           await this.db.jobs.update(c.id, { received: job.received + 1 });
         });
+        const memo = this.memo.get(c.id);
+        if (memo?.bytes !== undefined) memo.bytes += new TextEncoder().encode(c.text).byteLength;
         return true;
       }
       if (raw.type === 'fullBackupPreview') {
         const { id } = z.object({ id: jobId }).parse(raw),
           job = await this.job(id, 'import');
-        const data = parseFullBackup(await this.text(job));
+        const memo = this.memo.get(id) ?? {};
+        const data = parseFullBackup(await this.text(job), memo.bytes);
+        this.memo.set(id, { ...memo, data });
         await this.db.jobs.update(id, { confirmed: true });
         return {
           ...fullBackupCounts(data),
@@ -252,7 +265,10 @@ export class FullBackupService {
           .parse(raw);
         const job = await this.job(c.id, 'import');
         if (!job.confirmed) throw Error('Review this full backup before restoring it.');
-        const data = parseFullBackup(await this.text(job));
+        // Reuse the validated preview; a retry after a failed restore parses the chunks again.
+        const memo = this.memo.get(c.id) ?? {};
+        const data = memo.data ?? parseFullBackup(await this.text(job), memo.bytes);
+        delete memo.data;
         await this.activity.withBackup((oldActivity, replaceActivity) =>
           this.engine.withBackup(async (oldTree, replaceTree) => {
             const oldSettings = await chrome.storage.local.get(OWNED_SETTINGS);

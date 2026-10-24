@@ -12,30 +12,32 @@ export function AISettings() {
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
-    void chrome.storage.local.get(['nestedAI', 'nestedAIModels']).then((v) => {
-      setSettings({
-        ...DEFAULT_AI,
-        ...((v.nestedAI as Partial<Settings>) ?? {}),
-      });
-      setLoaded(true);
-      if (Array.isArray(v.nestedAIModels))
-        setModels(
-          v.nestedAIModels.filter(
-            (m: unknown): m is { id: string; name: string } =>
-              !!m &&
-              typeof m === 'object' &&
-              typeof (m as { id?: unknown }).id === 'string' &&
-              typeof (m as { name?: unknown }).name === 'string',
-          ),
-        );
-    });
+    chrome.storage.local
+      .get(['nestedAI', 'nestedAIModels'])
+      .then((v) => {
+        setSettings({
+          ...DEFAULT_AI,
+          ...((v.nestedAI as Partial<Settings>) ?? {}),
+        });
+        if (Array.isArray(v.nestedAIModels))
+          setModels(
+            v.nestedAIModels.filter(
+              (m: unknown): m is { id: string; name: string } =>
+                !!m &&
+                typeof m === 'object' &&
+                typeof (m as { id?: unknown }).id === 'string' &&
+                typeof (m as { name?: unknown }).name === 'string',
+            ),
+          );
+      })
+      .catch((e) => setMessage(e instanceof Error ? e.message : String(e)))
+      .finally(() => setLoaded(true));
   }, []);
   const options = new Map<string, string>([
     ['gemini-3.5-flash-lite', 'Gemini 3.5 Flash-Lite'],
     ['gemini-3.8-flash', 'Gemini 3.8 Flash'],
     ...models.map((m) => [m.id, m.name] as [string, string]),
   ]);
-  options.set('gemini-3.5-flash-lite', 'Gemini 3.5 Flash-Lite');
   if (!options.has(settings.model)) options.set(settings.model, settings.model);
   const save = async () => {
     if (!settings.apiKey.trim()) throw Error('Enter your Gemini API key.');
@@ -67,7 +69,7 @@ export function AISettings() {
           autoComplete="off"
           value={settings.apiKey}
           onChange={(e) => setSettings({ ...settings, apiKey: e.target.value })}
-          className="h-8 text-xs!"
+          className="h-7 text-xs!"
         />
       </label>
       <div className="space-y-1">
@@ -80,8 +82,7 @@ export function AISettings() {
           <SelectTrigger
             id="gemini-model-select"
             aria-label={t('Gemini model')}
-            size="sm"
-            className="w-full min-w-0 text-xs shadow-none"
+            className="compact-select w-full"
           >
             <SelectValue />
           </SelectTrigger>
@@ -176,9 +177,21 @@ export function AISettings() {
           variant="ghost"
           disabled={busy || !loaded}
           onClick={async () => {
-            await chrome.storage.local.remove('nestedAI');
-            setSettings(DEFAULT_AI);
-            setMessage('API key removed.');
+            setBusy(true);
+            setMessage('');
+            try {
+              const stored = (await chrome.storage.local.get('nestedAI')).nestedAI as
+                | Partial<Settings>
+                | undefined;
+              const { apiKey: _removed, ...rest } = stored ?? {};
+              await chrome.storage.local.set({ nestedAI: { ...rest, apiKey: '' } });
+              setSettings((old) => ({ ...old, apiKey: '' }));
+              setMessage('API key removed.');
+            } catch (e) {
+              setMessage(String(e));
+            } finally {
+              setBusy(false);
+            }
           }}
         >
           {t('Forget key')}

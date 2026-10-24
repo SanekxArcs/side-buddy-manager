@@ -30,14 +30,15 @@ export function AITools({
   const [report, setReport] = useState('');
   const [scope, setScope] = useState(workspaceId ?? 'all');
   const [beforeExcluded, setBeforeExcluded] = useState<Set<string>>(new Set());
-  const input = useMemo(() => groupingInput(state), [state]);
-  const index = useMemo(() => treeIndex(state), [state]);
-  const candidates = input.tabs.filter(
+  const input = useMemo(() => (open ? groupingInput(state) : undefined), [open, state]);
+  const index = useMemo(() => (open ? treeIndex(state) : undefined), [open, state]);
+  const inputTabs = input?.tabs ?? [];
+  const candidates = inputTabs.filter(
     (t) =>
       scope === 'all' ||
       (scope.startsWith('window:')
         ? t.windowId === Number(scope.slice(7))
-        : index.workspace.get(t.id) === scope),
+        : index?.workspace.get(t.id) === scope),
   );
   const sentTabs = candidates.filter((t) => !beforeExcluded.has(t.id));
   const count = sentTabs.length;
@@ -59,297 +60,309 @@ export function AITools({
         {t('AI group')}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="compact-dialog max-h-[90vh] overflow-x-hidden overflow-y-auto">
-          <DialogHeader>
+        <DialogContent className="compact-dialog flex max-h-[90vh] flex-col overflow-hidden">
+          <DialogHeader className="shrink-0">
             <DialogTitle className="text-sm">{t('AI grouping')}</DialogTitle>
             <DialogDescription className="text-[11px]">
               {t('Organize open tabs across all normal windows.')}
             </DialogDescription>
           </DialogHeader>
-          <div className="flex gap-1">
-            <Button
-              size="xs"
-              variant={tab === 'group' ? 'secondary' : 'ghost'}
-              onClick={() => setTab('group')}
-            >
-              {t('Group tabs')}
-            </Button>
-            <Button
-              size="xs"
-              variant={tab === 'settings' ? 'secondary' : 'ghost'}
-              onClick={() => setTab('settings')}
-            >
-              {t('AI settings')}
-            </Button>
-          </div>
-          {tab === 'settings' ? (
-            <AISettings />
-          ) : (
-            <div className="min-w-0 space-y-3 text-xs">
-              <label className="block space-y-1">
-                <span>{t('Tabs to send to Gemini')}</span>
-                <select
-                  aria-label={t('AI grouping scope')}
-                  className="h-8 w-full rounded border bg-background px-2"
-                  value={scope}
-                  disabled={busy}
-                  onChange={(e) => changeScope(e.target.value)}
-                >
-                  <option value="all">{t('All workspaces and windows')}</option>
-                  {state.nodes
-                    .filter((n) => n.type === 'workspace')
-                    .map((n) => (
-                      <option key={n.id} value={n.id}>
-                        {n.title}
-                      </option>
-                    ))}
-                  {[...new Set(input.tabs.map((t) => t.windowId))].map((id) => (
-                    <option key={id} value={`window:${id}`}>
-                      {t('Window ')}
-                      {id}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <details>
-                <summary className="cursor-pointer text-primary">
-                  {t('Review titles and URLs before sending (')}
-                  {count})
-                </summary>
-                <div className="mt-2 max-h-40 space-y-1 overflow-y-auto">
-                  {candidates.map((tab) => (
-                    <label key={tab.id} className="flex min-w-0 items-start gap-2 text-[10px]">
-                      <input
-                        type="checkbox"
-                        aria-label={t('Send tab {0}', [tab.title])}
-                        disabled={busy}
-                        checked={!beforeExcluded.has(tab.id)}
-                        onChange={() => {
-                          setBeforeExcluded((old) => {
-                            const next = new Set(old);
-                            next.has(tab.id) ? next.delete(tab.id) : next.add(tab.id);
-                            return next;
-                          });
-                          setPlan(undefined);
-                        }}
-                      />
-                      <span className="min-w-0 break-all">
-                        <span className="block font-medium">{tab.title}</span>
-                        {tab.url}
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              </details>
-              <p className="text-[11px] leading-relaxed text-muted-foreground">
-                {count}{' '}
-                {t(
-                  ' selected open web tabs. Gemini reads their titles, URLs and folder metadata in the selected workspaces. Nothing moves until you apply the selection. Page contents are not read.',
-                )}
-              </p>
-              <label className="flex items-center justify-between gap-2">
-                {t('Create routing rules')}
-                <Switch
-                  aria-label={t('Create AI routing rules')}
-                  size="sm"
-                  checked={rules}
-                  onCheckedChange={setRules}
-                />
-              </label>
-              <label className="flex items-center justify-between gap-2">
-                {t('Create Chrome tab groups')}
-                <Switch
-                  aria-label={t('Create AI Chrome groups')}
-                  size="sm"
-                  checked={native}
-                  onCheckedChange={setNative}
-                />
-              </label>
-              <p className="text-[10px] text-muted-foreground">
-                {t(
-                  'Chrome groups are created separately per window. Pinned tabs keep their pin and only move in the logical tree. Saved home addresses stay intact.',
-                )}
-              </p>
+          <div className="flex min-h-0 min-w-0 flex-col gap-3 overflow-x-hidden overflow-y-auto">
+            <div className="flex shrink-0 gap-1">
               <Button
                 size="xs"
-                disabled={busy || count === 0}
-                onClick={async () => {
-                  setBusy(true);
-                  setError('');
-                  setReport('');
-                  try {
-                    const result = await featureRequest<AIPlan>({
-                      type: 'aiPropose',
-                      createRules: rules,
-                      tabIds: sentTabs.map((t) => t.id),
-                      workspaceIds:
-                        scope === 'all'
-                          ? state.nodes.filter((n) => n.type === 'workspace').map((n) => n.id)
-                          : scope.startsWith('window:')
-                            ? [...new Set(sentTabs.map((tab) => index.workspace.get(tab.id)!))]
-                            : [scope],
-                    });
-                    setPlan(result);
-                    setChosen(new Set(result.groups.map((g) => g.id)));
-                    setExcluded(new Set());
-                  } catch (e) {
-                    setError(String(e));
-                  } finally {
-                    setBusy(false);
-                  }
-                }}
+                variant={tab === 'group' ? 'secondary' : 'ghost'}
+                onClick={() => setTab('group')}
               >
-                <Sparkles className="size-3" />
-                {busy ? t('Working…') : plan ? t('Analyze again') : t('Analyze open tabs')}
+                {t('Group tabs')}
               </Button>
-              {plan && (
-                <div className="min-w-0 space-y-2">
-                  <p className="text-[10px] text-muted-foreground">
-                    {plan.tabCount} {t(' analyzed · ')}
-                    {plan.groups.length} {t(' proposed groups')}
-                    {plan.omitted ? t(' · {0} left unchanged', [plan.omitted]) : ''}
-                    {t('. Closed, navigated or manually moved tabs are skipped when applying.')}
-                  </p>
-                  {plan.groups.map((g) => {
-                    const dest = state.nodes.find((n) => n.id === (g.folderId ?? g.parentId));
-                    return (
-                      <section
-                        key={g.id}
-                        className="min-w-0 max-w-full space-y-1 overflow-hidden rounded-md border p-2"
-                      >
-                        <label className="flex min-w-0 items-start gap-2">
-                          <input
-                            type="checkbox"
-                            className="mt-0.5 size-3 shrink-0 accent-emerald-500"
-                            aria-label={t('Apply AI group {0}', [g.title])}
-                            checked={chosen.has(g.id)}
-                            onChange={() =>
-                              setChosen((old) => {
-                                const next = new Set(old);
-                                next.has(g.id) ? next.delete(g.id) : next.add(g.id);
-                                return next;
-                              })
-                            }
-                          />
-                          <span className="min-w-0 flex-1">
-                            <span className="flex min-w-0 items-center gap-1 font-medium">
-                              <span
-                                className="min-w-0 truncate"
-                                title={g.folderId ? dest?.title : g.title}
-                              >
-                                {g.folderId ? dest?.title : g.title}
-                              </span>
-                              <span className="shrink-0 text-[9px] text-primary">
-                                {g.folderId ? t('Existing') : t('New')}
-                              </span>
-                            </span>
-                            <span
-                              title={dest ? displayPath(state, dest.id) : undefined}
-                              className="block truncate text-[10px] text-muted-foreground"
-                            >
-                              {dest
-                                ? displayPath(state, dest.id)
-                                : t('Destination no longer exists')}
-                            </span>
-                          </span>
-                        </label>
-                        <p className="text-[10px] leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
-                          {g.reason}
-                        </p>
-                        <details className="min-w-0 max-w-full">
-                          <summary className="cursor-pointer text-[10px] text-primary">
-                            {g.tabIds.filter((id) => !excluded.has(id)).length} / {g.tabIds.length}{' '}
-                            {t('tabs')}
-                          </summary>
-                          <div className="mt-1 min-w-0 max-w-full max-h-32 space-y-1 overflow-x-hidden overflow-y-auto">
-                            {g.tabIds.map((id) => {
-                              const n = state.nodes.find((n) => n.id === id);
-                              return (
-                                <label
-                                  key={id}
-                                  className="flex w-full min-w-0 items-start gap-1.5 text-[10px]"
-                                >
-                                  <input
-                                    type="checkbox"
-                                    className="mt-0.5 size-3 shrink-0 accent-emerald-500"
-                                    aria-label={t('Include AI tab {0}', [n?.title ?? id])}
-                                    checked={!excluded.has(id)}
-                                    onChange={() =>
-                                      setExcluded((old) => {
-                                        const next = new Set(old);
-                                        next.has(id) ? next.delete(id) : next.add(id);
-                                        return next;
-                                      })
-                                    }
-                                  />
-                                  <span
-                                    className="block min-w-0 flex-1 truncate"
-                                    title={n ? `${n.title} — ${n.url ?? ''}` : undefined}
-                                  >
-                                    {n?.title ?? t('Closed tab')}
-                                    {n?.home ? t(' · saved home') : ''}
-                                  </span>
-                                </label>
-                              );
-                            })}
-                          </div>
-                        </details>
-                        {rules && g.rules.length > 0 && (
-                          <p className="break-all text-[10px] text-muted-foreground">
-                            {t('Rules: ')}
-                            {g.rules.map((r) => `${r.kind}: ${r.pattern}`).join(', ')}
-                          </p>
-                        )}
-                      </section>
-                    );
-                  })}
-                  <Button
-                    size="xs"
-                    disabled={busy || !chosen.size}
-                    onClick={async () => {
-                      setBusy(true);
-                      setError('');
-                      try {
-                        const s = await featureRequest<State>({
-                          type: 'aiApplyProposal',
-                          planId: plan.id,
-                          groupIds: [...chosen],
-                          excludedTabIds: [...excluded],
-                          createRules: rules,
-                          nativeGroups: native,
-                        });
-                        onState(s);
-                        const r = s.lastAIReport!;
-                        setReport(
-                          `Moved ${r.moved} tabs · ${r.folders} new folders · ${r.rules} rules · ${r.skipped} changed/closed tabs skipped.`,
-                        );
-                        setPlan(undefined);
-                      } catch (e) {
-                        setError(String(e));
-                      } finally {
-                        setBusy(false);
-                      }
-                    }}
-                  >
-                    {t('Apply selected groups')}
-                  </Button>
-                  <p className="text-[10px] text-muted-foreground">
-                    {t('Organization can be undone from Snapshots & recovery.')}
-                  </p>
-                </div>
-              )}
-              {report && (
-                <p role="status" className="rounded-md bg-primary/10 p-2 text-[11px] text-primary">
-                  {errorText(report)}
-                </p>
-              )}
+              <Button
+                size="xs"
+                variant={tab === 'settings' ? 'secondary' : 'ghost'}
+                onClick={() => setTab('settings')}
+              >
+                {t('AI settings')}
+              </Button>
             </div>
-          )}
-          {error && (
-            <p role="alert" className="break-words text-[11px] text-destructive">
-              {errorText(error)}
-            </p>
-          )}
+            {tab === 'settings' ? (
+              <AISettings />
+            ) : (
+              <div className="min-w-0 space-y-3 text-xs">
+                <label className="block space-y-1">
+                  <span>{t('Tabs to send to Gemini')}</span>
+                  <select
+                    aria-label={t('AI grouping scope')}
+                    className="h-8 w-full rounded border bg-background px-2"
+                    value={scope}
+                    disabled={busy}
+                    onChange={(e) => changeScope(e.target.value)}
+                  >
+                    <option value="all">{t('All workspaces and windows')}</option>
+                    {state.nodes
+                      .filter((n) => n.type === 'workspace')
+                      .map((n) => (
+                        <option key={n.id} value={n.id}>
+                          {n.title}
+                        </option>
+                      ))}
+                    {[...new Set(inputTabs.map((t) => t.windowId))].map((id) => (
+                      <option key={id} value={`window:${id}`}>
+                        {t('Window {0}', [id])}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <details>
+                  <summary className="cursor-pointer text-primary">
+                    {t('Review titles and URLs before sending ({0})', [count])}
+                  </summary>
+                  <div className="mt-2 max-h-40 space-y-1 overflow-y-auto">
+                    {candidates.map((tab) => (
+                      <label key={tab.id} className="flex min-w-0 items-start gap-2 text-[10px]">
+                        <input
+                          type="checkbox"
+                          aria-label={t('Send tab {0}', [tab.title])}
+                          disabled={busy}
+                          checked={!beforeExcluded.has(tab.id)}
+                          onChange={() => {
+                            setBeforeExcluded((old) => {
+                              const next = new Set(old);
+                              next.has(tab.id) ? next.delete(tab.id) : next.add(tab.id);
+                              return next;
+                            });
+                            setPlan(undefined);
+                          }}
+                        />
+                        <span className="min-w-0 break-all">
+                          <span className="block font-medium">{tab.title}</span>
+                          {tab.url}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </details>
+                <p className="text-[11px] leading-relaxed text-muted-foreground">
+                  {t(
+                    '{0} selected open web tabs. Gemini reads their titles, URLs and folder metadata in the selected workspaces. Nothing moves until you apply the selection. Page contents are not read.',
+                    [count],
+                  )}
+                </p>
+                <label className="flex items-center justify-between gap-2">
+                  {t('Create routing rules')}
+                  <Switch
+                    aria-label={t('Create AI routing rules')}
+                    size="sm"
+                    checked={rules}
+                    onCheckedChange={setRules}
+                  />
+                </label>
+                <label className="flex items-center justify-between gap-2">
+                  {t('Create Chrome tab groups')}
+                  <Switch
+                    aria-label={t('Create AI Chrome groups')}
+                    size="sm"
+                    checked={native}
+                    onCheckedChange={setNative}
+                  />
+                </label>
+                <p className="text-[10px] text-muted-foreground">
+                  {t(
+                    'Chrome groups are created separately per window. Pinned tabs keep their pin and only move in the logical tree. Saved home addresses stay intact.',
+                  )}
+                </p>
+                <Button
+                  size="xs"
+                  disabled={busy || count === 0}
+                  onClick={async () => {
+                    setBusy(true);
+                    setError('');
+                    setReport('');
+                    try {
+                      const result = await featureRequest<AIPlan>({
+                        type: 'aiPropose',
+                        createRules: rules,
+                        tabIds: sentTabs.map((t) => t.id),
+                        workspaceIds:
+                          scope === 'all'
+                            ? state.nodes.filter((n) => n.type === 'workspace').map((n) => n.id)
+                            : scope.startsWith('window:')
+                              ? [...new Set(sentTabs.map((tab) => index!.workspace.get(tab.id)!))]
+                              : [scope],
+                      });
+                      setPlan(result);
+                      setChosen(new Set(result.groups.map((g) => g.id)));
+                      setExcluded(new Set());
+                    } catch (e) {
+                      setError(String(e));
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                >
+                  <Sparkles className="size-3" />
+                  {busy ? t('Working…') : plan ? t('Analyze again') : t('Analyze open tabs')}
+                </Button>
+                {plan && (
+                  <div className="min-w-0 space-y-2">
+                    <p className="text-[10px] text-muted-foreground">
+                      {plan.omitted
+                        ? t(
+                            '{0} analyzed · {1} proposed groups · {2} left unchanged. Closed, navigated or manually moved tabs are skipped when applying.',
+                            [plan.tabCount, plan.groups.length, plan.omitted],
+                          )
+                        : t(
+                            '{0} analyzed · {1} proposed groups. Closed, navigated or manually moved tabs are skipped when applying.',
+                            [plan.tabCount, plan.groups.length],
+                          )}
+                    </p>
+                    {plan.groups.map((g) => {
+                      const dest = state.nodes.find((n) => n.id === (g.folderId ?? g.parentId));
+                      return (
+                        <section
+                          key={g.id}
+                          className="min-w-0 max-w-full space-y-1 overflow-hidden rounded-md border p-2"
+                        >
+                          <label className="flex min-w-0 items-start gap-2">
+                            <input
+                              type="checkbox"
+                              className="mt-0.5 size-3 shrink-0 accent-primary"
+                              aria-label={t('Apply AI group {0}', [g.title])}
+                              checked={chosen.has(g.id)}
+                              onChange={() =>
+                                setChosen((old) => {
+                                  const next = new Set(old);
+                                  next.has(g.id) ? next.delete(g.id) : next.add(g.id);
+                                  return next;
+                                })
+                              }
+                            />
+                            <span className="min-w-0 flex-1">
+                              <span className="flex min-w-0 items-center gap-1 font-medium">
+                                <span
+                                  className="min-w-0 truncate"
+                                  title={g.folderId ? dest?.title : g.title}
+                                >
+                                  {g.folderId ? dest?.title : g.title}
+                                </span>
+                                <span className="shrink-0 text-[9px] text-primary">
+                                  {g.folderId ? t('Existing') : t('New')}
+                                </span>
+                              </span>
+                              <span
+                                title={dest ? displayPath(state, dest.id) : undefined}
+                                className="block truncate text-[10px] text-muted-foreground"
+                              >
+                                {dest
+                                  ? displayPath(state, dest.id)
+                                  : t('Destination no longer exists')}
+                              </span>
+                            </span>
+                          </label>
+                          <p className="text-[10px] leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
+                            {g.reason}
+                          </p>
+                          <details className="min-w-0 max-w-full">
+                            <summary className="cursor-pointer text-[10px] text-primary">
+                              {t('{0} / {1} tabs', [
+                                g.tabIds.filter((id) => !excluded.has(id)).length,
+                                g.tabIds.length,
+                              ])}
+                            </summary>
+                            <div className="mt-1 min-w-0 max-w-full max-h-32 space-y-1 overflow-x-hidden overflow-y-auto">
+                              {g.tabIds.map((id) => {
+                                const n = state.nodes.find((n) => n.id === id);
+                                return (
+                                  <label
+                                    key={id}
+                                    className="flex w-full min-w-0 items-start gap-1.5 text-[10px]"
+                                  >
+                                    <input
+                                      type="checkbox"
+                                      className="mt-0.5 size-3 shrink-0 accent-primary"
+                                      aria-label={t('Include AI tab {0}', [n?.title ?? id])}
+                                      checked={!excluded.has(id)}
+                                      onChange={() =>
+                                        setExcluded((old) => {
+                                          const next = new Set(old);
+                                          next.has(id) ? next.delete(id) : next.add(id);
+                                          return next;
+                                        })
+                                      }
+                                    />
+                                    <span
+                                      className="block min-w-0 flex-1 truncate"
+                                      title={n ? `${n.title} — ${n.url ?? ''}` : undefined}
+                                    >
+                                      {n?.home
+                                        ? t('{0} · saved home', [n.title])
+                                        : (n?.title ?? t('Closed tab'))}
+                                    </span>
+                                  </label>
+                                );
+                              })}
+                            </div>
+                          </details>
+                          {rules && g.rules.length > 0 && (
+                            <p className="break-all text-[10px] text-muted-foreground">
+                              {t('Rules: {0}', [
+                                g.rules.map((r) => `${r.kind}: ${r.pattern}`).join(', '),
+                              ])}
+                            </p>
+                          )}
+                        </section>
+                      );
+                    })}
+                    <Button
+                      size="xs"
+                      disabled={busy || !chosen.size}
+                      onClick={async () => {
+                        setBusy(true);
+                        setError('');
+                        try {
+                          const s = await featureRequest<State>({
+                            type: 'aiApplyProposal',
+                            planId: plan.id,
+                            groupIds: [...chosen],
+                            excludedTabIds: [...excluded],
+                            createRules: rules,
+                            nativeGroups: native,
+                          });
+                          onState(s);
+                          const r = s.lastAIReport!;
+                          setReport(
+                            `Moved ${r.moved} tabs · ${r.folders} new folders · ${r.rules} rules · ${r.skipped} changed/closed tabs skipped.`,
+                          );
+                          setPlan(undefined);
+                        } catch (e) {
+                          setError(String(e));
+                        } finally {
+                          setBusy(false);
+                        }
+                      }}
+                    >
+                      {t('Apply selected groups')}
+                    </Button>
+                    <p className="text-[10px] text-muted-foreground">
+                      {t('Organization can be undone from Snapshots & recovery.')}
+                    </p>
+                  </div>
+                )}
+                {report && (
+                  <p
+                    role="status"
+                    className="rounded-md bg-primary/10 p-2 text-[11px] text-primary"
+                  >
+                    {errorText(report)}
+                  </p>
+                )}
+              </div>
+            )}
+            {error && (
+              <p role="alert" className="break-words text-[11px] text-destructive">
+                {errorText(error)}
+              </p>
+            )}
+          </div>
         </DialogContent>
       </Dialog>
     </>

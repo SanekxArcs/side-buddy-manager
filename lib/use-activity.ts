@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { featureRequest } from '../shared/features';
 import {
   localDay,
@@ -18,45 +18,93 @@ export interface TrackerView {
   summary?: ActivitySummary;
   summaryStale?: boolean;
 }
-export function useActivity(day = localDay()) {
-  const [data, setData] = useState<TrackerView>();
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const generation = useRef(0);
-  const refresh = useCallback(async () => {
-    const token = ++generation.current;
-    try {
-      const value = await featureRequest<TrackerView>({ type: 'trackerRead', day });
-      if (token === generation.current) {
-        setData(value);
-        setError('');
-      }
-    } catch (e) {
-      if (token === generation.current) setError(e instanceof Error ? e.message : String(e));
+type Snapshot = { data?: TrackerView; error: string };
+type Entry = {
+  snapshot: Snapshot;
+  listeners: Set<() => void>;
+  timer?: ReturnType<typeof setInterval>;
+  generation: number;
+  inflight?: Promise<void>;
+};
+const EMPTY: Snapshot = { error: '' };
+const POLL_MS = 5000;
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+/** One poll timer and one in-flight read per day, shared by every mounted subscriber. */
+const entries = new Map<string, Entry>();
+function publish(entry: Entry, patch: Partial<Snapshot>) {
+  entry.snapshot = { ...entry.snapshot, ...patch };
+  for (const listener of entry.listeners) listener();
+}
+/** Poll ticks join an in-flight read; `force` (after a mutation) always fetches fresh data. */
+function refreshDay(day: string, force = false): Promise<void> {
+  const entry = entries.get(day);
+  if (!entry) return Promise.resolve();
+  if (entry.inflight && !force) return entry.inflight;
+  const token = ++entry.generation;
+  const request = featureRequest<TrackerView>({ type: 'trackerRead', day })
+    .then((value) => {
+      if (token === entry.generation && entries.get(day) === entry)
+        publish(entry, { data: value, error: '' });
+    })
+    .catch((e) => {
+      if (token === entry.generation && entries.get(day) === entry)
+        publish(entry, { error: message(e) });
+    })
+    .finally(() => {
+      if (entry.inflight === request) entry.inflight = undefined;
+    });
+  entry.inflight = request;
+  return request;
+}
+function subscribeDay(day: string, listener: () => void) {
+  let entry = entries.get(day);
+  if (!entry) {
+    entry = { snapshot: EMPTY, listeners: new Set(), generation: 0 };
+    entries.set(day, entry);
+  }
+  const current = entry;
+  current.listeners.add(listener);
+  if (current.listeners.size === 1) {
+    void refreshDay(day);
+    current.timer = setInterval(() => void refreshDay(day), POLL_MS);
+  }
+  return () => {
+    current.listeners.delete(listener);
+    if (!current.listeners.size) {
+      clearInterval(current.timer);
+      current.generation++;
+      if (entries.get(day) === current) entries.delete(day);
     }
-  }, [day]);
+  };
+}
+const readDay = (day: string) => entries.get(day)?.snapshot ?? EMPTY;
+export function useActivity(day = localDay()) {
+  const snapshot = useSyncExternalStore(
+    useCallback((listener: () => void) => subscribeDay(day, listener), [day]),
+    () => readDay(day),
+    () => EMPTY,
+  );
+  const [busy, setBusy] = useState(false);
+  const [actError, setActError] = useState('');
+  // A later successful read supersedes an earlier command failure, as before the shared store.
   useEffect(() => {
-    setData(undefined);
-    void refresh();
-    const timer = setInterval(() => void refresh(), 5000);
-    return () => {
-      clearInterval(timer);
-      generation.current++;
-    };
-  }, [refresh]);
+    if (snapshot.data) setActError('');
+  }, [snapshot.data]);
+  const refresh = useCallback(() => refreshDay(day, true), [day]);
   const act = async (command: Record<string, unknown>) => {
     setBusy(true);
-    setError('');
+    setActError('');
     try {
       const result = await featureRequest(command);
-      await refresh();
+      // Settings, rules and summaries are shared across days, so every mounted day re-reads.
+      await Promise.all([...entries.keys()].map((key) => refreshDay(key, true)));
       return result;
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setActError(message(e));
       return undefined;
     } finally {
       setBusy(false);
     }
   };
-  return { data, error, busy, refresh, act };
+  return { data: snapshot.data, error: actError || snapshot.error, busy, refresh, act };
 }

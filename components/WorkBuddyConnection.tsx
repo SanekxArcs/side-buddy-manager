@@ -7,7 +7,7 @@ import {
   parseWorkBuddyConnection,
   type WorkBuddyConnection as Connection,
 } from '../core/workbuddy-sync';
-import { t } from '../lib/i18n';
+import { t, errorText, readLanguage } from '../lib/i18n';
 import { Button } from './ui/button';
 import { Switch } from './ui/switch';
 
@@ -29,8 +29,11 @@ export function WorkBuddyConnection() {
   const [busy, setBusy] = useState(false);
   const refresh = () =>
     featureRequest<Status>({ type: 'workBuddyStatus' })
-      .then(setStatus)
-      .catch((e) => setError(String(e)));
+      .then((value) => {
+        setStatus(value);
+        setError('');
+      })
+      .catch((e) => setError(e instanceof Error ? e.message : String(e)));
   useEffect(() => {
     void refresh();
     const timer = setInterval(() => void refresh(), 5000);
@@ -144,7 +147,7 @@ export function WorkBuddyConnection() {
           {t('Paired PC')}: {status.deviceId}
           <br />
           {t('Last synced')}:{' '}
-          {status.lastSyncedAt ? new Date(status.lastSyncedAt).toLocaleString() : '—'}
+          {status.lastSyncedAt ? new Date(status.lastSyncedAt).toLocaleString(readLanguage()) : '—'}
         </p>
       )}
       <p className="text-muted-foreground">
@@ -202,7 +205,10 @@ export function WorkBuddyConnection() {
                       })
                     }
                   >
-                    <SelectTrigger className="h-7 text-xs" aria-label={t('Work Buddy project')}>
+                    <SelectTrigger
+                      className="compact-select w-full"
+                      aria-label={t('Work Buddy project')}
+                    >
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -222,8 +228,8 @@ export function WorkBuddyConnection() {
         </details>
       )}
       {(error || status?.error) && (
-        <p role="status" className="text-destructive">
-          {error || status?.error}
+        <p role="alert" className="text-destructive">
+          {errorText(error || status?.error || '')}
         </p>
       )}
     </section>

@@ -134,8 +134,9 @@ export type FullBackup = z.infer<typeof fullBackupSchema>;
 function unique(values: string[], label: string) {
   if (new Set(values).size !== values.length) throw Error(`Duplicate ${label} in full backup.`);
 }
-export function parseFullBackup(text: string): FullBackup {
-  if (new TextEncoder().encode(text).byteLength > MAX_FULL_BACKUP_BYTES)
+/** `bytes` is the UTF-8 size when the caller already measured it; it must describe `text`. */
+export function parseFullBackup(text: string, bytes?: number): FullBackup {
+  if ((bytes ?? new TextEncoder().encode(text).byteLength) > MAX_FULL_BACKUP_BYTES)
     throw Error('Full backup exceeds 256 MB.');
   const data = fullBackupSchema.parse(JSON.parse(text)),
     library = data.library;
@@ -200,7 +201,8 @@ export function portableLibrary(s: State): FullBackup['library'] {
   const nodeIds = new Set(s.nodes.map((n) => n.id));
   return {
     version: 1,
-    nodes: structuredClone(s.nodes),
+    // Pending close prompts are transient, as in exportBackup.
+    nodes: structuredClone(s.nodes).map((n) => (n.type === 'tab' ? { ...n, pending: false } : n)),
     rules: structuredClone(s.rules ?? []),
     statuses: structuredClone(s.statuses ?? []),
     snapshots: structuredClone(s.snapshots ?? []),

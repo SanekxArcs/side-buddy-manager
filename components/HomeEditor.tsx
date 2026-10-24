@@ -16,7 +16,8 @@ export function HomeEditor({
   const [url, setUrl] = useState(node.home?.url ?? node.url ?? '');
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const temporary = temporaryHome(url);
+  const trimmed = url.trim();
+  const temporary = temporaryHome(trimmed);
   return (
     <details
       open={temporaryHome(node.home?.url ?? '') || undefined}
@@ -38,7 +39,7 @@ export function HomeEditor({
           />
         </label>
         {temporary && (
-          <p className="text-amber-600 dark:text-amber-400">
+          <p className="text-warning">
             {t(
               'This looks like a temporary sign-in address. Choose the application page or explicitly keep this address.',
             )}
@@ -70,14 +71,14 @@ export function HomeEditor({
           )}
           <Button
             size="xs"
-            disabled={busy || !url || (temporary && !confirmed)}
+            disabled={busy || !trimmed || (temporary && !confirmed)}
             onClick={async () => {
               setBusy(true);
               try {
                 await run({
                   type: 'setHome',
                   id: node.id,
-                  url,
+                  url: trimmed,
                   allowTemporary: temporary && confirmed,
                 });
               } finally {

@@ -165,8 +165,10 @@ export function DuplicateManager({
     setError('');
     setPage(0);
   }, [scope, mode]);
+  const revision = state.revision ?? 0;
+  // Only a new engine revision can change the duplicate set; skip the scan on unrelated renders.
   const stale = useMemo(() => {
-    if (!preview || (state.revision ?? 0) < preview.revision) return false;
+    if (!preview || revision < preview.revision) return false;
     try {
       return (
         duplicatePreview(state, preview.mode, preview.workspaceId).fingerprint !==
@@ -175,7 +177,7 @@ export function DuplicateManager({
     } catch {
       return true;
     }
-  }, [state, preview]);
+  }, [revision, preview]);
   const selectedItems =
     preview?.groups.flatMap((g) => g.members.filter((m) => selected.has(m.node.id))) ?? [];
   const report = state.lastDuplicateReport?.id === resultId ? state.lastDuplicateReport : undefined;

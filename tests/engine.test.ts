@@ -4,6 +4,189 @@ import { getNode, INBOX, initialState, makeNode, type State } from '../core/mode
 import { harness } from './helpers';
 
 describe('serialized browser reconciliation', () => {
+  it.each([false, true])(
+    'deletes selected nested folders while preserving content (parent first: %s)',
+    async (parentFirst) => {
+      const seed = initialState();
+      const parent = makeNode('folder', 'Parent', INBOX);
+      const child = makeNode('folder', 'Child', parent.id);
+      const saved = {
+        ...makeNode('tab', 'Saved', child.id),
+        url: 'https://saved.test',
+        home: { url: 'https://saved.test', title: 'Saved', pinned: false, at: Date.now() },
+      };
+      seed.nodes.push(parent, child, saved);
+      seed.rules = [
+        {
+          id: crypto.randomUUID(),
+          folderId: child.id,
+          kind: 'domain',
+          pattern: 'saved.test',
+          enabled: true,
+          priority: 0,
+        },
+      ];
+      const h = harness(seed),
+        e = new Engine(h.api, h.repo);
+      const s = (await e.execute({
+        type: 'bulk',
+        ids: parentFirst ? [parent.id, child.id] : [child.id, parent.id],
+        action: 'deleteFolders',
+      })) as State;
+      expect(s.nodes.map((n) => n.id)).toEqual([INBOX, saved.id]);
+      expect(getNode(s, saved.id)).toMatchObject({ parentId: INBOX, home: saved.home });
+      expect(s.rules).toEqual([]);
+      expect(h.api.tabs.remove).not.toHaveBeenCalled();
+      const restored = (await e.execute({ type: 'undo' })) as State;
+      expect(getNode(restored, child.id).parentId).toBe(parent.id);
+      expect(restored.rules).toEqual(seed.rules);
+    },
+  );
+
+  it('deletes selected native folders without closing their live tabs', async () => {
+    const h = harness();
+    h.addTab(1, 'https://live.test', 1, 10);
+    h.groups.push({
+      id: 10,
+      windowId: 1,
+      title: 'Claude',
+      color: 'red',
+      collapsed: false,
+      shared: false,
+    });
+    const e = new Engine(h.api, h.repo);
+    const before = (await e.execute({ type: 'read' })) as State;
+    const folder = before.mappings[0]!.folderId;
+    const after = (await e.execute({
+      type: 'bulk',
+      ids: [folder],
+      action: 'deleteFolders',
+    })) as State;
+    expect(after.nodes.some((n) => n.id === folder)).toBe(false);
+    expect(after.bindings).toHaveLength(1);
+    expect(getNode(after, after.bindings[0]!.nodeId).parentId).toBe(INBOX);
+    expect(h.tabs).toHaveLength(1);
+    expect(h.api.tabs.remove).not.toHaveBeenCalled();
+  });
+
+  it('deletes selected empty folders in one undoable batch', async () => {
+    const seed = initialState();
+    const a = makeNode('folder', 'Claude 1', INBOX);
+    const b = makeNode('folder', 'Claude 2', INBOX);
+    const keep = makeNode('folder', 'Keep', INBOX);
+    seed.nodes.push(a, b, keep);
+    const h = harness(seed),
+      e = new Engine(h.api, h.repo);
+    let s = (await e.execute({
+      type: 'bulk',
+      ids: [a.id, b.id],
+      action: 'deleteEmptyFolders',
+    })) as State;
+    expect(s.nodes.map((n) => n.id)).toEqual([INBOX, keep.id]);
+    expect(h.api.tabs.remove).not.toHaveBeenCalled();
+    s = (await e.execute({ type: 'undo' })) as State;
+    expect(s.nodes.map((n) => n.id)).toEqual(seed.nodes.map((n) => n.id));
+  });
+
+  it('rejects the entire empty-folder deletion batch if any item has content or rules', async () => {
+    const seed = initialState();
+    const empty = makeNode('folder', 'Empty', INBOX);
+    const full = makeNode('folder', 'Full', INBOX);
+    const ruled = makeNode('folder', 'Rule', INBOX);
+    const child = makeNode('folder', 'Child', full.id);
+    seed.nodes.push(empty, full, ruled, child);
+    seed.rules = [
+      {
+        id: crypto.randomUUID(),
+        folderId: ruled.id,
+        kind: 'domain',
+        pattern: 'example.com',
+        enabled: true,
+        priority: 0,
+      },
+    ];
+    const h = harness(seed),
+      e = new Engine(h.api, h.repo);
+    for (const id of [full.id, ruled.id, INBOX]) {
+      await expect(
+        e.execute({ type: 'bulk', ids: [empty.id, id], action: 'deleteEmptyFolders' }),
+      ).rejects.toThrow('Select only empty folders');
+      expect(h.persisted().nodes.map((n) => n.id)).toEqual(seed.nodes.map((n) => n.id));
+    }
+    expect(h.api.tabs.remove).not.toHaveBeenCalled();
+  });
+
+  it('removes an empty imported Chrome group after its last tab closes', async () => {
+    const h = harness();
+    h.addTab(1, 'https://agent.test', 1, 10);
+    h.groups.push({
+      id: 10,
+      windowId: 1,
+      title: 'Claude',
+      color: 'red',
+      collapsed: false,
+      shared: false,
+    });
+    const e = new Engine(h.api, h.repo);
+    await e.execute({ type: 'edit', id: INBOX, closePolicy: 'remove' });
+    const before = (await e.execute({ type: 'reconcile' })) as State;
+    const folder = before.mappings[0]!.folderId;
+    expect(getNode(before, folder).importedGroup).toBe(true);
+    await h.api.tabs.remove(1);
+    const after = (await e.execute({ type: 'reconcile' })) as State;
+    expect(after.nodes.some((n) => n.id === folder)).toBe(false);
+    expect(after.mappings).toHaveLength(0);
+    expect(
+      ((await new Engine(h.api, h.repo).execute({ type: 'read' })) as State).nodes.some(
+        (n) => n.id === folder,
+      ),
+    ).toBe(false);
+  });
+
+  it.each(['ask', 'save'] as const)('keeps imported folders with %s links', async (closePolicy) => {
+    const h = harness();
+    h.addTab(1, 'https://agent.test', 1, 10);
+    h.groups.push({
+      id: 10,
+      windowId: 1,
+      title: 'Claude',
+      color: 'red',
+      collapsed: false,
+      shared: false,
+    });
+    const e = new Engine(h.api, h.repo);
+    const before = (await e.execute({ type: 'edit', id: INBOX, closePolicy })) as State;
+    const folder = before.mappings[0]!.folderId;
+    await h.api.tabs.remove(1);
+    const after = (await e.execute({ type: 'reconcile' })) as State;
+    expect(after.nodes.some((n) => n.id === folder)).toBe(true);
+    expect(after.nodes.some((n) => n.parentId === folder)).toBe(true);
+  });
+
+  it('preserves intentional empty folders and imports with metadata, children or rules', async () => {
+    const seed = initialState();
+    const manual = { ...makeNode('folder', 'My folder', INBOX), nativeEnabled: true };
+    const notes = { ...makeNode('folder', 'Notes', INBOX), importedGroup: true, notes: 'Keep' };
+    const ruled = { ...makeNode('folder', 'Routed', INBOX), importedGroup: true };
+    const nested = { ...makeNode('folder', 'Nested', INBOX), importedGroup: true };
+    const child = makeNode('folder', 'Child', nested.id);
+    seed.nodes.push(manual, notes, ruled, nested, child);
+    seed.rules = [
+      {
+        id: crypto.randomUUID(),
+        folderId: ruled.id,
+        kind: 'domain',
+        pattern: 'example.com',
+        enabled: true,
+        priority: 0,
+      },
+    ];
+    const h = harness(seed);
+    const s = (await new Engine(h.api, h.repo).execute({ type: 'reconcile' })) as State;
+    for (const n of [manual, notes, ruled, nested, child])
+      expect(s.nodes.some((v) => v.id === n.id)).toBe(true);
+  });
+
   it('creates a live native new tab in the requested workspace without saving a home or duplicate on reconcile', async () => {
     const h = harness(),
       e = new Engine(h.api, h.repo);

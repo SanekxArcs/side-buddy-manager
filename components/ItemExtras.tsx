@@ -111,7 +111,12 @@ export function ItemExtras({
               className="mt-1 h-7 text-xs!"
               maxLength={500}
               onBlur={(e) => {
-                if (e.target.value.trim() !== n.title) edit({ title: e.target.value });
+                const value = e.target.value.trim();
+                if (!value) {
+                  e.target.value = n.customTitle ?? n.title;
+                  return;
+                }
+                if (value !== n.title) edit({ title: e.target.value });
               }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') e.currentTarget.blur();
@@ -210,7 +215,9 @@ export function ItemExtras({
               key={`notes-${n.id}`}
               defaultValue={n.notes ?? ''}
               maxLength={10000}
-              onBlur={(e) => edit({ notes: e.target.value })}
+              onBlur={(e) => {
+                if (e.target.value !== (n.notes ?? '')) edit({ notes: e.target.value });
+              }}
               className="mt-1 min-h-14 w-full rounded border bg-background p-2 text-foreground"
             />
           </label>
@@ -259,7 +266,7 @@ export function ItemExtras({
                   }
                 />
                 <span className="min-w-0 flex-1 truncate" title={r.pattern}>
-                  {r.kind}: {r.pattern}
+                  {t(r.kind === 'domain' ? 'Domain' : 'URL contains')}: {r.pattern}
                 </span>
                 <Button
                   size="icon-xs"
@@ -309,8 +316,10 @@ export function ItemExtras({
             <section aria-label={t('Routing preview')} className="space-y-2 rounded border p-2">
               <h4 className="font-medium">{t('Routing preview')}</h4>
               <p>
-                {preview.rows.filter((r) => r.moves).length} {t(' moves · ')}
-                {preview.rows.filter((r) => r.matches.length > 1).length} {t(' conflicts')}
+                {t('{0} moves · {1} conflicts', [
+                  preview.rows.filter((r) => r.moves).length,
+                  preview.rows.filter((r) => r.matches.length > 1).length,
+                ])}
               </p>
               <p className="text-[10px] text-muted-foreground">
                 {t(

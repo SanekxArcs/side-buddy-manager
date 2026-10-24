@@ -365,7 +365,7 @@ function Row({
               'tree-row group select-none',
               context && 'text-muted-foreground',
               (selected || checked) && 'selected',
-              activeTab && 'bg-primary/10 border-l-2 border-primary',
+              activeTab && 'bg-primary/10 shadow-[inset_2px_0_0_var(--primary)]',
               inside.isOver && 'drop-in',
               drag.isDragging && 'dragging',
             )}
@@ -431,7 +431,7 @@ function Row({
                 aria-label={t('Select {0}', [n.title])}
                 checked={checked}
                 onChange={onCheck}
-                className="mx-1 size-3 accent-emerald-500"
+                className="mx-1 size-3 accent-primary"
                 tabIndex={tabIndex}
               />
             )}
@@ -471,7 +471,7 @@ function Row({
               >
                 <TabFavicon node={!live && n.home ? { ...n, url: n.home.url } : n} />
                 {live && (
-                  <span className="absolute -right-0.5 -bottom-0.5 size-1.5 rounded-full border border-background bg-emerald-500" />
+                  <span className="absolute -right-0.5 -bottom-0.5 size-1.5 rounded-full border border-background bg-primary" />
                 )}
               </span>
             )}
@@ -531,7 +531,7 @@ function Row({
               </PopoverTrigger>
             )}
             {n.favorite && (
-              <span className="text-[10px] text-amber-400" title={t('Favorite')}>
+              <span className="text-[10px] text-warning" title={t('Favorite')}>
                 ★
               </span>
             )}
@@ -542,10 +542,7 @@ function Row({
               />
             )}
             {n.pending && (
-              <Clock3
-                className="size-3 shrink-0 text-amber-500"
-                aria-label={t('Pending closure')}
-              />
+              <Clock3 className="size-3 shrink-0 text-warning" aria-label={t('Pending closure')} />
             )}
             {n.type === 'folder' && (
               <span className="min-w-3 text-right text-[10px] tabular-nums text-muted-foreground/70">
@@ -604,7 +601,7 @@ function Row({
                 }
                 className={cn(
                   'flex size-5 shrink-0 items-center justify-center rounded hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
-                  live && n.url !== n.home.url ? 'text-amber-400' : 'text-primary/80',
+                  live && n.url !== n.home.url ? 'text-warning' : 'text-primary/80',
                 )}
                 onClick={onHome}
                 tabIndex={tabIndex}
@@ -633,6 +630,15 @@ function Row({
       </Popover>
     </div>
   );
+}
+/** Full path label for a container: "Workspace · Workspace root" or "Parent / Child". */
+function containerLabel(state: State, n: TreeNode): string {
+  return n.type === 'workspace'
+    ? `${n.title} · ${t('Workspace root')}`
+    : ancestors(state, n.id)
+        .reverse()
+        .map((p) => p.title)
+        .join(' / ');
 }
 function RootDrop({ id, busy, onNewTab }: { id: string; busy: boolean; onNewTab: () => void }) {
   const drop = useDroppable({ id: `inside:${id}` });
@@ -828,6 +834,7 @@ export default function TabPanel() {
   const [bulkTarget, setBulkTarget] = useState(INBOX);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [dragPin, setDragPin] = useState<string>();
+  const [dragRow, setDragRow] = useState<string>();
   const [statusRequest, setStatusRequest] = useState(0);
   const [backupRequest, setBackupRequest] = useState(0);
   const [duplicateRequest, setDuplicateRequest] = useState(0);
@@ -899,6 +906,11 @@ export default function TabPanel() {
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState<Form>();
   const [deleteId, setDeleteId] = useState<string>();
+  const [deleteFolderIds, setDeleteFolderIds] = useState<string[]>();
+  const canDeleteSelectedFolders =
+    checked.size > 0 &&
+    [...checked].every((id) => state?.nodes.some((n) => n.id === id && n.type === 'folder'));
+  const deleteHasContents = state?.nodes.some((n) => n.parentId === deleteId) ?? false;
   const [pendingOpen, setPendingOpen] = useState(false);
   const [emptyMenu, setEmptyMenu] = useState<{ x: number; y: number }>();
   const [recentOpen, setRecentOpen] = useState(false);
@@ -1033,6 +1045,13 @@ export default function TabPanel() {
     () =>
       state && indexed ? folderSections(state, workspaceId, archiveExpanded, indexed) : undefined,
     [state, indexed, workspaceId, archiveExpanded],
+  );
+  const guideSize = useCallback(
+    (g: { id: string }) =>
+      g.id.startsWith('archive:')
+        ? 28 * (1 + (sectionCache?.localRows.get(`local:${g.id.slice(8)}`)?.length ?? 0))
+        : 28,
+    [sectionCache],
   );
   const layoutCache = useMemo(
     () =>
@@ -1354,9 +1373,12 @@ export default function TabPanel() {
                   size="xs"
                   variant="ghost"
                   className="text-muted-foreground hover:text-destructive"
-                  onClick={() => {
+                  disabled={busy}
+                  onClick={async () => {
                     setDetailsId(undefined);
-                    setDeleteId(n.id);
+                    if (state.nodes.some((child) => child.parentId === n.id)) setDeleteId(n.id);
+                    else if (await run({ type: 'deleteContainer', id: n.id }))
+                      setSelected(undefined);
                   }}
                 >
                   {t('Delete')}
@@ -1377,10 +1399,7 @@ export default function TabPanel() {
               onChange={(parentId) => void run({ type: 'move', id: n.id, parentId })}
               items={state.nodes
                 .filter((a) => a.type !== 'tab' && !excluded.has(a.id))
-                .map((a) => ({
-                  id: a.id,
-                  label: `${a.type === 'workspace' ? '◈' : '↳'} ${a.title}`,
-                }))}
+                .map((a) => ({ id: a.id, label: containerLabel(state, a) }))}
             />
           </div>
         )}
@@ -1756,7 +1775,7 @@ export default function TabPanel() {
                             >
                               <span className="truncate">{folder.title}</span>
                               <span className="shrink-0 text-muted-foreground">
-                                {live} {t(' live')} / {nodes.length - live} {t(' saved')}
+                                {t('{0} live', [live])} / {t('{0} saved', [nodes.length - live])}
                               </span>
                             </Button>
                           );
@@ -1777,7 +1796,7 @@ export default function TabPanel() {
                     value={bulkTarget}
                     items={state.nodes
                       .filter((n) => n.type !== 'tab' && !checked.has(n.id))
-                      .map((n) => ({ id: n.id, label: n.title }))}
+                      .map((n) => ({ id: n.id, label: containerLabel(state, n) }))}
                     onChange={setBulkTarget}
                   />
                   <Button
@@ -1794,7 +1813,7 @@ export default function TabPanel() {
                     {t('Move')}
                   </Button>
                 </div>
-                <div className="flex gap-1">
+                <div className="flex flex-wrap gap-1">
                   {(['save', 'open', 'close'] as const).map((action) => (
                     <Button
                       key={action}
@@ -1809,6 +1828,28 @@ export default function TabPanel() {
                           : t('Open')}
                     </Button>
                   ))}
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    className="text-destructive"
+                    disabled={busy || !canDeleteSelectedFolders}
+                    title={t('Delete selected folders; keep their tabs and links.')}
+                    onClick={async () => {
+                      if (
+                        state.nodes.some((n) => n.parentId && checked.has(n.parentId)) ||
+                        state.rules?.some((r) => checked.has(r.folderId))
+                      ) {
+                        setDeleteFolderIds([...checked]);
+                        return;
+                      }
+                      if (await run({ type: 'bulk', ids: [...checked], action: 'deleteFolders' })) {
+                        setChecked(new Set());
+                        setSelected(undefined);
+                      }
+                    }}
+                  >
+                    {t('Delete selected')}
+                  </Button>
                 </div>
               </div>
             )}
@@ -1816,9 +1857,9 @@ export default function TabPanel() {
               <div className="mx-2 my-1 shrink-0">{errorMessage}</div>
             )}
             {pending.length > 0 && (
-              <section className="mx-2 mb-1 shrink-0 overflow-hidden rounded-md border border-amber-200/70 bg-amber-50/60 dark:border-amber-800/60 dark:bg-amber-950/40">
+              <section className="mx-2 mb-1 shrink-0 overflow-hidden rounded-md border border-warning/40 bg-warning/10">
                 <button
-                  className="flex h-7 w-full items-center gap-1.5 px-2 text-[11px] text-amber-800 dark:text-amber-300"
+                  className="flex h-7 w-full items-center gap-1.5 px-2 text-[11px] text-warning"
                   aria-expanded={pendingOpen}
                   onClick={() => setPendingOpen(!pendingOpen)}
                 >
@@ -1826,15 +1867,15 @@ export default function TabPanel() {
                   {t('Pending closures')}
                   <Badge
                     variant="secondary"
-                    className="h-4 rounded bg-amber-100 px-1 text-[9px] text-amber-800 dark:bg-amber-900/60 dark:text-amber-300"
+                    className="h-4 rounded bg-warning/15 px-1 text-[9px] text-warning"
                   >
                     {pending.length}
                   </Badge>
                   <ChevronDown className={cn('ml-auto size-3', pendingOpen && 'rotate-180')} />
                 </button>
                 {pendingOpen && (
-                  <div className="max-h-44 overflow-y-auto border-t border-amber-100 p-1.5 dark:border-amber-800/50">
-                    <p className="px-0.5 pb-1 text-[10px] text-amber-800/65 dark:text-amber-300/70">
+                  <div className="max-h-44 overflow-y-auto border-t border-warning/30 p-1.5">
+                    <p className="px-0.5 pb-1 text-[10px] text-warning/80">
                       {t('Keep these closed links, or remove them.')}
                     </p>
                     {pending.map((n) => (
@@ -1899,13 +1940,18 @@ export default function TabPanel() {
                 }}
                 onDragStart={(e) => {
                   setDetailsId(undefined);
-                  setDragPin(
-                    gridLayout.tiles.has(String(e.active.id)) ? String(e.active.id) : undefined,
-                  );
+                  const nodeId = String(e.active.data.current?.nodeId ?? e.active.id);
+                  const isPin = gridLayout.tiles.has(nodeId);
+                  setDragPin(isPin ? nodeId : undefined);
+                  setDragRow(isPin || !getNode(state, nodeId) ? undefined : nodeId);
                 }}
-                onDragCancel={() => setDragPin(undefined)}
+                onDragCancel={() => {
+                  setDragPin(undefined);
+                  setDragRow(undefined);
+                }}
                 onDragEnd={(e) => {
                   setDragPin(undefined);
+                  setDragRow(undefined);
                   onDragEnd(e);
                 }}
               >
@@ -1941,7 +1987,7 @@ export default function TabPanel() {
                                     return next;
                                   })
                                 }
-                                className="absolute -top-1 -left-1 z-10 size-3 accent-emerald-500"
+                                className="absolute -top-1 -left-1 z-10 size-3 accent-primary"
                               />
                             ) : undefined
                           }
@@ -1984,12 +2030,7 @@ export default function TabPanel() {
                     <WindowedList
                       items={normalItems}
                       itemKey={(g) => g.id}
-                      size={(g) =>
-                        g.id.startsWith('archive:')
-                          ? 28 *
-                            (1 + (folderLists.localRows.get(`local:${g.id.slice(8)}`)?.length ?? 0))
-                          : 28
-                      }
+                      size={guideSize}
                       render={(g) =>
                         g.id.startsWith('archive:')
                           ? renderArchive(g)
@@ -2079,6 +2120,21 @@ export default function TabPanel() {
                         </div>
                       );
                     })()}
+                  {!dragPin &&
+                    dragRow &&
+                    (() => {
+                      const n = getNode(state, dragRow);
+                      return (
+                        <div className="tree-row pointer-events-none w-max max-w-[220px] gap-1.5 border-primary/40 bg-popover/95 px-2 shadow-xl">
+                          {n.type === 'tab' ? (
+                            <TabFavicon node={n} />
+                          ) : (
+                            <Folder className="size-3.5 shrink-0 text-primary/80" />
+                          )}
+                          <span className="truncate text-xs leading-none">{n.title}</span>
+                        </div>
+                      );
+                    })()}
                 </DragOverlay>
               </DndContext>
             </div>
@@ -2121,7 +2177,7 @@ export default function TabPanel() {
                         {t('Select visible')}
                       </Button>
                       <span className="text-[10px] text-muted-foreground">
-                        {checked.size} {t(' selected')}
+                        {t('{0} selected', [checked.size])}
                       </span>
                     </>
                   )}
@@ -2129,10 +2185,23 @@ export default function TabPanel() {
               )}
               <div className="flex min-h-7 shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 py-1">
                 <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[10px] text-muted-foreground">
-                  <span className="size-1 rounded-full bg-emerald-500" />
-                  {liveCount} {t(' live')}
+                  <span className="size-1 rounded-full bg-primary" />
+                  {t('{0} live', [liveCount])}
                   <span className="text-border">/</span>
-                  {savedCount} {t(' saved')}
+                  {t('{0} saved', [savedCount])}
+                  {busy ? (
+                    <span role="status" className="ml-1 text-muted-foreground/70">
+                      {t('Saving…')}
+                    </span>
+                  ) : (
+                    <Check
+                      className="ml-1 size-2.5 text-primary/60"
+                      role="img"
+                      aria-label={t('Saved locally')}
+                    >
+                      <title>{t('Saved locally')}</title>
+                    </Check>
+                  )}
                 </div>
                 <div className="flex items-center gap-0.5">
                   <Button
@@ -2151,7 +2220,7 @@ export default function TabPanel() {
           )}
           <nav
             aria-label={t('Panel views')}
-            className="flex min-h-8 shrink-0 flex-wrap items-center gap-0.5 border-b px-2 py-1"
+            className="flex min-h-8 shrink-0 flex-wrap items-center gap-0.5 px-2 py-1"
           >
             <Button
               size="xs"
@@ -2172,6 +2241,7 @@ export default function TabPanel() {
               className="h-6 gap-1 px-1.5 text-[10px]"
               aria-label={t('Tracker')}
               aria-pressed={panelView === 'tracker'}
+              aria-describedby="tracker-tracked-today"
               onClick={() => setPanelView('tracker')}
             >
               <Clock3 className="size-3" />
@@ -2183,12 +2253,19 @@ export default function TabPanel() {
               >
                 {trackedClock}
               </span>
+              <span id="tracker-tracked-today" className="sr-only">
+                {`${t('Tracked today')}: ${formatActivity(trackedMs)}`}
+              </span>
             </Button>
             <div className="ml-auto shrink-0">
               <AITools state={state} onState={setState} workspaceId={current.id} />
             </div>
           </nav>
-          <header className="flex h-10 shrink-0 items-center gap-2 border-t px-2">
+          <div
+            role="group"
+            aria-label={t('Panel header')}
+            className="flex h-10 shrink-0 items-center gap-2 border-t px-2"
+          >
             <span className="flex size-6 items-center justify-center rounded-md bg-primary text-primary-foreground">
               <Layers3 className="size-3.5" />
             </span>
@@ -2203,7 +2280,7 @@ export default function TabPanel() {
               variant="secondary"
               className="ml-auto hidden h-4.5 gap-1 min-[360px]:flex rounded px-1.5 text-[9px] font-normal text-muted-foreground"
             >
-              <span className="size-1 rounded-full bg-emerald-500" />
+              <span className="size-1 rounded-full bg-primary" />
               {t('Local')}
             </Badge>
             <IconButton
@@ -2246,10 +2323,6 @@ export default function TabPanel() {
                 className="w-64 max-h-[65vh] overflow-y-auto p-2"
               >
                 <div className="space-y-2">
-                  <span className="flex items-center gap-1 text-[9px] text-muted-foreground">
-                    <Check className="size-2.5 text-primary/70" />
-                    {busy ? t('Saving…') : t('Saved locally')}
-                  </span>
                   <div className="flex items-center gap-0.5">
                     <Button
                       variant="ghost"
@@ -2294,7 +2367,7 @@ export default function TabPanel() {
                 </div>
               </PopoverContent>
             </Popover>
-          </header>
+          </div>
         </footer>
         <Popover
           open={!!emptyMenu}
@@ -2446,16 +2519,7 @@ export default function TabPanel() {
                       className="w-full"
                       items={state.nodes
                         .filter((n) => n.type !== 'tab')
-                        .map((n) => ({
-                          id: n.id,
-                          label:
-                            n.type === 'workspace'
-                              ? `${n.title} · ${t('Workspace root')}`
-                              : ancestors(state, n.id)
-                                  .reverse()
-                                  .map((p) => p.title)
-                                  .join(' / '),
-                        }))}
+                        .map((n) => ({ id: n.id, label: containerLabel(state, n) }))}
                     />
                     {form.kind === 'folder' &&
                       state.nodes.some(
@@ -2464,7 +2528,7 @@ export default function TabPanel() {
                           n.parentId === form.parentId &&
                           n.title.trim().toLowerCase() === form.title.trim().toLowerCase(),
                       ) && (
-                        <p role="status" className="text-amber-600">
+                        <p role="status" className="text-warning">
                           {t('A folder with this name already exists here.')}
                         </p>
                       )}
@@ -2502,36 +2566,64 @@ export default function TabPanel() {
           </DialogContent>
         </Dialog>
         <Dialog
-          open={!!deleteId}
+          open={!!deleteId || !!deleteFolderIds}
           onOpenChange={(open) => {
-            if (!open) setDeleteId(undefined);
+            if (!open) {
+              setDeleteId(undefined);
+              setDeleteFolderIds(undefined);
+            }
           }}
         >
           <DialogContent className="compact-dialog">
             <DialogHeader className="text-left">
-              <DialogTitle className="text-sm">{t('Delete this container?')}</DialogTitle>
+              <DialogTitle className="text-sm">
+                {deleteFolderIds ? t('Delete selected folders?') : t('Delete this container?')}
+              </DialogTitle>
               <DialogDescription className="text-xs leading-relaxed">
-                {t(
-                  'Its folders and tabs move to its parent, or Inbox for a workspace. Open tabs and saved links are kept.',
-                )}
+                {deleteFolderIds
+                  ? t(
+                      'Tabs, links and unselected folders move to the parent or Inbox. Open tabs stay open. Routing rules for deleted folders are removed. You can undo this deletion.',
+                    )
+                  : deleteHasContents
+                    ? t(
+                        'Its folders and tabs move to its parent, or Inbox for a workspace. Open tabs and saved links are kept.',
+                      )
+                    : t('This container is empty.')}
               </DialogDescription>
             </DialogHeader>
             {errorMessage}
             <div className="flex justify-end gap-1.5">
-              <Button size="xs" variant="outline" onClick={() => setDeleteId(undefined)}>
+              <Button
+                size="xs"
+                variant="outline"
+                onClick={() => {
+                  setDeleteId(undefined);
+                  setDeleteFolderIds(undefined);
+                }}
+              >
                 {t('Cancel')}
               </Button>
               <Button
                 size="xs"
                 disabled={busy}
                 onClick={async () => {
+                  if (deleteFolderIds) {
+                    if (
+                      await run({ type: 'bulk', ids: deleteFolderIds, action: 'deleteFolders' })
+                    ) {
+                      setDeleteFolderIds(undefined);
+                      setChecked(new Set());
+                      setSelected(undefined);
+                    }
+                    return;
+                  }
                   if (deleteId && (await run({ type: 'deleteContainer', id: deleteId }))) {
                     setDeleteId(undefined);
                     setSelected(undefined);
                   }
                 }}
               >
-                {t('Delete & keep contents')}
+                {deleteFolderIds || deleteHasContents ? t('Delete & keep contents') : t('Delete')}
               </Button>
             </div>
           </DialogContent>

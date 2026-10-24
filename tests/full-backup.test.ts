@@ -121,6 +121,18 @@ function fixture(): FullBackup {
     },
   };
 }
+it('exports tabs without transient close prompts', () => {
+  const s = initialState();
+  s.nodes.push({
+    ...makeNode('tab', 'Pending', 'inbox'),
+    id: 'pending-tab',
+    url: 'https://example.com/',
+    pending: true,
+  });
+  const nodes = portableLibrary(s).nodes;
+  expect(nodes.find((n) => n.id === 'pending-tab')?.pending).toBe(false);
+  expect(nodes.find((n) => n.id === 'inbox')?.pending).toBeUndefined();
+});
 it('round-trips independent recap language, coverage, home consent and stable project IDs', () => {
   const data = fixture();
   data.settings.ai!.recapLanguage = 'uk';

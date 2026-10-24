@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 export const themes = [
-  { id: 'dark', name: 'Dark', background: '#111b18', accent: '#83c9a1' },
-  { id: 'light', name: 'White', background: '#ffffff', accent: '#32795b' },
+  { id: 'dark', name: 'Dark', background: '#0e1311', accent: '#79c498' },
+  { id: 'light', name: 'White', background: '#fbfdfc', accent: '#206040' },
   { id: 'amoled', name: 'AMOLED', background: '#000000', accent: '#b5f0ce' },
   { id: 'black', name: 'Black', background: '#181818', accent: '#dddddd' },
   { id: 'blue', name: 'Blue', background: '#101b30', accent: '#88b7ff' },

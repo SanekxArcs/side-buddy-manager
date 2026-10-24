@@ -1,6 +1,9 @@
 // Executed only after the user invokes the extension shortcut. The iframe keeps
 // site CSS and scripts out of the extension UI; it never reads page content.
-export function mountPalette(url: string) {
+export function mountPalette(url: string, origin?: string) {
+  // With use_dynamic_url the iframe loads from a per-session GUID URL, but its document
+  // origin is still the static extension origin, so accept either for the close message.
+  const allowed = new Set([new URL(url).origin, ...(origin ? [origin] : [])]);
   const id = 'nested-tabs-command-palette';
   const existing = document.getElementById(id);
   if (existing) {
@@ -30,7 +33,7 @@ export function mountPalette(url: string) {
   const onMessage = (e: MessageEvent) => {
     if (
       e.source === frame.contentWindow &&
-      e.origin === new URL(url).origin &&
+      allowed.has(e.origin) &&
       e.data?.type === 'nested-palette-close'
     )
       close();

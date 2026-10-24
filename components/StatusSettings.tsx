@@ -187,7 +187,9 @@ export function StatusSettings({ state, run }: { state: State; run: Run }) {
                 className="flex size-4 items-center justify-center rounded-full"
                 style={{ backgroundColor: COLOR_HEX[value] }}
               >
-                {color === value && <Check className="size-3 text-black" />}
+                {color === value && (
+                  <Check className="size-3 text-black drop-shadow-[0_0_1px_white]" />
+                )}
               </span>
             </button>
           ))}
@@ -241,7 +243,11 @@ export function StatusSettings({ state, run }: { state: State; run: Run }) {
                     size="icon-xs"
                     className="size-5 shrink-0"
                     title={direction === 'up' ? t('Move up') : t('Move down')}
-                    aria-label={t('Move status {0} {1}', [status.name, direction])}
+                    aria-label={
+                      direction === 'up'
+                        ? t('Move status {0} up', [status.name])
+                        : t('Move status {0} down', [status.name])
+                    }
                     disabled={
                       busy || (direction === 'up' ? index === 0 : index === statuses.length - 1)
                     }
@@ -287,10 +293,10 @@ export function StatusSettings({ state, run }: { state: State; run: Run }) {
               {deleting === status.id && (
                 <div className="mt-2 space-y-2 border-t pt-2 text-[10px] text-muted-foreground">
                   <p>
-                    {t('Delete “')}
-                    {status.name}
-                    {t('”? It will be cleared from ')}
-                    {count} {t(' current items and saved snapshots. Folders and tabs stay.')}
+                    {t(
+                      'Delete “{0}”? It will be cleared from {1} current items and saved snapshots. Folders and tabs stay.',
+                      [status.name, count],
+                    )}
                   </p>
                   <div className="flex gap-1">
                     <Button

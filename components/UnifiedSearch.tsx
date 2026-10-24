@@ -33,52 +33,6 @@ export async function activateResult(n: SearchItem) {
     id: n.id,
   });
 }
-export function BookmarkMatches({ query }: { query: string }) {
-  const bm = useBookmarks();
-  const [error, setError] = useState('');
-  if (!query.trim()) return null;
-  const hits = rankSearch(query, bm.items, 'bookmarks', 6);
-  return (
-    <section aria-label={t('Matching bookmarks')} className="space-y-1 border-t pt-1">
-      <div className="flex items-center justify-between text-[10px] text-muted-foreground">
-        <span>
-          {t('Bookmarks')}
-          {bm.enabled ? ` · ${hits.length}${hits.length === 6 ? '+' : ''}` : ''}
-        </span>
-        {!bm.enabled && (
-          <Button
-            size="xs"
-            variant="ghost"
-            className="h-5 px-1 text-[10px]"
-            onClick={() => void bm.toggle()}
-          >
-            {t('Include bookmarks')}
-          </Button>
-        )}
-      </div>
-      {hits.map((n) => (
-        <button
-          key={n.id}
-          className="flex h-6 w-full items-center gap-1.5 rounded px-1 text-left text-[11px] hover:bg-muted"
-          onClick={() => void activateResult(n).catch((e) => setError(String(e)))}
-        >
-          <Bookmark className="size-3 shrink-0 text-primary/70" />
-          <span className="truncate">
-            <Mark text={n.title} query={query} />
-          </span>
-        </button>
-      ))}
-      {bm.enabled && !hits.length && (
-        <p className="text-[10px] text-muted-foreground">{t('No matching bookmarks.')}</p>
-      )}
-      {(error || bm.error) && (
-        <p role="alert" className="text-[10px] text-destructive">
-          {errorText(error || bm.error)}
-        </p>
-      )}
-    </section>
-  );
-}
 export function UnifiedSearch({
   initialQuery = '',
   onOpened,
@@ -217,7 +171,7 @@ export function UnifiedSearch({
         }
       }}
     >
-      <div className="flex shrink-0 items-center gap-2 border-b p-2">
+      <div className="flex shrink-0 items-center gap-2 border-b p-2 focus-within:ring-1 focus-within:ring-ring/50 focus-within:ring-inset">
         <Search className="ml-1 size-4 shrink-0 text-primary" />
         <Input
           ref={input}
@@ -322,17 +276,25 @@ export function UnifiedSearch({
           </p>
         )}
         {results.map((n, i) => (
-          <div key={key(n)}>
+          <div key={key(n)} role="presentation">
             {i === local.length && extra.length > 0 && (
-              <p className="px-2 py-2 text-[10px] text-primary">{t('Suggested by AI')}</p>
+              <p
+                role="presentation"
+                aria-hidden="true"
+                className="px-2 py-2 text-[10px] text-primary"
+              >
+                {t('Suggested by AI')}
+              </p>
             )}
             <button
               role="option"
               aria-selected={i === index}
+              aria-description={i >= local.length ? t('Suggested by AI') : undefined}
               id={`search-${key(n)}`}
               data-result={i}
               className={`flex w-full items-center gap-2 rounded-md px-2 py-2 text-left ${index === i ? 'bg-accent' : 'hover:bg-muted/50'}`}
               onMouseMove={() => setIndex(i)}
+              onFocus={() => setIndex(i)}
               onClick={() => void choose(n)}
             >
               {n.kind === 'bookmark' ? (
@@ -382,12 +344,14 @@ export function UnifiedSearch({
         </span>
       </footer>
       <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
-        <DialogContent className="compact-dialog max-h-[85vh] overflow-y-auto">
-          <DialogHeader>
+        <DialogContent className="compact-dialog flex max-h-[85vh] flex-col overflow-hidden">
+          <DialogHeader className="shrink-0">
             <DialogTitle>{t('AI search settings')}</DialogTitle>
             <DialogDescription>{t('Optional semantic search with Gemini.')}</DialogDescription>
           </DialogHeader>
-          <AISettings />
+          <div className="min-h-0 min-w-0 overflow-x-hidden overflow-y-auto">
+            <AISettings />
+          </div>
         </DialogContent>
       </Dialog>
     </div>

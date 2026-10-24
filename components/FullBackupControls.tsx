@@ -7,7 +7,7 @@ import {
   type BackupPreferences,
 } from '../core/full-backup-format';
 import { readBackupPreferences } from '../lib/backup-preferences';
-import { t, errorText, useLanguage } from '../lib/i18n';
+import { t, errorText, readLanguage, useLanguage } from '../lib/i18n';
 import { Button } from './ui/button';
 
 type Preview = {
@@ -78,6 +78,7 @@ export function FullBackupControls({
       setProgress(t('Full backup downloaded. Keep this file private.'));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
+      setProgress('');
     } finally {
       if (id) await release(id);
       setBusy(false);
@@ -154,7 +155,7 @@ export function FullBackupControls({
     }
   }
   return (
-    <div className="space-y-3 rounded-lg border p-3" aria-label={t('Full backup')}>
+    <section className="space-y-3 rounded-lg border p-3" aria-label={t('Full backup')}>
       <h3 className="font-medium">{t('Full backup')}</h3>
       <Button
         variant="outline"
@@ -235,7 +236,7 @@ export function FullBackupControls({
         <div className="space-y-2 rounded border p-2">
           <p>
             {t('Backup from {0} · v{1}', [
-              new Date(preview.createdAt).toLocaleString(),
+              new Date(preview.createdAt).toLocaleString(readLanguage()),
               preview.appVersion,
             ])}
           </p>
@@ -311,6 +312,6 @@ export function FullBackupControls({
           'Chrome cookies, passwords, page contents and native bookmarks are outside this backup. Chrome permissions must be granted again on a new browser.',
         )}
       </p>
-    </div>
+    </section>
   );
 }

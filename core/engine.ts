@@ -90,7 +90,7 @@ export type Command =
   | {
       type: 'bulk';
       ids: string[];
-      action: 'move' | 'save' | 'close' | 'open';
+      action: 'move' | 'save' | 'close' | 'open' | 'deleteEmptyFolders' | 'deleteFolders';
       parentId?: string;
       beforeId?: string;
     }
@@ -384,6 +384,7 @@ export class Engine {
           folder = {
             ...makeNode('folder', g.title || 'Chrome group', INBOX, s.nodes.length),
             nativeEnabled: true,
+            importedGroup: true,
             color: g.color as Color,
             expanded: !g.collapsed,
           };
@@ -445,6 +446,21 @@ export class Engine {
       const target = ruleDestination(s, n);
       if (target) moveNode(s, id, target);
     }
+    // Only disposable Chrome imports are pruned. Saved/pending tabs, nested
+    // folders, rules and user metadata make a folder worth retaining.
+    const parents = new Set(s.nodes.map((n) => n.parentId));
+    const mappedFolders = new Set(s.mappings.map((m) => m.folderId));
+    const ruleFolders = new Set(s.rules?.map((r) => r.folderId));
+    s.nodes = s.nodes.filter(
+      (n) =>
+        !n.importedGroup ||
+        n.type !== 'folder' ||
+        parents.has(n.id) ||
+        mappedFolders.has(n.id) ||
+        ruleFolders.has(n.id) ||
+        n.parentId !== INBOX ||
+        !!(n.notes || n.status || n.icon || n.favorite || n.essential || n.archived),
+    );
     initializePinOrder(s);
   }
   private savePlace(s: State, n: TreeNode) {
@@ -577,6 +593,25 @@ export class Engine {
     s.mappings = s.mappings.filter((m) =>
       s.nodes.some((n) => n.id === m.folderId && n.nativeEnabled),
     );
+  }
+  private async deleteContainer(s: State, id: string) {
+    const n = getNode(s, id);
+    if (n.type === 'tab' || n.id === INBOX) throw Error('The Inbox cannot be deleted.');
+    // Ungroup surviving tabs before changing the tree. Never close a browser tab.
+    for (const m of s.mappings.filter((m) => m.folderId === id)) {
+      const ids = s.bindings
+        .filter((b) => b.groupId === m.groupId && b.windowId === m.windowId)
+        .map((b) => b.tabId);
+      if (ids.length) {
+        await this.api.tabs.ungroup(ids as [number, ...number[]]);
+        s.bindings.filter((b) => ids.includes(b.tabId)).forEach((b) => (b.groupId = -1));
+      }
+    }
+    for (const child of s.nodes.filter((item) => item.parentId === id))
+      child.parentId = n.parentId ?? INBOX;
+    s.nodes = s.nodes.filter((item) => item.id !== id);
+    s.rules = s.rules?.filter((r) => r.folderId !== id);
+    s.mappings = s.mappings.filter((m) => m.folderId !== id);
   }
   private async run(c: Command): Promise<State | string> {
     const s = await this.init();
@@ -917,6 +952,26 @@ export class Engine {
           index: t.index,
           pinned: false,
         });
+      } else if (c.type === 'bulk' && c.action === 'deleteFolders') {
+        const ids = [...new Set(c.ids)];
+        for (const id of ids)
+          if (getNode(s, id).type !== 'folder') throw Error('Select only folders.');
+        for (const id of ids) await this.deleteContainer(s, id);
+      } else if (c.type === 'bulk' && c.action === 'deleteEmptyFolders') {
+        const ids = new Set(c.ids);
+        // Prevalidate the entire selection: never close tabs or remove contents,
+        // rules or native mappings. Normal history makes this batch undoable.
+        for (const id of ids) {
+          const n = getNode(s, id);
+          if (
+            n.type !== 'folder' ||
+            s.nodes.some((child) => child.parentId === id) ||
+            s.rules?.some((r) => r.folderId === id) ||
+            s.mappings.some((m) => m.folderId === id)
+          )
+            throw Error('Select only empty folders without routing rules.');
+        }
+        s.nodes = s.nodes.filter((n) => !ids.has(n.id));
       } else if (c.type === 'saveCloseTree' || c.type === 'openTree' || c.type === 'bulk') {
         const ids =
           c.type === 'bulk'
@@ -1077,21 +1132,7 @@ export class Engine {
         if (c.decision === 'save') this.savePlace(s, getNode(s, c.id));
         closeNode(s, c.id, c.decision);
       } else if (c.type === 'deleteContainer') {
-        const n = getNode(s, c.id);
-        if (n.type === 'tab' || n.id === INBOX) throw new Error('The Inbox cannot be deleted.');
-        // Preserve all descendants and open tabs; only remove the selected container.
-        for (const child of s.nodes.filter((a) => a.parentId === n.id))
-          child.parentId = n.parentId ?? INBOX;
-        s.nodes = s.nodes.filter((a) => a.id !== n.id);
-        s.rules = s.rules?.filter((r) => r.folderId !== n.id);
-        for (const m of s.mappings.filter((m) => m.folderId === n.id)) {
-          const ids = s.bindings.filter((b) => b.groupId === m.groupId).map((b) => b.tabId);
-          if (ids.length) {
-            await this.api.tabs.ungroup(ids as [number, ...number[]]);
-            s.bindings.filter((b) => ids.includes(b.tabId)).forEach((b) => (b.groupId = -1));
-          }
-        }
-        s.mappings = s.mappings.filter((m) => m.folderId !== n.id);
+        await this.deleteContainer(s, c.id);
       } else if (c.type === 'import') importBackup(s, c.text);
       if (recordHistory) {
         s.history = [...(s.history ?? []), before!].slice(-30);

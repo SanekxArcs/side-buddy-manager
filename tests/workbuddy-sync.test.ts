@@ -253,3 +253,138 @@ it('shares labels and revisioned project links without exposing its key', async 
   expect(JSON.stringify(await sync.projects(false))).not.toContain('w'.repeat(32));
   expect(JSON.stringify(requests)).not.toContain(row.url);
 });
+describe('Work Buddy sync resilience', () => {
+  const yesterday = localDay(at - 86400000);
+  const early: ActivityInterval = {
+    ...row,
+    id: 'early-day',
+    visitId: 'early',
+    day: yesterday,
+    start: at - 86400000,
+    end: at - 86400000 + 2000,
+  };
+  const accept = (body: { sourceId: string; day: string }) =>
+    new Response(JSON.stringify({ sourceId: body.sourceId, day: body.day, syncedAt: Date.now() }));
+  async function connect(h: ReturnType<typeof setup>) {
+    await h.sync.configure({
+      enabled: true,
+      siteUrl: 'https://test.convex.site',
+      deviceId: 'pc',
+      writeKey: 'w'.repeat(32),
+    });
+  }
+  it('continues with later days after a permanently rejected day and resends it only once it changes', async () => {
+    const h = setup();
+    await connect(h);
+    h.setRows([early, { ...row }]);
+    const bodies: Array<{ day: string; sourceId: string }> = [];
+    const sync = new WorkBuddySync(h.activity, async (_url, options) => {
+      const body = JSON.parse(options!.body as string);
+      bodies.push(body);
+      return body.day === yesterday
+        ? new Response(JSON.stringify({ error: 'Invalid activity day' }), { status: 400 })
+        : accept(body);
+    });
+    await sync.sync();
+    expect(bodies.map((b) => b.day)).toEqual([yesterday, row.day]);
+    const status = await sync.status();
+    expect(status.error).toContain(yesterday);
+    expect(status.syncedDays).toBe(1);
+    expect(status.rejectedDays).toBe(1);
+    expect(status.lastSyncedAt).toBeNull();
+    await sync.sync();
+    expect(bodies).toHaveLength(2);
+    h.setRows([early, { ...early, id: 'early-day-2', visitId: 'early-2' }, { ...row }]);
+    await sync.sync();
+    expect(bodies.map((b) => b.day)).toEqual([yesterday, row.day, yesterday]);
+  });
+  it('stops the whole run when the write key is rejected', async () => {
+    const h = setup();
+    await connect(h);
+    h.setRows([early, { ...row }]);
+    let calls = 0;
+    const sync = new WorkBuddySync(h.activity, async () => {
+      calls++;
+      return new Response('', { status: 401 });
+    });
+    await sync.sync();
+    expect(calls).toBe(1);
+    const status = await sync.status();
+    expect(status.error).toBe('Work Buddy write key was rejected');
+    expect(status.rejectedDays).toBe(0);
+  });
+  it('resync waits for the in-flight upload and then uploads the current data once', async () => {
+    const h = setup();
+    await connect(h);
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const bodies: Array<{ day: string; sourceId: string; records: unknown[] }> = [];
+    const sync = new WorkBuddySync(h.activity, async (_url, options) => {
+      const body = JSON.parse(options!.body as string);
+      bodies.push(body);
+      if (bodies.length === 1) await gate;
+      return accept(body);
+    });
+    const first = sync.sync();
+    await vi.waitFor(() => expect(bodies).toHaveLength(1));
+    h.setExcluded();
+    const second = sync.resync();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(bodies).toHaveLength(1);
+    release();
+    await first;
+    await second;
+    expect(bodies).toHaveLength(2);
+    expect(bodies[1]?.records).toEqual([]);
+    expect((await sync.status()).error).toBeNull();
+  });
+  it('keeps a connection change made while an upload was running', async () => {
+    const h = setup();
+    await connect(h);
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let calls = 0;
+    const sync = new WorkBuddySync(h.activity, async (_url, options) => {
+      const body = JSON.parse(options!.body as string);
+      if (calls++ === 0) await gate;
+      return accept(body);
+    });
+    const run = sync.sync();
+    await vi.waitFor(() => expect(calls).toBe(1));
+    const key = 'workBuddyActivityConnection';
+    h.storage[key] = { ...(h.storage[key] as object), enabled: false };
+    release();
+    await run;
+    const stored = h.storage[key] as { enabled: boolean; digests: Record<string, string> };
+    expect(stored.enabled).toBe(false);
+    expect(Object.keys(stored.digests)).toEqual([row.day]);
+  });
+  it('re-sends the folder catalog only when it changes', async () => {
+    const h = setup();
+    await connect(h);
+    let catalog = [{ id: 'folder', name: 'Research', archived: false }];
+    const puts: string[] = [];
+    const sync = new WorkBuddySync(
+      h.activity,
+      async (url, options) => {
+        if (options?.method === 'PUT' && String(url).endsWith('/work-buddy/projects'))
+          puts.push(options.body as string);
+        return new Response(
+          JSON.stringify(
+            options?.method === 'GET'
+              ? { deviceId: 'pc', workProjects: [], browserProjects: [], links: [], updatedAt: 1 }
+              : { ok: true },
+          ),
+        );
+      },
+      async () => catalog,
+    );
+    await sync.projects();
+    await sync.projects();
+    expect(puts).toHaveLength(1);
+    catalog = [{ id: 'folder', name: 'Renamed', archived: false }];
+    await sync.projects();
+    expect(puts).toHaveLength(2);
+    expect(puts[1]).toContain('Renamed');
+  });
+});

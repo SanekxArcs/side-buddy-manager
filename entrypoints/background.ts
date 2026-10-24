@@ -166,8 +166,8 @@ export default defineBackground(() => {
               message.command.type,
             )
           ) {
-            await workBuddy.sync();
-            await workBuddy.sync();
+            // Settings/deletions must be re-uploaded after a possibly stale in-flight run.
+            await workBuddy.resync();
           }
           return value;
         })
@@ -221,7 +221,7 @@ export default defineBackground(() => {
         await chrome.scripting.executeScript({
           target: { tabId: tab.id },
           func: mountPalette,
-          args: [chrome.runtime.getURL('/palette.html')],
+          args: [chrome.runtime.getURL('/palette.html'), 'chrome-extension://' + chrome.runtime.id],
         });
       } catch {
         await chrome.windows.create({

@@ -1,4 +1,4 @@
-# Verification · 0.8.0
+# Verification · 0.8.4
 
 The usage-improvement regression suite covers undo/redo after 40 tab switches, sign-in-home review and repair, stable folder IDs and manual shared-tool attribution, exact recap preview payloads and independent language/freshness, lossless compact timelines, allowlisted diagnostics, folder destination selection, folder and empty-space context creation, duplicate-name warnings, and the bottom dock at 240–380 px. `tests/usage-improvements-browser.mjs` uses a disposable Chromium profile and synthetic data. AI permissions are mocked there; it makes no live Gemini request. Existing tracker service tests exercise project boundaries with deterministic time. Production-browser screenshots are saved under `screenshots/usage-bottom-*.png`.
 

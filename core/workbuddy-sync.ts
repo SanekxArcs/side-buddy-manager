@@ -1,5 +1,11 @@
 import type { ActivityService } from './activity-service';
-import { activityAddress, localDay, type ActivityInterval, type TrackerSettings } from './activity';
+import {
+  activityAddress,
+  localDay,
+  shiftDay,
+  type ActivityInterval,
+  type TrackerSettings,
+} from './activity';
 
 export interface WorkBuddyConnection {
   enabled: boolean;
@@ -30,10 +36,25 @@ interface StoredConnection extends WorkBuddyConnection {
   sourceId: string;
   writeKey: string;
   digests: Record<string, string>;
+  /** Day content hashes the server permanently refused; retried only once the day changes. */
+  rejected?: Record<string, string>;
+  /** Hash of the last folder catalog accepted by the server. */
+  projectsDigest?: string;
   lastSyncedAt: number | null;
   error: string | null;
 }
+type SyncProgress = Partial<
+  Pick<StoredConnection, 'digests' | 'rejected' | 'projectsDigest' | 'lastSyncedAt' | 'error'>
+>;
+/** Stops the whole run instead of continuing with the next day. */
+class SyncAbort extends Error {}
 const KEY = 'workBuddyActivityConnection';
+async function sha256(text: string) {
+  const bytes = new TextEncoder().encode(text);
+  return [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))]
+    .map((v) => v.toString(16).padStart(2, '0'))
+    .join('');
+}
 export function parseWorkBuddyConnection(text: string): WorkBuddyConnection {
   const values: Record<string, string> = {};
   for (const line of text.split(/\r?\n/)) {
@@ -127,14 +148,21 @@ export class WorkBuddySync {
           updatedAt: null,
         }
       );
-    if (this.projectProvider)
-      await this.projectRequest('/work-buddy/projects', 'PUT', {
-        deviceId: connection.deviceId,
-        sourceId: connection.sourceId,
-        kind: 'browser',
-        capturedAt: Date.now(),
-        projects: await this.projectProvider(),
-      });
+    if (this.projectProvider) {
+      // The folder catalog is re-sent only when its labels or paths changed.
+      const projects = await this.projectProvider(),
+        digest = await sha256(JSON.stringify(projects));
+      if (connection.projectsDigest !== digest) {
+        await this.projectRequest('/work-buddy/projects', 'PUT', {
+          deviceId: connection.deviceId,
+          sourceId: connection.sourceId,
+          kind: 'browser',
+          capturedAt: Date.now(),
+          projects,
+        });
+        await this.save(connection, { projectsDigest: digest });
+      }
+    }
     const result = (await this.projectRequest(
       '/work-buddy/projects?deviceId=' + encodeURIComponent(connection.deviceId),
       'GET',
@@ -178,13 +206,33 @@ export class WorkBuddySync {
       }
     );
   }
+  /**
+   * Merge sync progress into the connection currently in storage so a `configure()` that
+   * landed during a long upload is not reverted. Per-deployment state is dropped when the
+   * stored deployment or PC no longer matches the one this run uploaded to.
+   */
+  private async save(seen: StoredConnection, progress: SyncProgress) {
+    const current = await this.stored();
+    const same = current.siteUrl === seen.siteUrl && current.deviceId === seen.deviceId;
+    const { digests, rejected, projectsDigest, ...rest } = progress;
+    await chrome.storage.local.set({
+      [KEY]: {
+        ...current,
+        ...rest,
+        ...(same && digests ? { digests } : {}),
+        ...(same && rejected ? { rejected } : {}),
+        ...(same && projectsDigest !== undefined ? { projectsDigest } : {}),
+      },
+    });
+  }
   async status() {
-    const { writeKey, digests, ...value } = await this.stored();
+    const { writeKey, digests, rejected, projectsDigest, ...value } = await this.stored();
     return {
       ...value,
       hasKey: !!writeKey,
       syncing: !!this.pending,
       syncedDays: Object.keys(digests).length,
+      rejectedDays: Object.keys(rejected ?? {}).length,
     };
   }
   async configure(input: WorkBuddyConnection) {
@@ -227,7 +275,7 @@ export class WorkBuddySync {
         writeKey: key,
         error: null,
         ...(value.siteUrl !== siteUrl || value.deviceId !== input.deviceId
-          ? { digests: {}, lastSyncedAt: null }
+          ? { digests: {}, rejected: {}, projectsDigest: undefined, lastSyncedAt: null }
           : {}),
       },
     });
@@ -240,9 +288,18 @@ export class WorkBuddySync {
     });
     return this.pending;
   }
+  /** Wait for any in-flight upload, then run exactly one upload that sees the current data. */
+  async resync() {
+    await this.pending?.catch(() => undefined);
+    return this.sync();
+  }
   private async upload() {
     const connection = await this.stored();
     if (!connection.enabled || this.stopped) return;
+    const digests = { ...connection.digests },
+      rejected = { ...(connection.rejected ?? {}) };
+    let error: string | null = null,
+      syncedAt: number | null = null;
     try {
       const snapshot = await this.activity.withBackup(async (data) => ({
         settings: { ...data.settings },
@@ -250,8 +307,7 @@ export class WorkBuddySync {
         capturedAt: Date.now(),
       }));
       const retentionDays = snapshot.settings.retentionDays || 90;
-      const cutoff = new Date(Date.now() - (retentionDays - 1) * 86400000);
-      const cutoffDay = localDay(cutoff.getTime());
+      const cutoffDay = shiftDay(localDay(), -(retentionDays - 1));
       const byDay = new Map<string, ActivityInterval[]>();
       for (const row of snapshot.intervals)
         if (row.day >= cutoffDay) {
@@ -260,88 +316,103 @@ export class WorkBuddySync {
           byDay.set(row.day, list);
         }
       // Empty replacements propagate local deletions and privacy exclusions on the next sync.
-      const days = [...new Set([localDay(), ...byDay.keys(), ...Object.keys(connection.digests)])]
+      const days = [...new Set([localDay(), ...byDay.keys(), ...Object.keys(digests)])]
         .filter((day) => day >= cutoffDay)
         .sort();
+      for (const day of Object.keys(rejected)) if (!days.includes(day)) delete rejected[day];
       for (const day of days) {
         if (this.stopped) return;
-        const records = cleanCloudRows(
-          byDay.get(day) ?? [],
-          snapshot.settings,
-          connection.sourceId,
-          connection.deviceId,
-        ).sort((a, b) => a.id.localeCompare(b.id));
-        const bytes = new TextEncoder().encode(JSON.stringify({ retentionDays, records }));
-        const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))]
-          .map((v) => v.toString(16).padStart(2, '0'))
-          .join('');
-        if (connection.digests[day] === hash) continue;
-        const body = JSON.stringify({
-          schemaVersion: 1,
-          sourceId: connection.sourceId,
-          deviceId: connection.deviceId,
-          kind: 'browser',
-          day,
-          capturedAt: snapshot.capturedAt,
-          retentionDays,
-          records,
-        });
-        if (new TextEncoder().encode(body).length > 5 * 1024 * 1024)
-          throw Error('Browser activity day exceeds the 5 MB sync limit');
-        const response = await this.request(connection.siteUrl + '/work-buddy/activity', {
-          method: 'PUT',
-          redirect: 'error',
-          signal: AbortSignal.timeout(20000),
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${connection.writeKey}`,
-          },
-          body,
-        });
-        if (!response.ok) {
-          const rejected = (await response.json().catch(() => null)) as {
-            error?: string;
-            detail?: string;
-          } | null;
-          const known = [
-            'Invalid activity day',
-            'Activity is outside retention',
-            'Activity day exceeds 5 MB',
-          ];
-          const detail =
-            rejected && known.includes(rejected.error ?? '')
-              ? `: ${rejected.error}${['Invalid activity envelope', 'Invalid activity record', 'Activity outside labelled day', 'Invalid activity context', 'Invalid URL'].includes(rejected.detail ?? '') ? ' (' + rejected.detail + ')' : ''}`
-              : '';
-          throw Error(
-            response.status === 401
-              ? 'Work Buddy write key was rejected'
-              : `Work Buddy sync returned HTTP ${response.status} for ${day}${detail}`,
-          );
+        // One refused day must not block the remaining days; the first failure is reported.
+        try {
+          const records = cleanCloudRows(
+            byDay.get(day) ?? [],
+            snapshot.settings,
+            connection.sourceId,
+            connection.deviceId,
+          ).sort((a, b) => a.id.localeCompare(b.id));
+          const hash = await sha256(JSON.stringify({ retentionDays, records }));
+          if (digests[day] === hash || rejected[day] === hash) continue;
+          const body = JSON.stringify({
+            schemaVersion: 1,
+            sourceId: connection.sourceId,
+            deviceId: connection.deviceId,
+            kind: 'browser',
+            day,
+            capturedAt: snapshot.capturedAt,
+            retentionDays,
+            records,
+          });
+          if (new TextEncoder().encode(body).length > 5 * 1024 * 1024) {
+            rejected[day] = hash;
+            throw Error('Browser activity day exceeds the 5 MB sync limit');
+          }
+          let response: Response;
+          try {
+            response = await this.request(connection.siteUrl + '/work-buddy/activity', {
+              method: 'PUT',
+              redirect: 'error',
+              signal: AbortSignal.timeout(20000),
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${connection.writeKey}`,
+              },
+              body,
+            });
+          } catch (cause) {
+            // No response at all (offline, timeout): later days cannot succeed either.
+            throw new SyncAbort(cause instanceof Error ? cause.message : String(cause));
+          }
+          if (!response.ok) {
+            const refused = (await response.json().catch(() => null)) as {
+              error?: string;
+              detail?: string;
+            } | null;
+            const known = [
+              'Invalid activity day',
+              'Activity is outside retention',
+              'Activity day exceeds 5 MB',
+            ];
+            const detail =
+              refused && known.includes(refused.error ?? '')
+                ? `: ${refused.error}${['Invalid activity envelope', 'Invalid activity record', 'Activity outside labelled day', 'Invalid activity context', 'Invalid URL'].includes(refused.detail ?? '') ? ' (' + refused.detail + ')' : ''}`
+                : '';
+            if (response.status === 401) throw new SyncAbort('Work Buddy write key was rejected');
+            // Other client errors are permanent for this content; retry only when the day changes.
+            if (response.status >= 400 && response.status < 500) rejected[day] = hash;
+            throw Error(`Work Buddy sync returned HTTP ${response.status} for ${day}${detail}`);
+          }
+          const receipt = await response.json();
+          if (
+            receipt.sourceId !== connection.sourceId ||
+            receipt.day !== day ||
+            !Number.isFinite(receipt.syncedAt)
+          )
+            throw Error('Invalid Work Buddy sync confirmation');
+          digests[day] = hash;
+          delete rejected[day];
+          await this.save(connection, { digests, rejected });
+        } catch (dayError) {
+          if (dayError instanceof SyncAbort) throw dayError;
+          error ??= dayError instanceof Error ? dayError.message : String(dayError);
         }
-        const receipt = await response.json();
-        if (
-          receipt.sourceId !== connection.sourceId ||
-          receipt.day !== day ||
-          !Number.isFinite(receipt.syncedAt)
-        )
-          throw Error('Invalid Work Buddy sync confirmation');
-        connection.digests[day] = hash;
-        await chrome.storage.local.set({ [KEY]: connection });
       }
-      connection.digests = Object.fromEntries(
-        Object.entries(connection.digests).filter(([day]) => day >= cutoffDay),
-      );
-      connection.lastSyncedAt = Date.now();
-      connection.error = null;
+      for (const day of Object.keys(digests)) if (day < cutoffDay) delete digests[day];
+      for (const day of Object.keys(rejected)) if (day < cutoffDay) delete rejected[day];
+      if (error === null) syncedAt = Date.now();
       if (this.projectProvider)
         try {
           await this.projects();
-        } catch (error) {
-          connection.error = error instanceof Error ? error.message : String(error);
+        } catch (projectError) {
+          error ??= projectError instanceof Error ? projectError.message : String(projectError);
         }
-    } catch (error) {
-      connection.error = error instanceof Error ? error.message : 'Work Buddy sync failed';
+    } catch (runError) {
+      error ??= runError instanceof Error ? runError.message : 'Work Buddy sync failed';
     }
-    await chrome.storage.local.set({ [KEY]: connection });
+    await this.save(connection, {
+      digests,
+      rejected,
+      error,
+      ...(syncedAt !== null ? { lastSyncedAt: syncedAt } : {}),
+    });
   }
 }

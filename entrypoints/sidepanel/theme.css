@@ -21,6 +21,7 @@
   --border: oklch(0.925 0.005 150);
   --input: oklch(0.91 0.005 150);
   --ring: oklch(0.62 0.08 158);
+  --warning: oklch(0.62 0.15 68);
   --radius: 0.45rem;
 }
 .dark {
@@ -43,6 +44,7 @@
   --border: oklch(0.31 0.012 165);
   --input: oklch(0.335 0.012 165);
   --ring: oklch(0.69 0.09 157);
+  --warning: oklch(0.82 0.14 82);
 }
 :root[data-theme='amoled'] {
   --background: #000000;
@@ -149,6 +151,7 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-warning: var(--warning);
   --radius-sm: calc(var(--radius) - 3px);
   --radius-md: calc(var(--radius) - 1px);
   --radius-lg: var(--radius);
@@ -209,6 +212,9 @@
     min-width: 0;
     max-width: 100%;
   }
+}
+[data-slot='dialog-content']:has(> [data-slot='dialog-close']) [data-slot='dialog-header'] {
+  padding-right: 1.5rem;
 }
 [data-slot='popover-content'],
 [data-slot='select-content'] {

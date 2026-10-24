@@ -21,7 +21,10 @@ export default defineConfig({
       'scripting',
     ],
     optional_permissions: ['bookmarks'],
-    optional_host_permissions: ['https://generativelanguage.googleapis.com/*', 'https://*.convex.site/*'],
+    optional_host_permissions: [
+      'https://generativelanguage.googleapis.com/*',
+      'https://*.convex.site/*',
+    ],
     commands: {
       'search-projects': {
         suggested_key: { default: 'Alt+Shift+K' },
@@ -32,6 +35,7 @@ export default defineConfig({
       {
         resources: ['palette.html', 'assets/*'],
         matches: ['http://*/*', 'https://*/*', 'file:///*'],
+        use_dynamic_url: true,
       },
     ],
     icons: {

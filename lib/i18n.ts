@@ -8,10 +8,17 @@ export function readLanguage(): Language {
   const value = typeof localStorage === 'undefined' ? null : localStorage.getItem(key);
   return value === 'uk' || value === 'pl' ? value : 'en';
 }
+/** Cached so `t()` does not hit localStorage on every call; refreshed by sync(). */
+let cached: Language = readLanguage();
+export function currentLanguage(): Language {
+  return cached;
+}
 function sync() {
-  if (typeof document !== 'undefined') document.documentElement.lang = readLanguage();
+  cached = readLanguage();
+  if (typeof document !== 'undefined') document.documentElement.lang = cached;
   for (const listener of listeners) listener();
 }
+if (typeof document !== 'undefined') document.documentElement.lang = cached;
 if (typeof window !== 'undefined')
   window.addEventListener('storage', (e) => {
     if (e.key === key || e.key === null) sync();
@@ -31,18 +38,18 @@ export function useLanguage() {
     readLanguage,
     () => 'en' as Language,
   );
-  if (typeof document !== 'undefined') document.documentElement.lang = language;
   return [language, setLanguage] as const;
 }
 /** Translate only explicit interface messages; never pass user titles through this function. */
 export function t(source: string, values: unknown[] = []): string {
-  const language = readLanguage();
+  const language = currentLanguage();
   const normalized = source.trim();
   const entry = Object.hasOwn(messages, normalized) ? messages[normalized] : undefined;
   let result =
     language === 'en' || !entry
       ? source
-      : source.replace(normalized, entry[language === 'uk' ? 0 : 1]);
+      : // A replacer function keeps `$&`/`$1` in translations literal.
+        source.replace(normalized, () => entry[language === 'uk' ? 0 : 1]);
   result = result.replace(/\{(\d+)\}/g, (_, index: string) =>
     String(values[Number(index)] ?? `{${index}}`),
   );
