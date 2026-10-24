@@ -387,4 +387,58 @@ describe('Work Buddy sync resilience', () => {
     expect(puts).toHaveLength(2);
     expect(puts[1]).toContain('Renamed');
   });
+  it('sends timezone fields and keeps a day pending when the server reports a stale upload', async () => {
+    const h = setup();
+    await connect(h);
+    let stale = true;
+    const bodies: Array<Record<string, unknown>> = [];
+    const sync = new WorkBuddySync(h.activity, async (_url, options) => {
+      const body = JSON.parse(options!.body as string);
+      bodies.push(body);
+      return new Response(
+        JSON.stringify({
+          sourceId: body.sourceId,
+          day: body.day,
+          syncedAt: Date.now(),
+          accepted: !stale,
+          ...(stale ? { reason: 'stale' } : {}),
+        }),
+      );
+    });
+    await sync.sync();
+    expect(typeof bodies[0]?.tzOffsetMinutes).toBe('number');
+    expect((await sync.status()).error).toContain('newer upload');
+    stale = false;
+    await sync.sync();
+    expect(bodies).toHaveLength(2);
+    expect((await sync.status()).error).toBeNull();
+    await sync.sync();
+    expect(bodies).toHaveLength(2);
+  });
+  it('re-sends a folder catalog that the server reported as stale', async () => {
+    const h = setup();
+    await connect(h);
+    let stale = true;
+    const puts: string[] = [];
+    const sync = new WorkBuddySync(
+      h.activity,
+      async (url, options) => {
+        if (options?.method === 'PUT' && String(url).endsWith('/work-buddy/projects'))
+          puts.push(options.body as string);
+        return new Response(
+          JSON.stringify(
+            options?.method === 'GET'
+              ? { deviceId: 'pc', workProjects: [], browserProjects: [], links: [], updatedAt: 1 }
+              : { ok: true, accepted: !stale },
+          ),
+        );
+      },
+      async () => [{ id: 'folder', name: 'Research', archived: false }],
+    );
+    await sync.projects();
+    stale = false;
+    await sync.projects();
+    await sync.projects();
+    expect(puts).toHaveLength(2);
+  });
 });

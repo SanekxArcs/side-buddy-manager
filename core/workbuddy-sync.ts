@@ -106,6 +106,20 @@ export function cleanCloudRows(
     ];
   });
 }
+/** Local-day boundaries travel with the envelope so consumers can reconstruct them. */
+function timezoneFields(): { tzOffsetMinutes: number; timezone?: string } {
+  const offset = new Date().getTimezoneOffset();
+  let timezone: string | undefined;
+  try {
+    timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  } catch {
+    /* Older runtimes report no zone name. */
+  }
+  return {
+    tzOffsetMinutes: Number.isFinite(offset) ? offset : 0,
+    ...(timezone && timezone.length <= 64 ? { timezone } : {}),
+  };
+}
 export class WorkBuddySync {
   private pending?: Promise<unknown>;
   private stopped = false;
@@ -153,14 +167,15 @@ export class WorkBuddySync {
       const projects = await this.projectProvider(),
         digest = await sha256(JSON.stringify(projects));
       if (connection.projectsDigest !== digest) {
-        await this.projectRequest('/work-buddy/projects', 'PUT', {
+        const receipt = (await this.projectRequest('/work-buddy/projects', 'PUT', {
           deviceId: connection.deviceId,
           sourceId: connection.sourceId,
           kind: 'browser',
           capturedAt: Date.now(),
           projects,
-        });
-        await this.save(connection, { projectsDigest: digest });
+        })) as { accepted?: boolean } | null;
+        // A stale catalog (server holds a newer capturedAt) is retried on the next sync.
+        if (receipt?.accepted !== false) await this.save(connection, { projectsDigest: digest });
       }
     }
     const result = (await this.projectRequest(
@@ -341,6 +356,7 @@ export class WorkBuddySync {
             capturedAt: snapshot.capturedAt,
             retentionDays,
             records,
+            ...timezoneFields(),
           });
           if (new TextEncoder().encode(body).length > 5 * 1024 * 1024) {
             rejected[day] = hash;
@@ -374,7 +390,7 @@ export class WorkBuddySync {
             ];
             const detail =
               refused && known.includes(refused.error ?? '')
-                ? `: ${refused.error}${['Invalid activity envelope', 'Invalid activity record', 'Activity outside labelled day', 'Invalid activity context', 'Invalid URL'].includes(refused.detail ?? '') ? ' (' + refused.detail + ')' : ''}`
+                ? `: ${refused.error}${['Invalid activity envelope', 'Invalid activity record', 'Activity outside labelled day', 'Invalid activity context', 'Invalid URL', 'Activity day is in the future'].includes(refused.detail ?? '') ? ' (' + refused.detail + ')' : ''}`
                 : '';
             if (response.status === 401) throw new SyncAbort('Work Buddy write key was rejected');
             // Other client errors are permanent for this content; retry only when the day changes.
@@ -388,6 +404,11 @@ export class WorkBuddySync {
             !Number.isFinite(receipt.syncedAt)
           )
             throw Error('Invalid Work Buddy sync confirmation');
+          // The server kept a newer upload (clock step); the day stays pending for the next sync.
+          if (receipt.accepted === false)
+            throw Error(
+              'Work Buddy holds a newer upload for ' + day + '; retrying on the next sync',
+            );
           digests[day] = hash;
           delete rejected[day];
           await this.save(connection, { digests, rejected });
