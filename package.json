@@ -1,6 +1,6 @@
 {
   "name": "nested-tab-manager",
-  "version": "0.8.11",
+  "version": "0.8.12",
   "private": true,
   "type": "module",
   "scripts": {
@@ -33,7 +33,8 @@
     "test:folder-reorder": "node tests/folder-reorder-browser.mjs",
     "test:full-backup": "node tests/full-backup-browser.mjs",
     "test:workbuddy": "node tests/workbuddy-sync-browser.mjs",
-    "test:sleep": "node tests/sleep-browser.mjs"
+    "test:sleep": "node tests/sleep-browser.mjs",
+    "test:folder-window": "node tests/folder-window-browser.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

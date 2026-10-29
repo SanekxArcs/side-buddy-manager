@@ -1,8 +1,14 @@
-# Nested Tab Manager · 0.8.11
+# Nested Tab Manager · 0.8.12
 
 ## Changelog
 
 Newest first. Feature details are in the sections below.
+
+### 0.8.12
+
+- **Open a folder in a new window:** **Open in new window** in a folder's item menu moves its open tabs into a new window, with page state kept, and opens its saved links there. The button shows how many tabs go along. Pinned tabs, pending closures and unreviewed sign-in addresses stay behind.
+- **Bring back separated tabs:** when tabs are open outside the main window, a window button with their count appears in the panel header. One click moves them all back into the main window. Pinned tabs stay pinned, and emptied windows close.
+- Protocol 22: reload the extension after updating.
 
 ### 0.8.11
 
@@ -67,6 +73,7 @@ Newest first. Feature details are in the sections below.
 
 - **Settings → Workspaces → Folders on top** (off by default, applies to every workspace). Folders form the top block of each folder and workspace, in the order you set. New tabs, tabs opened from links, and tabs moved by rules, AI grouping or Chrome groups land below the folders. A tab stays between folders only when you drag it there; it rejoins the tab block once no folder follows it or it leaves that container. **Sort A–Z / By domain** sorts folders and tabs as separate blocks. Turning the setting on moves loose tabs that sit between folders below them; turning it off leaves the order unchanged.
 - The **main window** is the normal window with the most open tabs (the older one on a tie). Open tabs in any other window show a window mark on their row; click it, or choose **Move back to main window** in the item or pinned-tile menu. Chrome moves the existing tab, so page state is kept, and folders with Chrome groups regroup it in the main window.
+- Since 0.8.12, a window button in the panel header shows how many tabs are open outside the main window and brings them all back at once. **Open in new window** in a folder's item menu does the opposite for one folder: its open tabs move into a new window and its saved links open there. Pinned tabs, pending closures and sign-in addresses that still need a review stay behind.
 - Panels now receive a slim state: undo/redo as counts and saved snapshots as summaries; full copies stay in the background. Undo copies share unchanged items, so their stored size no longer grows with every structural edit.
 
 ## Daily workflow improvements · 0.8.0
@@ -87,7 +94,7 @@ A slim, local Chrome MV3 side panel for daily project work. WXT + React + TypeSc
 
 The installed unpacked folder is the sibling `outputs/nested-tab-manager-chrome`. `npm run build` and `npm run zip` update it directly, copying the manifest last. Open `chrome://extensions` and click **Reload** on Nested Tab Manager. Keep Developer mode enabled. Keep the same folder to preserve the extension identity and local data.
 
-The bottom menu shows v0.8.11 (protocol 21). A compiled version/protocol handshake detects an old background worker and requests one automatic reload. Reopen the panel afterward. A repeated mismatch shows an error instead of silently ignoring buttons.
+The bottom menu shows v0.8.12 (protocol 22). A compiled version/protocol handshake detects an old background worker and requests one automatic reload. Reopen the panel afterward. A repeated mismatch shows an error instead of silently ignoring buttons.
 
 The header's light/dark button remembers the most recently selected theme in each mode. For example, Blue → light → dark returns to Blue, and Beige → dark → light returns to Beige. Both choices survive panel reloads, synchronize with search documents and are included in full backups. Older full backups remain importable; missing mode choices fall back to the imported active theme and standard White/Dark.
 
@@ -347,7 +354,7 @@ Automated browser tests open the side-panel document as an extension page and ex
 
 ## Remaining work / boundaries
 
-- Dedicated archive and template management, essentials strip, a full window chooser (only **Move back to main window** exists), scheduled snapshots, scheduled reminders and advanced rule priorities/regex are not implemented.
+- Dedicated archive and template management, essentials strip, a full window chooser (moving a folder's tabs into an existing window), scheduled snapshots, scheduled reminders and advanced rule priorities/regex are not implemented.
 - No cloud/device sync, collaboration, full browser history restoration or Firefox support. Large-tree row rendering is windowed; mutations, imports and undo still use full logical snapshots, so very large histories remain a memory/serialization tradeoff.
 - Chrome does not expose its separate saved-but-closed native group catalog. Open a native saved group once to import it; save its tabs/homes inside the extension to retain an independent local copy. There is no hidden-catalog synchronization.
 - Native-tab-strip ordering is not projected from tree drag order. Group membership is; external Chrome index changes update live entries.

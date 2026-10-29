@@ -51,7 +51,13 @@ export function harness(seed: State = initialState()) {
         })),
       ),
       get: vi.fn(async (id: number) => ({ id, type: 'normal', incognito: false })),
-      create: vi.fn(async (p: { tabId: number }) => {
+      create: vi.fn(async (p: { tabId?: number; url?: string }) => {
+        if (p.tabId === undefined) {
+          const windowId = nextWindow++;
+          const tab = addTab(nextTab++, p.url ?? 'chrome://newtab/', windowId);
+          tab.active = true;
+          return { id: windowId, type: 'normal', incognito: false, tabs: [structuredClone(tab)] };
+        }
         const tab = tabs.find((t) => t.id === p.tabId);
         if (!tab) throw Error('Tab gone');
         tab.windowId = nextWindow++;

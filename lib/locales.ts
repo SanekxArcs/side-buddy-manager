@@ -744,6 +744,12 @@ Chrome unloads the page to free memory. The tab stays open and reloads when you 
 Chrome cannot put the tab you are viewing to sleep. Switch to another tab first.|Chrome не може приспати вкладку, яку ви зараз переглядаєте. Спершу перейдіть на іншу вкладку.|Chrome nie może uśpić karty, którą teraz oglądasz. Najpierw przejdź do innej karty.
 This tab is playing sound, so it stays awake.|Ця вкладка відтворює звук, тому не засинає.|Ta karta odtwarza dźwięk, więc nie zostanie uśpiona.
 Tabs Chrome could not put to sleep: {0}. They stay loaded.|Вкладок, які Chrome не зміг приспати: {0}. Вони лишаються завантаженими.|Karty, których Chrome nie uśpił: {0}. Pozostają załadowane.
+Bring back {0} tabs from other windows|Повернути вкладки з інших вікон: {0}|Przywróć karty z innych okien: {0}
+Open in new window ({0})|Відкрити в новому вікні ({0})|Otwórz w nowym oknie ({0})
+Open tabs move into a new window; saved links open there.|Відкриті вкладки переїдуть у нове вікно, а збережені посилання відкриються там.|Otwarte karty przeniosą się do nowego okna, a zapisane linki otworzą się w nim.
+This folder has no tabs to open in a window.|У цій папці немає вкладок, які можна відкрити у вікні.|W tym folderze nie ma kart do otwarcia w oknie.
+All open tabs are already in the main window.|Усі відкриті вкладки вже в головному вікні.|Wszystkie otwarte karty są już w oknie głównym.
+Chrome did not return the new window.|Chrome не повернув нове вікно.|Chrome nie zwrócił nowego okna.
 `;
 export const messages: Record<string, readonly [string, string]> = Object.fromEntries(
   rows

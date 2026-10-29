@@ -4,12 +4,14 @@ import { t } from '../lib/i18n';
 import {
   COLOR_HEX as colors,
   INBOX,
+  reopenable,
   subtree,
   type Color,
   type PanelState,
   type TreeNode,
 } from '../core/model';
 import type { Command } from '../core/engine';
+import { temporaryHome } from '../core/home';
 import { CompactSelect, containerLabel } from './CompactControls';
 import { ItemExtras } from './ItemExtras';
 import { PinTileSettings } from './PinGrid';
@@ -71,6 +73,20 @@ export function ItemDetails({
         {n.type === 'tab' ? t('Sleep') : t('Sleep all tabs ({0})', [awake])}
       </Button>
     ) : null;
+  // The tabs Open in new window takes along, as the background chooses them.
+  const windowTabs =
+    n.type === 'folder'
+      ? subtree(state, n.id).filter((a) => {
+          const b = state.bindings.find((b) => b.nodeId === a.id);
+          const url = a.home?.url ?? a.url ?? '';
+          return (
+            a.type === 'tab' &&
+            !a.pending &&
+            !(b?.pinned ?? a.home?.pinned) &&
+            (!!b || (reopenable(url) && (!temporaryHome(url) || !!a.home?.allowTemporary)))
+          );
+        }).length
+      : 0;
   return (
     <section aria-label={t('Selected item')} className="space-y-2.5">
       <div className="flex items-start justify-between gap-2">
@@ -174,6 +190,20 @@ export function ItemDetails({
               {t('Folder')}
             </Button>
             {sleep}
+            {windowTabs > 0 && (
+              <Button
+                size="xs"
+                variant="ghost"
+                disabled={busy}
+                title={t('Open tabs move into a new window; saved links open there.')}
+                onClick={async () => {
+                  if (await run({ type: 'openWindow', id: n.id })) onClose();
+                }}
+              >
+                <AppWindow className="size-3" />
+                {t('Open in new window ({0})', [windowTabs])}
+              </Button>
+            )}
             {n.type === 'folder' && (
               <Button
                 size="xs"

@@ -135,6 +135,8 @@ const shapes = {
   openTree: item,
   reveal: item,
   sleep: item,
+  openWindow: item,
+  returnSeparated: empty,
   snapshot: { id, title: name.optional() },
   restoreSnapshot: item,
   deleteSnapshot: item,

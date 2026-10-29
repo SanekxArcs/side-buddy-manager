@@ -34,6 +34,7 @@ import {
   type DragEndEvent,
 } from '@dnd-kit/core';
 import {
+  AppWindow,
   Archive,
   Check,
   ChevronDown,
@@ -320,6 +321,8 @@ export default function TabPanel() {
         windowId: mainWindow,
       });
   };
+  const separated =
+    mainWindow === undefined ? 0 : state.bindings.filter((b) => b.windowId !== mainWindow).length;
   const pending = state.nodes.filter((n) => n.pending);
   const liveCount = scope.filter((n) => bindings.has(n.id)).length;
   const savedCount = scope.filter(
@@ -785,6 +788,17 @@ export default function TabPanel() {
                     {detailsId === current.id ? details(current) : null}
                   </PopoverContent>
                 </Popover>
+                {separated > 0 && (
+                  <IconButton
+                    label={t('Bring back {0} tabs from other windows', [separated])}
+                    className="w-auto gap-0.5 px-1 text-warning"
+                    disabled={busy}
+                    onClick={() => void run({ type: 'returnSeparated' })}
+                  >
+                    <AppWindow className="size-3.5" />
+                    <span className="text-[10px] tabular-nums">{separated}</span>
+                  </IconButton>
+                )}
                 <IconButton label={t('New workspace')} onClick={() => newItem('workspace')}>
                   <Plus className="size-3.5" />
                 </IconButton>

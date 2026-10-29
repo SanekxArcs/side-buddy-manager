@@ -2,6 +2,7 @@ import { configureGrid, placeTile, type Tile } from './pin-grid';
 import { temporaryHome } from './home';
 import {
   initializePinOrder,
+  mainWindowId,
   reorderPin,
   children,
   closeNode,
@@ -106,9 +107,11 @@ export type Command =
         | 'saveCloseTree'
         | 'openTree'
         | 'reveal'
-        | 'sleep';
+        | 'sleep'
+        | 'openWindow';
       id: string;
     }
+  | { type: 'returnSeparated' }
   | {
       type: 'bulk';
       ids: string[];
@@ -558,7 +561,7 @@ export class Engine {
     };
     n.pending = false;
   }
-  private async openTab(s: State, n: TreeNode, home = false, active = true) {
+  private async openTab(s: State, n: TreeNode, home = false, active = true, windowId?: number) {
     if (n.type !== 'tab') return;
     const b = s.bindings.find((b) => b.nodeId === n.id);
     const url = home ? n.home?.url : (n.home?.url ?? n.url);
@@ -573,10 +576,10 @@ export class Engine {
       if (home && url) n.url = url;
     } else {
       if (!url || !reopenable(url)) throw new Error('Chrome cannot reopen this address.');
-      const w = await this.api.windows.getLastFocused({ windowTypes: ['normal'] });
       const t = await this.api.tabs.create({
         url,
-        windowId: w.id,
+        windowId:
+          windowId ?? (await this.api.windows.getLastFocused({ windowTypes: ['normal'] })).id,
         active,
         pinned: n.home?.pinned ?? false,
       });
@@ -744,6 +747,8 @@ export class Engine {
           'transferTab',
           'preferences',
           'sleep',
+          'openWindow',
+          'returnSeparated',
         ].includes(c.type) &&
         !(
           c.type === 'edit' &&
@@ -1283,6 +1288,72 @@ export class Engine {
           }
         }
         if (failed) throw Error(`Tabs Chrome could not put to sleep: ${failed}. They stay loaded.`);
+      } else if (c.type === 'openWindow') {
+        const folder = getNode(s, c.id);
+        if (folder.type === 'tab') throw Error('Choose a folder.');
+        const bound = new Map(s.bindings.map((b) => [b.nodeId, b]));
+        const address = (n: TreeNode) => n.home?.url ?? n.url ?? '';
+        // Pinned tabs stay in the pinned strip; sign-in addresses need a review first.
+        const tabs = subtree(s, folder.id).filter((n) => {
+          const b = bound.get(n.id);
+          if (n.type !== 'tab' || n.pending || (b?.pinned ?? n.home?.pinned)) return false;
+          const url = address(n);
+          return !!b || (reopenable(url) && (!temporaryHome(url) || !!n.home?.allowTemporary));
+        });
+        if (!tabs.length) throw Error('This folder has no tabs to open in a window.');
+        const [first, ...rest] = tabs as [TreeNode, ...TreeNode[]];
+        const firstBinding = bound.get(first.id);
+        // Chrome moves an open tab into the new window as is, so its page state is kept.
+        const target = await this.api.windows.create({
+          ...(firstBinding ? { tabId: firstBinding.tabId } : { url: address(first) }),
+          type: 'normal',
+          focused: true,
+        });
+        const windowId = target?.id;
+        if (windowId == null) throw Error('Chrome did not return the new window.');
+        if (firstBinding) firstBinding.groupId = -1;
+        else {
+          const t = target!.tabs?.[0];
+          if (t?.id == null) throw Error('Chrome did not return the new window.');
+          s.bindings.push({
+            nodeId: first.id,
+            tabId: t.id,
+            windowId,
+            groupId: t.groupId,
+            index: t.index,
+            pinned: false,
+          });
+          first.url = address(first);
+          first.pending = false;
+          first.lastAccessed = Date.now();
+        }
+        for (const n of rest) {
+          const b = bound.get(n.id);
+          if (b) {
+            await this.api.tabs.move(b.tabId, { windowId, index: -1 });
+            b.groupId = -1;
+          } else await this.openTab(s, n, false, false, windowId);
+        }
+        this.invalidate();
+        await this.pull(s);
+        await this.api.windows.update(windowId, { focused: true });
+      } else if (c.type === 'returnSeparated') {
+        const main = mainWindowId(s);
+        const away = s.bindings
+          .filter((b) => main !== undefined && b.windowId !== main)
+          .sort((a, b) => a.windowId - b.windowId || a.index - b.index);
+        if (main === undefined || !away.length)
+          throw Error('All open tabs are already in the main window.');
+        for (const b of away) {
+          await this.api.tabs.move(b.tabId, { windowId: main, index: -1 });
+          // Chrome can unpin a tab that changes windows.
+          if (b.pinned) await this.api.tabs.update(b.tabId, { pinned: true });
+          b.groupId = -1;
+        }
+        // Emptied windows close on their own.
+        this.invalidate();
+        await this.pull(s);
+        await this.api.windows.update(main, { focused: true });
       } else if (c.type === 'preferences') {
         s.foldersFirst = c.foldersFirst;
       } else if (c.type === 'undo' || c.type === 'redo') {
