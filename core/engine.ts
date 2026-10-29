@@ -10,6 +10,9 @@ import {
   arrangeFoldersFirst,
   makeNode,
   moveNode,
+  panelState,
+  shareUnchanged,
+  type PanelState,
   reopenable,
   uid,
   normalizeState,
@@ -216,6 +219,13 @@ export class Engine {
     return task;
   }
   execute(raw: unknown): Promise<State | string> {
+    return this.enqueue(raw, (s) => structuredClone(s));
+  }
+  /** The same command, answered with the slim view panels receive over messaging. */
+  executeForPanel(raw: unknown): Promise<PanelState | string> {
+    return this.enqueue(raw, (s) => structuredClone(panelState(s)));
+  }
+  private enqueue<T>(raw: unknown, view: (s: State) => T): Promise<T | string> {
     let command: Command;
     try {
       command = parseCommand(raw);
@@ -225,7 +235,7 @@ export class Engine {
     const task = this.tail.then(async () => {
       this.checkRecovery();
       const value = await this.run(command);
-      return typeof value === 'string' ? value : structuredClone(value);
+      return typeof value === 'string' ? value : view(value);
     });
     this.tail = task.catch(() => undefined);
     return task;
@@ -583,7 +593,9 @@ export class Engine {
       title,
       at: Date.now(),
       workspaceId: id,
-      nodes: structuredClone(nodes),
+      nodes: id
+        ? structuredClone(nodes)
+        : shareUnchanged(structuredClone(nodes), s.history?.at(-1)),
       rules: structuredClone((s.rules ?? []).filter((r) => ids.has(r.folderId))),
       liveNodeIds: s.bindings.filter((b) => ids.has(b.nodeId)).map((b) => b.nodeId),
     };

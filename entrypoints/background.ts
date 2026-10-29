@@ -208,7 +208,7 @@ export default defineBackground(() => {
       void chrome.sidePanel.open({ windowId: sender.tab.windowId }).catch(console.error);
     }
     void activityReady
-      .then(() => engine.execute(message.command))
+      .then(() => engine.executeForPanel(message.command))
       .then((value) => {
         sendResponse({ ok: true, value });
         if (message.command.type !== 'read' && message.command.type !== 'export') notify();

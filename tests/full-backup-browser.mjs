@@ -208,8 +208,12 @@ try {
   await page.getByLabel('Workspace folders and tabs').waitFor();
   const after = await command({ type: 'read' });
   assert.equal(after.nodes.find((n) => n.id === saved).notes, 'Повні нотатки 🙂');
-  assert.deepEqual(after.snapshots, backup.library.snapshots);
-  assert.deepEqual(after.history, backup.library.history);
+  // Panels receive summaries; unit tests cover the full-copy round trip.
+  assert.deepEqual(
+    after.savedCopies.map((x) => [x.id, x.title, x.at]),
+    backup.library.snapshots.map((x) => [x.id, x.title, x.at]),
+  );
+  assert.equal(after.historyCount, backup.library.history.length);
   assert.deepEqual(after.trash, backup.library.trash);
   const restored = await page.evaluate(async () => ({
     prefs: {

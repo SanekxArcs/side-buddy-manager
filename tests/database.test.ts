@@ -20,6 +20,25 @@ describe('Dexie snapshot persistence', () => {
     expect((await db.snapshots.get('previous'))?.value.nodes).toHaveLength(1);
     await db.delete();
   });
+  it('keeps undo copies that share unchanged nodes shared after a reload', async () => {
+    const name = `shared-${crypto.randomUUID()}`;
+    let db = new Database(name);
+    const s = initialState();
+    const node = makeNode('folder', 'Same', INBOX);
+    s.history = [1, 2].map((i) => ({
+      id: `h${i}`,
+      title: 'edit',
+      at: i,
+      nodes: [node],
+      rules: [],
+    }));
+    await db.save(s);
+    db.close();
+    db = new Database(name);
+    const loaded = await db.load();
+    expect(loaded.history![0]!.nodes[0]).toBe(loaded.history![1]!.nodes[0]);
+    await db.delete();
+  });
   it('migrates v1 saved links and preserves the untouched pre-migration snapshot', async () => {
     const name = `migration-${crypto.randomUUID()}`;
     const old = new Dexie(name);

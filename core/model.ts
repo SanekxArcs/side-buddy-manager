@@ -115,6 +115,52 @@ export interface State {
   focusRequest?: { id: string; token: string };
   foldersFirst?: boolean;
 }
+/** A saved copy as panels list it; the copied nodes stay in the background. */
+export interface SnapshotSummary {
+  id: string;
+  title: string;
+  at: number;
+  workspaceId?: string;
+  tabs: number;
+}
+/**
+ * What panels receive: undo/redo as counts and saved copies as summaries. Every response
+ * used to carry 30+ full tree copies; panels only ever showed their counts and titles.
+ */
+export type PanelState = Omit<State, 'history' | 'redo' | 'snapshots'> & {
+  historyCount: number;
+  redoCount: number;
+  savedCopies: SnapshotSummary[];
+};
+export function panelState(s: State): PanelState {
+  const { history, redo, snapshots, ...rest } = s;
+  return {
+    ...rest,
+    historyCount: history?.length ?? 0,
+    redoCount: redo?.length ?? 0,
+    savedCopies: (snapshots ?? []).map((x) => ({
+      id: x.id,
+      title: x.title,
+      at: x.at,
+      workspaceId: x.workspaceId,
+      tabs: x.nodes.filter((n) => n.type === 'tab').length,
+    })),
+  };
+}
+/**
+ * Undo copies reuse the previous copy's node objects when a node is unchanged.
+ * IndexedDB and structuredClone keep shared references, so 30 copies of a mostly
+ * unchanged tree are stored about once. Copies are only ever edited by idempotent,
+ * content-based updates (status rename/delete), which keep shared nodes consistent.
+ */
+export function shareUnchanged(nodes: TreeNode[], previous?: TreeSnapshot): TreeNode[] {
+  if (!previous) return nodes;
+  const prior = new Map(previous.nodes.map((n) => [n.id, n]));
+  return nodes.map((n) => {
+    const p = prior.get(n.id);
+    return p && JSON.stringify(p) === JSON.stringify(n) ? p : n;
+  });
+}
 export const INBOX = 'inbox';
 export const uid = () => crypto.randomUUID();
 export function makeNode(

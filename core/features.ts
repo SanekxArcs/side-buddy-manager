@@ -82,7 +82,7 @@ export async function featureCommand(raw: unknown, engine: Engine): Promise<unkn
           tabIds: g.tabIds.filter((id) => !c.excludedTabIds.includes(id)),
         })),
       };
-      const result = await engine.execute({
+      const result = await engine.executeForPanel({
         type: 'aiApply',
         plan: filtered,
         groupIds: c.groupIds,

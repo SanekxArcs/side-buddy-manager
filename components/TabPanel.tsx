@@ -88,6 +88,7 @@ import {
   mainWindowId,
   subtree,
   type Color,
+  type PanelState,
   type State,
   type TreeNode,
 } from '../core/model';
@@ -125,7 +126,7 @@ async function verifyBackground(): Promise<void> {
   );
 }
 
-async function request(command: Command): Promise<State | string> {
+async function request(command: Command): Promise<PanelState | string> {
   connection ??= verifyBackground().catch((error) => {
     connection = undefined;
     throw error;
@@ -852,7 +853,7 @@ export default function TabPanel() {
     localStorage.setItem('nested-archive-expanded', JSON.stringify(archiveExpanded));
   }, [archiveExpanded]);
   const [panelView, setPanelView] = useState<'tabs' | 'tracker'>('tabs');
-  const [state, setState] = useState<State>();
+  const [state, setState] = useState<PanelState>();
   const [active, setActive] = useState(() => localStorage.getItem('nested-workspace') || INBOX);
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const multi = checked.size > 0;
@@ -950,7 +951,7 @@ export default function TabPanel() {
   const fileRef = useRef<HTMLInputElement>(null);
   const refresh = useCallback(async () => {
     try {
-      const value = (await request({ type: 'read' })) as State;
+      const value = (await request({ type: 'read' })) as PanelState;
       setState((old) =>
         old?.revision !== undefined &&
         old.session === value.session &&
@@ -992,7 +993,7 @@ export default function TabPanel() {
     if (!tab?.id || tab.incognito || (tab.url ?? '').startsWith(chrome.runtime.getURL('/'))) return;
     const key = `${window.id}:${tab.id}`;
     if (!force && lastLocated.current === key) return;
-    const fresh = (await request({ type: 'read' })) as State;
+    const fresh = (await request({ type: 'read' })) as PanelState;
     if (generation !== locateGeneration.current) return;
     const binding = fresh.bindings.find((b) => b.tabId === tab.id);
     if (!binding) return;
