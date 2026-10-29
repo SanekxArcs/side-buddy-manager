@@ -145,6 +145,7 @@ const shapes = {
   ruleDelete: item,
   applyRules: { expectedRouting: z.string().max(100).optional() },
   sort: { id, by: z.enum(['title', 'domain']) },
+  preferences: { foldersFirst: z.boolean() },
   // Internal only: the background accepts a stored, previously validated proposal.
   aiApply: {
     plan: z

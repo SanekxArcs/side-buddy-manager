@@ -41,6 +41,7 @@ import {
   type DragEndEvent,
 } from '@dnd-kit/core';
 import {
+  AppWindow,
   Archive,
   Play,
   Check,
@@ -84,6 +85,7 @@ import {
   workspace,
   getNode,
   INBOX,
+  mainWindowId,
   subtree,
   type Color,
   type State,
@@ -269,6 +271,8 @@ type RowProps = {
   onGesture: (range: boolean) => void;
   activeTab: boolean;
   statusTint?: string;
+  /** Live in a window other than the main one; the mark moves it back. */
+  onMoveBack?: () => void;
 };
 function TabFavicon({ node, className }: { node: TreeNode; className?: string }) {
   const [failed, setFailed] = useState(false);
@@ -319,6 +323,7 @@ function Row({
   onGesture,
   activeTab,
   statusTint,
+  onMoveBack,
 }: RowProps) {
   const rowElement = useRef<HTMLDivElement>(null);
   const keyboardMenu = useRef(false);
@@ -530,6 +535,17 @@ function Row({
                   <span className="truncate">{n.status}</span>
                 </button>
               </PopoverTrigger>
+            )}
+            {onMoveBack && (
+              <button
+                className="flex size-4 shrink-0 items-center justify-center rounded text-warning/80 hover:text-primary"
+                aria-label={t('Move back to main window {0}', [n.title])}
+                title={t('Open in another window · click to move back to the main window')}
+                onClick={onMoveBack}
+                tabIndex={tabIndex}
+              >
+                <AppWindow className="size-3" />
+              </button>
             )}
             {n.favorite && (
               <span className="text-[10px] text-warning" title={t('Favorite')}>
@@ -1101,6 +1117,18 @@ export default function TabPanel() {
     chosen && chosen.type !== 'tab' ? chosen.id : (chosen?.parentId ?? current.id);
   const scope = layoutCache!.scope;
   const bindings = indexed!.bindings;
+  const mainWindow = mainWindowId(state);
+  const moveBack = (id: string) => {
+    const live = bindings.get(id);
+    if (!live || mainWindow === undefined || live.windowId === mainWindow) return undefined;
+    return () =>
+      void run({
+        type: 'transferTab',
+        id,
+        expectedWindowId: live.windowId,
+        windowId: mainWindow,
+      });
+  };
   const pending = state.nodes.filter((n) => n.pending);
   const liveCount = scope.filter((n) => bindings.has(n.id)).length;
   const savedCount = scope.filter(
@@ -1320,6 +1348,20 @@ export default function TabPanel() {
                 <Pin className="size-3" />
                 {(live?.pinned ?? n.home?.pinned) ? t('Unpin') : t('Pin')}
               </Button>
+              {moveBack(n.id) && (
+                <Button
+                  size="xs"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => {
+                    setDetailsId(undefined);
+                    moveBack(n.id)!();
+                  }}
+                >
+                  <AppWindow className="size-3" />
+                  {t('Move back to main window')}
+                </Button>
+              )}
               {live ? (
                 <>
                   <Button
@@ -1575,6 +1617,7 @@ export default function TabPanel() {
         liveCount={n.type === 'folder' ? (indexed!.live.get(n.id) ?? 0) : 0}
         live={bindings.has(n.id)}
         windowId={bindings.get(n.id)?.windowId}
+        onMoveBack={n.type === 'tab' ? moveBack(n.id) : undefined}
         selected={selected === n.id}
         detailsOpen={detailsId === n.id && detailsView === view}
         statusTint={n.status ? colors[getStatusColor(state, n.status) ?? n.color] : undefined}

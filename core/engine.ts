@@ -7,6 +7,7 @@ import {
   closeNode,
   getNode,
   INBOX,
+  arrangeFoldersFirst,
   makeNode,
   moveNode,
   reopenable,
@@ -126,7 +127,8 @@ export type Command =
       expected: string;
       requestId: string;
     }
-  | { type: 'sort'; id: string; by: 'title' | 'domain' };
+  | { type: 'sort'; id: string; by: 'title' | 'domain' }
+  | { type: 'preferences'; foldersFirst: boolean };
 
 export class Engine {
   private tail: Promise<unknown> = Promise.resolve();
@@ -720,6 +722,7 @@ export class Engine {
           'statusDelete',
           'statusMove',
           'transferTab',
+          'preferences',
         ].includes(c.type) &&
         !(
           c.type === 'edit' &&
@@ -974,7 +977,9 @@ export class Engine {
         if (n.colorByStatus && n.status) n.color = statusColor(s, n.status) ?? n.color;
       } else if (c.type === 'move') {
         moveNode(s, c.id, c.parentId, c.beforeId);
-        getNode(s, c.id).autoRouteDisabled = true;
+        const moved = getNode(s, c.id);
+        moved.autoRouteDisabled = true;
+        if (s.foldersFirst && moved.type === 'tab') moved.placedIn = c.parentId;
       } else if (c.type === 'native') {
         const n = getNode(s, c.id);
         if (n.type !== 'folder') throw new Error('Only folders support native groups.');
@@ -1098,7 +1103,10 @@ export class Engine {
               (c as Extract<Command, { type: 'bulk' }>).beforeId,
             );
           s.nodes = trial.nodes;
-          for (const n of s.nodes.filter((n) => ids.has(n.id))) n.autoRouteDisabled = true;
+          for (const n of s.nodes.filter((n) => ids.has(n.id))) {
+            n.autoRouteDisabled = true;
+            if (s.foldersFirst && n.type === 'tab') n.placedIn = n.parentId!;
+          }
         } else {
           const tabs = nodes.filter((n) => n.type === 'tab');
           if (action === 'save' || action === 'close') {
@@ -1187,7 +1195,16 @@ export class Engine {
             return n.title.toLowerCase();
           }
         };
-        nodes.sort((a, b) => key(a).localeCompare(key(b))).forEach((n, i) => (n.position = i));
+        // With folders on top, sorting keeps folders as the first block.
+        const rank = (n: TreeNode) => (s.foldersFirst && n.type !== 'tab' ? 0 : 1);
+        nodes
+          .sort((a, b) => rank(a) - rank(b) || key(a).localeCompare(key(b)))
+          .forEach((n, i) => {
+            n.position = i;
+            delete n.placedIn;
+          });
+      } else if (c.type === 'preferences') {
+        s.foldersFirst = c.foldersFirst;
       } else if (c.type === 'undo' || c.type === 'redo') {
         const source = c.type === 'undo' ? s.history : s.redo;
         const snap = source?.pop();
@@ -1238,6 +1255,7 @@ export class Engine {
         s.history = [...(s.history ?? []), before!].slice(-30);
         s.redo = [];
       }
+      arrangeFoldersFirst(s);
       await this.project(s);
       if (c.type !== 'read') s.error = undefined;
       await this.persist(s, !['read', 'reconcile', 'export'].includes(c.type));

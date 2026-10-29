@@ -427,6 +427,11 @@ Update home|Оновити домашню адресу|Zaktualizuj adres domowy
 Upload custom icon|Завантажити власну піктограму|Prześlij własną ikonę
 Upload icon|Завантажити піктограму|Prześlij ikonę
 View all data to send|Переглянути всі дані для надсилання|Zobacz wszystkie wysyłane dane
+Folders on top|Папки зверху|Foldery na górze
+In every workspace, folders stay above tabs and keep your order. New and moved-in tabs go below them; a tab stays between folders only when you drag it there.|У кожному робочому просторі папки залишаються над вкладками у вашому порядку. Нові та перенесені вкладки потрапляють під них; вкладка лишається між папками, лише якщо ви перетягнете її туди.|W każdym obszarze roboczym foldery pozostają nad kartami w Twojej kolejności. Nowe i przeniesione karty trafiają pod nie; karta zostaje między folderami tylko wtedy, gdy przeciągniesz ją tam.
+Move back to main window|Повернути в головне вікно|Przenieś z powrotem do głównego okna
+Move back to main window {0}|Повернути в головне вікно: {0}|Przenieś z powrotem do głównego okna: {0}
+Open in another window · click to move back to the main window|Відкрито в іншому вікні · натисніть, щоб повернути в головне вікно|Otwarta w innym oknie · kliknij, aby przenieść z powrotem do głównego okna
 When a tab closes|При закритті вкладки|Gdy karta się zamyka
 Window|Вікно|Okno
 Winning rule:|Правило-переможець:|Zwycięska reguła:

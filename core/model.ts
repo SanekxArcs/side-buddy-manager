@@ -35,6 +35,8 @@ export interface TreeNode {
   essential?: boolean;
   archived?: boolean;
   autoRouteDisabled?: boolean;
+  /** Parent the user dropped this tab into; with folders on top it may sit between folders there. */
+  placedIn?: string;
   lastAccessed?: number;
   pending?: boolean;
   updatedAt: number;
@@ -111,6 +113,7 @@ export interface State {
     active: boolean;
   }[];
   focusRequest?: { id: string; token: string };
+  foldersFirst?: boolean;
 }
 export const INBOX = 'inbox';
 export const uid = () => crypto.randomUUID();
@@ -210,6 +213,41 @@ export function moveNode(s: State, id: string, parentId: string, beforeId?: stri
     a.position = i;
     a.updatedAt = Date.now();
   });
+}
+/**
+ * Folders on top: in every container, active folders form the top block. A tab stays
+ * between them only while the user placed it there and a folder still follows it.
+ * Folder order and the order inside each block are never changed.
+ */
+export function arrangeFoldersFirst(s: State): void {
+  if (!s.foldersFirst) return;
+  const byParent = new Map<string, TreeNode[]>();
+  for (const n of s.nodes)
+    if (n.parentId) {
+      const siblings = byParent.get(n.parentId) ?? [];
+      siblings.push(n);
+      byParent.set(n.parentId, siblings);
+    }
+  for (const siblings of byParent.values()) {
+    siblings.sort((a, b) => a.position - b.position || a.id.localeCompare(b.id));
+    const last = siblings.findLastIndex((n) => n.type === 'folder' && !n.archived);
+    const head: TreeNode[] = [],
+      tail: TreeNode[] = [];
+    siblings.forEach((n, i) => {
+      if (n.type !== 'tab') (i <= last ? head : tail).push(n);
+      else if (i < last && n.placedIn === n.parentId) head.push(n);
+      else {
+        delete n.placedIn;
+        tail.push(n);
+      }
+    });
+    const ordered = [...head, ...tail];
+    if (ordered.every((n, i) => n === siblings[i])) continue;
+    ordered.forEach((n, i) => {
+      n.position = i;
+      n.updatedAt = Date.now();
+    });
+  }
 }
 export function closeNode(s: State, id: string, explicit?: 'save' | 'remove'): void {
   const n = getNode(s, id);
@@ -322,6 +360,18 @@ export function reopenable(url: string): boolean {
   } catch {
     return false;
   }
+}
+
+/** The window holding the most live tabs (oldest on a tie); separated tabs return there. */
+export function mainWindowId(s: State): number | undefined {
+  const counts = new Map<number, number>();
+  for (const b of s.bindings) counts.set(b.windowId, (counts.get(b.windowId) ?? 0) + 1);
+  let main: number | undefined;
+  for (const [id, count] of counts) {
+    const best = main === undefined ? -1 : counts.get(main)!;
+    if (count > best || (count === best && id < main!)) main = id;
+  }
+  return main;
 }
 
 /** Stable extension order for live and closed pinned places, across native windows. */
