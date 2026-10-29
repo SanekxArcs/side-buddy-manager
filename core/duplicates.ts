@@ -26,6 +26,24 @@ export interface DuplicateReport {
   failed: number;
 }
 
+/** Why a copy must never be cleaned up automatically, if it must not. */
+export function duplicateProtection(
+  node: TreeNode,
+  binding?: Binding,
+): DuplicateProtection | undefined {
+  return node.essential
+    ? 'essential'
+    : binding?.active
+      ? 'active'
+      : binding?.pinned || (!binding && node.home?.pinned)
+        ? 'pinned'
+        : binding?.audible
+          ? 'audible'
+          : binding && node.home && node.home.url !== node.url
+            ? 'away'
+            : undefined;
+}
+
 export function duplicatePreview(s: State, mode: DuplicateMode, workspaceId?: string) {
   const index = treeIndex(s, true);
   if (workspaceId && index.byId.get(workspaceId)?.type !== 'workspace')
@@ -72,17 +90,7 @@ export function duplicatePreview(s: State, mode: DuplicateMode, workspaceId?: st
     if (node.type !== 'tab' || node.pending || !!binding !== (mode === 'open')) continue;
     const url = binding ? node.url : (node.home?.url ?? node.url);
     if (!url || !/^https?:\/\//i.test(url)) continue;
-    const protection: DuplicateProtection | undefined = node.essential
-      ? 'essential'
-      : binding?.active
-        ? 'active'
-        : binding?.pinned || (!binding && node.home?.pinned)
-          ? 'pinned'
-          : binding?.audible
-            ? 'audible'
-            : binding && node.home && node.home.url !== node.url
-              ? 'away'
-              : undefined;
+    const protection = duplicateProtection(node, binding);
     const item: DuplicateItem = {
       node,
       binding,
@@ -143,19 +151,57 @@ export function duplicatePreview(s: State, mode: DuplicateMode, workspaceId?: st
 }
 
 /**
- * Extra open copies among the given tabs that are safe to close: one copy per exact
- * address stays (protected or annotated copies first), and protected or annotated
- * copies are never listed.
+ * Extra copies among the given tabs, open or saved, that AI grouping may remove: each
+ * shares an exact address with a copy that stays. The kept copy is the protected or
+ * annotated one first, then a saved link (durable), then an open tab. Protected copies,
+ * copies with notes, an icon or a favorite mark, and open tabs with a saved home or
+ * custom name (as in the Duplicates manager) are never listed.
  */
-export function duplicateExtras(s: State, tabIds: string[]): { id: string; keeperId: string }[] {
-  const ids = new Set(tabIds);
-  const extras: { id: string; keeperId: string }[] = [];
-  for (const group of duplicatePreview(s, 'open').groups) {
-    const members = group.members.filter((m) => ids.has(m.node.id));
-    if (members.length < 2) continue;
-    const keeperId = members[0]!.node.id;
-    for (const m of members.slice(1))
-      if (!m.protected && !m.metadata) extras.push({ id: m.node.id, keeperId });
+export function duplicateExtras(
+  s: State,
+  tabIds: string[],
+): { id: string; keeperId: string; open: boolean }[] {
+  const index = treeIndex(s);
+  const byAddress = new Map<
+    string,
+    { node: TreeNode; open: boolean; guarded: boolean; annotated: boolean }[]
+  >();
+  for (const id of new Set(tabIds)) {
+    const node = index.byId.get(id);
+    if (node?.type !== 'tab' || node.pending) continue;
+    const binding = index.bindings.get(id);
+    const url = binding ? node.url : (node.home?.url ?? node.url);
+    if (!url || !/^https?:\/\//i.test(url)) continue;
+    const copies = byAddress.get(url) ?? [];
+    copies.push({
+      node,
+      open: !!binding,
+      guarded: !!duplicateProtection(node, binding),
+      annotated: !!(
+        node.notes ||
+        node.icon ||
+        node.favorite ||
+        index.archived.has(id) ||
+        (binding && (node.home || node.customTitle))
+      ),
+    });
+    byAddress.set(url, copies);
+  }
+  const extras: { id: string; keeperId: string; open: boolean }[] = [];
+  for (const copies of byAddress.values()) {
+    if (copies.length < 2) continue;
+    copies.sort(
+      (a, b) =>
+        Number(b.guarded) - Number(a.guarded) ||
+        Number(b.annotated) - Number(a.annotated) ||
+        Number(!!b.node.home) - Number(!!a.node.home) ||
+        Number(b.open) - Number(a.open) ||
+        (a.node.home?.at ?? 0) - (b.node.home?.at ?? 0) ||
+        a.node.id.localeCompare(b.node.id),
+    );
+    const keeperId = copies[0]!.node.id;
+    for (const c of copies.slice(1))
+      if (!c.guarded && !c.annotated) extras.push({ id: c.node.id, keeperId, open: c.open });
   }
   return extras;
 }

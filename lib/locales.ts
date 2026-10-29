@@ -115,7 +115,7 @@ All full links|Усі повні адреси|Wszystkie pełne adresy
 All workspaces and windows|Усі простори та вікна|Wszystkie obszary i okna
 Already in|Уже в|Już w
 Analyze again|Проаналізувати ще раз|Analizuj ponownie
-Analyze open tabs|Проаналізувати вкладки|Analizuj otwarte karty
+Analyze tabs|Проаналізувати вкладки|Analizuj karty
 Appearance settings|Налаштування вигляду|Ustawienia wyglądu
 Applied instantly to the panel and search. Saved on this browser.|Одразу застосовується до панелі й пошуку. Зберігається в цьому браузері.|Stosowane od razu w panelu i wyszukiwaniu. Zapisywane w tej przeglądarce.
 Apply grid|Застосувати сітку|Zastosuj siatkę
@@ -292,7 +292,7 @@ Open quick search with|Відкрити швидкий пошук:|Otwórz szybk
 Optional semantic search with Gemini.|Необов’язковий семантичний пошук Gemini.|Opcjonalne wyszukiwanie semantyczne z Gemini.
 Options|Параметри|Opcje
 Organization can be undone from Snapshots & recovery.|Зміни дерева можна скасувати в «Знімках і відновленні».|Zmiany drzewa można cofnąć w „Migawkach i odzyskiwaniu”.
-Organize open tabs across all normal windows.|Упорядкуйте відкриті вкладки у звичайних вікнах.|Uporządkuj otwarte karty w zwykłych oknach.
+Organize open tabs and saved links in your workspaces.|Упорядкуйте відкриті вкладки та збережені посилання у своїх просторах.|Uporządkuj otwarte karty i zapisane linki w swoich obszarach roboczych.
 Other matches:|Інші збіги:|Inne dopasowania:
 PINNED|ЗАКРІПЛЕНІ|PRZYPIĘTE
 Panel views|Розділи панелі|Widoki panelu
@@ -496,11 +496,15 @@ Could not load Gemini models ({0}).|Не вдалося завантажити �
 Choose up to 5000 distinct open web tabs.|Виберіть до 5000 різних відкритих вебвкладок.|Wybierz do 5000 różnych otwartych kart internetowych.
 Some selected tabs changed or closed. Review the selection and try again.|Деякі вкладки змінилися або закрилися. Перевірте вибір і повторіть.|Niektóre karty zmieniły się lub zamknęły. Sprawdź wybór i spróbuj ponownie.
 AI returned an invalid grouping proposal. Nothing was moved.|ШІ повернув некоректну пропозицію групування. Нічого не переміщено.|AI zwrócił niepoprawną propozycję grupowania. Nic nie przeniesiono.
-Close duplicate tabs ({0})|Закрити дублікати вкладок ({0})|Zamknij zduplikowane karty ({0})
-These tabs repeat an address that stays open in another tab. Closed copies go to Recently removed. Active, pinned, playing and annotated tabs are kept.|Ці вкладки повторюють адресу, яка лишається відкритою в іншій вкладці. Закриті копії потрапляють до «Нещодавно видалених». Активні, закріплені, зі звуком і з нотатками вкладки залишаються.|Te karty powtarzają adres, który pozostaje otwarty w innej karcie. Zamknięte kopie trafiają do „Ostatnio usuniętych”. Aktywne, przypięte, odtwarzające i opisane karty zostają.
-Show duplicate tabs|Показати дублікати|Pokaż duplikaty
+Remove duplicates ({0})|Видалити дублікати ({0})|Usuń duplikaty ({0})
+These open tabs and saved links repeat an address that another copy keeps. Removed copies go to Recently removed; open ones are closed. Active, pinned, playing and annotated copies are kept.|Ці відкриті вкладки та збережені посилання повторюють адресу, яку зберігає інша копія. Видалені копії потрапляють до «Нещодавно видалених», відкриті закриваються. Активні, закріплені, зі звуком і з нотатками копії залишаються.|Te otwarte karty i zapisane linki powtarzają adres, który zachowuje inna kopia. Usunięte kopie trafiają do „Ostatnio usuniętych”, otwarte są zamykane. Aktywne, przypięte, odtwarzające i opisane kopie zostają.
+Show duplicates|Показати дублікати|Pokaż duplikaty
+Include saved links|Включати збережені посилання|Uwzględnij zapisane linki
+Include saved links in AI grouping|Включати збережені посилання в групування ШІ|Uwzględnij zapisane linki w grupowaniu AI
+{0} · saved link|{0} · збережене посилання|{0} · zapisany link
+Remove duplicate {0}|Видалити дублікат {0}|Usuń duplikat {0}
 AI did not return any usable groups. Try again.|ШІ не повернув жодної придатної групи. Спробуйте ще раз.|AI nie zwróciło żadnej użytecznej grupy. Spróbuj ponownie.
-No open web tabs to organize.|Немає відкритих вебвкладок для групування.|Brak otwartych kart internetowych do uporządkowania.
+No web tabs or saved links to organize.|Немає вебвкладок чи збережених посилань для впорядкування.|Brak kart internetowych ani zapisanych linków do uporządkowania.
 The open tab list is too large for one AI request. Close some tabs and try again.|Список завеликий для одного ШІ-запиту. Зменште вибір і повторіть.|Lista jest za duża dla jednego żądania AI. Zmniejsz wybór i spróbuj ponownie.
 This proposal expired. Generate it again.|Пропозиція застаріла. Створіть її знову.|Propozycja wygasła. Wygeneruj ją ponownie.
 Unknown proposal group.|Невідома група пропозиції.|Nieznana grupa propozycji.
@@ -682,7 +686,7 @@ Move status {0} up|Перемістити статус {0} вище|Przenieś st
 Move status {0} down|Перемістити статус {0} нижче|Przenieś status {0} w dół
 Window {0}|Вікно {0}|Okno {0}
 Review titles and URLs before sending ({0})|Переглянути назви й адреси перед надсиланням ({0})|Sprawdź tytuły i adresy przed wysłaniem ({0})
-{0} selected open web tabs. Gemini reads their titles, URLs and folder metadata in the selected workspaces. Nothing moves until you apply the selection. Page contents are not read.|{0} вибраних відкритих вкладок. Gemini отримує їхні назви, адреси й метадані тек у вибраних просторах. Переміщення відбудеться лише після підтвердження. Вміст сторінок не зчитується.|{0} wybranych otwartych kart. Gemini otrzymuje ich tytuły, adresy i metadane folderów w wybranych obszarach. Przenoszenie nastąpi dopiero po zatwierdzeniu. Treść stron nie jest odczytywana.
+{0} selected tabs and saved links. Gemini reads their titles, URLs and folder metadata in the selected workspaces. Saved links move without opening. Nothing moves until you apply the selection. Page contents are not read.|Вибрано вкладок і збережених посилань: {0}. Gemini читає їхні назви, адреси й метадані тек у вибраних просторах. Збережені посилання переміщуються без відкриття. Нічого не переміщується, доки ви не застосуєте вибір. Вміст сторінок не зчитується.|Wybrane karty i zapisane linki: {0}. Gemini odczytuje ich tytuły, adresy URL i metadane folderów w wybranych obszarach. Zapisane linki są przenoszone bez otwierania. Nic nie zostanie przeniesione, dopóki nie zastosujesz wyboru. Treść stron nie jest odczytywana.
 {0} analyzed · {1} proposed groups · {2} left unchanged. Closed, navigated or manually moved tabs are skipped when applying.|{0} проаналізовано · {1} запропонованих груп · {2} без змін. Закриті, переміщені вручну вкладки та вкладки зі зміненою адресою пропускаються.|{0} przeanalizowano · {1} proponowanych grup · {2} bez zmian. Zamknięte, ręcznie przeniesione karty i karty ze zmienionym adresem są pomijane.
 {0} analyzed · {1} proposed groups. Closed, navigated or manually moved tabs are skipped when applying.|{0} проаналізовано · {1} запропонованих груп. Закриті, переміщені вручну вкладки та вкладки зі зміненою адресою пропускаються.|{0} przeanalizowano · {1} proponowanych grup. Zamknięte, ręcznie przeniesione karty i karty ze zmienionym adresem są pomijane.
 {0} / {1} tabs|{0} / {1} вкладок|{0} / {1} kart

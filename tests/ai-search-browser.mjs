@@ -188,7 +188,7 @@ try {
     parent: n.parentId,
   }));
   await page.getByLabel('AI grouping scope', { exact: true }).selectOption('all');
-  await page.getByRole('button', { name: 'Analyze open tabs', exact: true }).click();
+  await page.getByRole('button', { name: 'Analyze tabs', exact: true }).click();
   await page.getByRole('button', { name: 'Apply selected groups', exact: true }).waitFor();
   assert.deepEqual(
     (await command({ type: 'read' })).nodes.map((n) => ({ id: n.id, parent: n.parentId })),
@@ -242,16 +242,14 @@ try {
     tabs.c,
   );
   await command({ type: 'reconcile' });
-  await page.getByText('Close duplicate tabs (1)', { exact: true }).waitFor();
+  await page.getByText('Remove duplicates (1)', { exact: true }).waitFor();
   assert.equal(
-    await page
-      .getByRole('switch', { name: 'Close duplicate tabs (1)' })
-      .getAttribute('aria-checked'),
+    await page.getByRole('switch', { name: 'Remove duplicates (1)' }).getAttribute('aria-checked'),
     'true',
     'Duplicate cleanup is on by default',
   );
   await page.getByRole('button', { name: 'Apply selected groups', exact: true }).click();
-  await page.getByText(/Moved 3 tabs.*Closed 1 duplicate tabs/).waitFor();
+  await page.getByText(/Moved 3 tabs.*Removed 1 duplicates/).waitFor();
   s = await command({ type: 'read' });
   assert.equal(s.lastAIReport.duplicates, 1);
   assert.equal(
@@ -416,7 +414,7 @@ try {
   await page.getByRole('button', { name: 'Forget key', exact: true }).click();
   await page.getByRole('button', { name: 'Group tabs', exact: true }).click();
   await page.getByLabel('AI grouping scope', { exact: true }).selectOption('all');
-  await page.getByRole('button', { name: 'Analyze open tabs', exact: true }).click();
+  await page.getByRole('button', { name: 'Analyze tabs', exact: true }).click();
   await page.getByRole('alert').filter({ hasText: 'API key' }).waitFor();
   assert.deepEqual(errors, []);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);

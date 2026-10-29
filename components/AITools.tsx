@@ -32,6 +32,8 @@ export function AITools({
   const [scope, setScope] = useState(workspaceId ?? 'all');
   const [beforeExcluded, setBeforeExcluded] = useState<Set<string>>(new Set());
   const [closeDuplicates, setCloseDuplicates] = useState(true);
+  const [keptDuplicates, setKeptDuplicates] = useState<Set<string>>(new Set());
+  const [includeSaved, setIncludeSaved] = useState(true);
   // Exact-address copies among the tabs that will be applied; the background rechecks them.
   const duplicates = useMemo(
     () =>
@@ -45,15 +47,20 @@ export function AITools({
         : [],
     [plan, chosen, excluded, state],
   );
+  // The background removes at most 100 copies per apply, the size of Recently removed.
+  const removing = closeDuplicates
+    ? duplicates.filter((d) => !keptDuplicates.has(d.id)).slice(0, 100)
+    : [];
   const input = useMemo(() => (open ? groupingInput(state) : undefined), [open, state]);
   const index = useMemo(() => (open ? treeIndex(state) : undefined), [open, state]);
   const inputTabs = input?.tabs ?? [];
   const candidates = inputTabs.filter(
     (t) =>
-      scope === 'all' ||
-      (scope.startsWith('window:')
-        ? t.windowId === Number(scope.slice(7))
-        : index?.workspace.get(t.id) === scope),
+      (includeSaved || t.open) &&
+      (scope === 'all' ||
+        (scope.startsWith('window:')
+          ? t.windowId === Number(scope.slice(7))
+          : index?.workspace.get(t.id) === scope)),
   );
   const sentTabs = candidates.filter((t) => !beforeExcluded.has(t.id));
   const count = sentTabs.length;
@@ -79,7 +86,7 @@ export function AITools({
           <DialogHeader className="shrink-0">
             <DialogTitle className="text-sm">{t('AI grouping')}</DialogTitle>
             <DialogDescription className="text-[11px]">
-              {t('Organize open tabs across all normal windows.')}
+              {t('Organize open tabs and saved links in your workspaces.')}
             </DialogDescription>
           </DialogHeader>
           <div className="flex min-h-0 min-w-0 flex-col gap-3 overflow-x-hidden overflow-y-auto">
@@ -120,12 +127,29 @@ export function AITools({
                           {n.title}
                         </option>
                       ))}
-                    {[...new Set(inputTabs.map((t) => t.windowId))].map((id) => (
+                    {[
+                      ...new Set(
+                        inputTabs.flatMap((t) => (t.windowId === null ? [] : [t.windowId])),
+                      ),
+                    ].map((id) => (
                       <option key={id} value={`window:${id}`}>
                         {t('Window {0}', [id])}
                       </option>
                     ))}
                   </select>
+                </label>
+                <label className="flex items-center justify-between gap-2">
+                  {t('Include saved links')}
+                  <Switch
+                    aria-label={t('Include saved links in AI grouping')}
+                    size="sm"
+                    disabled={busy}
+                    checked={includeSaved}
+                    onCheckedChange={(value) => {
+                      setIncludeSaved(value);
+                      setPlan(undefined);
+                    }}
+                  />
                 </label>
                 <details>
                   <summary className="cursor-pointer text-primary">
@@ -149,7 +173,9 @@ export function AITools({
                           }}
                         />
                         <span className="min-w-0 break-all">
-                          <span className="block font-medium">{tab.title}</span>
+                          <span className="block font-medium">
+                            {tab.open ? tab.title : t('{0} · saved link', [tab.title])}
+                          </span>
                           {tab.url}
                         </span>
                       </label>
@@ -158,7 +184,7 @@ export function AITools({
                 </details>
                 <p className="text-[11px] leading-relaxed text-muted-foreground">
                   {t(
-                    '{0} selected open web tabs. Gemini reads their titles, URLs and folder metadata in the selected workspaces. Nothing moves until you apply the selection. Page contents are not read.',
+                    '{0} selected tabs and saved links. Gemini reads their titles, URLs and folder metadata in the selected workspaces. Saved links move without opening. Nothing moves until you apply the selection. Page contents are not read.',
                     [count],
                   )}
                 </p>
@@ -207,6 +233,7 @@ export function AITools({
                       setPlan(result);
                       setChosen(new Set(result.groups.map((g) => g.id)));
                       setExcluded(new Set());
+                      setKeptDuplicates(new Set());
                     } catch (e) {
                       setError(String(e));
                     } finally {
@@ -215,7 +242,7 @@ export function AITools({
                   }}
                 >
                   <Sparkles className="size-3" />
-                  {busy ? t('Working…') : plan ? t('Analyze again') : t('Analyze open tabs')}
+                  {busy ? t('Working…') : plan ? t('Analyze again') : t('Analyze tabs')}
                 </Button>
                 {plan && (
                   <div className="min-w-0 space-y-2">
@@ -331,7 +358,7 @@ export function AITools({
                       <section className="min-w-0 space-y-1 rounded-md border p-2">
                         <div className="flex items-center justify-between gap-2">
                           <label htmlFor="ai-close-duplicates" className="font-medium">
-                            {t('Close duplicate tabs ({0})', [duplicates.length])}
+                            {t('Remove duplicates ({0})', [removing.length])}
                           </label>
                           <Switch
                             id="ai-close-duplicates"
@@ -342,27 +369,45 @@ export function AITools({
                         </div>
                         <p className="text-[10px] leading-relaxed text-muted-foreground">
                           {t(
-                            'These tabs repeat an address that stays open in another tab. Closed copies go to Recently removed. Active, pinned, playing and annotated tabs are kept.',
+                            'These open tabs and saved links repeat an address that another copy keeps. Removed copies go to Recently removed; open ones are closed. Active, pinned, playing and annotated copies are kept.',
                           )}
                         </p>
                         <details className="min-w-0">
                           <summary className="cursor-pointer text-[10px] text-primary">
-                            {t('Show duplicate tabs')}
+                            {t('Show duplicates')}
                           </summary>
-                          <ul className="mt-1 max-h-32 space-y-1 overflow-y-auto text-[10px]">
-                            {duplicates.map(({ id }) => {
+                          <div className="mt-1 max-h-32 space-y-1 overflow-y-auto text-[10px]">
+                            {duplicates.map(({ id, open }) => {
                               const n = state.nodes.find((n) => n.id === id);
+                              const title = n?.title ?? id;
                               return (
-                                <li
-                                  key={id}
-                                  className="truncate"
-                                  title={n ? `${n.title} — ${n.url ?? ''}` : undefined}
-                                >
-                                  {n?.title ?? id}
-                                </li>
+                                <label key={id} className="flex min-w-0 items-start gap-1.5">
+                                  <input
+                                    type="checkbox"
+                                    className="mt-0.5 size-3 shrink-0 accent-primary"
+                                    aria-label={t('Remove duplicate {0}', [title])}
+                                    disabled={!closeDuplicates}
+                                    checked={closeDuplicates && !keptDuplicates.has(id)}
+                                    onChange={() =>
+                                      setKeptDuplicates((old) => {
+                                        const next = new Set(old);
+                                        next.has(id) ? next.delete(id) : next.add(id);
+                                        return next;
+                                      })
+                                    }
+                                  />
+                                  <span
+                                    className="min-w-0 flex-1 truncate"
+                                    title={
+                                      n ? `${n.title} — ${n.home?.url ?? n.url ?? ''}` : undefined
+                                    }
+                                  >
+                                    {open ? title : t('{0} · saved link', [title])}
+                                  </span>
+                                </label>
                               );
                             })}
-                          </ul>
+                          </div>
                         </details>
                       </section>
                     )}
@@ -380,13 +425,13 @@ export function AITools({
                             excludedTabIds: [...excluded],
                             createRules: rules,
                             nativeGroups: native,
-                            closeDuplicateIds: closeDuplicates ? duplicates.map((d) => d.id) : [],
+                            closeDuplicateIds: removing.map((d) => d.id),
                           });
                           onState(s);
                           const r = s.lastAIReport!;
                           setReport(
                             `Moved ${r.moved} tabs · ${r.folders} new folders · ${r.rules} rules · ${r.skipped} changed/closed tabs skipped.` +
-                              (r.duplicates ? ` Closed ${r.duplicates} duplicate tabs.` : ''),
+                              (r.duplicates ? ` Removed ${r.duplicates} duplicates.` : ''),
                           );
                           setPlan(undefined);
                         } catch (e) {

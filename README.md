@@ -1,8 +1,16 @@
-# Nested Tab Manager · 0.8.9
+# Nested Tab Manager · 0.8.10
 
 ## Changelog
 
 Newest first. Feature details are in the sections below.
+
+### 0.8.10
+
+- **AI grouping covers every recorded tab in the scope:** saved links that are closed in Chrome are analyzed and moved along with open tabs, without being opened. **Include saved links** (on by default) turns this off. Window scope still contains only open tabs. Tabs in archived folders and closures awaiting your decision are left out, and archived folders are not offered as destinations.
+- **Duplicates include saved links:** an open tab and a saved link, or two saved links, with the same address count as copies. The kept copy is a protected or annotated one first, then the saved link, then the older copy. Each copy has its own checkbox, and up to 100 are removed per apply. Removed copies go to Recently removed; open ones are closed.
+- Applying skips a saved link that was opened, re-homed or moved since the proposal.
+- Saved links' titles and addresses are now sent to Gemini when included; see PRIVACY.md.
+- Protocol 20: reload the extension after updating.
 
 ### 0.8.9
 
@@ -67,7 +75,7 @@ A slim, local Chrome MV3 side panel for daily project work. WXT + React + TypeSc
 
 The installed unpacked folder is the sibling `outputs/nested-tab-manager-chrome`. `npm run build` and `npm run zip` update it directly, copying the manifest last. Open `chrome://extensions` and click **Reload** on Nested Tab Manager. Keep Developer mode enabled. Keep the same folder to preserve the extension identity and local data.
 
-The bottom menu shows v0.8.9 (protocol 19). A compiled version/protocol handshake detects an old background worker and requests one automatic reload. Reopen the panel afterward. A repeated mismatch shows an error instead of silently ignoring buttons.
+The bottom menu shows v0.8.10 (protocol 20). A compiled version/protocol handshake detects an old background worker and requests one automatic reload. Reopen the panel afterward. A repeated mismatch shows an error instead of silently ignoring buttons.
 
 The header's light/dark button remembers the most recently selected theme in each mode. For example, Blue → light → dark returns to Blue, and Beige → dark → light returns to Beige. Both choices survive panel reloads, synchronize with search documents and are included in full backups. Older full backups remain importable; missing mode choices fall back to the imported active theme and standard White/Dark.
 
@@ -227,13 +235,13 @@ The compact search dialog uses ranked multi-word matching across names, current/
 
 Open **AI group → AI settings**. Enter your own Gemini API key, save it and allow access to `generativelanguage.googleapis.com` when Chrome asks. Load models to see the models available for your key. The default is **Gemini 3.5 Flash-Lite** (`gemini-3.5-flash-lite`). Choose a model from the compact selector; Load models adds the models returned for your key and remembers the list. Save AI settings persists your choice. Existing saved selections are preserved. No key is bundled or copied from Bookmark Helper. AI settings are local and excluded from project JSON exports, snapshots and source archives.
 
-**AI grouping** analyzes selected open HTTP(S) tab titles/URLs and folder metadata from the chosen workspace/window scope (see 0.7.6 above). It does not read page bodies, cookies or navigation history. Chrome/internal/file pages are left unchanged. No tab moves during analysis. Review the proposed existing/new folders, expand their tab lists and uncheck individual tabs or entire groups. **Create routing rules** is off by default; enable it before analysis to request rule suggestions and keep it enabled when applying to create them. Turn it off to apply grouping alone.
+**AI grouping** analyzes the titles/URLs of selected open HTTP(S) tabs and saved links, plus folder metadata, from the chosen workspace/window scope (see 0.7.6 above). **Include saved links** is on by default; window scope contains only open tabs. Tabs in archived folders and closures awaiting a decision are left out, and archived folders are never destinations. Saved links move without opening. It does not read page bodies, cookies or navigation history. Chrome/internal/file pages are left unchanged. No tab moves during analysis. Review the proposed existing/new folders, expand their tab lists and uncheck individual tabs or entire groups. **Create routing rules** is off by default; enable it before analysis to request rule suggestions and keep it enabled when applying to create them. Turn it off to apply grouping alone.
 
 **Create Chrome tab groups** is on by default. Each physical window gets its own native group; windows are never merged. Pinned tabs keep their pin and only change logical folder. Existing home URLs and custom names survive grouping. Proposed domain/URL rules are normalized and rejected if they would capture currently open tabs outside the proposed group. Rules are checked again after individual exclusions and stale-tab filtering.
 
-Applying rechecks every tab ID, URL and parent folder. Closed, navigated or manually moved tabs are skipped; invalid/deleted destinations reject the logical batch before mutation. Proposals expire after 20 minutes and survive worker restarts in session storage. The result reports moved/skipped tabs, new folders and rules. Undo restores the tree/rules through Snapshots & recovery; Chrome membership is reconciled. It does not close/reopen tabs.
+Applying rechecks every tab ID, URL and parent folder. Closed, navigated or manually moved tabs, and saved links that were opened, re-homed or moved, are skipped; invalid/deleted destinations reject the logical batch before mutation. Proposals expire after 20 minutes and survive worker restarts in session storage. The result reports moved/skipped tabs, new folders and rules. Undo restores the tree/rules through Snapshots & recovery; Chrome membership is reconciled. It does not close/reopen tabs.
 
-**Duplicate tabs** among the groups you apply are listed in the review under **Close duplicate tabs** (on by default). Only exact address matches count, and one copy always stays open. Closed copies move to Recently removed. Copies that are active, pinned, playing, away from their saved home or carry notes, icons or other metadata are kept; the separate Duplicates manager handles those.
+**Duplicates** among the groups you apply, open tabs and saved links alike, are listed in the review under **Remove duplicates** (on by default), each with its own checkbox. Only exact address matches count; a saved link counts by its saved address. One copy always stays: a protected or annotated one first, then the saved link, then the older copy. Removed copies move to Recently removed, and open ones are closed. Copies that are active, pinned, playing, away from their saved home or carry notes, icons or a favorite mark are kept, as are open tabs with a saved home or custom name; the separate Duplicates manager handles those.
 
 **Ask AI** in global search finds related items by meaning from up to 2,000 items in the selected source filter, favoring recent/favorite items when the library is larger. It runs only on explicit click. Ordinary search always stays local and works without AI. Grouping/search requests exceeding 350,000 input characters show a size error rather than silently omitting data. API errors, quotas, blocked/truncated replies and invalid IDs show an error and do not apply an AI proposal. Provider output is validated and rendered as text.
 

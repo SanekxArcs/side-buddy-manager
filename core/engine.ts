@@ -839,10 +839,17 @@ export class Engine {
           );
           if ([...closing].some((id) => !allowed.has(id)))
             throw Error('Duplicates changed since this review. Analyze again before applying.');
+          if (closing.size > 100) throw Error('Remove up to 100 duplicates at once.');
           for (const id of closing) {
             const live = s.bindings.find((b) => b.nodeId === id);
             if (live) await this.api.tabs.remove(live.tabId);
-            closeNode(s, id, 'remove');
+            // Open or saved, each copy stays restorable from Recently removed.
+            s.bindings = s.bindings.filter((b) => b.nodeId !== id);
+            s.trash = [
+              { id: uid(), at: Date.now(), node: structuredClone(getNode(s, id)) },
+              ...(s.trash ?? []),
+            ].slice(0, 100);
+            s.nodes = s.nodes.filter((n) => n.id !== id);
           }
         }
         const plan = {

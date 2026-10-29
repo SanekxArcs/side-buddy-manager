@@ -265,10 +265,12 @@ try {
     await page.getByLabel('AI grouping scope', { exact: true }).inputValue(),
     project.id,
   );
+  // Open tabs only first: the precise payload check below covers scope and exclusions.
+  await page.getByRole('switch', { name: 'Include saved links in AI grouping' }).click();
   await page.getByText('Review titles and URLs before sending (', { exact: false }).click();
   await page.getByRole('checkbox', { name: 'Send tab Exclude webtab', exact: true }).uncheck();
   assert.equal(await worker.evaluate(() => globalThis.scopedRequests.length), 0);
-  await page.getByRole('button', { name: 'Analyze open tabs', exact: true }).click();
+  await page.getByRole('button', { name: 'Analyze tabs', exact: true }).click();
   await page.getByRole('button', { name: 'Apply selected groups', exact: true }).waitFor();
   const requests = await worker.evaluate(() => globalThis.scopedRequests);
   assert.equal(requests.length, 1);
@@ -278,9 +280,20 @@ try {
     JSON.stringify(requests),
     /exclude\.test|secret\.test|Private project|Secret webtab/,
   );
+  // Saved links of the same workspace are sent too, still nothing from outside the scope.
+  await page.getByRole('switch', { name: 'Include saved links in AI grouping' }).click();
+  await page.getByRole('button', { name: 'Analyze tabs', exact: true }).click();
+  await page.getByRole('button', { name: 'Apply selected groups', exact: true }).waitFor();
+  const withSaved = (await worker.evaluate(() => globalThis.scopedRequests)).at(-1);
+  assert.ok(withSaved.tabs.length > 1, 'Saved links are included');
+  assert.ok(withSaved.tabs.some((t) => t.open === false));
+  assert.doesNotMatch(
+    JSON.stringify(withSaved),
+    /exclude\.test|secret\.test|Private project|Secret webtab/,
+  );
   await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
   console.log(
-    'PASS workspace scope and per-tab exclusions are enforced in actual mocked provider payload',
+    'PASS workspace scope, saved links and per-tab exclusions are enforced in actual mocked provider payload',
   );
   const palette = await context.newPage();
   await palette.goto(`chrome-extension://${id}/palette.html`);

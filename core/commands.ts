@@ -174,7 +174,7 @@ const shapes = {
             .object({
               url: z.string().max(32768),
               parentId: id,
-              tabId: z.number().int().nonnegative(),
+              tabId: z.number().int().nonnegative().optional(),
             })
             .strict(),
         ),
