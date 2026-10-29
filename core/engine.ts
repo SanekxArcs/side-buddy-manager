@@ -40,6 +40,16 @@ import {
   type DuplicateReport,
 } from './duplicates';
 
+/** The host of a web address, or '' for anything else. */
+function siteOf(url: string) {
+  try {
+    const u = new URL(url);
+    return /^https?:$/.test(u.protocol) ? u.host : '';
+  } catch {
+    return '';
+  }
+}
+
 export type BrowserApi = Pick<typeof chrome, 'tabs' | 'tabGroups' | 'windows' | 'storage'>;
 export interface Repository {
   load(): Promise<State>;
@@ -152,6 +162,8 @@ export class Engine {
   private state?: State;
   private fresh = false;
   private formerlyLive = new Set<string>();
+  /** Where each formerly live entry sat in Chrome before this session started. */
+  private formerBindings = new Map<string, Binding>();
   private dirtyGeneration = 1;
   private observedGeneration = 0;
   private savedSignature?: string;
@@ -318,6 +330,7 @@ export class Engine {
     if (s.session !== sessionId) {
       this.fresh = true;
       this.formerlyLive = new Set(s.bindings.map((b) => b.nodeId));
+      this.formerBindings = new Map(s.bindings.map((b) => [b.nodeId, b]));
       s.recoveryIds = [...this.formerlyLive];
       s.recoveryUntil = Date.now() + 120000;
       s.bindings = [];
@@ -326,6 +339,43 @@ export class Engine {
     }
     this.state = s;
     return s;
+  }
+  /**
+   * After an update or restart, a tab whose address moved on since the last save (mail,
+   * chat and other single-page apps) still belongs to its former entry on the same site,
+   * so it is not duplicated. A pinned tab only takes a formerly pinned entry; among several
+   * on the site, the one that sat closest in the tab strip wins.
+   */
+  private formerOnSameSite(
+    s: State,
+    t: chrome.tabs.Tab,
+    url: string,
+    used: Set<string>,
+    exactUrls: Set<string | undefined>,
+  ) {
+    const host = siteOf(url);
+    if (!host) return undefined;
+    let best: TreeNode | undefined;
+    let distance = Infinity;
+    for (const n of s.nodes) {
+      const former = this.formerBindings.get(n.id);
+      if (
+        !former ||
+        n.type !== 'tab' ||
+        used.has(n.id) ||
+        !s.recoveryIds?.includes(n.id) ||
+        former.pinned !== t.pinned ||
+        exactUrls.has(n.url) ||
+        siteOf(n.url ?? '') !== host
+      )
+        continue;
+      const d = Math.abs(former.index - t.index) + (former.windowId === t.windowId ? 0 : 1000);
+      if (d < distance) {
+        best = n;
+        distance = d;
+      }
+    }
+    return best;
   }
   private async actual() {
     const windows = await this.api.windows.getAll({ windowTypes: ['normal'] });
@@ -348,6 +398,12 @@ export class Engine {
       groups.some((g) => g.id === m.groupId && g.windowId === m.windowId),
     );
     const used = new Set(s.bindings.map((b) => b.nodeId));
+    // Entries an unbound tab claims by exact address are not offered to same-site fallbacks.
+    const exactUrls = new Set(
+      tabs
+        .filter((t) => !s.bindings.some((b) => b.tabId === t.id))
+        .map((t) => t.pendingUrl || this.observedUrls.get(t.id!) || t.url),
+    );
     const byId = new Map(s.nodes.map((n) => [n.id, n]));
     const byTab = new Map(s.bindings.map((b) => [b.tabId, b]));
     const node = (id: string) => {
@@ -372,7 +428,11 @@ export class Engine {
             Number(this.formerlyLive.has(b.id)) - Number(this.formerlyLive.has(a.id)) ||
             a.position - b.position,
         );
-        let n = candidates[0];
+        let n =
+          candidates[0] ??
+          (this.fresh || recovering
+            ? this.formerOnSameSite(s, t, url, used, exactUrls)
+            : undefined);
         if (!n) {
           n = { ...makeNode('tab', t.title || url || 'New tab', INBOX, s.nodes.length), url };
           s.nodes.push(n);

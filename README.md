@@ -1,8 +1,12 @@
-# Nested Tab Manager · 0.8.15
+# Nested Tab Manager · 0.8.16
 
 ## Changelog
 
 Newest first. Feature details are in the sections below.
+
+### 0.8.16
+
+- **No more duplicate pinned tabs after an update:** an extension update or reload starts a new session, and open tabs are matched back to their tree entries. Before, only an exact address matched, so a pinned app that had moved on (Gmail, Calendar, Slack, Docs) got a second, new entry next to its old one. Now a tab without an exact match returns to its former entry on the same site; a pinned tab only takes a formerly pinned entry, and among several on one site the one closest in the tab strip wins. A tab now on a different site still gets its own entry.
 
 ### 0.8.15
 
@@ -136,7 +140,7 @@ A slim, local Chrome MV3 side panel for daily project work. WXT + React + TypeSc
 
 The installed unpacked folder is the sibling `outputs/nested-tab-manager-chrome`. `npm run build` and `npm run zip` update it directly, copying the manifest last. Open `chrome://extensions` and click **Reload** on Nested Tab Manager. Keep Developer mode enabled. Keep the same folder to preserve the extension identity and local data.
 
-The bottom menu shows v0.8.15 (protocol 24). A compiled version/protocol handshake detects an old background worker and requests one automatic reload. Reopen the panel afterward. A repeated mismatch shows an error instead of silently ignoring buttons.
+The bottom menu shows v0.8.16 (protocol 24). A compiled version/protocol handshake detects an old background worker and requests one automatic reload. Reopen the panel afterward. A repeated mismatch shows an error instead of silently ignoring buttons.
 
 The header's light/dark button remembers the most recently selected theme in each mode. For example, Blue → light → dark returns to Blue, and Beige → dark → light returns to Beige. Both choices survive panel reloads, synchronize with search documents and are included in full backups. Older full backups remain importable; missing mode choices fall back to the imported active theme and standard White/Dark.
 
