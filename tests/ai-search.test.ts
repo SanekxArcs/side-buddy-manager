@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { initialState, INBOX, makeNode, type State } from '../core/model';
 import { rankSearch, highlight, bookmarkItems, type SearchItem } from '../core/search';
-import { validatePlan, applyPlan, generateJSON } from '../core/ai';
+import { validatePlan, applyPlan, generateJSON, proposeGroups } from '../core/ai';
 import { harness } from './helpers';
 import { Engine } from '../core/engine';
 function seed() {
@@ -49,27 +49,87 @@ function raw(s: State) {
   };
 }
 describe('AI grouping validation and application', () => {
-  it('validates proposals without mutating the tree and rejects foreign or duplicate IDs', () => {
+  it('validates proposals without mutating the tree and drops foreign or duplicate tabs', () => {
     const s = seed(),
       before = structuredClone(s);
     const p = validatePlan(raw(s), s);
     expect(s).toEqual(before);
     expect(p.tabCount).toBe(3);
+    const tabs = s.nodes.filter((n) => n.type === 'tab');
     const bad = raw(s);
-    bad.groups[1]!.tabIds.push(bad.groups[0]!.tabIds[0]!);
-    expect(() => validatePlan(bad, s)).toThrow(/duplicate/i);
-    bad.groups[1]!.tabIds = ['invented'];
-    expect(() => validatePlan(bad, s)).toThrow(/unknown/i);
+    bad.groups[1]!.tabIds.push(bad.groups[0]!.tabIds[0]!, 'invented');
+    const repaired = validatePlan(bad, s);
+    expect(repaired.groups.map((g) => g.tabIds)).toEqual([
+      [tabs[0]!.id],
+      tabs.slice(1).map((n) => n.id),
+    ]);
+    bad.groups[0]!.tabIds = ['invented'];
+    expect(validatePlan(bad, s).groups.map((g) => g.title)).toEqual(['Video']);
+    for (const g of bad.groups) g.tabIds = ['invented'];
+    expect(() => validatePlan(bad, s)).toThrow(/usable groups/i);
   });
-  it('rejects invented existing folders, bad parent references and malformed replies', () => {
+  it('repairs garbled folder and parent references and rejects malformed replies', () => {
     const s = seed();
-    const bad = raw(s);
-    bad.groups[0]!.folderId = 'fake';
-    expect(() => validatePlan(bad, s)).toThrow(/folder/i);
-    bad.groups[0]!.folderId = null;
-    bad.groups[0]!.parentId = 'fake';
-    expect(() => validatePlan(bad, s)).toThrow(/parent/i);
+    const existing = s.nodes.find((n) => n.type === 'folder')!;
+    const reply = raw(s);
+    reply.groups[0]!.folderId = 'fake';
+    // Same title under the parent: the reply meant the existing folder.
+    expect(validatePlan(reply, s).groups[0]!.folderId).toBe(existing.id);
+    reply.groups[0]!.title = 'Brand new';
+    expect(validatePlan(reply, s).groups[0]).toMatchObject({ folderId: null, parentId: INBOX });
+    reply.groups[0]!.folderId = INBOX;
+    expect(validatePlan(reply, s).groups[0]).toMatchObject({ folderId: null, parentId: INBOX });
+    reply.groups[0]!.folderId = existing.id;
+    reply.groups[0]!.parentId = 'fake';
+    expect(validatePlan(reply, s).groups[0]).toMatchObject({
+      folderId: existing.id,
+      parentId: INBOX,
+    });
+    reply.groups[0]!.folderId = null;
+    expect(validatePlan(reply, s).groups[0]!.parentId).toBe(INBOX);
     expect(() => validatePlan({ groups: 'invalid' }, s)).toThrow(/invalid grouping/i);
+  });
+  it('sends short labels instead of IDs and maps the reply back', async () => {
+    const s = seed();
+    const existing = s.nodes.find((n) => n.type === 'folder')!;
+    const tabs = s.nodes.filter((n) => n.type === 'tab');
+    let prompt = '';
+    vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+      prompt = JSON.parse(String(init.body)).contents[0].parts[0].text;
+      const data = JSON.parse(prompt.slice(prompt.lastIndexOf('DATA:') + 5));
+      const folder = data.folders.find((f: { title: string }) => f.title === 'Existing');
+      const reply = {
+        groups: [
+          {
+            title: 'Existing',
+            folderId: folder.id,
+            parentId: folder.parentId,
+            tabIds: data.tabs.map((t: { id: string }) => t.id),
+            reason: 'All',
+            rules: [],
+          },
+        ],
+      };
+      return new Response(
+        JSON.stringify({
+          candidates: [
+            { finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(reply) }] } },
+          ],
+        }),
+      );
+    });
+    try {
+      const plan = await proposeGroups(s, { apiKey: 'k', model: 'm' }, false);
+      for (const n of [existing, ...tabs]) expect(prompt).not.toContain(n.id);
+      expect(prompt).toContain('"t1"');
+      expect(plan.groups[0]).toMatchObject({
+        folderId: existing.id,
+        parentId: INBOX,
+        tabIds: tabs.map((n) => n.id),
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
   it('reuses existing groups, creates new ones, preserves saved homes and pins, and creates rules only when enabled', () => {
     const s = seed();

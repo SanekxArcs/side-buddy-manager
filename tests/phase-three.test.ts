@@ -113,13 +113,19 @@ describe('scope is applied before AI transport and proposal validation', () => {
       reason: '',
       rules: [],
     };
-    expect(() => validatePlan({ groups: [group] }, scoped)).toThrow(/unknown or duplicate tab/);
-    expect(() =>
-      validatePlan(
-        { groups: [{ ...group, tabIds: [chosen.id], folderId: privateFolder.id }] },
-        scoped,
-      ),
-    ).toThrow(/unknown destination/);
+    // An unsent tab is never moved; with nothing else left there is no usable group.
+    expect(() => validatePlan({ groups: [group] }, scoped)).toThrow(/usable groups/);
+    // A destination outside the scope is never used, even if its title matches.
+    const plan = validatePlan(
+      {
+        groups: [
+          { ...group, tabIds: [chosen.id], folderId: privateFolder.id, title: privateFolder.title },
+        ],
+      },
+      scoped,
+    );
+    expect(plan.groups[0]).toMatchObject({ folderId: null, parentId: project.id });
+    expect(plan.groups[0]!.tabIds).toEqual([chosen.id]);
     expect(groupingInput(groupingScope(s, [chosen.id])).folders.map((n) => n.id)).toEqual([
       project.id,
     ]);

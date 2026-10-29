@@ -496,9 +496,7 @@ Could not load Gemini models ({0}).|Не вдалося завантажити �
 Choose up to 5000 distinct open web tabs.|Виберіть до 5000 різних відкритих вебвкладок.|Wybierz do 5000 różnych otwartych kart internetowych.
 Some selected tabs changed or closed. Review the selection and try again.|Деякі вкладки змінилися або закрилися. Перевірте вибір і повторіть.|Niektóre karty zmieniły się lub zamknęły. Sprawdź wybór i spróbuj ponownie.
 AI returned an invalid grouping proposal. Nothing was moved.|ШІ повернув некоректну пропозицію групування. Нічого не переміщено.|AI zwrócił niepoprawną propozycję grupowania. Nic nie przeniesiono.
-AI referenced a missing parent folder. Generate a new proposal.|ШІ вказав відсутню батьківську теку. Створіть нову пропозицію.|AI wskazał brakujący folder nadrzędny. Wygeneruj nową propozycję.
-AI referenced an unknown destination folder.|ШІ вказав невідому теку призначення.|AI wskazał nieznany folder docelowy.
-AI returned an unknown or duplicate tab. No changes were made.|ШІ повернув невідому або повторну вкладку. Змін не внесено.|AI zwrócił nieznaną lub powtórzoną kartę. Nie wprowadzono zmian.
+AI did not return any usable groups. Try again.|ШІ не повернув жодної придатної групи. Спробуйте ще раз.|AI nie zwróciło żadnej użytecznej grupy. Spróbuj ponownie.
 No open web tabs to organize.|Немає відкритих вебвкладок для групування.|Brak otwartych kart internetowych do uporządkowania.
 The open tab list is too large for one AI request. Close some tabs and try again.|Список завеликий для одного ШІ-запиту. Зменште вибір і повторіть.|Lista jest za duża dla jednego żądania AI. Zmniejsz wybór i spróbuj ponownie.
 This proposal expired. Generate it again.|Пропозиція застаріла. Створіть її знову.|Propozycja wygasła. Wygeneruj ją ponownie.
