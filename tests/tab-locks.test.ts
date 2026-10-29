@@ -76,3 +76,33 @@ describe('never sleep', () => {
     expect(s.nodes.find((n) => n.id === node(2))?.keepAwake).toBeUndefined();
   });
 });
+
+describe('remove selected tabs', () => {
+  it('closes open ones, removes saved links, keeps kept-open tabs and the window', async () => {
+    const { h, e, node } = await setup(['https://pin.test/', 'https://keep.test/']);
+    h.tabs[0]!.pinned = true;
+    let s = (await e.execute({ type: 'reconcile' })) as State;
+    s = (await e.execute({
+      type: 'create',
+      kind: 'tab',
+      title: 'Saved',
+      url: 'https://saved.test/',
+      parentId: INBOX,
+    })) as State;
+    const saved = s.nodes.find((n) => n.title === 'Saved')!.id;
+    const pinned = node(1);
+    const kept = node(2);
+    await e.execute({ type: 'edit', id: kept, keepOpen: true });
+    s = (await e.execute({
+      type: 'bulk',
+      ids: [pinned, saved, kept],
+      action: 'removeTabs',
+    })) as State;
+    expect(s.nodes.some((n) => n.id === pinned || n.id === saved)).toBe(false);
+    expect(s.trash!.map((x) => x.node.id).sort()).toEqual([pinned, saved].sort());
+    expect(h.tabs.map((t) => t.url)).toEqual(['https://keep.test/']);
+    await expect(
+      e.execute({ type: 'bulk', ids: [INBOX, kept], action: 'removeTabs' }),
+    ).rejects.toThrow('Select only tabs.');
+  });
+});

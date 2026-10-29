@@ -1,8 +1,14 @@
-# Nested Tab Manager · 0.8.16
+# Nested Tab Manager · 0.8.17
 
 ## Changelog
 
 Newest first. Feature details are in the sections below.
+
+### 0.8.17
+
+- **Remove several tabs at once:** with tabs or pinned tiles selected, the selection bar has **Remove selected**. It asks for a second click, then closes the open ones and moves all of them, saved links included, to Recently removed. Kept-open tabs stay. Before, the bar could only save, close, open or move tabs, and delete folders.
+- **Select several** in the item menu header starts a selection with that tab, tile or folder; Ctrl+ or Shift+click adds more.
+- Protocol 25: reload the extension after updating.
 
 ### 0.8.16
 
@@ -140,7 +146,7 @@ A slim, local Chrome MV3 side panel for daily project work. WXT + React + TypeSc
 
 The installed unpacked folder is the sibling `outputs/nested-tab-manager-chrome`. `npm run build` and `npm run zip` update it directly, copying the manifest last. Open `chrome://extensions` and click **Reload** on Nested Tab Manager. Keep Developer mode enabled. Keep the same folder to preserve the extension identity and local data.
 
-The bottom menu shows v0.8.16 (protocol 24). A compiled version/protocol handshake detects an old background worker and requests one automatic reload. Reopen the panel afterward. A repeated mismatch shows an error instead of silently ignoring buttons.
+The bottom menu shows v0.8.17 (protocol 25). A compiled version/protocol handshake detects an old background worker and requests one automatic reload. Reopen the panel afterward. A repeated mismatch shows an error instead of silently ignoring buttons.
 
 The header's light/dark button remembers the most recently selected theme in each mode. For example, Blue → light → dark returns to Blue, and Beige → dark → light returns to Beige. Both choices survive panel reloads, synchronize with search documents and are included in full backups. Older full backups remain importable; missing mode choices fall back to the imported active theme and standard White/Dark.
 

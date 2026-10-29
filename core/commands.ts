@@ -129,7 +129,15 @@ const shapes = {
   },
   bulk: {
     ids: z.array(id).min(1).max(50000),
-    action: z.enum(['move', 'save', 'close', 'open', 'deleteEmptyFolders', 'deleteFolders']),
+    action: z.enum([
+      'move',
+      'save',
+      'close',
+      'open',
+      'deleteEmptyFolders',
+      'deleteFolders',
+      'removeTabs',
+    ]),
     parentId: id.optional(),
     beforeId: id.optional(),
   },

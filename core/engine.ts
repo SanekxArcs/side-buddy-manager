@@ -128,7 +128,14 @@ export type Command =
   | {
       type: 'bulk';
       ids: string[];
-      action: 'move' | 'save' | 'close' | 'open' | 'deleteEmptyFolders' | 'deleteFolders';
+      action:
+        | 'move'
+        | 'save'
+        | 'close'
+        | 'open'
+        | 'deleteEmptyFolders'
+        | 'deleteFolders'
+        | 'removeTabs';
       parentId?: string;
       beforeId?: string;
     }
@@ -1221,6 +1228,23 @@ export class Engine {
           index: t.index,
           pinned: false,
         });
+      } else if (c.type === 'bulk' && c.action === 'removeTabs') {
+        // Selected tabs and saved links go to Recently removed; open ones close first.
+        const nodes = [...new Set(c.ids)].map((id) => getNode(s, id));
+        if (nodes.some((n) => n.type !== 'tab')) throw Error('Select only tabs.');
+        const removing = nodes.filter(
+          (n) => !(n.keepOpen && s.bindings.some((b) => b.nodeId === n.id)),
+        );
+        const live = s.bindings.filter((b) => removing.some((n) => n.id === b.nodeId));
+        await this.keepWindowsOpen(live.map((b) => b.tabId));
+        for (const b of live)
+          await this.api.tabs.remove(b.tabId).catch(() => {
+            // Already closed in Chrome; the entry is removed either way.
+          });
+        for (const n of removing) {
+          delete n.home;
+          closeNode(s, n.id, 'remove');
+        }
       } else if (c.type === 'bulk' && c.action === 'deleteFolders') {
         const ids = [...new Set(c.ids)];
         for (const id of ids)

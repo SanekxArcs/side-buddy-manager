@@ -1,6 +1,6 @@
 {
   "name": "nested-tab-manager",
-  "version": "0.8.16",
+  "version": "0.8.17",
   "private": true,
   "type": "module",
   "scripts": {
@@ -35,6 +35,7 @@
     "test:workbuddy": "node tests/workbuddy-sync-browser.mjs",
     "test:sleep": "node tests/sleep-browser.mjs",
     "test:tab-locks": "node tests/tab-locks-browser.mjs",
+    "test:pinned-remove": "node tests/pinned-remove-browser.mjs",
     "test:folder-window": "node tests/folder-window-browser.mjs",
     "test:archive-hints": "node tests/archive-hints-browser.mjs"
   },

@@ -5,6 +5,7 @@ import {
   ChevronRight,
   Copy,
   FolderPlus,
+  ListChecks,
   Lock,
   Moon,
   Pencil,
@@ -132,6 +133,7 @@ export function ItemDetails({
   onRename,
   onNewFolder,
   onDelete,
+  onSelect,
 }: {
   node: TreeNode;
   state: PanelState;
@@ -147,6 +149,8 @@ export function ItemDetails({
   onRename: () => void;
   onNewFolder: () => void;
   onDelete: () => void;
+  /** Starts multi-selection with this item, for bulk move, close or remove. */
+  onSelect: () => void;
 }) {
   const tab = n.type === 'tab';
   const live = state.bindings.find((b) => b.nodeId === n.id);
@@ -237,6 +241,9 @@ export function ItemDetails({
             </HeaderButton>
           </>
         )}
+        <HeaderButton label={t('Select several')} onClick={onSelect}>
+          <ListChecks className="size-3" />
+        </HeaderButton>
         <HeaderButton label={t('Close item details')} onClick={() => onClose()}>
           <X className="size-3" />
         </HeaderButton>

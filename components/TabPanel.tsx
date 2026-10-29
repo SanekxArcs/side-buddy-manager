@@ -189,6 +189,12 @@ export default function TabPanel() {
   const canDeleteSelectedFolders =
     checked.size > 0 &&
     [...checked].every((id) => state?.nodes.some((n) => n.id === id && n.type === 'folder'));
+  const selectedTabs =
+    checked.size > 0 &&
+    [...checked].every((id) => state?.nodes.some((n) => n.id === id && n.type === 'tab'));
+  // Removing closes open tabs, so it asks for a second click.
+  const [confirmRemove, setConfirmRemove] = useState(false);
+  useEffect(() => setConfirmRemove(false), [checked]);
   const deleteHasContents = state?.nodes.some((n) => n.parentId === deleteId) ?? false;
   const [pendingOpen, setPendingOpen] = useState(false);
   const [emptyMenu, setEmptyMenu] = useState<{ x: number; y: number }>();
@@ -507,6 +513,10 @@ export default function TabPanel() {
         setSelected(n.id);
         setDetailsId(undefined);
         setForm({ kind: 'folder', parentId: n.id, title: '', url: '' });
+      }}
+      onSelect={() => {
+        setDetailsId(undefined);
+        setChecked((old) => new Set(old).add(n.id));
       }}
       onDelete={async () => {
         setDetailsId(undefined);
@@ -906,28 +916,54 @@ export default function TabPanel() {
                           : t('Open')}
                     </Button>
                   ))}
-                  <Button
-                    size="xs"
-                    variant="ghost"
-                    className="text-destructive"
-                    disabled={busy || !canDeleteSelectedFolders}
-                    title={t('Delete selected folders; keep their tabs and links.')}
-                    onClick={async () => {
-                      if (
-                        state.nodes.some((n) => n.parentId && checked.has(n.parentId)) ||
-                        state.rules?.some((r) => checked.has(r.folderId))
-                      ) {
-                        setDeleteFolderIds([...checked]);
-                        return;
-                      }
-                      if (await run({ type: 'bulk', ids: [...checked], action: 'deleteFolders' })) {
-                        setChecked(new Set());
-                        setSelected(undefined);
-                      }
-                    }}
-                  >
-                    {t('Delete selected')}
-                  </Button>
+                  {selectedTabs && (
+                    <Button
+                      size="xs"
+                      variant={confirmRemove ? 'destructive' : 'ghost'}
+                      className={confirmRemove ? undefined : 'text-destructive'}
+                      disabled={busy}
+                      title={t(
+                        'Open tabs close; tabs and saved links go to Recently removed. Kept-open tabs stay.',
+                      )}
+                      onClick={async () => {
+                        if (!confirmRemove) return setConfirmRemove(true);
+                        if (await run({ type: 'bulk', ids: [...checked], action: 'removeTabs' })) {
+                          setChecked(new Set());
+                          setSelected(undefined);
+                        }
+                      }}
+                    >
+                      {confirmRemove
+                        ? t('Remove {0}? Click again', [checked.size])
+                        : t('Remove selected')}
+                    </Button>
+                  )}
+                  {!selectedTabs && (
+                    <Button
+                      size="xs"
+                      variant="ghost"
+                      className="text-destructive"
+                      disabled={busy || !canDeleteSelectedFolders}
+                      title={t('Delete selected folders; keep their tabs and links.')}
+                      onClick={async () => {
+                        if (
+                          state.nodes.some((n) => n.parentId && checked.has(n.parentId)) ||
+                          state.rules?.some((r) => checked.has(r.folderId))
+                        ) {
+                          setDeleteFolderIds([...checked]);
+                          return;
+                        }
+                        if (
+                          await run({ type: 'bulk', ids: [...checked], action: 'deleteFolders' })
+                        ) {
+                          setChecked(new Set());
+                          setSelected(undefined);
+                        }
+                      }}
+                    >
+                      {t('Delete selected')}
+                    </Button>
+                  )}
                 </div>
               </div>
             )}
