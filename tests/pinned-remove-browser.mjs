@@ -61,10 +61,20 @@ try {
       await page.locator(`[data-pinned-node-id="${nodeId}"] input[type=checkbox]`).isChecked(),
       true,
     );
-  await page.getByRole('button', { name: 'Remove selected', exact: true }).click();
+  // A folder in the same selection gets its own button and is left alone by tab removal.
+  s = await cmd({ type: 'create', kind: 'folder', title: 'Stays', parentId: 'inbox' });
+  const folder = s.nodes.find((n) => n.title === 'Stays').id;
+  await page
+    .locator(`[data-node-id="${folder}"]`)
+    .getByRole('button', { name: 'Stays', exact: true })
+    .click({ modifiers: ['Control'] });
+  await page.getByRole('button', { name: 'Delete folders (1)', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Remove tabs (2)', exact: true }).click();
   await page.getByRole('button', { name: 'Remove 2? Click again', exact: true }).click();
   await page.locator(`[data-pinned-node-id="${nodes[0]}"]`).waitFor({ state: 'detached' });
   await page.locator(`[data-pinned-node-id="${nodes[2]}"]`).waitFor({ state: 'detached' });
+  await page.getByRole('button', { name: 'Delete folders (1)', exact: true }).waitFor();
+  assert.equal(await page.getByRole('button', { name: /^Remove tabs/ }).count(), 0);
   s = await cmd({ type: 'read' });
   assert.equal(
     s.nodes.some((n) => n.id === nodes[0] || n.id === nodes[2]),

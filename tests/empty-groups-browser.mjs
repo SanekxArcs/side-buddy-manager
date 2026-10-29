@@ -34,16 +34,16 @@ try {
     .getByRole('button', { name: first.title, exact: true })
     .click({ modifiers: ['Control'] });
   await page.getByRole('checkbox', { name: `Select ${second.title}`, exact: true }).check();
-  await page.getByRole('button', { name: 'Delete selected', exact: true }).waitFor();
+  await page.getByRole('button', { name: /^Delete folders \(\d+\)$/ }).waitFor();
   await page.screenshot({
     path: 'screenshots/delete-selected-folders.png',
     animations: 'disabled',
   });
-  await page.getByRole('button', { name: 'Delete selected', exact: true }).click();
+  await page.getByRole('button', { name: /^Delete folders \(\d+\)$/ }).click();
   await page.locator(`[data-node-id="${first.id}"]`).waitFor({ state: 'detached' });
   await page.locator(`[data-node-id="${second.id}"]`).waitFor({ state: 'detached' });
   assert.equal(await page.getByRole('dialog').count(), 0);
-  assert.equal(await page.getByRole('button', { name: 'Delete selected', exact: true }).count(), 0);
+  assert.equal(await page.getByRole('button', { name: /^Delete folders \(\d+\)$/ }).count(), 0);
   let s = await cmd({ type: 'create', kind: 'folder', title: 'Empty folder' });
   const empty = s.nodes.find((n) => n.title === 'Empty folder');
   await page
@@ -89,11 +89,11 @@ try {
     .getByRole('button', { name: ruled.title, exact: true })
     .click({ modifiers: ['Control'] });
   assert.equal(
-    await page.getByRole('button', { name: 'Delete selected', exact: true }).isEnabled(),
+    await page.getByRole('button', { name: /^Delete folders \(\d+\)$/ }).isEnabled(),
     true,
   );
   await page.getByRole('checkbox', { name: `Select ${saved.title}`, exact: true }).check();
-  await page.getByRole('button', { name: 'Delete selected', exact: true }).click();
+  await page.getByRole('button', { name: /^Delete folders \(\d+\)$/ }).click();
   await page.getByRole('heading', { name: 'Delete selected folders?', exact: true }).waitFor();
   await page.screenshot({
     path: 'screenshots/delete-selected-confirm.png',

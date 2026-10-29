@@ -1,8 +1,12 @@
-# Nested Tab Manager · 0.8.17
+# Nested Tab Manager · 0.8.18
 
 ## Changelog
 
 Newest first. Feature details are in the sections below.
+
+### 0.8.18
+
+- **Selection buttons by kind:** the selection bar now shows **Remove tabs (N)** whenever tabs or pinned tiles are selected and **Delete folders (N)** whenever folders are, each acting only on its own kind. Before, one button appeared and was disabled as soon as the selection mixed tabs and folders, or still held an item that had since been removed. Removed items also drop out of the selection.
 
 ### 0.8.17
 
@@ -146,7 +150,7 @@ A slim, local Chrome MV3 side panel for daily project work. WXT + React + TypeSc
 
 The installed unpacked folder is the sibling `outputs/nested-tab-manager-chrome`. `npm run build` and `npm run zip` update it directly, copying the manifest last. Open `chrome://extensions` and click **Reload** on Nested Tab Manager. Keep Developer mode enabled. Keep the same folder to preserve the extension identity and local data.
 
-The bottom menu shows v0.8.17 (protocol 25). A compiled version/protocol handshake detects an old background worker and requests one automatic reload. Reopen the panel afterward. A repeated mismatch shows an error instead of silently ignoring buttons.
+The bottom menu shows v0.8.18 (protocol 25). A compiled version/protocol handshake detects an old background worker and requests one automatic reload. Reopen the panel afterward. A repeated mismatch shows an error instead of silently ignoring buttons.
 
 The header's light/dark button remembers the most recently selected theme in each mode. For example, Blue → light → dark returns to Blue, and Beige → dark → light returns to Beige. Both choices survive panel reloads, synchronize with search documents and are included in full backups. Older full backups remain importable; missing mode choices fall back to the imported active theme and standard White/Dark.
 

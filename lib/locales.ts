@@ -791,11 +791,12 @@ Kept open · close actions skip this tab. Turn off in its menu.|Не закри�
 Kept open. Turn off Keep open to close it.|Не закривається. Щоб закрити, вимкніть «Не закривати».|Nie zamyka się. Aby ją zamknąć, wyłącz „Nie zamykaj”.
 This tab is kept open. Turn off Keep open in its menu first.|Ця вкладка не закривається. Спершу вимкніть «Не закривати» в її меню.|Ta karta się nie zamyka. Najpierw wyłącz „Nie zamykaj” w jej menu.
 This tab is set to stay awake.|Для цієї вкладки ввімкнено «Не присипляти».|Ta karta ma włączone „Nie usypiaj”.
-Remove selected|Видалити вибрані|Usuń zaznaczone
 Remove {0}? Click again|Видалити {0}? Натисніть ще раз|Usunąć {0}? Kliknij ponownie
 Open tabs close; tabs and saved links go to Recently removed. Kept-open tabs stay.|Відкриті вкладки закриються; вкладки й збережені посилання потраплять у «Нещодавно видалені». Вкладки з «Не закривати» лишаться.|Otwarte karty zostaną zamknięte; karty i zapisane linki trafią do „Ostatnio usuniętych”. Karty z „Nie zamykaj” zostaną.
 Select only tabs.|Виберіть лише вкладки.|Wybierz tylko karty.
 Select several|Вибрати кілька|Zaznacz kilka
+Remove tabs ({0})|Видалити вкладки ({0})|Usuń karty ({0})
+Delete folders ({0})|Видалити теки ({0})|Usuń foldery ({0})
 `;
 export const messages: Record<string, readonly [string, string]> = Object.fromEntries(
   rows
