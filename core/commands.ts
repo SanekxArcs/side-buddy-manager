@@ -183,6 +183,7 @@ const shapes = {
     groupIds: z.array(id).max(200),
     createRules: z.boolean(),
     nativeGroups: z.boolean(),
+    duplicateIds: z.array(id).max(5000).optional(),
   },
 } satisfies Record<Command['type'], z.ZodRawShape>;
 const schemas = new Map(

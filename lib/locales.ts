@@ -496,6 +496,9 @@ Could not load Gemini models ({0}).|Не вдалося завантажити �
 Choose up to 5000 distinct open web tabs.|Виберіть до 5000 різних відкритих вебвкладок.|Wybierz do 5000 różnych otwartych kart internetowych.
 Some selected tabs changed or closed. Review the selection and try again.|Деякі вкладки змінилися або закрилися. Перевірте вибір і повторіть.|Niektóre karty zmieniły się lub zamknęły. Sprawdź wybór i spróbuj ponownie.
 AI returned an invalid grouping proposal. Nothing was moved.|ШІ повернув некоректну пропозицію групування. Нічого не переміщено.|AI zwrócił niepoprawną propozycję grupowania. Nic nie przeniesiono.
+Close duplicate tabs ({0})|Закрити дублікати вкладок ({0})|Zamknij zduplikowane karty ({0})
+These tabs repeat an address that stays open in another tab. Closed copies go to Recently removed. Active, pinned, playing and annotated tabs are kept.|Ці вкладки повторюють адресу, яка лишається відкритою в іншій вкладці. Закриті копії потрапляють до «Нещодавно видалених». Активні, закріплені, зі звуком і з нотатками вкладки залишаються.|Te karty powtarzają adres, który pozostaje otwarty w innej karcie. Zamknięte kopie trafiają do „Ostatnio usuniętych”. Aktywne, przypięte, odtwarzające i opisane karty zostają.
+Show duplicate tabs|Показати дублікати|Pokaż duplikaty
 AI did not return any usable groups. Try again.|ШІ не повернув жодної придатної групи. Спробуйте ще раз.|AI nie zwróciło żadnej użytecznej grupy. Spróbuj ponownie.
 No open web tabs to organize.|Немає відкритих вебвкладок для групування.|Brak otwartych kart internetowych do uporządkowania.
 The open tab list is too large for one AI request. Close some tabs and try again.|Список завеликий для одного ШІ-запиту. Зменште вибір і повторіть.|Lista jest za duża dla jednego żądania AI. Zmniejsz wybór i spróbuj ponownie.

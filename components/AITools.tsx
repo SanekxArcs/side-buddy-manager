@@ -7,6 +7,7 @@ import { Switch } from './ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from './ui/dialog';
 import { AISettings } from './AISettings';
 import { groupingInput, type AIPlan } from '../core/ai';
+import { duplicateExtras } from '../core/duplicates';
 import { displayPath, type PanelState, type State } from '../core/model';
 import { featureRequest } from '../shared/features';
 export function AITools({
@@ -30,6 +31,20 @@ export function AITools({
   const [report, setReport] = useState('');
   const [scope, setScope] = useState(workspaceId ?? 'all');
   const [beforeExcluded, setBeforeExcluded] = useState<Set<string>>(new Set());
+  const [closeDuplicates, setCloseDuplicates] = useState(true);
+  // Exact-address copies among the tabs that will be applied; the background rechecks them.
+  const duplicates = useMemo(
+    () =>
+      plan
+        ? duplicateExtras(
+            state,
+            plan.groups
+              .filter((g) => chosen.has(g.id))
+              .flatMap((g) => g.tabIds.filter((id) => !excluded.has(id))),
+          )
+        : [],
+    [plan, chosen, excluded, state],
+  );
   const input = useMemo(() => (open ? groupingInput(state) : undefined), [open, state]);
   const index = useMemo(() => (open ? treeIndex(state) : undefined), [open, state]);
   const inputTabs = input?.tabs ?? [];
@@ -312,6 +327,45 @@ export function AITools({
                         </section>
                       );
                     })}
+                    {duplicates.length > 0 && (
+                      <section className="min-w-0 space-y-1 rounded-md border p-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <label htmlFor="ai-close-duplicates" className="font-medium">
+                            {t('Close duplicate tabs ({0})', [duplicates.length])}
+                          </label>
+                          <Switch
+                            id="ai-close-duplicates"
+                            size="sm"
+                            checked={closeDuplicates}
+                            onCheckedChange={setCloseDuplicates}
+                          />
+                        </div>
+                        <p className="text-[10px] leading-relaxed text-muted-foreground">
+                          {t(
+                            'These tabs repeat an address that stays open in another tab. Closed copies go to Recently removed. Active, pinned, playing and annotated tabs are kept.',
+                          )}
+                        </p>
+                        <details className="min-w-0">
+                          <summary className="cursor-pointer text-[10px] text-primary">
+                            {t('Show duplicate tabs')}
+                          </summary>
+                          <ul className="mt-1 max-h-32 space-y-1 overflow-y-auto text-[10px]">
+                            {duplicates.map(({ id }) => {
+                              const n = state.nodes.find((n) => n.id === id);
+                              return (
+                                <li
+                                  key={id}
+                                  className="truncate"
+                                  title={n ? `${n.title} — ${n.url ?? ''}` : undefined}
+                                >
+                                  {n?.title ?? id}
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        </details>
+                      </section>
+                    )}
                     <Button
                       size="xs"
                       disabled={busy || !chosen.size}
@@ -326,11 +380,13 @@ export function AITools({
                             excludedTabIds: [...excluded],
                             createRules: rules,
                             nativeGroups: native,
+                            closeDuplicateIds: closeDuplicates ? duplicates.map((d) => d.id) : [],
                           });
                           onState(s);
                           const r = s.lastAIReport!;
                           setReport(
-                            `Moved ${r.moved} tabs · ${r.folders} new folders · ${r.rules} rules · ${r.skipped} changed/closed tabs skipped.`,
+                            `Moved ${r.moved} tabs · ${r.folders} new folders · ${r.rules} rules · ${r.skipped} changed/closed tabs skipped.` +
+                              (r.duplicates ? ` Closed ${r.duplicates} duplicate tabs.` : ''),
                           );
                           setPlan(undefined);
                         } catch (e) {

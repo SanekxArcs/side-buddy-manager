@@ -44,6 +44,7 @@ export interface AIReport {
   skipped: number;
   folders: number;
   rules: number;
+  duplicates?: number;
 }
 const jsonGroupingSchema = {
   type: 'object',

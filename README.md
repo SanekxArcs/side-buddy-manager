@@ -1,8 +1,13 @@
-# Nested Tab Manager · 0.8.8
+# Nested Tab Manager · 0.8.9
 
 ## Changelog
 
 Newest first. Feature details are in the sections below.
+
+### 0.8.9
+
+- **AI grouping cleans duplicates:** the review lists open tabs whose exact address is already open in another tab being grouped. **Close duplicate tabs** is on by default. On apply, the extra copies close and their entries go to Recently removed, restorable for 30 days. One copy per address stays. Active, pinned, playing, away-from-home and annotated copies are never closed. The background rechecks the list before closing anything.
+- Protocol 19: reload the extension after updating.
 
 ### 0.8.8
 
@@ -62,7 +67,7 @@ A slim, local Chrome MV3 side panel for daily project work. WXT + React + TypeSc
 
 The installed unpacked folder is the sibling `outputs/nested-tab-manager-chrome`. `npm run build` and `npm run zip` update it directly, copying the manifest last. Open `chrome://extensions` and click **Reload** on Nested Tab Manager. Keep Developer mode enabled. Keep the same folder to preserve the extension identity and local data.
 
-The bottom menu shows v0.8.8 (protocol 18). A compiled version/protocol handshake detects an old background worker and requests one automatic reload. Reopen the panel afterward. A repeated mismatch shows an error instead of silently ignoring buttons.
+The bottom menu shows v0.8.9 (protocol 19). A compiled version/protocol handshake detects an old background worker and requests one automatic reload. Reopen the panel afterward. A repeated mismatch shows an error instead of silently ignoring buttons.
 
 The header's light/dark button remembers the most recently selected theme in each mode. For example, Blue → light → dark returns to Blue, and Beige → dark → light returns to Beige. Both choices survive panel reloads, synchronize with search documents and are included in full backups. Older full backups remain importable; missing mode choices fall back to the imported active theme and standard White/Dark.
 
@@ -227,6 +232,8 @@ Open **AI group → AI settings**. Enter your own Gemini API key, save it and al
 **Create Chrome tab groups** is on by default. Each physical window gets its own native group; windows are never merged. Pinned tabs keep their pin and only change logical folder. Existing home URLs and custom names survive grouping. Proposed domain/URL rules are normalized and rejected if they would capture currently open tabs outside the proposed group. Rules are checked again after individual exclusions and stale-tab filtering.
 
 Applying rechecks every tab ID, URL and parent folder. Closed, navigated or manually moved tabs are skipped; invalid/deleted destinations reject the logical batch before mutation. Proposals expire after 20 minutes and survive worker restarts in session storage. The result reports moved/skipped tabs, new folders and rules. Undo restores the tree/rules through Snapshots & recovery; Chrome membership is reconciled. It does not close/reopen tabs.
+
+**Duplicate tabs** among the groups you apply are listed in the review under **Close duplicate tabs** (on by default). Only exact address matches count, and one copy always stays open. Closed copies move to Recently removed. Copies that are active, pinned, playing, away from their saved home or carry notes, icons or other metadata are kept; the separate Duplicates manager handles those.
 
 **Ask AI** in global search finds related items by meaning from up to 2,000 items in the selected source filter, favoring recent/favorite items when the library is larger. It runs only on explicit click. Ordinary search always stays local and works without AI. Grouping/search requests exceeding 350,000 input characters show a size error rather than silently omitting data. API errors, quotas, blocked/truncated replies and invalid IDs show an error and do not apply an AI proposal. Provider output is validated and rendered as text.
 

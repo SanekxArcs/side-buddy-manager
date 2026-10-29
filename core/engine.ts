@@ -32,7 +32,12 @@ import { exportBackup, importBackup } from './backup';
 import { parseCommand } from './commands';
 import { applyPlan, type AIPlan } from './ai';
 import { normalizePattern, ruleDestination, routingFingerprint } from './rules';
-import { validateDuplicateCleanup, type DuplicateMode, type DuplicateReport } from './duplicates';
+import {
+  duplicateExtras,
+  validateDuplicateCleanup,
+  type DuplicateMode,
+  type DuplicateReport,
+} from './duplicates';
 
 export type BrowserApi = Pick<typeof chrome, 'tabs' | 'tabGroups' | 'windows' | 'storage'>;
 export interface Repository {
@@ -121,6 +126,8 @@ export type Command =
       groupIds: string[];
       createRules: boolean;
       nativeGroups: boolean;
+      /** Extra open copies the user reviewed for closing; rechecked here. */
+      duplicateIds?: string[];
     }
   | {
       type: 'deduplicate';
@@ -821,7 +828,34 @@ export class Engine {
         }
         s.lastDuplicateReport = report;
       } else if (c.type === 'aiApply') {
-        s.lastAIReport = applyPlan(s, c.plan, c.groupIds, c.createRules, c.nativeGroups);
+        const closing = new Set(c.duplicateIds ?? []);
+        if (closing.size) {
+          const chosen = c.plan.groups.filter((g) => c.groupIds.includes(g.id));
+          const allowed = new Set(
+            duplicateExtras(
+              s,
+              chosen.flatMap((g) => g.tabIds),
+            ).map((d) => d.id),
+          );
+          if ([...closing].some((id) => !allowed.has(id)))
+            throw Error('Duplicates changed since this review. Analyze again before applying.');
+          for (const id of closing) {
+            const live = s.bindings.find((b) => b.nodeId === id);
+            if (live) await this.api.tabs.remove(live.tabId);
+            closeNode(s, id, 'remove');
+          }
+        }
+        const plan = {
+          ...c.plan,
+          groups: c.plan.groups.map((g) => ({
+            ...g,
+            tabIds: g.tabIds.filter((id) => !closing.has(id)),
+          })),
+        };
+        s.lastAIReport = {
+          ...applyPlan(s, plan, c.groupIds, c.createRules, c.nativeGroups),
+          duplicates: closing.size,
+        };
       } else if (c.type === 'pinGrid') {
         configureGrid(s, c.id, c.columns, c.rows);
       } else if (c.type === 'pinTile') {

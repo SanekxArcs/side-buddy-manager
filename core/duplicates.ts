@@ -142,6 +142,24 @@ export function duplicatePreview(s: State, mode: DuplicateMode, workspaceId?: st
   };
 }
 
+/**
+ * Extra open copies among the given tabs that are safe to close: one copy per exact
+ * address stays (protected or annotated copies first), and protected or annotated
+ * copies are never listed.
+ */
+export function duplicateExtras(s: State, tabIds: string[]): { id: string; keeperId: string }[] {
+  const ids = new Set(tabIds);
+  const extras: { id: string; keeperId: string }[] = [];
+  for (const group of duplicatePreview(s, 'open').groups) {
+    const members = group.members.filter((m) => ids.has(m.node.id));
+    if (members.length < 2) continue;
+    const keeperId = members[0]!.node.id;
+    for (const m of members.slice(1))
+      if (!m.protected && !m.metadata) extras.push({ id: m.node.id, keeperId });
+  }
+  return extras;
+}
+
 export function validateDuplicateCleanup(
   s: State,
   mode: DuplicateMode,

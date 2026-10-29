@@ -67,6 +67,7 @@ export async function featureCommand(raw: unknown, engine: Engine): Promise<unkn
         createRules: z.boolean(),
         nativeGroups: z.boolean(),
         excludedTabIds: z.array(z.string()).max(5000).default([]),
+        closeDuplicateIds: z.array(z.string().min(1).max(128)).max(5000).default([]),
       })
       .parse(raw);
     if (locks.has(c.planId)) throw Error('This proposal is already being applied.');
@@ -88,6 +89,7 @@ export async function featureCommand(raw: unknown, engine: Engine): Promise<unkn
         groupIds: c.groupIds,
         createRules: c.createRules,
         nativeGroups: c.nativeGroups,
+        duplicateIds: c.closeDuplicateIds,
       });
       await chrome.storage.session.remove(planKey(c.planId));
       return result;

@@ -103,7 +103,7 @@ export interface State {
   redo?: TreeSnapshot[];
   snapshots?: TreeSnapshot[];
   trash?: TrashItem[];
-  lastAIReport?: { moved: number; skipped: number; folders: number; rules: number };
+  lastAIReport?: import('./ai').AIReport;
   lastDuplicateReport?: import('./duplicates').DuplicateReport;
   backupOpenTabs?: {
     nodeId: string;

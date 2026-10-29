@@ -78,7 +78,9 @@ try {
       pinned: true,
       active: false,
     });
-    return { a: a.id, b: w.tabs[0].id, c: c.id, p: p.id };
+    // A second copy of the active video page: AI grouping offers to close it.
+    const d = await chrome.tabs.create({ url: 'https://video.test/watch', active: false });
+    return { a: a.id, b: w.tabs[0].id, c: c.id, p: p.id, d: d.id };
   });
   await page.waitForFunction(
     async (id) => (await chrome.tabs.get(id)).url === 'https://design.test/home',
@@ -240,9 +242,31 @@ try {
     tabs.c,
   );
   await command({ type: 'reconcile' });
+  await page.getByText('Close duplicate tabs (1)', { exact: true }).waitFor();
+  assert.equal(
+    await page
+      .getByRole('switch', { name: 'Close duplicate tabs (1)' })
+      .getAttribute('aria-checked'),
+    'true',
+    'Duplicate cleanup is on by default',
+  );
   await page.getByRole('button', { name: 'Apply selected groups', exact: true }).click();
-  await page.getByText(/Moved 3 tabs/).waitFor();
+  await page.getByText(/Moved 3 tabs.*Closed 1 duplicate tabs/).waitFor();
   s = await command({ type: 'read' });
+  assert.equal(s.lastAIReport.duplicates, 1);
+  assert.equal(
+    await worker.evaluate(async (id) => !!(await chrome.tabs.get(id).catch(() => null)), tabs.d),
+    false,
+    'The duplicate Chrome tab is closed',
+  );
+  assert.ok(
+    s.trash.some((x) => x.node.id === node.d),
+    'The duplicate entry is restorable',
+  );
+  assert.ok(
+    s.bindings.some((b) => b.nodeId === node.b),
+    'The kept copy stays open',
+  );
   assert.equal(s.lastAIReport.skipped, 1);
   assert.equal(s.lastAIReport.rules, 1);
   const video = s.nodes.find((n) => n.title === 'Video');
@@ -255,7 +279,7 @@ try {
   assert.equal(s.bindings.find((b) => b.nodeId === node.p).groupId, -1);
   assert.equal(s.mappings.length, 2);
   console.log(
-    'PASS AI settings, model discovery, review, stale-tab skip, existing/new native groups, preserved homes/pins and opt-in rules',
+    'PASS AI settings, model discovery, review, stale-tab skip, duplicate cleanup, existing/new native groups, preserved homes/pins and opt-in rules',
   );
   await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
   await worker.evaluate(async () =>
