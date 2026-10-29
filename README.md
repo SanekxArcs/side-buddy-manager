@@ -1,8 +1,13 @@
-# Nested Tab Manager · 0.8.10
+# Nested Tab Manager · 0.8.11
 
 ## Changelog
 
 Newest first. Feature details are in the sections below.
+
+### 0.8.11
+
+- **Sleep tabs:** a moon button on a tab row puts that tab to sleep; on a folder row it puts all of the folder's open tabs to sleep. The same actions are in the item menu (**Sleep**, **Sleep all tabs**). Chrome unloads the page to free memory; the tab stays open in its place and reloads when you switch to it. The tab you are viewing and tabs playing sound stay awake. Sleeping tabs show a dimmed icon and title.
+- Protocol 21: reload the extension after updating.
 
 ### 0.8.10
 
@@ -51,6 +56,13 @@ Newest first. Feature details are in the sections below.
 - **0.5.0** · Automatic daily activity tracker.
 - **0.3.0** · Search, bookmarks and AI grouping.
 
+## Sleeping tabs · 0.8.11
+
+- Hover a tab or folder row and click the moon button, or choose **Sleep** / **Sleep all tabs** in the item menu. A folder or workspace puts every open tab inside it to sleep, including subfolders.
+- Sleeping uses Chrome's tab discarding. The page is unloaded from memory, but the tab keeps its place, title and icon in Chrome and in the tree. Switching to it reloads the page; Chrome usually restores the scroll position, but unsent form input can be lost.
+- The tab you are viewing in each window and tabs playing sound are skipped. Sleeping is not an undo step and does not change the tree.
+- Sleeping tabs show a dimmed icon, a grey live dot and a dimmed title.
+
 ## Folders on top and separated windows · 0.8.7
 
 - **Settings → Workspaces → Folders on top** (off by default, applies to every workspace). Folders form the top block of each folder and workspace, in the order you set. New tabs, tabs opened from links, and tabs moved by rules, AI grouping or Chrome groups land below the folders. A tab stays between folders only when you drag it there; it rejoins the tab block once no folder follows it or it leaves that container. **Sort A–Z / By domain** sorts folders and tabs as separate blocks. Turning the setting on moves loose tabs that sit between folders below them; turning it off leaves the order unchanged.
@@ -75,7 +87,7 @@ A slim, local Chrome MV3 side panel for daily project work. WXT + React + TypeSc
 
 The installed unpacked folder is the sibling `outputs/nested-tab-manager-chrome`. `npm run build` and `npm run zip` update it directly, copying the manifest last. Open `chrome://extensions` and click **Reload** on Nested Tab Manager. Keep Developer mode enabled. Keep the same folder to preserve the extension identity and local data.
 
-The bottom menu shows v0.8.10 (protocol 20). A compiled version/protocol handshake detects an old background worker and requests one automatic reload. Reopen the panel afterward. A repeated mismatch shows an error instead of silently ignoring buttons.
+The bottom menu shows v0.8.11 (protocol 21). A compiled version/protocol handshake detects an old background worker and requests one automatic reload. Reopen the panel afterward. A repeated mismatch shows an error instead of silently ignoring buttons.
 
 The header's light/dark button remembers the most recently selected theme in each mode. For example, Blue → light → dark returns to Blue, and Beige → dark → light returns to Beige. Both choices survive panel reloads, synchronize with search documents and are included in full backups. Older full backups remain importable; missing mode choices fall back to the imported active theme and standard White/Dark.
 
@@ -335,7 +347,7 @@ Automated browser tests open the side-panel document as an extension page and ex
 
 ## Remaining work / boundaries
 
-- Dedicated archive and template management, essentials strip, a full window chooser (only **Move back to main window** exists), tab discard/memory controls, scheduled snapshots, scheduled reminders and advanced rule priorities/regex are not implemented.
+- Dedicated archive and template management, essentials strip, a full window chooser (only **Move back to main window** exists), scheduled snapshots, scheduled reminders and advanced rule priorities/regex are not implemented.
 - No cloud/device sync, collaboration, full browser history restoration or Firefox support. Large-tree row rendering is windowed; mutations, imports and undo still use full logical snapshots, so very large histories remain a memory/serialization tradeoff.
 - Chrome does not expose its separate saved-but-closed native group catalog. Open a native saved group once to import it; save its tabs/homes inside the extension to retain an independent local copy. There is no hidden-catalog synchronization.
 - Native-tab-strip ordering is not projected from tree drag order. Group membership is; external Chrome index changes update live entries.

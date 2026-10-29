@@ -600,6 +600,12 @@ export default function TabPanel() {
         live={bindings.has(n.id)}
         windowId={bindings.get(n.id)?.windowId}
         onMoveBack={n.type === 'tab' ? moveBack(n.id) : undefined}
+        sleeping={!!bindings.get(n.id)?.discarded}
+        onSleep={
+          (indexed!.awake.get(n.id) ?? 0) > 0
+            ? () => void run({ type: 'sleep', id: n.id })
+            : undefined
+        }
         selected={selected === n.id}
         detailsOpen={detailsId === n.id && detailsView === view}
         statusTint={n.status ? colors[getStatusColor(state, n.status) ?? n.color] : undefined}

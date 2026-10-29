@@ -1,5 +1,5 @@
 import { type ReactNode } from 'react';
-import { AppWindow, Archive, FolderPlus, Pin, X } from 'lucide-react';
+import { AppWindow, Archive, FolderPlus, Moon, Pin, X } from 'lucide-react';
 import { t } from '../lib/i18n';
 import {
   COLOR_HEX as colors,
@@ -51,6 +51,26 @@ export function ItemDetails({
 }) {
   const live = state.bindings.find((b) => b.nodeId === n.id);
   const excluded = new Set(subtree(state, n.id).map((a) => a.id));
+  const awake = state.bindings.filter(
+    (b) => excluded.has(b.nodeId) && !b.discarded && !b.active && !b.audible,
+  ).length;
+  const sleep =
+    awake > 0 ? (
+      <Button
+        size="xs"
+        variant="outline"
+        disabled={busy}
+        title={t(
+          'Chrome unloads the page to free memory. The tab stays open and reloads when you switch to it.',
+        )}
+        onClick={async () => {
+          if (await run({ type: 'sleep', id: n.id })) onClose();
+        }}
+      >
+        <Moon className="size-3" />
+        {n.type === 'tab' ? t('Sleep') : t('Sleep all tabs ({0})', [awake])}
+      </Button>
+    ) : null;
   return (
     <section aria-label={t('Selected item')} className="space-y-2.5">
       <div className="flex items-start justify-between gap-2">
@@ -113,6 +133,7 @@ export function ItemDetails({
                 {t('Move back to main window')}
               </Button>
             )}
+            {sleep}
             {live ? (
               <>
                 <Button
@@ -152,6 +173,7 @@ export function ItemDetails({
               <FolderPlus />
               {t('Folder')}
             </Button>
+            {sleep}
             {n.type === 'folder' && (
               <Button
                 size="xs"

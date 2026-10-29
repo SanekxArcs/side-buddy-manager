@@ -134,6 +134,7 @@ const shapes = {
   saveCloseTree: item,
   openTree: item,
   reveal: item,
+  sleep: item,
   snapshot: { id, title: name.optional() },
   restoreSnapshot: item,
   deleteSnapshot: item,

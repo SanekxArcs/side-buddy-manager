@@ -21,6 +21,7 @@ import {
   GripVertical,
   Home,
   Layers3,
+  Moon,
   Plus,
   X,
 } from 'lucide-react';
@@ -87,6 +88,10 @@ type RowProps = {
   statusTint?: string;
   /** Live in a window other than the main one; the mark moves it back. */
   onMoveBack?: () => void;
+  /** Chrome unloaded this open tab; it reloads when you switch to it. */
+  sleeping?: boolean;
+  /** Present when the tab, or some tab in the folder, can be put to sleep. */
+  onSleep?: () => void;
 };
 export function TabFavicon({ node, className }: { node: TreeNode; className?: string }) {
   const [failed, setFailed] = useState(false);
@@ -138,6 +143,8 @@ export function Row({
   activeTab,
   statusTint,
   onMoveBack,
+  sleeping,
+  onSleep,
 }: RowProps) {
   const rowElement = useRef<HTMLDivElement>(null);
   const keyboardMenu = useRef(false);
@@ -283,15 +290,25 @@ export function Row({
                 className="relative flex size-4 shrink-0 items-center justify-center"
                 title={
                   live
-                    ? t('Live · window {0}', [windowId])
+                    ? sleeping
+                      ? t('Sleeping · window {0} · reloads when opened', [windowId])
+                      : t('Live · window {0}', [windowId])
                     : n.pending
                       ? t('Pending closure')
                       : t('Saved')
                 }
               >
-                <TabFavicon node={!live && n.home ? { ...n, url: n.home.url } : n} />
+                <TabFavicon
+                  node={!live && n.home ? { ...n, url: n.home.url } : n}
+                  className={sleeping ? 'opacity-40 grayscale' : undefined}
+                />
                 {live && (
-                  <span className="absolute -right-0.5 -bottom-0.5 size-1.5 rounded-full border border-background bg-primary" />
+                  <span
+                    className={cn(
+                      'absolute -right-0.5 -bottom-0.5 size-1.5 rounded-full border border-background',
+                      sleeping ? 'bg-muted-foreground/60' : 'bg-primary',
+                    )}
+                  />
                 )}
               </span>
             )}
@@ -327,7 +344,7 @@ export function Row({
                   )}
                 </span>
               )}
-              <span className="truncate">{n.title}</span>
+              <span className={cn('truncate', sleeping && 'text-muted-foreground')}>{n.title}</span>
             </button>
             {n.status && (
               <PopoverTrigger asChild>
@@ -379,6 +396,23 @@ export function Row({
               <span className="min-w-3 text-right text-[10px] tabular-nums text-muted-foreground/70">
                 {count}
               </span>
+            )}
+            {onSleep && (
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                className="size-5 shrink-0 text-muted-foreground/70 opacity-0 group-hover:opacity-100 hover:text-primary focus-visible:opacity-100"
+                aria-label={`${t(n.type === 'tab' ? 'Sleep' : 'Sleep all tabs')} ${n.title}`}
+                title={
+                  n.type === 'tab'
+                    ? t('Sleep · free memory, keep the tab open')
+                    : t('Sleep all open tabs · free memory, keep them open')
+                }
+                onClick={onSleep}
+                tabIndex={tabIndex}
+              >
+                <Moon className="size-3" />
+              </Button>
             )}
             {((n.type === 'tab' && live) || (n.type === 'folder' && count > 0)) && (
               <Button

@@ -3,7 +3,7 @@ import packageInfo from '../package.json';
 // Bundled constants identify the code actually running, unlike getManifest(),
 // which can describe a different revision after unpacked files are replaced.
 export const BUILD_VERSION = packageInfo.version;
-export const PROTOCOL_VERSION = 20;
+export const PROTOCOL_VERSION = 21;
 export const COMMANDS = new Set([
   'read',
   'reconcile',
@@ -52,5 +52,6 @@ export const COMMANDS = new Set([
   'reveal',
   'sort',
   'preferences',
+  'sleep',
   'aiApply',
 ]);

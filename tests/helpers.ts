@@ -106,6 +106,13 @@ export function harness(seed: State = initialState()) {
         }
         return t;
       }),
+      discard: vi.fn(async (id: number) => {
+        const t = tabs.find((t) => t.id === id);
+        if (!t) throw new Error('Tab gone');
+        if (t.active) throw new Error('Cannot discard the active tab');
+        t.discarded = true;
+        return structuredClone(t);
+      }),
       remove: vi.fn(async (id: number) => {
         const index = tabs.findIndex((t) => t.id === id);
         if (index < 0) throw new Error('Tab gone');

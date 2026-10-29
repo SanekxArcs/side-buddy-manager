@@ -105,7 +105,8 @@ export type Command =
         | 'duplicate'
         | 'saveCloseTree'
         | 'openTree'
-        | 'reveal';
+        | 'reveal'
+        | 'sleep';
       id: string;
     }
   | {
@@ -742,6 +743,7 @@ export class Engine {
           'statusMove',
           'transferTab',
           'preferences',
+          'sleep',
         ].includes(c.type) &&
         !(
           c.type === 'edit' &&
@@ -1256,6 +1258,31 @@ export class Engine {
             n.position = i;
             delete n.placedIn;
           });
+      } else if (c.type === 'sleep') {
+        // Chrome unloads the page but keeps the tab; it reloads when you switch to it.
+        const ids = new Set(subtree(s, c.id).map((n) => n.id));
+        const live = s.bindings.filter((b) => ids.has(b.nodeId) && !b.discarded);
+        const awake = live.filter((b) => !b.active && !b.audible);
+        if (getNode(s, c.id).type === 'tab' && live.length && !awake.length)
+          throw Error(
+            live[0]!.active
+              ? 'Chrome cannot put the tab you are viewing to sleep. Switch to another tab first.'
+              : 'This tab is playing sound, so it stays awake.',
+          );
+        let failed = 0;
+        for (const b of awake) {
+          try {
+            const tab = await this.api.tabs.discard(b.tabId);
+            if (!tab) throw Error();
+            // Older Chrome versions give a discarded tab a new ID.
+            if (tab.id != null) b.tabId = tab.id;
+            b.discarded = true;
+          } catch {
+            failed++;
+            this.invalidate();
+          }
+        }
+        if (failed) throw Error(`Tabs Chrome could not put to sleep: ${failed}. They stay loaded.`);
       } else if (c.type === 'preferences') {
         s.foldersFirst = c.foldersFirst;
       } else if (c.type === 'undo' || c.type === 'redo') {

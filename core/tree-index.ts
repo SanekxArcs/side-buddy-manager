@@ -17,7 +17,8 @@ export function treeIndex(s: State, withPaths = false) {
     workspace = new Map<string, string>(),
     paths = new Map<string, string>();
   const tabs = new Map<string, number>(),
-    live = new Map<string, number>();
+    live = new Map<string, number>(),
+    awake = new Map<string, number>();
   const order: TreeNode[] = [],
     stack = [...(byParent.get(null) ?? [])].reverse();
   while (stack.length) {
@@ -43,9 +44,16 @@ export function treeIndex(s: State, withPaths = false) {
     const n = order[i]!;
     tabs.set(n.id, (tabs.get(n.id) ?? 0) + Number(n.type === 'tab'));
     live.set(n.id, (live.get(n.id) ?? 0) + Number(n.type === 'tab' && bindings.has(n.id)));
+    const b = n.type === 'tab' ? bindings.get(n.id) : undefined;
+    // Open tabs that Sleep would unload: not already asleep, viewed or playing sound.
+    awake.set(
+      n.id,
+      (awake.get(n.id) ?? 0) + Number(!!b && !b.discarded && !b.active && !b.audible),
+    );
     if (n.parentId) {
       tabs.set(n.parentId, (tabs.get(n.parentId) ?? 0) + tabs.get(n.id)!);
       live.set(n.parentId, (live.get(n.parentId) ?? 0) + live.get(n.id)!);
+      awake.set(n.parentId, (awake.get(n.parentId) ?? 0) + awake.get(n.id)!);
     }
   }
   function descendants(id: string) {
@@ -60,5 +68,16 @@ export function treeIndex(s: State, withPaths = false) {
     }
     return result;
   }
-  return { byId, byParent, bindings, archived, workspace, paths, tabs, live, descendants };
+  return {
+    byId,
+    byParent,
+    bindings,
+    archived,
+    workspace,
+    paths,
+    tabs,
+    live,
+    awake,
+    descendants,
+  };
 }

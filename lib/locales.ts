@@ -734,6 +734,16 @@ A Work Buddy write key is required|Потрібен ключ запису Work B
 Allow access to the Work Buddy server first|Спочатку дозвольте доступ до сервера Work Buddy|Najpierw zezwól na dostęp do serwera Work Buddy
 Browser activity day exceeds the 5 MB sync limit|День активності браузера перевищує ліміт синхронізації 5 МБ|Dzień aktywności przeglądarki przekracza limit synchronizacji 5 MB
 Invalid Work Buddy sync confirmation|Недійсне підтвердження синхронізації Work Buddy|Nieprawidłowe potwierdzenie synchronizacji Work Buddy
+Sleep|Приспати|Uśpij
+Sleep all tabs|Приспати всі вкладки|Uśpij wszystkie karty
+Sleep all tabs ({0})|Приспати всі вкладки ({0})|Uśpij wszystkie karty ({0})
+Sleeping · window {0} · reloads when opened|Спить · вікно {0} · перезавантажиться під час відкриття|Uśpiona · okno {0} · przeładuje się po otwarciu
+Sleep · free memory, keep the tab open|Приспати · звільнити пам'ять, вкладка лишається відкритою|Uśpij · zwolnij pamięć, karta pozostaje otwarta
+Sleep all open tabs · free memory, keep them open|Приспати всі відкриті вкладки · звільнити пам'ять, вони лишаються відкритими|Uśpij wszystkie otwarte karty · zwolnij pamięć, pozostaną otwarte
+Chrome unloads the page to free memory. The tab stays open and reloads when you switch to it.|Chrome вивантажує сторінку, щоб звільнити пам'ять. Вкладка лишається відкритою й перезавантажується, коли ви на неї переходите.|Chrome zwalnia stronę z pamięci. Karta pozostaje otwarta i przeładuje się, gdy do niej przejdziesz.
+Chrome cannot put the tab you are viewing to sleep. Switch to another tab first.|Chrome не може приспати вкладку, яку ви зараз переглядаєте. Спершу перейдіть на іншу вкладку.|Chrome nie może uśpić karty, którą teraz oglądasz. Najpierw przejdź do innej karty.
+This tab is playing sound, so it stays awake.|Ця вкладка відтворює звук, тому не засинає.|Ta karta odtwarza dźwięk, więc nie zostanie uśpiona.
+Tabs Chrome could not put to sleep: {0}. They stay loaded.|Вкладок, які Chrome не зміг приспати: {0}. Вони лишаються завантаженими.|Karty, których Chrome nie uśpił: {0}. Pozostają załadowane.
 `;
 export const messages: Record<string, readonly [string, string]> = Object.fromEntries(
   rows
