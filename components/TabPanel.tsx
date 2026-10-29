@@ -1,16 +1,15 @@
 import { NativeTabDrag } from './NativeTabDrag';
 import { t, useLanguage, errorText, readLanguage } from '../lib/i18n';
-import { TreeLines, treeGuides, type Guide } from './TreeLines';
+import { TreeLines, treeGuides } from './TreeLines';
 import { WindowedList } from './WindowedList';
 import { KeyboardTree } from './KeyboardTree';
 import { treeIndex } from '../core/tree-index';
 import { treeCollision } from '../lib/tree-drop';
 import { folderSections, isArchived, type FolderRow } from '../core/folder-archive';
-import { PinGrid, PinGridSettings, PinTileSettings } from './PinGrid';
-import { pinLayout, type Tile } from '../core/pin-grid';
-import { FolderStatusPicker } from './StatusSettings';
+import { PinGrid, PinGridSettings } from './PinGrid';
+import { pinLayout } from '../core/pin-grid';
 import { ActivityTracker } from './ActivityTracker';
-import { ProjectFocus, ProjectTime } from './ProjectFocus';
+import { ProjectFocus } from './ProjectFocus';
 import { useActivity } from '../lib/use-activity';
 import { formatActivity } from '../core/activity';
 import { temporaryHome } from '../core/home';
@@ -22,9 +21,7 @@ import {
   useMemo,
   useRef,
   useState,
-  type ReactNode,
   type KeyboardEvent as ReactKeyboardEvent,
-  type PointerEvent as ReactPointerEvent,
 } from 'react';
 import {
   DndContext,
@@ -32,27 +29,18 @@ import {
   closestCenter,
   DragOverlay,
   KeyboardSensor,
-  PointerSensor,
-  useDraggable,
-  useDndContext,
-  useDroppable,
   useSensor,
   useSensors,
   type DragEndEvent,
 } from '@dnd-kit/core';
 import {
-  AppWindow,
   Archive,
-  Play,
   Check,
   ChevronDown,
   ChevronRight,
   Clock3,
-  FileText,
   Folder,
   FolderPlus,
-  GripVertical,
-  Home,
   Layers3,
   Moon,
   Pin,
@@ -65,16 +53,12 @@ import {
 } from 'lucide-react';
 import { AITools } from './AITools';
 import { UnifiedSearch } from './UnifiedSearch';
-import { ItemExtras, Library } from './ItemExtras';
+import { Library } from './ItemExtras';
 import { Button } from './ui/button';
-import { Input } from './ui/input';
 import { Badge } from './ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
 import { Popover, PopoverContent, PopoverTrigger, PopoverAnchor } from './ui/popover';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
-import { Separator } from './ui/separator';
-import { Switch } from './ui/switch';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
+import { TooltipProvider } from './ui/tooltip';
 import { cn } from '../lib/utils';
 import {
   COLOR_HEX as colors,
@@ -86,759 +70,19 @@ import {
   getNode,
   INBOX,
   mainWindowId,
-  subtree,
-  type Color,
   type PanelState,
-  type State,
   type TreeNode,
 } from '../core/model';
 import type { Command } from '../core/engine';
-import { BUILD_VERSION, PROTOCOL_VERSION } from '../shared/protocol';
-
-let connection: Promise<void> | undefined;
-async function verifyBackground(): Promise<void> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const result = await Promise.race([
-    chrome.runtime
-      .sendMessage({ channel: 'nested-tabs', command: { type: 'handshake' } })
-      .catch(() => undefined),
-    new Promise<undefined>((resolve) => {
-      timer = setTimeout(() => resolve(undefined), 4000);
-    }),
-  ]).finally(() => clearTimeout(timer));
-  if (
-    result?.ok &&
-    result.value?.version === BUILD_VERSION &&
-    result.value?.protocol === PROTOCOL_VERSION
-  )
-    return;
-  const stored = await chrome.storage.local.get('backgroundUpgrade');
-  const prior = stored.backgroundUpgrade as { version?: string; time?: number } | undefined;
-  if (prior?.version !== BUILD_VERSION || Date.now() - (prior.time ?? 0) > 60000) {
-    await chrome.storage.local.set({
-      backgroundUpgrade: { version: BUILD_VERSION, time: Date.now() },
-    });
-    chrome.runtime.reload();
-    throw new Error('Updating the background service. Reopen Nested Tabs from its toolbar icon.');
-  }
-  throw new Error(
-    'The panel and background versions do not match. Reload Nested Tab Manager in chrome://extensions, then reopen the panel.',
-  );
-}
-
-async function request(command: Command): Promise<PanelState | string> {
-  connection ??= verifyBackground().catch((error) => {
-    connection = undefined;
-    throw error;
-  });
-  await connection;
-  const response = await chrome.runtime.sendMessage({ channel: 'nested-tabs', command });
-  if (!response?.ok)
-    throw new Error(
-      response?.error || 'Background service unavailable. Reload the extension and try again.',
-    );
-  return response.value;
-}
-class RowPointerSensor extends PointerSensor {
-  static override activators = [
-    {
-      eventName: 'onPointerDown' as const,
-      handler: ({ nativeEvent: e }: ReactPointerEvent) => {
-        const target = e.target as Element;
-        if (
-          e.button !== 0 ||
-          e.ctrlKey ||
-          e.metaKey ||
-          e.shiftKey ||
-          target.closest('input,select,textarea,a,[role=switch],[data-native-tab]')
-        )
-          return false;
-        const button = target.closest('button');
-        return (
-          !button ||
-          button.classList.contains('row-title') ||
-          button.classList.contains('drag-handle') ||
-          button.hasAttribute('data-drag-surface')
-        );
-      },
-    },
-  ];
-}
-type Form = {
-  kind: 'workspace' | 'folder' | 'tab' | 'edit';
-  parentId?: string;
-  id?: string;
-  title: string;
-  url: string;
-};
-function IconButton({
-  label,
-  children,
-  onClick,
-  disabled,
-  className,
-}: {
-  label: string;
-  children: ReactNode;
-  onClick?: () => void;
-  disabled?: boolean;
-  className?: string;
-}) {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          aria-label={label}
-          onClick={onClick}
-          disabled={disabled}
-          className={cn('text-muted-foreground', className)}
-        >
-          {children}
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent side="bottom" className="px-2 py-1 text-[10px]">
-        {label}
-      </TooltipContent>
-    </Tooltip>
-  );
-}
-function CompactSelect({
-  label,
-  value,
-  onChange,
-  items,
-  disabled,
-  className,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  items: { id: string; label: string }[];
-  disabled?: boolean;
-  className?: string;
-}) {
-  return (
-    <Select value={value} onValueChange={onChange} disabled={disabled}>
-      <SelectTrigger aria-label={label} className={cn('compact-select min-w-0', className)}>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent position="popper" align="end" className="max-h-60 min-w-36">
-        <div className="max-w-64">
-          {items.map((item) => (
-            <SelectItem
-              key={item.id}
-              value={item.id}
-              data-value={item.id}
-              className="min-h-7 py-1 text-xs"
-            >
-              <span className="truncate">{item.label}</span>
-            </SelectItem>
-          ))}
-        </div>
-      </SelectContent>
-    </Select>
-  );
-}
-type RowProps = {
-  tabIndex: number;
-  onNavigate: (event: ReactKeyboardEvent<HTMLElement>) => void;
-  guide?: Guide;
-  view?: string;
-  context?: boolean;
-  node: TreeNode;
-  depth: number;
-  live: boolean;
-  windowId?: number;
-  selected: boolean;
-  detailsOpen: boolean;
-  onSelect: () => void;
-  onDetails: (open: boolean) => void;
-  onOpen: () => void;
-  onClose: () => void;
-  onSaveClose: () => void;
-  onOpenTree: () => void;
-  liveCount: number;
-  onToggle: () => void;
-  searching: boolean;
-  details: ReactNode;
-  count: number;
-  onHome: () => void;
-  onDuplicate: () => void;
-  multi: boolean;
-  checked: boolean;
-  onCheck: () => void;
-  onGesture: (range: boolean) => void;
-  activeTab: boolean;
-  statusTint?: string;
-  /** Live in a window other than the main one; the mark moves it back. */
-  onMoveBack?: () => void;
-};
-function TabFavicon({ node, className }: { node: TreeNode; className?: string }) {
-  const [failed, setFailed] = useState(false);
-  const icon = new URL(chrome.runtime.getURL('/_favicon/'));
-  icon.searchParams.set('pageUrl', node.url ?? 'about:blank');
-  icon.searchParams.set('size', '32');
-  useEffect(() => setFailed(false), [node.url]);
-  return failed ? (
-    <FileText aria-hidden="true" className={cn('size-3.5 text-muted-foreground/70', className)} />
-  ) : (
-    <img
-      draggable={false}
-      src={icon.href}
-      alt=""
-      className={cn('size-3.5 shrink-0 rounded-sm', className)}
-      onError={() => setFailed(true)}
-    />
-  );
-}
-function Row({
-  tabIndex,
-  onNavigate,
-  guide,
-  view = 'main',
-  context = false,
-  node: n,
-  depth,
-  live,
-  windowId,
-  selected,
-  detailsOpen,
-  onSelect,
-  onDetails,
-  onOpen,
-  onClose,
-  onSaveClose,
-  onOpenTree,
-  liveCount,
-  onToggle,
-  searching,
-  details,
-  count,
-  onHome,
-  onDuplicate,
-  multi,
-  checked,
-  onCheck,
-  onGesture,
-  activeTab,
-  statusTint,
-  onMoveBack,
-}: RowProps) {
-  const rowElement = useRef<HTMLDivElement>(null);
-  const keyboardMenu = useRef(false);
-  const instance = `${view}:${n.id}`;
-  const drag = useDraggable({ id: instance, data: { nodeId: n.id } });
-  const dropData = { row: instance, nodeId: n.id, folder: n.type === 'folder' };
-  const inside = useDroppable({
-    id: `inside:${instance}`,
-    disabled: n.type === 'tab',
-    data: { ...dropData, mode: 'inside' },
-  });
-  const before = useDroppable({ id: `before:${instance}`, data: { ...dropData, mode: 'before' } });
-  const after = useDroppable({ id: `after:${instance}`, data: { ...dropData, mode: 'after' } });
-  return (
-    <div
-      role="treeitem"
-      ref={rowElement}
-      tabIndex={tabIndex}
-      aria-label={n.title}
-      className="rounded outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset"
-      onKeyDown={(e) => {
-        if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) keyboardMenu.current = true;
-        onNavigate(e);
-      }}
-      onFocus={(e) => {
-        if (e.target === e.currentTarget) onSelect();
-      }}
-      data-node-id={n.id}
-      data-tree-view={view}
-      aria-level={depth + 1}
-      aria-selected={selected}
-      aria-expanded={n.type === 'folder' ? n.expanded : undefined}
-    >
-      <Popover open={detailsOpen} onOpenChange={onDetails}>
-        <PopoverAnchor asChild>
-          <div
-            ref={(element) => {
-              inside.setNodeRef(element);
-              before.setNodeRef(element);
-              after.setNodeRef(element);
-              drag.setNodeRef(element);
-            }}
-            draggable={live && n.type === 'tab'}
-            data-native-tab={live && n.type === 'tab' ? n.id : undefined}
-            onPointerDown={(event) => drag.listeners?.onPointerDown?.(event)}
-            className={cn(
-              'tree-row group select-none',
-              context && 'text-muted-foreground',
-              (selected || checked) && 'selected',
-              activeTab && 'bg-primary/10 shadow-[inset_2px_0_0_var(--primary)]',
-              inside.isOver && 'drop-in',
-              drag.isDragging && 'dragging',
-            )}
-            style={{ paddingLeft: 4 + Math.min(depth, 6) * 12 }}
-            onClickCapture={(e) => {
-              if (
-                (e.ctrlKey || e.metaKey || e.shiftKey) &&
-                !(e.target as Element).closest('input')
-              ) {
-                e.preventDefault();
-                e.stopPropagation();
-                onGesture(e.shiftKey);
-              }
-            }}
-            onAuxClick={(e) => {
-              if (e.button === 1 && n.type === 'tab') {
-                e.preventDefault();
-                onDuplicate();
-              }
-            }}
-            onMouseDown={(e) => {
-              if (e.button === 1) e.preventDefault();
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
-                keyboardMenu.current = true;
-                e.preventDefault();
-                e.stopPropagation();
-                onSelect();
-                onDetails(true);
-              }
-            }}
-            onContextMenu={(e) => {
-              e.preventDefault();
-              onSelect();
-              onDetails(true);
-            }}
-            onClick={(e) => {
-              if (!(e.target as Element).closest('button,input,select,textarea,a')) {
-                onSelect();
-                onDetails(false);
-                if (n.type === 'tab') onOpen();
-                else onToggle();
-              }
-            }}
-          >
-            <TreeLines guide={guide} />
-            <span
-              data-pointer-over={before.isOver || undefined}
-              data-drop-indicator="before"
-              className="native-drop-indicator pointer-events-none absolute -top-px right-0 left-0 z-20 h-0.5 rounded bg-primary"
-            />
-            <span
-              data-pointer-over={after.isOver || undefined}
-              data-drop-indicator="after"
-              className="native-drop-indicator pointer-events-none absolute -bottom-px right-0 left-0 z-20 h-0.5 rounded bg-primary"
-            />
-            {multi && (
-              <input
-                type="checkbox"
-                aria-label={t('Select {0}', [n.title])}
-                checked={checked}
-                onChange={onCheck}
-                className="mx-1 size-3 accent-primary"
-                tabIndex={tabIndex}
-              />
-            )}
-            <button
-              className="drag-handle flex h-5 w-3 shrink-0 touch-none items-center text-muted-foreground/30 opacity-0 outline-none group-hover:opacity-100 focus-visible:opacity-100"
-              ref={drag.setActivatorNodeRef}
-              {...drag.attributes}
-              onKeyDown={(event) => drag.listeners?.onKeyDown?.(event)}
-              aria-label={t('Drag {0}', [n.title])}
-              tabIndex={tabIndex}
-            >
-              <GripVertical className="size-3" />
-            </button>
-            {n.type === 'folder' ? (
-              <button
-                className="flex size-4 shrink-0 items-center text-muted-foreground"
-                aria-label={n.expanded ? t('Collapse folder') : t('Expand folder')}
-                onClick={onToggle}
-                tabIndex={tabIndex}
-              >
-                {n.expanded || searching ? (
-                  <ChevronDown className="size-3" />
-                ) : (
-                  <ChevronRight className="size-3" />
-                )}
-              </button>
-            ) : (
-              <span
-                className="relative flex size-4 shrink-0 items-center justify-center"
-                title={
-                  live
-                    ? t('Live · window {0}', [windowId])
-                    : n.pending
-                      ? t('Pending closure')
-                      : t('Saved')
-                }
-              >
-                <TabFavicon node={!live && n.home ? { ...n, url: n.home.url } : n} />
-                {live && (
-                  <span className="absolute -right-0.5 -bottom-0.5 size-1.5 rounded-full border border-background bg-primary" />
-                )}
-              </span>
-            )}
-            <button
-              className="row-title"
-              onClick={() => {
-                onSelect();
-                onDetails(false);
-                if (n.type === 'tab') onOpen();
-                else onToggle();
-              }}
-              title={(!live && n.home ? n.home.url : n.url) || n.title}
-              tabIndex={tabIndex}
-            >
-              {n.type === 'folder' && (
-                <span className="flex size-3.5 shrink-0 items-center justify-center">
-                  {n.icon ? (
-                    n.icon.startsWith('data:') ? (
-                      <img
-                        draggable={false}
-                        src={n.icon}
-                        alt=""
-                        className="size-3.5 object-contain"
-                      />
-                    ) : (
-                      <span>{n.icon}</span>
-                    )
-                  ) : (
-                    <Folder
-                      className="size-3.5 shrink-0"
-                      style={{ color: colors[n.color], fill: colors[n.color], fillOpacity: 0.25 }}
-                    />
-                  )}
-                </span>
-              )}
-              <span className="truncate">{n.title}</span>
-            </button>
-            {n.status && (
-              <PopoverTrigger asChild>
-                <button
-                  className="flex max-w-20 shrink-0 items-center gap-1 rounded border px-1 text-[9px] text-foreground"
-                  style={{
-                    backgroundColor: statusTint ? `${statusTint}20` : undefined,
-                    borderColor: statusTint ? `${statusTint}50` : undefined,
-                  }}
-                  title={n.status}
-                  aria-label={t('Change status for {0}', [n.title])}
-                  onClick={onSelect}
-                  tabIndex={tabIndex}
-                >
-                  <span
-                    className="size-1.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: statusTint }}
-                  />
-                  <span className="truncate">{n.status}</span>
-                </button>
-              </PopoverTrigger>
-            )}
-            {onMoveBack && (
-              <button
-                className="flex size-4 shrink-0 items-center justify-center rounded text-warning/80 hover:text-primary"
-                aria-label={t('Move back to main window {0}', [n.title])}
-                title={t('Open in another window · click to move back to the main window')}
-                onClick={onMoveBack}
-                tabIndex={tabIndex}
-              >
-                <AppWindow className="size-3" />
-              </button>
-            )}
-            {n.favorite && (
-              <span className="text-[10px] text-warning" title={t('Favorite')}>
-                ★
-              </span>
-            )}
-            {n.nativeEnabled && (
-              <Layers3
-                className="size-3 shrink-0 text-primary/60"
-                aria-label={t('Mapped Chrome group')}
-              />
-            )}
-            {n.pending && (
-              <Clock3 className="size-3 shrink-0 text-warning" aria-label={t('Pending closure')} />
-            )}
-            {n.type === 'folder' && (
-              <span className="min-w-3 text-right text-[10px] tabular-nums text-muted-foreground/70">
-                {count}
-              </span>
-            )}
-            {((n.type === 'tab' && live) || (n.type === 'folder' && count > 0)) && (
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                className="size-5 shrink-0 text-muted-foreground/70 hover:text-primary"
-                aria-label={`${t(n.type === 'tab' ? 'Save and close' : liveCount > 0 ? 'Save and close group' : 'Open group')} ${n.title}`}
-                title={
-                  n.type === 'tab'
-                    ? t('Save & close · keep in extension')
-                    : liveCount > 0
-                      ? t('Save & close all {0} open tabs · keep group', [liveCount])
-                      : t('Open all {0} saved tabs', [count])
-                }
-                onClick={n.type === 'tab' || liveCount > 0 ? onSaveClose : onOpenTree}
-                tabIndex={tabIndex}
-              >
-                {n.type === 'folder' && liveCount === 0 ? (
-                  <Play className="size-3" />
-                ) : (
-                  <Archive className="size-3" />
-                )}
-              </Button>
-            )}
-            {n.type === 'tab' && (
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                className="size-5 shrink-0 text-muted-foreground/70"
-                aria-label={`${t(n.home ? (live ? 'Close saved tab' : 'Remove saved place') : live ? 'Close and remove' : 'Remove')} ${n.title}`}
-                title={
-                  n.home
-                    ? live
-                      ? t('Close · saved home stays')
-                      : t('Remove saved place')
-                    : t('Close and remove tab')
-                }
-                onClick={onClose}
-                tabIndex={tabIndex}
-              >
-                <X className="size-3" />
-              </Button>
-            )}
-            {n.home && (
-              <button
-                aria-label={t('Return home {0}', [n.title])}
-                title={
-                  live && n.url !== n.home.url
-                    ? t('Away from home · return to saved address')
-                    : t('Saved home')
-                }
-                className={cn(
-                  'flex size-5 shrink-0 items-center justify-center rounded hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
-                  live && n.url !== n.home.url ? 'text-warning' : 'text-primary/80',
-                )}
-                onClick={onHome}
-                tabIndex={tabIndex}
-              >
-                <Home className="size-3.5" />
-              </button>
-            )}
-          </div>
-        </PopoverAnchor>
-        <PopoverContent
-          onCloseAutoFocus={(e) => {
-            if (keyboardMenu.current) {
-              e.preventDefault();
-              rowElement.current?.focus({ preventScroll: true });
-              keyboardMenu.current = false;
-            }
-          }}
-          align="end"
-          sideOffset={3}
-          collisionPadding={8}
-          className="w-64 overflow-y-auto p-3"
-          style={{ maxHeight: 'min(460px, var(--radix-popover-content-available-height))' }}
-        >
-          {details}
-        </PopoverContent>
-      </Popover>
-    </div>
-  );
-}
-/** Full path label for a container: "Workspace · Workspace root" or "Parent / Child". */
-function containerLabel(state: State, n: TreeNode): string {
-  return n.type === 'workspace'
-    ? `${n.title} · ${t('Workspace root')}`
-    : ancestors(state, n.id)
-        .reverse()
-        .map((p) => p.title)
-        .join(' / ');
-}
-function RootDrop({
-  id,
-  busy,
-  onNewTab,
-  dragging,
-}: {
-  id: string;
-  busy: boolean;
-  onNewTab: () => void;
-  dragging: boolean;
-}) {
-  const drop = useDroppable({ id: `inside:${id}` });
-  const { active: pointerActive } = useDndContext();
-  const active = pointerActive || dragging;
-  return (
-    <div
-      ref={drop.setNodeRef}
-      data-root-drop={id}
-      className={cn('root-drop', !active && 'border-solid', drop.isOver && 'drop-in')}
-    >
-      {active ? (
-        t('Move to workspace root')
-      ) : (
-        <Button
-          variant="ghost"
-          size="xs"
-          className="h-full w-full justify-center gap-1 text-[10px]"
-          aria-label={t('New tab')}
-          disabled={busy}
-          onClick={onNewTab}
-        >
-          <Plus className="size-3" />
-          {t('New tab')}
-        </Button>
-      )}
-    </div>
-  );
-}
-
-function PinnedTab({
-  node,
-  tile,
-  windowId,
-  activeTab,
-  live,
-  open,
-  onDetails,
-  onOpen,
-  onDuplicate,
-  details,
-  selection,
-  onCheck,
-}: {
-  node: TreeNode;
-  tile: Tile;
-  selection?: ReactNode;
-  onCheck: () => void;
-  onDuplicate: () => void;
-  windowId?: number;
-  activeTab: boolean;
-  live: boolean;
-  open: boolean;
-  onDetails: (open: boolean) => void;
-  onOpen: () => void;
-  details: ReactNode;
-}) {
-  const drag = useDraggable({ id: node.id });
-  return (
-    <Popover open={open} onOpenChange={onDetails}>
-      <div
-        className={cn(
-          'group relative z-10 min-h-0 min-w-0 rounded-lg',
-          drag.isDragging && 'opacity-30',
-        )}
-        style={{
-          gridColumn: `${tile.x + 1} / span ${tile.w}`,
-          gridRow: `${tile.y + 1} / span ${tile.h}`,
-        }}
-        draggable={live}
-        data-native-tab={live ? node.id : undefined}
-        data-pinned-node-id={node.id}
-        ref={(element) => {
-          drag.setNodeRef(element);
-        }}
-        onPointerDown={(event) => drag.listeners?.onPointerDown?.(event)}
-        onMouseDown={(e) => {
-          if (e.button === 1) e.preventDefault();
-        }}
-        onAuxClick={(e) => {
-          if (e.button === 1) {
-            e.preventDefault();
-            onDuplicate();
-          }
-        }}
-      >
-        {selection}
-        <PopoverAnchor asChild>
-          <Button
-            data-drag-surface
-            ref={drag.setActivatorNodeRef}
-            {...drag.attributes}
-            onKeyDown={(event) => drag.listeners?.onKeyDown?.(event)}
-            variant="outline"
-            className={cn(
-              'relative flex size-full min-h-0 min-w-0 flex-col gap-1 overflow-hidden cursor-grab rounded-lg border-border/80 bg-muted/40 p-0 shadow-none hover:border-primary/40 hover:bg-accent active:cursor-grabbing',
-              activeTab && 'border-primary bg-accent ring-1 ring-primary/50',
-            )}
-            aria-current={activeTab ? 'page' : undefined}
-            aria-label={`${t(live ? 'Switch to pinned' : 'Open saved pinned')} ${node.title}`}
-            title={`${node.title}\n${live ? t('Pinned · window {0}', [windowId]) : t('Saved pinned · click to reopen')}\n${(!live && node.home ? node.home.url : node.url) ?? ''}`}
-            onClick={(event) => {
-              if (event.ctrlKey || event.metaKey || event.shiftKey) {
-                event.preventDefault();
-                onCheck();
-              } else if (!drag.isDragging) onOpen();
-            }}
-            onKeyDownCapture={(e) => {
-              if (e.key === ' ' && (e.ctrlKey || e.metaKey)) {
-                e.preventDefault();
-                e.stopPropagation();
-                onCheck();
-                return;
-              }
-              if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
-                e.preventDefault();
-                onDetails(true);
-              }
-            }}
-            onContextMenu={(e) => {
-              e.preventDefault();
-              onDetails(true);
-            }}
-          >
-            {node.icon ? (
-              node.icon.startsWith('data:') ? (
-                <img
-                  alt=""
-                  src={node.icon}
-                  draggable={false}
-                  className={cn(
-                    'pointer-events-none object-contain',
-                    tile.w > 1 && tile.h > 1
-                      ? 'size-10 max-h-[60%] max-w-[75%]'
-                      : 'size-5 max-h-[75%] max-w-[75%]',
-                  )}
-                />
-              ) : (
-                <span className={tile.w > 1 && tile.h > 1 ? 'text-3xl' : 'text-lg'}>
-                  {node.icon}
-                </span>
-              )
-            ) : (
-              <TabFavicon
-                node={!live && node.home ? { ...node, url: node.home.url } : node}
-                className={tile.w > 1 && tile.h > 1 ? 'size-8' : 'size-4'}
-              />
-            )}
-            {tile.w > 1 && tile.h > 1 && (
-              <span className="w-full truncate px-1 text-[10px] font-medium">
-                {node.customTitle ?? node.title}
-              </span>
-            )}
-            {!live && (
-              <span
-                className="absolute bottom-1 left-1 size-1 rounded-full bg-muted-foreground/70"
-                aria-label={t('Saved pinned tab')}
-              />
-            )}
-          </Button>
-        </PopoverAnchor>
-      </div>
-      <PopoverContent
-        align="start"
-        collisionPadding={8}
-        className="w-64 max-h-[75vh] overflow-y-auto p-3"
-      >
-        {details}
-      </PopoverContent>
-    </Popover>
-  );
-}
+import { BUILD_VERSION } from '../shared/protocol';
+import { request } from '../lib/panel-request';
+import { useFollowActive } from '../lib/use-follow-active';
+import { IconButton, CompactSelect } from './CompactControls';
+import { Row, RootDrop, RowPointerSensor, TabFavicon } from './TreeRow';
+import { PinnedTab } from './PinnedTab';
+import { ItemDetails } from './ItemDetails';
+import { DeleteContainersDialog, ItemFormDialog, type ItemForm } from './PanelDialogs';
+import { containerLabel } from './CompactControls';
 
 export default function TabPanel() {
   const [theme, setTheme, toggleTheme] = useTheme();
@@ -936,7 +180,7 @@ export default function TabPanel() {
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [form, setForm] = useState<Form>();
+  const [form, setForm] = useState<ItemForm>();
   const [deleteId, setDeleteId] = useState<string>();
   const [deleteFolderIds, setDeleteFolderIds] = useState<string[]>();
   const canDeleteSelectedFolders =
@@ -972,61 +216,7 @@ export default function TabPanel() {
     chrome.runtime.onMessage.addListener(listener);
     return () => chrome.runtime.onMessage.removeListener(listener);
   }, [refresh]);
-  const lastLocated = useRef('');
-  const lastFocusedWindow = useRef<number | undefined>(undefined);
-  const locateGeneration = useRef(0);
-  const [focusedWindowId, setFocusedWindowId] = useState<number>();
-  const locateActive = useCallback(async (force = false, windowHint?: number) => {
-    const generation = ++locateGeneration.current;
-    const preferred = windowHint ?? lastFocusedWindow.current;
-    const window =
-      preferred === undefined
-        ? await chrome.windows.getLastFocused({ windowTypes: ['normal'] })
-        : await chrome.windows
-            .get(preferred)
-            .catch(() => chrome.windows.getLastFocused({ windowTypes: ['normal'] }));
-    if (!window.focused || window.incognito || window.type !== 'normal' || window.id === undefined)
-      return;
-    lastFocusedWindow.current = window.id;
-    setFocusedWindowId(window.id);
-    const [tab] = await chrome.tabs.query({ active: true, windowId: window.id });
-    if (!tab?.id || tab.incognito || (tab.url ?? '').startsWith(chrome.runtime.getURL('/'))) return;
-    const key = `${window.id}:${tab.id}`;
-    if (!force && lastLocated.current === key) return;
-    const fresh = (await request({ type: 'read' })) as PanelState;
-    if (generation !== locateGeneration.current) return;
-    const binding = fresh.bindings.find((b) => b.tabId === tab.id);
-    if (!binding) return;
-    const revealed = await request({ type: 'reveal', id: binding.nodeId });
-    if (generation !== locateGeneration.current) return;
-    lastLocated.current = key;
-    if (typeof revealed !== 'string') setState(revealed);
-  }, []);
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const schedule = (force = false, windowHint?: number) => {
-      clearTimeout(timer);
-      timer = setTimeout(() => void locateActive(force, windowHint).catch(() => {}), 80);
-    };
-    const activated = (info: { windowId: number }) => schedule(false, info.windowId);
-    const focused = (id: number) => {
-      if (id !== chrome.windows.WINDOW_ID_NONE) schedule(true, id);
-    };
-    const visible = () => {
-      if (document.visibilityState === 'visible') schedule(true);
-    };
-    chrome.tabs.onActivated.addListener(activated);
-    chrome.windows.onFocusChanged.addListener(focused);
-    document.addEventListener('visibilitychange', visible);
-    schedule(true);
-    return () => {
-      clearTimeout(timer);
-      locateGeneration.current++;
-      chrome.tabs.onActivated.removeListener(activated);
-      chrome.windows.onFocusChanged.removeListener(focused);
-      document.removeEventListener('visibilitychange', visible);
-    };
-  }, [locateActive]);
+  const { focusedWindowId, locateActive } = useFollowActive(setState);
   const run = async (command: Command) => {
     if ((command.type === 'open' || command.type === 'returnHome') && state) {
       const node = state.nodes.find((n) => n.id === command.id);
@@ -1151,7 +341,7 @@ export default function TabPanel() {
     uniqueRows.add(item.n.id);
     return true;
   });
-  const newItem = (kind: Form['kind']) => {
+  const newItem = (kind: ItemForm['kind']) => {
     setDetailsId(undefined);
     setForm({ kind, parentId: kind === 'folder' ? current.id : destination, title: '', url: '' });
   };
@@ -1290,245 +480,36 @@ export default function TabPanel() {
       </button>
     </div>
   );
-  const details = (n: TreeNode) => {
-    const live = bindings.get(n.id);
-    const excluded = new Set(indexed!.descendants(n.id).map((a) => a.id));
-    return (
-      <section aria-label={t('Selected item')} className="space-y-2.5">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <h2 className="truncate text-xs font-semibold">{n.title}</h2>
-            <p className="mt-0.5 truncate text-[10px] text-muted-foreground">
-              {n.type === 'tab'
-                ? n.url
-                : n.type === 'workspace'
-                  ? t('Workspace · all windows')
-                  : t('Folder settings')}
-            </p>
-          </div>
-          <Button
-            size="icon-xs"
-            variant="ghost"
-            className="size-4 text-muted-foreground"
-            aria-label={t('Close item details')}
-            onClick={() => setDetailsId(undefined)}
-          >
-            <X className="size-3" />
-          </Button>
-        </div>
-        {n.type !== 'tab' && (
-          <FolderStatusPicker
-            node={n}
-            state={state}
-            run={run}
-            onManage={() => {
-              setDetailsId(undefined);
-              setStatusRequest((value) => value + 1);
-            }}
-          />
-        )}
-        <div className="flex flex-wrap gap-1">
-          {n.type === 'tab' ? (
-            <>
-              <Button
-                size="xs"
-                variant="secondary"
-                disabled={busy}
-                onClick={() => void run({ type: 'open', id: n.id })}
-              >
-                {live ? t('Switch to tab ↗') : t('Open link ↗')}
-              </Button>
-              <Button
-                size="xs"
-                variant="outline"
-                disabled={busy}
-                onClick={() =>
-                  void run({ type: 'pin', id: n.id, pinned: !(live?.pinned ?? n.home?.pinned) })
-                }
-              >
-                <Pin className="size-3" />
-                {(live?.pinned ?? n.home?.pinned) ? t('Unpin') : t('Pin')}
-              </Button>
-              {moveBack(n.id) && (
-                <Button
-                  size="xs"
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() => {
-                    setDetailsId(undefined);
-                    moveBack(n.id)!();
-                  }}
-                >
-                  <AppWindow className="size-3" />
-                  {t('Move back to main window')}
-                </Button>
-              )}
-              {live ? (
-                <>
-                  <Button
-                    size="xs"
-                    variant="outline"
-                    disabled={busy}
-                    onClick={() => void run({ type: 'saveClose', id: n.id })}
-                  >
-                    {t('Save & close')}
-                  </Button>
-                  <Button
-                    size="xs"
-                    variant="ghost"
-                    disabled={busy}
-                    onClick={() => void run({ type: 'close', id: n.id })}
-                  >
-                    {t('Close')}
-                  </Button>
-                </>
-              ) : (
-                <Button
-                  size="xs"
-                  variant="ghost"
-                  disabled={busy}
-                  onClick={() => void run({ type: n.home ? 'forgetPlace' : 'remove', id: n.id })}
-                >
-                  {t('Remove')}
-                </Button>
-              )}
-            </>
-          ) : (
-            <>
-              <Button
-                size="xs"
-                variant="outline"
-                onClick={() => {
-                  setDetailsId(undefined);
-                  setForm({ kind: 'edit', id: n.id, title: n.title, url: '' });
-                }}
-              >
-                {t('Rename')}
-              </Button>
-              <Button
-                size="xs"
-                variant="ghost"
-                onClick={() => {
-                  setSelected(n.id);
-                  setDetailsId(undefined);
-                  setForm({ kind: 'folder', parentId: n.id, title: '', url: '' });
-                }}
-              >
-                <FolderPlus />
-                {t('Folder')}
-              </Button>
-              {n.type === 'folder' && (
-                <Button
-                  size="xs"
-                  variant="ghost"
-                  disabled={busy}
-                  onClick={async () => {
-                    if (await run({ type: 'edit', id: n.id, archived: !n.archived }))
-                      setDetailsId(undefined);
-                  }}
-                >
-                  <Archive className="size-3" />
-                  {n.archived ? t('Restore folder') : t('Archive folder')}
-                </Button>
-              )}
-              {n.id !== INBOX && (
-                <Button
-                  size="xs"
-                  variant="ghost"
-                  className="text-muted-foreground hover:text-destructive"
-                  disabled={busy}
-                  onClick={async () => {
-                    setDetailsId(undefined);
-                    if (state.nodes.some((child) => child.parentId === n.id)) setDeleteId(n.id);
-                    else if (await run({ type: 'deleteContainer', id: n.id }))
-                      setSelected(undefined);
-                  }}
-                >
-                  {t('Delete')}
-                </Button>
-              )}
-            </>
-          )}
-        </div>
-        <Separator />
-        {n.type !== 'workspace' && (
-          <div className="flex items-center justify-between gap-2">
-            <span className="shrink-0 text-[11px] text-muted-foreground">{t('Move to')}</span>
-            <CompactSelect
-              label={t('Move selected item to')}
-              value={n.parentId ?? INBOX}
-              className="max-w-40"
-              disabled={busy}
-              onChange={(parentId) => void run({ type: 'move', id: n.id, parentId })}
-              items={state.nodes
-                .filter((a) => a.type !== 'tab' && !excluded.has(a.id))
-                .map((a) => ({ id: a.id, label: containerLabel(state, a) }))}
-            />
-          </div>
-        )}
-        {n.type === 'folder' && (
-          <>
-            <ProjectTime state={state} folderId={n.id} />
-            <div className="flex items-center justify-between">
-              <label htmlFor={`native-${n.id}`} className="text-[11px]">
-                {t('Chrome groups')}
-              </label>
-              <Switch
-                id={`native-${n.id}`}
-                size="sm"
-                disabled={busy}
-                checked={n.nativeEnabled}
-                onCheckedChange={(enabled) => void run({ type: 'native', id: n.id, enabled })}
-              />
-            </div>
-            <p className="text-[10px] leading-relaxed text-muted-foreground">
-              {t('Direct live tabs. One group per window.')}
-            </p>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] text-muted-foreground">{t('Color')}</span>
-              <CompactSelect
-                label={t('Folder color')}
-                value={n.color}
-                disabled={busy}
-                onChange={(color) => void run({ type: 'edit', id: n.id, color: color as Color })}
-                items={Object.keys(colors).map((color) => ({ id: color, label: t(color) }))}
-              />
-            </div>
-          </>
-        )}
-        {n.type === 'workspace' && (
-          <>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] text-muted-foreground">{t('On close')}</span>
-              <CompactSelect
-                label={t('When a tab closes')}
-                value={n.closePolicy}
-                disabled={busy}
-                onChange={(closePolicy) =>
-                  void run({
-                    type: 'edit',
-                    id: n.id,
-                    closePolicy: closePolicy as 'ask' | 'save' | 'remove',
-                  })
-                }
-                items={[
-                  { id: 'ask', label: t('Ask every time') },
-                  { id: 'save', label: t('Save link') },
-                  { id: 'remove', label: t('Remove entry') },
-                ]}
-              />
-            </div>
-            <p className="text-[10px] leading-relaxed text-muted-foreground">
-              {t('Ask keeps closed links in Pending until you decide.')}
-            </p>
-          </>
-        )}
-        {gridLayout.tiles.has(n.id) && <PinTileSettings node={n} state={state} run={run} />}
-        <ItemExtras key={n.id} node={n} state={state} run={run} />
-        {errorMessage}
-      </section>
-    );
-  };
+  const details = (n: TreeNode) => (
+    <ItemDetails
+      node={n}
+      state={state}
+      busy={busy}
+      run={run}
+      pinTile={gridLayout.tiles.has(n.id)}
+      error={errorMessage}
+      onClose={() => setDetailsId(undefined)}
+      onManageStatuses={() => {
+        setDetailsId(undefined);
+        setStatusRequest((value) => value + 1);
+      }}
+      onMoveBack={moveBack(n.id)}
+      onRename={() => {
+        setDetailsId(undefined);
+        setForm({ kind: 'edit', id: n.id, title: n.title, url: '' });
+      }}
+      onNewFolder={() => {
+        setSelected(n.id);
+        setDetailsId(undefined);
+        setForm({ kind: 'folder', parentId: n.id, title: '', url: '' });
+      }}
+      onDelete={async () => {
+        setDetailsId(undefined);
+        if (state.nodes.some((child) => child.parentId === n.id)) setDeleteId(n.id);
+        else if (await run({ type: 'deleteContainer', id: n.id })) setSelected(undefined);
+      }}
+    />
+  );
   const renderRow = (row: FolderRow) => {
     const { n, depth, view = 'main', context } = row;
     const guide = (view === 'global' ? globalGuides : normalGuides).get(`${view}:${n.id}`);
@@ -2532,178 +1513,40 @@ export default function TabPanel() {
             await run({ type: 'import', text });
           }}
         />
-        <Dialog
-          open={!!form}
-          onOpenChange={(open) => {
-            if (!open) setForm(undefined);
-          }}
-        >
-          <DialogContent className="compact-dialog">
-            <DialogHeader className="gap-1 text-left">
-              <DialogTitle className="text-sm">
-                {form?.kind === 'edit'
-                  ? t('Rename')
-                  : form?.kind === 'tab'
-                    ? t('New saved link')
-                    : form?.kind === 'folder'
-                      ? t('New folder')
-                      : t('New workspace')}
-              </DialogTitle>
-              <DialogDescription className="text-[11px]">
-                {form?.kind === 'workspace'
-                  ? t('A separate space for your next project.')
-                  : t('Keep your tree organized, one item at a time.')}
-              </DialogDescription>
-            </DialogHeader>
-            {form && (
-              <form
-                className="space-y-3"
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  const ok = await run(
-                    form.kind === 'edit'
-                      ? { type: 'edit', id: form.id!, title: form.title }
-                      : {
-                          type: 'create',
-                          kind: form.kind,
-                          parentId: form.parentId,
-                          title: form.title,
-                          url: form.url,
-                        },
-                  );
-                  if (ok) setForm(undefined);
-                }}
-              >
-                <label className="block space-y-1 text-[11px]">
-                  {t('Name')}
-                  <Input
-                    autoFocus
-                    required
-                    maxLength={500}
-                    className="mt-1 h-8 text-xs!"
-                    value={form.title}
-                    onChange={(e) => setForm({ ...form, title: e.target.value })}
-                  />
-                </label>
-                {(form.kind === 'folder' || form.kind === 'tab') && (
-                  <label className="block space-y-1 text-[11px]">
-                    {t('Create in')}
-                    <CompactSelect
-                      label={t('Create in')}
-                      value={form.parentId ?? current.id}
-                      onChange={(parentId) => setForm({ ...form, parentId })}
-                      className="w-full"
-                      items={state.nodes
-                        .filter((n) => n.type !== 'tab')
-                        .map((n) => ({ id: n.id, label: containerLabel(state, n) }))}
-                    />
-                    {form.kind === 'folder' &&
-                      state.nodes.some(
-                        (n) =>
-                          n.type === 'folder' &&
-                          n.parentId === form.parentId &&
-                          n.title.trim().toLowerCase() === form.title.trim().toLowerCase(),
-                      ) && (
-                        <p role="status" className="text-warning">
-                          {t('A folder with this name already exists here.')}
-                        </p>
-                      )}
-                  </label>
-                )}
-                {form.kind === 'tab' && (
-                  <label className="block space-y-1 text-[11px]">
-                    {t('URL')}
-                    <Input
-                      required
-                      type="url"
-                      placeholder="https://"
-                      className="mt-1 h-8 text-xs!"
-                      value={form.url}
-                      onChange={(e) => setForm({ ...form, url: e.target.value })}
-                    />
-                  </label>
-                )}
-                {errorMessage}
-                <div className="flex justify-end gap-1.5 pt-1">
-                  <Button
-                    type="button"
-                    size="xs"
-                    variant="outline"
-                    onClick={() => setForm(undefined)}
-                  >
-                    {t('Cancel')}
-                  </Button>
-                  <Button size="xs" disabled={busy}>
-                    {form.kind === 'edit' ? t('Save') : t('Create')}
-                  </Button>
-                </div>
-              </form>
-            )}
-          </DialogContent>
-        </Dialog>
-        <Dialog
+        <ItemFormDialog
+          form={form}
+          onChange={setForm}
+          state={state}
+          defaultParentId={current.id}
+          busy={busy}
+          run={run}
+          error={errorMessage}
+        />
+        <DeleteContainersDialog
           open={!!deleteId || !!deleteFolderIds}
-          onOpenChange={(open) => {
-            if (!open) {
+          folders={!!deleteFolderIds}
+          hasContents={deleteHasContents}
+          busy={busy}
+          error={errorMessage}
+          onCancel={() => {
+            setDeleteId(undefined);
+            setDeleteFolderIds(undefined);
+          }}
+          onConfirm={async () => {
+            if (deleteFolderIds) {
+              if (await run({ type: 'bulk', ids: deleteFolderIds, action: 'deleteFolders' })) {
+                setDeleteFolderIds(undefined);
+                setChecked(new Set());
+                setSelected(undefined);
+              }
+              return;
+            }
+            if (deleteId && (await run({ type: 'deleteContainer', id: deleteId }))) {
               setDeleteId(undefined);
-              setDeleteFolderIds(undefined);
+              setSelected(undefined);
             }
           }}
-        >
-          <DialogContent className="compact-dialog">
-            <DialogHeader className="text-left">
-              <DialogTitle className="text-sm">
-                {deleteFolderIds ? t('Delete selected folders?') : t('Delete this container?')}
-              </DialogTitle>
-              <DialogDescription className="text-xs leading-relaxed">
-                {deleteFolderIds
-                  ? t(
-                      'Tabs, links and unselected folders move to the parent or Inbox. Open tabs stay open. Routing rules for deleted folders are removed. You can undo this deletion.',
-                    )
-                  : deleteHasContents
-                    ? t(
-                        'Its folders and tabs move to its parent, or Inbox for a workspace. Open tabs and saved links are kept.',
-                      )
-                    : t('This container is empty.')}
-              </DialogDescription>
-            </DialogHeader>
-            {errorMessage}
-            <div className="flex justify-end gap-1.5">
-              <Button
-                size="xs"
-                variant="outline"
-                onClick={() => {
-                  setDeleteId(undefined);
-                  setDeleteFolderIds(undefined);
-                }}
-              >
-                {t('Cancel')}
-              </Button>
-              <Button
-                size="xs"
-                disabled={busy}
-                onClick={async () => {
-                  if (deleteFolderIds) {
-                    if (
-                      await run({ type: 'bulk', ids: deleteFolderIds, action: 'deleteFolders' })
-                    ) {
-                      setDeleteFolderIds(undefined);
-                      setChecked(new Set());
-                      setSelected(undefined);
-                    }
-                    return;
-                  }
-                  if (deleteId && (await run({ type: 'deleteContainer', id: deleteId }))) {
-                    setDeleteId(undefined);
-                    setSelected(undefined);
-                  }
-                }}
-              >
-                {deleteFolderIds || deleteHasContents ? t('Delete & keep contents') : t('Delete')}
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
+        />
       </main>
     </TooltipProvider>
   );
