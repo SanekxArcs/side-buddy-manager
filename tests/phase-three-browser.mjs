@@ -4,6 +4,13 @@ import assert from 'node:assert/strict';
 import { cp, mkdtemp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+// Item-menu sections stay as the viewer left them, so open one only when it is closed.
+const expandSection = async (page, name) => {
+  const button = page
+    .getByRole('region', { name: 'Selected item', exact: true })
+    .getByRole('button', { name, exact: true });
+  if ((await button.getAttribute('aria-expanded')) === 'false') await button.click();
+};
 const root = path.resolve(import.meta.dirname, '..');
 const tmp = await mkdtemp(path.join(tmpdir(), 'nested-phase-three-'));
 const extension = path.join(tmp, 'extension');
@@ -106,7 +113,7 @@ try {
   await page.keyboard.press('Space');
   assert.equal(await row(folder).getByRole('checkbox').count(), 0);
   await page.keyboard.press('Shift+F10');
-  await page.getByLabel('Custom icon', { exact: true }).waitFor();
+  await page.getByRole('region', { name: 'Selected item', exact: true }).waitFor();
   await page.keyboard.press('Escape');
   await focused(folder);
   assert.equal(await page.locator('[role=treeitem][tabindex="0"]').count(), 1);
@@ -170,6 +177,7 @@ try {
   const routedId = beforeRouting.bindings.find((b) => b.tabId === routedTab).nodeId;
   await command({ type: 'reveal', id: target.id });
   await row(target).getByRole('button', { name: 'Target', exact: true }).click({ button: 'right' });
+  await expandSection(page, 'Auto-routing rules');
   await page.getByLabel('Routing pattern', { exact: true }).fill('route.test');
   await page.getByRole('button', { name: 'Add rule', exact: true }).click();
   await page.getByRole('heading', { name: 'Routing preview', exact: true }).waitFor();

@@ -3,6 +3,13 @@ import assert from 'node:assert/strict';
 import { mkdtemp, mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+// Item-menu sections stay as the viewer left them, so open one only when it is closed.
+const expandSection = async (page, name) => {
+  const button = page
+    .getByRole('region', { name: 'Selected item', exact: true })
+    .getByRole('button', { name, exact: true });
+  if ((await button.getAttribute('aria-expanded')) === 'false') await button.click();
+};
 const root = path.resolve(import.meta.dirname, '..'),
   extension = path.join(root, '.output/chrome-mv3'),
   profile = await mkdtemp(path.join(tmpdir(), 'nested-pin-order-'));
@@ -98,6 +105,7 @@ try {
     'No close, archive or dots buttons on pins',
   );
   await contextMenu(target);
+  await expandSection(page, 'Pinned tile size');
   for (const label of ['Tile columns', 'Tile rows']) {
     await page.getByRole('combobox', { name: label, exact: true }).click();
     await page.getByRole('option', { name: '2', exact: true }).click();
@@ -117,6 +125,7 @@ try {
     });
     return r.value.nodes.find((n) => n.id === id)?.pinTile?.h === 2;
   }, target);
+  await expandSection(page, 'Name & icon');
   await page.getByRole('textbox', { name: 'Custom icon', exact: true }).fill('⭐');
   await page.getByRole('textbox', { name: 'Custom icon', exact: true }).press('Tab');
   await page.waitForFunction(async (id) => {

@@ -74,15 +74,11 @@ export function ProjectFocus({ state }: { state: State }) {
 export function ProjectTime({ state, folderId }: { state: State; folderId: string }) {
   const { data } = useActivity();
   const total = projectDuration(state, data?.rows ?? [], folderId);
+  if (!total) return null;
   return (
-    <div className="rounded border bg-muted/30 p-2 text-[10px]">
-      <div className="flex justify-between gap-2">
-        <span>{t('Today in this project')}</span>
-        <strong>{formatActivity(total)}</strong>
-      </div>
-      <p className="mt-1 text-[9px] text-muted-foreground">
-        {t('Observed foreground browser time only.')}
-      </p>
-    </div>
+    <span title={t('Observed foreground browser time only.')}>
+      {' · '}
+      {t('Today {0}', [formatActivity(total)])}
+    </span>
   );
 }

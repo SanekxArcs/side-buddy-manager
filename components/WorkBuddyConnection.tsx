@@ -1,6 +1,6 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { useEffect, useState } from 'react';
-import { Cloud, MonitorSmartphone, RefreshCw } from 'lucide-react';
+import { Cloud, MonitorSmartphone, RefreshCw, Wifi, WifiOff } from 'lucide-react';
 import { featureRequest } from '../shared/features';
 import {
   CLOUD_INTERVALS,
@@ -11,6 +11,7 @@ import {
 } from '../core/workbuddy-sync';
 import { Input } from './ui/input';
 import { t, errorText, readLanguage } from '../lib/i18n';
+import { Badge } from './ui/badge';
 import { Button } from './ui/button';
 import { Switch } from './ui/switch';
 
@@ -33,7 +34,16 @@ type Status = {
   };
 };
 const intervalLabel = (minutes: number) =>
-  minutes < 60 ? t('15 minutes') : minutes === 60 ? t('1 hour') : minutes === 180 ? t('3 hours') : t('24 hours');
+  minutes < 60
+    ? t('15 minutes')
+    : minutes === 60
+      ? t('1 hour')
+      : minutes === 180
+        ? t('3 hours')
+        : t('24 hours');
+const when = (at: number | null) => (at ? new Date(at).toLocaleString(readLanguage()) : '—');
+
+/** Work Buddy delivery: over the local bridge on this PC and through the cloud, switched separately. */
 export function WorkBuddyConnection() {
   const [registry, setRegistry] = useState<WorkBuddyRegistry>();
   const [pending, setPending] = useState<Connection>();
@@ -65,39 +75,39 @@ export function WorkBuddyConnection() {
       setBusy(false);
     }
   };
+  const importConnection = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.onchange = () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      void run(async () => {
+        if (file.size > 16384) throw Error('Connection file is too large');
+        const config = parseWorkBuddyConnection(await file.text());
+        const site = new URL(config.siteUrl);
+        if (
+          site.protocol !== 'https:' ||
+          !/^[a-z0-9-]+(?:\.[a-z0-9-]+)?\.convex\.site$/.test(site.hostname)
+        )
+          throw Error('Invalid Work Buddy server');
+        setPending(config);
+      });
+    };
+    input.click();
+  };
   return (
-    <section
-      className="space-y-2 rounded-md border p-3 text-xs"
-      aria-label={t('Work Buddy connection')}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <strong className="flex items-center gap-2">
-          <Cloud size={14} />
-          {t('Work Buddy connection')}
-        </strong>
-        <Switch
-          aria-label={t('Send browser activity to Work Buddy')}
-          checked={!!status?.enabled}
-          disabled={busy || !status?.hasKey}
-          onCheckedChange={(enabled) =>
-            void run(() =>
-              featureRequest({
-                type: 'workBuddyConfigure',
-                config: { enabled, siteUrl: status!.siteUrl, deviceId: status!.deviceId },
-              }),
-            )
-          }
-        />
-      </div>
-      <p className="text-muted-foreground">
+    <section className="space-y-3 text-xs" aria-label={t('Work Buddy connection')}>
+      <p className="text-[11px] text-muted-foreground">
         {t(
           'Share recorded browser activity and project labels with your Work Buddy daily timeline. Query strings and fragments are removed. No page content is sent.',
-        )}
+        )}{' '}
+        {t('The two ways below are independent: use either one or both.')}
       </p>
-      <div className="space-y-2 rounded-md border p-2">
+
+      <section aria-label={t('Work Buddy on this PC')} className="space-y-2 rounded-lg border p-3">
         <div className="flex items-center justify-between gap-2">
-          <strong className="flex items-center gap-2">
-            <MonitorSmartphone size={14} />
+          <strong className="flex min-w-0 items-center gap-2">
+            <MonitorSmartphone size={14} className="shrink-0" />
             {t('Work Buddy on this PC')}
           </strong>
           <Switch
@@ -111,6 +121,10 @@ export function WorkBuddyConnection() {
             }
           />
         </div>
+        <Badge variant="secondary" className="gap-1 text-[10px] font-normal">
+          <WifiOff className="size-3" />
+          {t('Local · no internet')}
+        </Badge>
         <p className="text-muted-foreground">
           {t(
             'Paste the access key from Work Buddy → Settings → Browser extension. Activity is delivered over the local bridge while both apps run; nothing leaves this PC and no cloud quota is used.',
@@ -120,7 +134,7 @@ export function WorkBuddyConnection() {
           <Input
             type="password"
             autoComplete="off"
-            className="h-7 flex-1 text-xs"
+            className="h-7 min-w-0 flex-1 basis-40 text-xs"
             aria-label={t('Extension access key')}
             placeholder={status?.local.hasKey ? '••••••••' : t('Extension access key')}
             value={accessKey}
@@ -148,10 +162,7 @@ export function WorkBuddyConnection() {
         </div>
         {status?.local.hasKey && (
           <p className="text-muted-foreground">
-            {t('Last delivered')}:{' '}
-            {status.local.lastDeliveredAt
-              ? new Date(status.local.lastDeliveredAt).toLocaleString(readLanguage())
-              : '—'}
+            {t('Last delivered')}: {when(status.local.lastDeliveredAt)}
           </p>
         )}
         {status?.local.error && (
@@ -159,193 +170,203 @@ export function WorkBuddyConnection() {
             {errorText(status.local.error)}
           </p>
         )}
-      </div>
-      <p className="text-muted-foreground">
-        {t('Convex now keeps only a backup copy. Sync now uploads immediately.')}
-      </p>
-      {status?.hasKey && (
+      </section>
+
+      <section aria-label={t('Cloud sync')} className="space-y-2 rounded-lg border p-3">
         <div className="flex items-center justify-between gap-2">
-          <span>{t('Cloud backup every')}</span>
-          <Select
-            disabled={busy}
-            value={String(status.cloudIntervalMinutes)}
-            onValueChange={(value) =>
+          <strong className="flex min-w-0 items-center gap-2">
+            <Cloud size={14} className="shrink-0" />
+            {t('Cloud sync')}
+          </strong>
+          <Switch
+            aria-label={t('Send browser activity to Work Buddy')}
+            checked={!!status?.enabled}
+            disabled={busy || !status?.hasKey}
+            onCheckedChange={(enabled) =>
               void run(() =>
                 featureRequest({
                   type: 'workBuddyConfigure',
-                  config: {
-                    enabled: status.enabled,
-                    siteUrl: status.siteUrl,
-                    deviceId: status.deviceId,
-                    cloudIntervalMinutes: Number(value),
-                  },
+                  config: { enabled, siteUrl: status!.siteUrl, deviceId: status!.deviceId },
                 }),
               )
             }
-          >
-            <SelectTrigger className="compact-select w-32" aria-label={t('Cloud backup every')}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {CLOUD_INTERVALS.map((minutes) => (
-                <SelectItem key={minutes} value={String(minutes)}>
-                  {intervalLabel(minutes)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          />
         </div>
-      )}
-      <div className="flex flex-wrap gap-2">
-        <Button
-          size="xs"
-          variant="outline"
-          disabled={busy}
-          onClick={() => {
-            const input = document.createElement('input');
-            input.type = 'file';
-            input.onchange = () => {
-              const file = input.files?.[0];
-              if (!file) return;
-              void run(async () => {
-                if (file.size > 16384) throw Error('Connection file is too large');
-                const config = parseWorkBuddyConnection(await file.text());
-                const site = new URL(config.siteUrl);
-                if (
-                  site.protocol !== 'https:' ||
-                  !/^[a-z0-9-]+(?:\.[a-z0-9-]+)?\.convex\.site$/.test(site.hostname)
-                )
-                  throw Error('Invalid Work Buddy server');
-                setPending(config);
-              });
-            };
-            input.click();
-          }}
-        >
-          {t('Import Work Buddy connection')}
-        </Button>
-        <Button
-          size="xs"
-          variant="outline"
-          disabled={busy || !status?.enabled}
-          onClick={() => void run(() => featureRequest({ type: 'workBuddySync' }))}
-        >
-          <RefreshCw size={12} />
-          {t('Sync now')}
-        </Button>
-      </div>
-      {pending && (
-        <div className="space-y-2">
-          <p className="break-all">{new URL(pending.siteUrl).hostname}</p>
-          <Button
-            size="xs"
-            disabled={busy}
-            onClick={() => {
-              const permission = chrome.permissions.request({
-                origins: [new URL(pending.siteUrl).origin + '/*'],
-              });
-              void run(async () => {
-                if (!(await permission)) throw Error('Server access was not granted');
-                await featureRequest({ type: 'workBuddyConfigure', config: pending });
-                setPending(undefined);
-              });
-            }}
-          >
-            {t('Connect and allow server access')}
-          </Button>
-          <Button size="xs" variant="ghost" onClick={() => setPending(undefined)}>
-            {t('Cancel')}
-          </Button>
-        </div>
-      )}
-      {status?.hasKey && (
-        <p className="break-all text-muted-foreground">
-          {t('Paired PC')}: {status.deviceId}
-          <br />
-          {t('Last synced')}:{' '}
-          {status.lastSyncedAt ? new Date(status.lastSyncedAt).toLocaleString(readLanguage()) : '—'}
+        <Badge variant="secondary" className="gap-1 text-[10px] font-normal">
+          <Wifi className="size-3" />
+          {t('Internet · Convex')}
+        </Badge>
+        <p className="text-muted-foreground">
+          {t(
+            'Reaches Work Buddy through the internet, also on another PC. Convex keeps only a backup copy.',
+          )}
         </p>
-      )}
-      <p className="text-muted-foreground">
-        {t(
-          'Import .env.workbuddy-sync from your PC. Its write key stays in this extension profile; it is not included in the build or backups. Local deletions update the cloud copy on the next successful sync. Cloud retention is at most 90 days.',
+        {status?.hasKey && (
+          <>
+            <div className="flex items-center justify-between gap-2">
+              <span>{t('Cloud backup every')}</span>
+              <Select
+                disabled={busy}
+                value={String(status.cloudIntervalMinutes)}
+                onValueChange={(value) =>
+                  void run(() =>
+                    featureRequest({
+                      type: 'workBuddyConfigure',
+                      config: {
+                        enabled: status.enabled,
+                        siteUrl: status.siteUrl,
+                        deviceId: status.deviceId,
+                        cloudIntervalMinutes: Number(value),
+                      },
+                    }),
+                  )
+                }
+              >
+                <SelectTrigger className="compact-select w-32" aria-label={t('Cloud backup every')}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {CLOUD_INTERVALS.map((minutes) => (
+                    <SelectItem key={minutes} value={String(minutes)}>
+                      {intervalLabel(minutes)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <p className="break-all text-muted-foreground">
+              {t('Paired PC')}: {status.deviceId}
+              <br />
+              {t('Last synced')}: {when(status.lastSyncedAt)}
+            </p>
+          </>
         )}
-      </p>
-      {status?.enabled && (
-        <details className="space-y-2">
-          <summary className="cursor-pointer font-medium">{t('Shared project links')}</summary>
-          <p className="text-muted-foreground">
-            {t(
-              'Link browser folders to Work Buddy projects. Links are shared across both apps and survive folder renames. Only folder labels are shared.',
-            )}
-          </p>
+        <div className="flex flex-wrap gap-2">
+          <Button size="xs" variant="outline" disabled={busy} onClick={importConnection}>
+            {t('Import Work Buddy connection')}
+          </Button>
           <Button
             size="xs"
             variant="outline"
-            disabled={busy}
-            onClick={() =>
-              void run(async () => {
-                setRegistry(await featureRequest<WorkBuddyRegistry>({ type: 'workBuddyProjects' }));
-              })
-            }
+            disabled={busy || !status?.enabled}
+            onClick={() => void run(() => featureRequest({ type: 'workBuddySync' }))}
           >
-            {t('Refresh projects')}
+            <RefreshCw size={12} />
+            {t('Sync now')}
           </Button>
-          {registry && !registry.workProjects.length && (
-            <p>{t('Sync Work Buddy on your PC first to share its projects.')}</p>
+        </div>
+        {pending && (
+          <div className="space-y-2">
+            <p className="break-all">{new URL(pending.siteUrl).hostname}</p>
+            <Button
+              size="xs"
+              disabled={busy}
+              onClick={() => {
+                const permission = chrome.permissions.request({
+                  origins: [new URL(pending.siteUrl).origin + '/*'],
+                });
+                void run(async () => {
+                  if (!(await permission)) throw Error('Server access was not granted');
+                  await featureRequest({ type: 'workBuddyConfigure', config: pending });
+                  setPending(undefined);
+                });
+              }}
+            >
+              {t('Connect and allow server access')}
+            </Button>
+            <Button size="xs" variant="ghost" onClick={() => setPending(undefined)}>
+              {t('Cancel')}
+            </Button>
+          </div>
+        )}
+        <p className="text-[10px] text-muted-foreground">
+          {t(
+            'Import .env.workbuddy-sync from your PC. Its write key stays in this extension profile; it is not included in the build or backups. Local deletions update the cloud copy on the next successful sync. Cloud retention is at most 90 days.',
           )}
-          {registry?.browserProjects
-            .filter((p) => p.sourceId === status.sourceId && !p.archived)
-            .map((p) => {
-              const link = registry.links.find(
-                (l) => l.browserSourceId === p.sourceId && l.browserProjectId === p.id,
-              );
-              return (
-                <div className="space-y-1" key={p.id}>
-                  <p className="break-words">{p.name}</p>
-                  <Select
-                    disabled={busy}
-                    value={link?.projectId ?? 'none'}
-                    onValueChange={(projectId) =>
-                      void run(async () => {
-                        setRegistry(
-                          await featureRequest<WorkBuddyRegistry>({
-                            type: 'workBuddyProjectLink',
-                            link: {
-                              browserProjectId: p.id,
-                              projectId: projectId === 'none' ? null : projectId,
-                              expectedRevision: link?.revision ?? 0,
-                            },
-                          }),
-                        );
-                      })
-                    }
-                  >
-                    <SelectTrigger
-                      className="compact-select w-full"
-                      aria-label={t('Work Buddy project')}
+        </p>
+        {status?.enabled && (
+          <details className="space-y-2">
+            <summary className="cursor-pointer font-medium">{t('Shared project links')}</summary>
+            <p className="text-muted-foreground">
+              {t(
+                'Link browser folders to Work Buddy projects. Links are shared across both apps and survive folder renames. Only folder labels are shared.',
+              )}
+            </p>
+            <Button
+              size="xs"
+              variant="outline"
+              disabled={busy}
+              onClick={() =>
+                void run(async () => {
+                  setRegistry(
+                    await featureRequest<WorkBuddyRegistry>({ type: 'workBuddyProjects' }),
+                  );
+                })
+              }
+            >
+              {t('Refresh projects')}
+            </Button>
+            {registry && !registry.workProjects.length && (
+              <p>{t('Sync Work Buddy on your PC first to share its projects.')}</p>
+            )}
+            {registry?.browserProjects
+              .filter((p) => p.sourceId === status.sourceId && !p.archived)
+              .map((p) => {
+                const link = registry.links.find(
+                  (l) => l.browserSourceId === p.sourceId && l.browserProjectId === p.id,
+                );
+                return (
+                  <div className="space-y-1" key={p.id}>
+                    <p className="break-words">{p.name}</p>
+                    <Select
+                      disabled={busy}
+                      value={link?.projectId ?? 'none'}
+                      onValueChange={(projectId) =>
+                        void run(async () => {
+                          setRegistry(
+                            await featureRequest<WorkBuddyRegistry>({
+                              type: 'workBuddyProjectLink',
+                              link: {
+                                browserProjectId: p.id,
+                                projectId: projectId === 'none' ? null : projectId,
+                                expectedRevision: link?.revision ?? 0,
+                              },
+                            }),
+                          );
+                        })
+                      }
                     >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">{t('No shared link')}</SelectItem>
-                      {registry.workProjects
-                        .filter((p) => !p.archived)
-                        .map((p) => (
-                          <SelectItem key={p.id} value={p.id}>
-                            {p.name}
-                          </SelectItem>
-                        ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              );
-            })}
-        </details>
-      )}
-      {(error || status?.error) && (
+                      <SelectTrigger
+                        className="compact-select w-full"
+                        aria-label={t('Work Buddy project')}
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">{t('No shared link')}</SelectItem>
+                        {registry.workProjects
+                          .filter((p) => !p.archived)
+                          .map((p) => (
+                            <SelectItem key={p.id} value={p.id}>
+                              {p.name}
+                            </SelectItem>
+                          ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                );
+              })}
+          </details>
+        )}
+        {status?.error && (
+          <p role="alert" className="text-destructive">
+            {errorText(status.error)}
+          </p>
+        )}
+      </section>
+      {error && (
         <p role="alert" className="text-destructive">
-          {errorText(error || status?.error || '')}
+          {errorText(error)}
         </p>
       )}
     </section>

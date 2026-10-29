@@ -52,7 +52,11 @@ try {
   await cmd({ type: 'pin', id: notes.id, pinned: true });
   await page.getByRole('button', { name: 'Open saved pinned Project notes', exact: true }).focus();
   await page.keyboard.press('Control+Space');
-  assert.ok(await page.getByRole('checkbox', { name: 'Select pinned Project notes', exact: true }).isChecked());
+  assert.ok(
+    await page
+      .getByRole('checkbox', { name: 'Select pinned Project notes', exact: true })
+      .isChecked(),
+  );
   assert.ok(!(await cmd({ type: 'read' })).bindings.some((binding) => binding.nodeId === notes.id));
   await page.keyboard.press('Escape');
   assert.equal(await page.getByLabel('Selection controls', { exact: true }).count(), 0);
@@ -96,7 +100,7 @@ try {
   await page.getByRole('button', { name: 'Client Alpha', exact: true }).click({ button: 'right' });
   await page
     .getByLabel('Selected item', { exact: true })
-    .getByRole('button', { name: 'Folder', exact: true })
+    .getByRole('button', { name: 'New folder inside', exact: true })
     .click();
   assert.match(
     await page.getByRole('combobox', { name: 'Create in', exact: true }).textContent(),

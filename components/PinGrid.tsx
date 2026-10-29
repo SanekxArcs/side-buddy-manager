@@ -145,31 +145,28 @@ export function PinTileSettings({
     void run({ type: 'pinTile', id: node.id, tile: next });
   };
   return (
-    <div className="space-y-2 border-t pt-2 text-[11px]">
-      <p className="font-medium">{t('Pinned tile size')}</p>
-      <div className="grid grid-cols-2 gap-2">
-        {(['w', 'h'] as const).map((key) => (
-          <label key={key} className="min-w-0">
-            {key === 'w' ? t('Columns') : t('Rows')}
-            <Select value={String(tile[key])} onValueChange={(v) => resize(key, Number(v))}>
-              <SelectTrigger
-                size="sm"
-                aria-label={key === 'w' ? t('Tile columns') : t('Tile rows')}
-                className="mt-1 h-7! w-full text-xs"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Array.from({ length: key === 'w' ? layout.columns : 8 }, (_, i) => (
-                  <SelectItem key={i} value={String(i + 1)}>
-                    {i + 1}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </label>
-        ))}
-      </div>
+    <div className="grid grid-cols-2 gap-2">
+      {(['w', 'h'] as const).map((key) => (
+        <label key={key} className="min-w-0">
+          {key === 'w' ? t('Columns') : t('Rows')}
+          <Select value={String(tile[key])} onValueChange={(v) => resize(key, Number(v))}>
+            <SelectTrigger
+              size="sm"
+              aria-label={key === 'w' ? t('Tile columns') : t('Tile rows')}
+              className="mt-1 h-7! w-full text-xs"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {Array.from({ length: key === 'w' ? layout.columns : 8 }, (_, i) => (
+                <SelectItem key={i} value={String(i + 1)}>
+                  {i + 1}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </label>
+      ))}
     </div>
   );
 }

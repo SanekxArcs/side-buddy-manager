@@ -5,6 +5,13 @@ import { mkdtemp, mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+// Item-menu sections stay as the viewer left them, so open one only when it is closed.
+const expandSection = async (page, name) => {
+  const button = page
+    .getByRole('region', { name: 'Selected item', exact: true })
+    .getByRole('button', { name, exact: true });
+  if ((await button.getAttribute('aria-expanded')) === 'false') await button.click();
+};
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const extension = path.join(root, '.output/chrome-mv3');
@@ -348,6 +355,7 @@ try {
   await page
     .getByRole('button', { name: 'Renamed in Chrome', exact: true })
     .click({ button: 'right' });
+  await expandSection(page, 'Appearance');
   await page.getByRole('switch', { name: 'Chrome groups' }).waitFor();
   assert.equal(await page.getByRole('switch', { name: 'Chrome groups' }).isChecked(), true);
   await page.screenshot({

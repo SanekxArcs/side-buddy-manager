@@ -4,6 +4,13 @@ import { mkdtemp, mkdir, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import ts from 'typescript';
+// Item-menu sections stay as the viewer left them, so open one only when it is closed.
+const expandSection = async (page, name) => {
+  const button = page
+    .getByRole('region', { name: 'Selected item', exact: true })
+    .getByRole('button', { name, exact: true });
+  if ((await button.getAttribute('aria-expanded')) === 'false') await button.click();
+};
 const root = path.resolve(import.meta.dirname, '..');
 const profile = await mkdtemp(path.join(tmpdir(), 'nested-projects-'));
 const extension = path.join(root, '.output/chrome-mv3');
@@ -51,7 +58,9 @@ try {
   await row()
     .getByRole('button', { name: `${n.title}`, exact: true })
     .click({ button: 'right' });
+  await expandSection(panel, 'Saved home');
   await panel.getByRole('button', { name: 'Save home', exact: true }).click();
+  await expandSection(panel, 'Name & icon');
   const name = panel.getByLabel('Custom name');
   await name.fill('Client portal');
   await name.press('Enter');
@@ -101,8 +110,10 @@ try {
   await panel.getByRole('combobox', { name: 'Folder status', exact: true }).click();
   await panel.getByRole('option', { name: 'In progress', exact: true }).click();
   await panel.getByRole('switch', { name: 'Color follows status', exact: true }).waitFor();
+  await expandSection(panel, 'Appearance');
   await panel.getByLabel('Custom icon', { exact: true }).fill('🎬');
   await panel.getByLabel('Custom icon', { exact: true }).press('Tab');
+  await expandSection(panel, 'Auto-routing rules');
   await panel.getByLabel('Routing pattern', { exact: true }).fill('video.project.test');
   await panel.getByRole('button', { name: 'Add rule', exact: true }).click();
   await panel.getByRole('button', { name: 'Confirm routing', exact: true }).click();
@@ -160,6 +171,7 @@ try {
   );
   await panel.getByRole('button', { name: 'Clear selection', exact: true }).click();
   await panel.getByRole('button', { name: 'Workspace settings', exact: true }).click();
+  await expandSection(panel, 'More');
   await panel.getByRole('button', { name: 'Snapshot', exact: true }).click();
   await panel.getByRole('button', { name: 'Close item details', exact: true }).click();
   await panel.getByRole('button', { name: 'More actions', exact: true }).click();

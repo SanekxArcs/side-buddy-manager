@@ -116,6 +116,7 @@ export default function TabPanel() {
   const [statusRequest, setStatusRequest] = useState(0);
   const [backupRequest, setBackupRequest] = useState(0);
   const [duplicateRequest, setDuplicateRequest] = useState(0);
+  const [workBuddyRequest, setWorkBuddyRequest] = useState(0);
   const [incomingFullFile, setIncomingFullFile] = useState<File>();
   const focusToken = useRef(localStorage.getItem('nested-focus-token') ?? '');
   useEffect(() => {
@@ -745,7 +746,7 @@ export default function TabPanel() {
                 <Plus className="size-3.5" />
               </IconButton>
             </div>
-            <ActivityTracker />
+            <ActivityTracker onWorkBuddy={() => setWorkBuddyRequest((n) => n + 1)} />
           </>
         ) : (
           <>
@@ -1384,6 +1385,7 @@ export default function TabPanel() {
             <GeneralSettings
               backupRequest={backupRequest}
               duplicateRequest={duplicateRequest}
+              workBuddyRequest={workBuddyRequest}
               incomingFullFile={incomingFullFile}
               onIncomingConsumed={() => setIncomingFullFile(undefined)}
               statusRequest={statusRequest}

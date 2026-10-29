@@ -90,11 +90,13 @@ try {
     );
     for (const name of [
       'Appearance',
-      'AI',
       'Search',
       'Workspaces',
       'Statuses',
+      'Duplicates',
       'Tracker',
+      'Work Buddy',
+      'AI',
       'Data',
     ]) {
       await page
@@ -108,7 +110,9 @@ try {
         right: el.getBoundingClientRect().right,
       }));
       assert.ok(
-        metrics.scroll <= metrics.width + 1 && metrics.left >= 0 && metrics.right <= width + 1,
+        metrics.scroll <= metrics.width + 1 &&
+          metrics.left === 0 &&
+          Math.abs(metrics.right - width) <= 1,
         JSON.stringify({ name, width, metrics }),
       );
     }
@@ -152,7 +156,7 @@ try {
   await page.screenshot({ path: path.join(root, 'screenshots/settings-amoled.png') });
   assert.deepEqual(errors, []);
   console.log(
-    'PASS: seven themes, persistence, live palette synchronization, AMOLED black, all settings sections at 240–380px, workspace policy and optional bookmarks state.',
+    'PASS: seven themes, persistence, live palette synchronization, AMOLED black, all settings sections full-width at 240–380px, workspace policy and optional bookmarks state.',
   );
 } finally {
   await context.close();

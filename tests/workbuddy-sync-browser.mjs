@@ -108,7 +108,15 @@ try {
     .click();
   await page.getByRole('region', { name: 'Activity tracker' }).waitFor();
   await page.getByRole('button', { name: 'Options', exact: true }).click();
+  // Tracker options link to the separate Work Buddy settings section.
+  await page.getByRole('button', { name: 'Work Buddy', exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('heading', { name: 'Work Buddy', exact: true })
+    .waitFor();
   await page.getByRole('region', { name: 'Work Buddy connection' }).waitFor();
+  await page.getByRole('region', { name: 'Work Buddy on this PC' }).waitFor();
+  await page.getByRole('region', { name: 'Cloud sync' }).waitFor();
   const connection = Buffer.from(
     'WORK_BUDDY_SITE_URL=' +
       site +

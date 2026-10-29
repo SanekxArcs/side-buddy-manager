@@ -1,4 +1,3 @@
-import { WorkBuddyConnection } from './WorkBuddyConnection';
 import { t, errorText, readLanguage } from '../lib/i18n';
 import { useEffect, useState } from 'react';
 import {
@@ -30,7 +29,18 @@ import {
 import { cn } from '../lib/utils';
 import { compactActivity } from '../core/activity-review';
 type Action = (command: Record<string, unknown>) => Promise<unknown>;
-function Preferences({ data, act, busy }: { data: TrackerView; act: Action; busy: boolean }) {
+function Preferences({
+  data,
+  act,
+  busy,
+  onWorkBuddy,
+}: {
+  data: TrackerView;
+  act: Action;
+  busy: boolean;
+  /** Opens the Work Buddy settings, which send this recorded time to the app. */
+  onWorkBuddy?: () => void;
+}) {
   const [domains, setDomains] = useState(data.settings.excludedDomains.join('\n'));
   const [confirmClear, setConfirmClear] = useState(false);
   const save = (patch: Partial<TrackerView['settings']>) =>
@@ -44,7 +54,9 @@ function Preferences({ data, act, busy }: { data: TrackerView; act: Action; busy
   );
   return (
     <section aria-label={t('Tracker preferences')} className="space-y-3 text-xs">
-      <WorkBuddyConnection />
+      <p className="text-[11px] text-muted-foreground">
+        {t('Recorded time stays in this browser until you send it somewhere.')}
+      </p>
       <div className="flex items-center justify-between gap-3">
         <label htmlFor="activity-enabled">{t('Automatic tracking')}</label>
         <Switch
@@ -205,15 +217,25 @@ function Preferences({ data, act, busy }: { data: TrackerView; act: Action; busy
           {t('Clear all activity…')}
         </Button>
       )}
+      {onWorkBuddy && (
+        <div className="flex items-center justify-between gap-2 rounded-md border p-2">
+          <span className="text-[11px] text-muted-foreground">
+            {t('Send this time to Work Buddy on this PC or through the cloud.')}
+          </span>
+          <Button size="xs" variant="outline" className="shrink-0" onClick={onWorkBuddy}>
+            {t('Work Buddy')}
+          </Button>
+        </div>
+      )}
     </section>
   );
 }
-export function TrackerPreferences() {
+export function TrackerPreferences({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
   const { data, error, busy, act } = useActivity();
   return (
     <div className="space-y-3">
       {data ? (
-        <Preferences data={data} act={act} busy={busy} />
+        <Preferences data={data} act={act} busy={busy} onWorkBuddy={onWorkBuddy} />
       ) : (
         <p className="text-xs text-muted-foreground">{t('Loading tracker…')}</p>
       )}
@@ -378,7 +400,7 @@ function TrackedURL({ url }: { url: string }) {
     </div>
   );
 }
-export function ActivityTracker() {
+export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
   const [day, setDay] = useState(() => {
     const saved = localStorage.getItem('nested-tracker-day');
     return saved && validDay(saved) ? saved : localDay();
@@ -603,7 +625,7 @@ export function ActivityTracker() {
         {data &&
           (options ? (
             <>
-              <Preferences data={data} act={act} busy={busy} />
+              <Preferences data={data} act={act} busy={busy} onWorkBuddy={onWorkBuddy} />
               <div className="space-y-2 border-t pt-3">
                 <Button variant="outline" size="xs" onClick={exportDay}>
                   <Download className="size-3" />

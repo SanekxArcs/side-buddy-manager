@@ -763,6 +763,26 @@ Suggest archiving folders unused for|Пропонувати архівувати
 After {0} days|Через {0} днів|Po {0} dniach
 Off|Вимкнено|Wyłączone
 Folders where no tab was opened for this long appear above the tree, to archive, give a status or keep. Folders with open tabs, favorites and archived folders are skipped.|Папки, у яких стільки часу не відкривали жодної вкладки, з'являються над деревом: їх можна заархівувати, задати статус або залишити. Папки з відкритими вкладками, обрані й архівні папки пропускаються.|Foldery, w których przez ten czas nie otwarto żadnej karty, pojawiają się nad drzewem: możesz je zarchiwizować, nadać status lub zostawić. Foldery z otwartymi kartami, ulubione i zarchiwizowane są pomijane.
+Not saved|Не збережено|Nie zapisano
+More|Більше|Więcej
+Name & icon|Назва та піктограма|Nazwa i ikona
+New folder inside|Нова тека всередині|Nowy folder w środku
+Today {0}|сьогодні {0}|dzisiaj {0}
+Tabs: {0} · open: {1}|Вкладок: {0} · відкрито: {1}|Karty: {0} · otwarte: {1}
+A saved home stays when this tab or Chrome group closes, and the tab can go back to it.|Збережена домашня адреса лишається, коли вкладка чи група Chrome закривається, і до неї можна повернутися.|Zapisany adres domowy zostaje po zamknięciu karty lub grupy Chrome i można do niego wrócić.
+Save a copy of this folder to restore later.|Зберегти копію теки, щоб відновити пізніше.|Zapisz kopię folderu, aby przywrócić ją później.
+General|Загальне|Ogólne
+Tabs & folders|Вкладки й теки|Karty i foldery
+Time tracking|Облік часу|Rejestr czasu
+Advanced|Додатково|Zaawansowane
+Work Buddy|Work Buddy|Work Buddy
+Cloud sync|Синхронізація через хмару|Synchronizacja w chmurze
+Local · no internet|Локально · без інтернету|Lokalnie · bez internetu
+Internet · Convex|Інтернет · Convex|Internet · Convex
+The two ways below are independent: use either one or both.|Два способи нижче незалежні: вмикайте один або обидва.|Dwa sposoby poniżej są niezależne: włącz jeden lub oba.
+Reaches Work Buddy through the internet, also on another PC. Convex keeps only a backup copy.|Передає дані у Work Buddy через інтернет, навіть на іншому ПК. Convex зберігає лише резервну копію.|Przekazuje dane do Work Buddy przez internet, także na innym komputerze. Convex przechowuje tylko kopię zapasową.
+Recorded time stays in this browser until you send it somewhere.|Записаний час лишається в цьому браузері, доки ви його нікуди не надішлете.|Zapisany czas zostaje w tej przeglądarce, dopóki go gdzieś nie wyślesz.
+Send this time to Work Buddy on this PC or through the cloud.|Надсилати цей час у Work Buddy на цьому ПК або через хмару.|Wysyłaj ten czas do Work Buddy na tym komputerze lub przez chmurę.
 `;
 export const messages: Record<string, readonly [string, string]> = Object.fromEntries(
   rows

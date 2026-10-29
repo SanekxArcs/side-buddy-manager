@@ -1,8 +1,14 @@
-# Nested Tab Manager · 0.8.13
+# Nested Tab Manager · 0.8.14
 
 ## Changelog
 
 Newest first. Feature details are in the sections below.
+
+### 0.8.14
+
+- **Tidier item menu:** the right-click menu of a tab or folder now reads top to bottom: actions for right now (open, pin, sleep, open all, open in a new window), then where the item lives (status, move to, favorite), then collapsible sections, then closing actions (save & close, close, archive, delete) at the bottom. Tabs have **Name & icon**, **Saved home** and **More**; folders have **Appearance**, **Project notes**, **Auto-routing rules** and **More**. Each section remembers whether you left it open. Rename and new subfolder are icons in the folder menu's header.
+- **Full-panel settings:** Settings now cover the whole side panel and grow with it. Sections are grouped (General, Tabs & folders, Time tracking, Advanced); a wide panel shows them as a sidebar.
+- **Work Buddy has its own settings section:** **Work Buddy on this PC** (local, no internet) and **Cloud sync** (internet, Convex) are separate cards with separate switches. Tracker options link to it instead of containing it.
 
 ### 0.8.13
 
@@ -67,6 +73,15 @@ Newest first. Feature details are in the sections below.
 - **0.5.0** · Automatic daily activity tracker.
 - **0.3.0** · Search, bookmarks and AI grouping.
 
+## Item menu and settings layout · 0.8.14
+
+- **Item menu order:** actions you take now come first, then where the item lives (status, **Move to**, **Favorite**), then collapsible sections, then actions that close or remove it in a footer. Rarely used settings no longer push the common ones down.
+- **Tab sections:** **Name & icon** (custom name, emoji or uploaded icon), **Saved home** (save, update, go home, forget, edit the address; the header shows *At home*, *Away from home* or *Not saved*), **Pinned tile size** for pinned tiles, and **More** (automatic routing, duplicate).
+- **Folder sections:** **Appearance** (icon, color, Chrome groups), **Project notes** (open when the folder has notes), **Auto-routing rules** (the header shows how many), and **More** (snapshot, sort). The header shows the tab count, how many are open and today's tracked time, with icons for a new subfolder and rename. **Color follows status** appears once a status is chosen.
+- A section stays open or closed as you last left it, in this browser. A saved home with a sign-in address that needs review opens its section by default.
+- **Settings** fill the whole side panel instead of a small centered box, so a wider panel gives them more room. Below 520 px the sections are one row of buttons; wider, a sidebar groups them into General (Appearance, Search), Tabs & folders (Workspaces, Statuses, Duplicates), Time tracking (Tracker, Work Buddy) and Advanced (AI, Data).
+- **Settings → Work Buddy** holds both ways to reach Work Buddy as separate cards: **Work Buddy on this PC** goes over the local bridge without internet; **Cloud sync** goes through Convex. Each has its own switch, so either can be used alone. Shared project links sit with Cloud sync, which they need. Tracker → Options keeps only recording settings and a **Work Buddy** button that opens this section.
+
 ## Archive suggestions · 0.8.13
 
 - **Settings → Workspaces → Archive suggestions** sets how long a folder may go unused: off, 7, 14, 30 (default), 60 or 90 days.
@@ -107,7 +122,7 @@ A slim, local Chrome MV3 side panel for daily project work. WXT + React + TypeSc
 
 The installed unpacked folder is the sibling `outputs/nested-tab-manager-chrome`. `npm run build` and `npm run zip` update it directly, copying the manifest last. Open `chrome://extensions` and click **Reload** on Nested Tab Manager. Keep Developer mode enabled. Keep the same folder to preserve the extension identity and local data.
 
-The bottom menu shows v0.8.13 (protocol 23). A compiled version/protocol handshake detects an old background worker and requests one automatic reload. Reopen the panel afterward. A repeated mismatch shows an error instead of silently ignoring buttons.
+The bottom menu shows v0.8.14 (protocol 23). A compiled version/protocol handshake detects an old background worker and requests one automatic reload. Reopen the panel afterward. A repeated mismatch shows an error instead of silently ignoring buttons.
 
 The header's light/dark button remembers the most recently selected theme in each mode. For example, Blue → light → dark returns to Blue, and Beige → dark → light returns to Beige. Both choices survive panel reloads, synchronize with search documents and are included in full backups. Older full backups remain importable; missing mode choices fall back to the imported active theme and standard White/Dark.
 
@@ -387,11 +402,11 @@ Automated browser tests open the side-panel document as an extension page and ex
 | `components/TabPanel.tsx`        | Panel shell: tree, multi-select, drag/drop, dock, dialogs   |
 | `components/TreeRow.tsx`         | One tree row, its drag/drop targets and the root drop area  |
 | `components/PinnedTab.tsx`       | One pinned-grid tile and its menu anchor                    |
-| `components/ItemDetails.tsx`     | Item menu: open/pin/close/sleep, window, rename, move, etc. |
+| `components/ItemDetails.tsx`     | Item menu layout: actions, placement, sections, footer      |
 | `components/PanelDialogs.tsx`    | Create/rename and delete-container dialogs                  |
 | `components/CompactControls.tsx` | Compact icon button/select and container path labels        |
 | `components/ArchiveHints.tsx`    | Archive suggestions above the tree (`core/folder-archive`)  |
-| `components/ItemExtras.tsx`      | Homes, folder metadata/rules, snapshots and recovery        |
+| `components/ItemExtras.tsx`      | Menu section fields (icon, name, home, notes, rules), Library |
 | `lib/panel-request.ts`           | Version handshake and command requests from panels          |
 | `lib/use-follow-active.ts`       | Follow Chrome's active tab and focused window               |
 | `entrypoints/palette/`           | Global search UI                                            |
@@ -415,7 +430,7 @@ Tracker groups start collapsed on opening Tracker or changing the date/grouping 
 
 ## Work Buddy daily timeline
 
-Tracker → Options → **Work Buddy connection** can send recorded foreground browser activity to the same private Convex backend used by Work Buddy. Import your local `.env.workbuddy-sync`, then click **Connect and allow server access**. Use the same paired PC ID in the desktop app. Recording and cloud sharing are separate switches; enable the browser's Automatic tracking if it is paused.
+Settings → **Work Buddy** (also reachable from Tracker → Options) can send recorded foreground browser activity to the same private Convex backend used by Work Buddy. Import your local `.env.workbuddy-sync`, then click **Connect and allow server access**. Use the same paired PC ID in the desktop app. Recording and cloud sharing are separate switches; enable the browser's Automatic tracking if it is paused.
 
 Only cleaned addresses, recorded titles, timestamps and project/workspace/folder labels are shared. For project linking, the folder names and paths of all workspaces are also sent to the connected Work Buddy deployment as a folder catalog; it is re-sent only when it changes. URL credentials, query strings and fragments are removed before upload. Current domain/privacy exclusions are applied again to retained history. Source identity survives worker/browser restarts; failed uploads retry on the next minute alarm. Deleted days become empty replacements on the next successful sync. Unlimited local retention is capped at 90 cloud days.
 

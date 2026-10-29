@@ -1,6 +1,6 @@
 import { t, errorText } from '../lib/i18n';
 import { useState } from 'react';
-import { ArrowUp, ArrowDown, Check, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowUp, ArrowDown, Check, Pencil, Plus, Settings2, Trash2 } from 'lucide-react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
@@ -28,76 +28,84 @@ export function FolderStatusPicker({
 }) {
   const [busy, setBusy] = useState(false);
   return (
-    <section
-      aria-label={t('Folder status controls')}
-      className="space-y-2 rounded-lg border bg-muted/20 p-2 text-[11px]"
-    >
-      <div className="flex items-center justify-between gap-2">
-        <label htmlFor={'folder-status-' + node.id} className="font-medium">
+    <section aria-label={t('Folder status controls')} className="text-[11px]">
+      <div className="flex min-h-7 items-center justify-between gap-2">
+        <label htmlFor={'folder-status-' + node.id} className="shrink-0 text-muted-foreground">
           {t('Status')}
         </label>
-        <button className="text-[10px] text-primary hover:underline" onClick={onManage}>
-          {t('Manage statuses')}
-        </button>
+        <div className="flex min-w-0 items-center gap-0.5">
+          <Select
+            value={state.statuses?.find((status) => status.name === node.status)?.id ?? '__none__'}
+            disabled={busy}
+            onValueChange={async (value) => {
+              setBusy(true);
+              try {
+                await run({
+                  type: 'edit',
+                  id: node.id,
+                  status:
+                    value === '__none__'
+                      ? ''
+                      : (state.statuses?.find((status) => status.id === value)?.name ?? ''),
+                  ...(value !== '__none__' ? { colorByStatus: node.colorByStatus ?? true } : {}),
+                });
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            <SelectTrigger
+              id={'folder-status-' + node.id}
+              aria-label={t('Folder status')}
+              className="compact-select min-w-0 max-w-36"
+            >
+              <SelectValue placeholder={t('No status')} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="__none__">{t('No status')}</SelectItem>
+              {(state.statuses ?? []).map((status) => (
+                <SelectItem key={status.id} value={status.id}>
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span
+                      className="size-2 shrink-0 rounded-full"
+                      style={{ backgroundColor: COLOR_HEX[status.color] }}
+                    />
+                    <span className="truncate">{status.name}</span>
+                  </span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button
+            size="icon-xs"
+            variant="ghost"
+            className="text-muted-foreground"
+            aria-label={t('Manage statuses')}
+            title={t('Manage statuses')}
+            onClick={onManage}
+          >
+            <Settings2 className="size-3" />
+          </Button>
+        </div>
       </div>
-      <Select
-        value={state.statuses?.find((status) => status.name === node.status)?.id ?? '__none__'}
-        disabled={busy}
-        onValueChange={async (value) => {
-          setBusy(true);
-          try {
-            await run({
-              type: 'edit',
-              id: node.id,
-              status:
-                value === '__none__'
-                  ? ''
-                  : (state.statuses?.find((status) => status.id === value)?.name ?? ''),
-              ...(value !== '__none__' ? { colorByStatus: node.colorByStatus ?? true } : {}),
-            });
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        <SelectTrigger
-          id={'folder-status-' + node.id}
-          aria-label={t('Folder status')}
-          className="compact-select w-full"
-        >
-          <SelectValue placeholder={t('No status')} />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="__none__">{t('No status')}</SelectItem>
-          {(state.statuses ?? []).map((status) => (
-            <SelectItem key={status.id} value={status.id}>
-              <span className="flex min-w-0 items-center gap-2">
-                <span
-                  className="size-2 shrink-0 rounded-full"
-                  style={{ backgroundColor: COLOR_HEX[status.color] }}
-                />
-                <span className="truncate">{status.name}</span>
-              </span>
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <label className="flex items-center justify-between gap-2 text-muted-foreground">
-        {t('Color follows status')}
-        <Switch
-          size="sm"
-          checked={!!node.colorByStatus}
-          disabled={busy}
-          onCheckedChange={async (value) => {
-            setBusy(true);
-            try {
-              await run({ type: 'edit', id: node.id, colorByStatus: value });
-            } finally {
-              setBusy(false);
-            }
-          }}
-        />
-      </label>
+      {node.status && (
+        <label className="flex min-h-7 items-center justify-between gap-2 text-muted-foreground">
+          {t('Color follows status')}
+          <Switch
+            size="sm"
+            checked={!!node.colorByStatus}
+            disabled={busy}
+            onCheckedChange={async (value) => {
+              setBusy(true);
+              try {
+                await run({ type: 'edit', id: node.id, colorByStatus: value });
+              } finally {
+                setBusy(false);
+              }
+            }}
+          />
+        </label>
+      )}
     </section>
   );
 }
