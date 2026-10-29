@@ -1,6 +1,39 @@
-# Nested Tab Manager · 0.8.6
+# Nested Tab Manager · 0.8.7
 
-## Folders on top and separated windows · 0.8.6
+## Changelog
+
+Newest first. Feature details are in the sections below.
+
+### 0.8.7
+
+- **Folders on top** (Settings → Workspaces): folders stay above tabs in every folder and workspace, in your order. Automatic placements never put a tab between folders; only a manual drag does. Sort A–Z / By domain keeps folders as a separate block.
+- **Separated windows:** open tabs outside the main window (the one with the most open tabs) show a window mark. Click it, or use **Move back to main window** in the item or pinned-tile menu.
+- **Faster panel:** command responses no longer include full undo/redo and snapshot copies, only counts and summaries. Previously about 5 MB was sent per action for a 300-item tree.
+- **Smaller undo history:** undo copies share unchanged items, so 30 steps are stored at roughly the size of one tree. The data format is unchanged.
+- **Maintenance:** the side panel is split into focused files (tree row, pinned tile, item menu, dialogs, request helper, active-tab follow). Behavior is unchanged.
+- Protocol 18: reload the extension after updating.
+- Tests: the duplicates browser test waits for Chrome changes to settle before scanning. `projects-browser.mjs` still fails at its auto-follow step, as it already did in 0.8.6.
+
+### Earlier versions
+
+- **0.8.6** · Local delivery to Work Buddy on this PC; Convex kept as a scheduled cloud backup.
+- **0.8.4** · Delete selected folders while keeping their contents; review fixes across sync, tracker, panel UI and translations.
+- **0.8.2** · Work Buddy sync accepts the tracker's real interval IDs (fixes HTTP 400 uploads).
+- **0.8.0** · Bottom dock, Recent projects and Working on, safer sign-in homes, compact timeline, diagnostics export.
+- **0.7.8** · Full backup and restore.
+- **0.7.7** · Duplicate review and cleanup.
+- **0.7.6** · Tree keyboard navigation, Ukrainian and Polish, routing preview before applying.
+- **0.7.5** · Performance and stability.
+- **0.7.4** · Data and trust.
+- **0.7.2** · Tree guides and compact row actions.
+- **0.7.1** · Folder archive and folder reordering.
+- **0.7.0** · Custom pinned grid.
+- **0.6.1** · Custom folder statuses.
+- **0.5.3** · Compact panel and active-tab follow.
+- **0.5.0** · Automatic daily activity tracker.
+- **0.3.0** · Search, bookmarks and AI grouping.
+
+## Folders on top and separated windows · 0.8.7
 
 - **Settings → Workspaces → Folders on top** (off by default, applies to every workspace). Folders form the top block of each folder and workspace, in the order you set. New tabs, tabs opened from links, and tabs moved by rules, AI grouping or Chrome groups land below the folders. A tab stays between folders only when you drag it there; it rejoins the tab block once no folder follows it or it leaves that container. **Sort A–Z / By domain** sorts folders and tabs as separate blocks. Turning the setting on moves loose tabs that sit between folders below them; turning it off leaves the order unchanged.
 - The **main window** is the normal window with the most open tabs (the older one on a tie). Open tabs in any other window show a window mark on their row; click it, or choose **Move back to main window** in the item or pinned-tile menu. Chrome moves the existing tab, so page state is kept, and folders with Chrome groups regroup it in the main window.
@@ -24,7 +57,7 @@ A slim, local Chrome MV3 side panel for daily project work. WXT + React + TypeSc
 
 The installed unpacked folder is the sibling `outputs/nested-tab-manager-chrome`. `npm run build` and `npm run zip` update it directly, copying the manifest last. Open `chrome://extensions` and click **Reload** on Nested Tab Manager. Keep Developer mode enabled. Keep the same folder to preserve the extension identity and local data.
 
-The bottom menu shows v0.8.6 (protocol 18). A compiled version/protocol handshake detects an old background worker and requests one automatic reload. Reopen the panel afterward. A repeated mismatch shows an error instead of silently ignoring buttons.
+The bottom menu shows v0.8.7 (protocol 18). A compiled version/protocol handshake detects an old background worker and requests one automatic reload. Reopen the panel afterward. A repeated mismatch shows an error instead of silently ignoring buttons.
 
 The header's light/dark button remembers the most recently selected theme in each mode. For example, Blue → light → dark returns to Blue, and Beige → dark → light returns to Beige. Both choices survive panel reloads, synchronize with search documents and are included in full backups. Older full backups remain importable; missing mode choices fall back to the imported active theme and standard White/Dark.
 
