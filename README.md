@@ -1,4 +1,43 @@
-# Nested Tab Manager · 0.8.4
+# Nested Tab Manager · 0.8.7
+
+## Changelog
+
+Newest first. Feature details are in the sections below.
+
+### 0.8.7
+
+- **Folders on top** (Settings → Workspaces): folders stay above tabs in every folder and workspace, in your order. Automatic placements never put a tab between folders; only a manual drag does. Sort A–Z / By domain keeps folders as a separate block.
+- **Separated windows:** open tabs outside the main window (the one with the most open tabs) show a window mark. Click it, or use **Move back to main window** in the item or pinned-tile menu.
+- **Faster panel:** command responses no longer include full undo/redo and snapshot copies, only counts and summaries. Previously about 5 MB was sent per action for a 300-item tree.
+- **Smaller undo history:** undo copies share unchanged items, so 30 steps are stored at roughly the size of one tree. The data format is unchanged.
+- **Maintenance:** the side panel is split into focused files (tree row, pinned tile, item menu, dialogs, request helper, active-tab follow). Behavior is unchanged.
+- Protocol 18: reload the extension after updating.
+- Tests: the duplicates browser test waits for Chrome changes to settle before scanning. `projects-browser.mjs` still fails at its auto-follow step, as it already did in 0.8.6.
+
+### Earlier versions
+
+- **0.8.6** · Local delivery to Work Buddy on this PC; Convex kept as a scheduled cloud backup.
+- **0.8.4** · Delete selected folders while keeping their contents; review fixes across sync, tracker, panel UI and translations.
+- **0.8.2** · Work Buddy sync accepts the tracker's real interval IDs (fixes HTTP 400 uploads).
+- **0.8.0** · Bottom dock, Recent projects and Working on, safer sign-in homes, compact timeline, diagnostics export.
+- **0.7.8** · Full backup and restore.
+- **0.7.7** · Duplicate review and cleanup.
+- **0.7.6** · Tree keyboard navigation, Ukrainian and Polish, routing preview before applying.
+- **0.7.5** · Performance and stability.
+- **0.7.4** · Data and trust.
+- **0.7.2** · Tree guides and compact row actions.
+- **0.7.1** · Folder archive and folder reordering.
+- **0.7.0** · Custom pinned grid.
+- **0.6.1** · Custom folder statuses.
+- **0.5.3** · Compact panel and active-tab follow.
+- **0.5.0** · Automatic daily activity tracker.
+- **0.3.0** · Search, bookmarks and AI grouping.
+
+## Folders on top and separated windows · 0.8.7
+
+- **Settings → Workspaces → Folders on top** (off by default, applies to every workspace). Folders form the top block of each folder and workspace, in the order you set. New tabs, tabs opened from links, and tabs moved by rules, AI grouping or Chrome groups land below the folders. A tab stays between folders only when you drag it there; it rejoins the tab block once no folder follows it or it leaves that container. **Sort A–Z / By domain** sorts folders and tabs as separate blocks. Turning the setting on moves loose tabs that sit between folders below them; turning it off leaves the order unchanged.
+- The **main window** is the normal window with the most open tabs (the older one on a tie). Open tabs in any other window show a window mark on their row; click it, or choose **Move back to main window** in the item or pinned-tile menu. Chrome moves the existing tab, so page state is kept, and folders with Chrome groups regroup it in the main window.
+- Panels now receive a slim state: undo/redo as counts and saved snapshots as summaries; full copies stay in the background. Undo copies share unchanged items, so their stored size no longer grows with every structural edit.
 
 ## Daily workflow improvements · 0.8.0
 
@@ -18,7 +57,7 @@ A slim, local Chrome MV3 side panel for daily project work. WXT + React + TypeSc
 
 The installed unpacked folder is the sibling `outputs/nested-tab-manager-chrome`. `npm run build` and `npm run zip` update it directly, copying the manifest last. Open `chrome://extensions` and click **Reload** on Nested Tab Manager. Keep Developer mode enabled. Keep the same folder to preserve the extension identity and local data.
 
-The bottom menu shows v0.8.4 (protocol 17). A compiled version/protocol handshake detects an old background worker and requests one automatic reload. Reopen the panel afterward. A repeated mismatch shows an error instead of silently ignoring buttons.
+The bottom menu shows v0.8.7 (protocol 18). A compiled version/protocol handshake detects an old background worker and requests one automatic reload. Reopen the panel afterward. A repeated mismatch shows an error instead of silently ignoring buttons.
 
 The header's light/dark button remembers the most recently selected theme in each mode. For example, Blue → light → dark returns to Blue, and Beige → dark → light returns to Beige. Both choices survive panel reloads, synchronize with search documents and are included in full backups. Older full backups remain importable; missing mode choices fall back to the imported active theme and standard White/Dark.
 
@@ -276,30 +315,36 @@ Automated browser tests open the side-panel document as an extension page and ex
 
 ## Remaining work / boundaries
 
-- Dedicated archive and template management, essentials strip, window chooser, tab discard/memory controls, scheduled snapshots, scheduled reminders and advanced rule priorities/regex are not implemented.
+- Dedicated archive and template management, essentials strip, a full window chooser (only **Move back to main window** exists), tab discard/memory controls, scheduled snapshots, scheduled reminders and advanced rule priorities/regex are not implemented.
 - No cloud/device sync, collaboration, full browser history restoration or Firefox support. Large-tree row rendering is windowed; mutations, imports and undo still use full logical snapshots, so very large histories remain a memory/serialization tradeoff.
 - Chrome does not expose its separate saved-but-closed native group catalog. Open a native saved group once to import it; save its tabs/homes inside the extension to retain an independent local copy. There is no hidden-catalog synchronization.
 - Native-tab-strip ordering is not projected from tree drag order. Group membership is; external Chrome index changes update live entries.
 - Identical URLs cannot identify separate form/login/history state after a full browser restart. Restore races beyond the recovery interval may create extra entries.
 - Chrome API operations and IndexedDB cannot commit in one transaction. Save-and-close persists homes before closing, but unexpected process termination during other operations remains a recovery edge case. Export important work regularly.
 - Internal URL reopening uses a limited allowlist: blank/new tab, settings, extensions, history, downloads and bookmarks, plus HTTP(S)/file URLs. Chrome may impose further restrictions. Incognito, popup and DevTools windows are outside the managed tree.
-- Full ARIA tree arrow navigation is not implemented; controls use normal Tab navigation. The command palette supports arrows, Enter and Escape.
 
 ## Source map
 
-| File                        | Purpose                                                     |
-| --------------------------- | ----------------------------------------------------------- |
-| `core/engine.ts`            | Serialized commands, Chrome reconciliation, project actions |
-| `core/model.ts`             | Tree, saved-home model, migration defaults, closure policy  |
-| `core/rules.ts`             | Safe domain/URL matching and deterministic routing          |
-| `core/backup.ts`            | Validated portable tree import/export                       |
-| `db/database.ts`            | Transactional persistence and v1 migration backup           |
-| `components/TabPanel.tsx`   | Compact tree, multi-select, drag/drop, pinned tiles         |
-| `components/ItemExtras.tsx` | Homes, folder metadata/rules, snapshots and recovery        |
-| `entrypoints/palette/`      | Global search UI                                            |
-| `core/page-palette.ts`      | On-demand page overlay with isolated iframe                 |
-| `components/ui/`            | Official locally owned shadcn components                    |
-| `tests/`                    | Unit, persistence, actual Chrome and upgrade checks         |
+| File                             | Purpose                                                     |
+| -------------------------------- | ----------------------------------------------------------- |
+| `core/engine.ts`                 | Serialized commands, Chrome reconciliation, project actions |
+| `core/model.ts`                  | Tree, saved-home model, migration defaults, closure policy  |
+| `core/rules.ts`                  | Safe domain/URL matching and deterministic routing          |
+| `core/backup.ts`                 | Validated portable tree import/export                       |
+| `db/database.ts`                 | Transactional persistence and v1 migration backup           |
+| `components/TabPanel.tsx`        | Panel shell: tree, multi-select, drag/drop, dock, dialogs   |
+| `components/TreeRow.tsx`         | One tree row, its drag/drop targets and the root drop area  |
+| `components/PinnedTab.tsx`       | One pinned-grid tile and its menu anchor                    |
+| `components/ItemDetails.tsx`     | Item menu: open/pin/close, rename, move, groups, colors     |
+| `components/PanelDialogs.tsx`    | Create/rename and delete-container dialogs                  |
+| `components/CompactControls.tsx` | Compact icon button/select and container path labels        |
+| `components/ItemExtras.tsx`      | Homes, folder metadata/rules, snapshots and recovery        |
+| `lib/panel-request.ts`           | Version handshake and command requests from panels          |
+| `lib/use-follow-active.ts`       | Follow Chrome's active tab and focused window               |
+| `entrypoints/palette/`           | Global search UI                                            |
+| `core/page-palette.ts`           | On-demand page overlay with isolated iframe                 |
+| `components/ui/`                 | Official locally owned shadcn components                    |
+| `tests/`                         | Unit, persistence, actual Chrome and upgrade checks         |
 
 [Chrome tabs API](https://developer.chrome.com/docs/extensions/reference/api/tabs) · [Groups API](https://developer.chrome.com/docs/extensions/reference/api/tabGroups) · [Side Panel API](https://developer.chrome.com/docs/extensions/reference/api/sidePanel) · [Commands API](https://developer.chrome.com/docs/extensions/reference/api/commands) · [WXT](https://wxt.dev/guide/essentials/entrypoints)
 

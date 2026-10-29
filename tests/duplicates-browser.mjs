@@ -177,6 +177,14 @@ try {
   console.log(
     'PASS exact-URL live duplicate review, active/pinned protection and save-before-close confirmation',
   );
+  // Closing tabs keeps reporting Chrome changes for a moment; a review scanned before
+  // they settle is correctly marked stale. Scan once two reconciles agree.
+  for (let last = -1, settled = false; !settled; ) {
+    const { revision } = await command({ type: 'reconcile' });
+    settled = revision === last;
+    last = revision;
+    if (!settled) await page.waitForTimeout(300);
+  }
   await page.getByRole('button', { name: 'Saved duplicates', exact: true }).click();
   await page.getByRole('button', { name: 'Scan duplicates', exact: true }).click();
   await row(savedExtra.id).waitFor();

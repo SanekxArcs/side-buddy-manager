@@ -7,7 +7,7 @@ import { Switch } from './ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from './ui/dialog';
 import { AISettings } from './AISettings';
 import { groupingInput, type AIPlan } from '../core/ai';
-import { displayPath, type State } from '../core/model';
+import { displayPath, type PanelState, type State } from '../core/model';
 import { featureRequest } from '../shared/features';
 export function AITools({
   state,
@@ -15,7 +15,7 @@ export function AITools({
   workspaceId,
 }: {
   state: State;
-  onState: (s: State) => void;
+  onState: (s: PanelState) => void;
   workspaceId?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -319,7 +319,7 @@ export function AITools({
                         setBusy(true);
                         setError('');
                         try {
-                          const s = await featureRequest<State>({
+                          const s = await featureRequest<PanelState>({
                             type: 'aiApplyProposal',
                             planId: plan.id,
                             groupIds: [...chosen],

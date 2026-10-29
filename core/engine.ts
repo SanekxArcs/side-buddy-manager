@@ -7,8 +7,12 @@ import {
   closeNode,
   getNode,
   INBOX,
+  arrangeFoldersFirst,
   makeNode,
   moveNode,
+  panelState,
+  shareUnchanged,
+  type PanelState,
   reopenable,
   uid,
   normalizeState,
@@ -126,7 +130,8 @@ export type Command =
       expected: string;
       requestId: string;
     }
-  | { type: 'sort'; id: string; by: 'title' | 'domain' };
+  | { type: 'sort'; id: string; by: 'title' | 'domain' }
+  | { type: 'preferences'; foldersFirst: boolean };
 
 export class Engine {
   private tail: Promise<unknown> = Promise.resolve();
@@ -214,6 +219,13 @@ export class Engine {
     return task;
   }
   execute(raw: unknown): Promise<State | string> {
+    return this.enqueue(raw, (s) => structuredClone(s));
+  }
+  /** The same command, answered with the slim view panels receive over messaging. */
+  executeForPanel(raw: unknown): Promise<PanelState | string> {
+    return this.enqueue(raw, (s) => structuredClone(panelState(s)));
+  }
+  private enqueue<T>(raw: unknown, view: (s: State) => T): Promise<T | string> {
     let command: Command;
     try {
       command = parseCommand(raw);
@@ -223,7 +235,7 @@ export class Engine {
     const task = this.tail.then(async () => {
       this.checkRecovery();
       const value = await this.run(command);
-      return typeof value === 'string' ? value : structuredClone(value);
+      return typeof value === 'string' ? value : view(value);
     });
     this.tail = task.catch(() => undefined);
     return task;
@@ -581,7 +593,9 @@ export class Engine {
       title,
       at: Date.now(),
       workspaceId: id,
-      nodes: structuredClone(nodes),
+      nodes: id
+        ? structuredClone(nodes)
+        : shareUnchanged(structuredClone(nodes), s.history?.at(-1)),
       rules: structuredClone((s.rules ?? []).filter((r) => ids.has(r.folderId))),
       liveNodeIds: s.bindings.filter((b) => ids.has(b.nodeId)).map((b) => b.nodeId),
     };
@@ -720,6 +734,7 @@ export class Engine {
           'statusDelete',
           'statusMove',
           'transferTab',
+          'preferences',
         ].includes(c.type) &&
         !(
           c.type === 'edit' &&
@@ -974,7 +989,9 @@ export class Engine {
         if (n.colorByStatus && n.status) n.color = statusColor(s, n.status) ?? n.color;
       } else if (c.type === 'move') {
         moveNode(s, c.id, c.parentId, c.beforeId);
-        getNode(s, c.id).autoRouteDisabled = true;
+        const moved = getNode(s, c.id);
+        moved.autoRouteDisabled = true;
+        if (s.foldersFirst && moved.type === 'tab') moved.placedIn = c.parentId;
       } else if (c.type === 'native') {
         const n = getNode(s, c.id);
         if (n.type !== 'folder') throw new Error('Only folders support native groups.');
@@ -1098,7 +1115,10 @@ export class Engine {
               (c as Extract<Command, { type: 'bulk' }>).beforeId,
             );
           s.nodes = trial.nodes;
-          for (const n of s.nodes.filter((n) => ids.has(n.id))) n.autoRouteDisabled = true;
+          for (const n of s.nodes.filter((n) => ids.has(n.id))) {
+            n.autoRouteDisabled = true;
+            if (s.foldersFirst && n.type === 'tab') n.placedIn = n.parentId!;
+          }
         } else {
           const tabs = nodes.filter((n) => n.type === 'tab');
           if (action === 'save' || action === 'close') {
@@ -1187,7 +1207,16 @@ export class Engine {
             return n.title.toLowerCase();
           }
         };
-        nodes.sort((a, b) => key(a).localeCompare(key(b))).forEach((n, i) => (n.position = i));
+        // With folders on top, sorting keeps folders as the first block.
+        const rank = (n: TreeNode) => (s.foldersFirst && n.type !== 'tab' ? 0 : 1);
+        nodes
+          .sort((a, b) => rank(a) - rank(b) || key(a).localeCompare(key(b)))
+          .forEach((n, i) => {
+            n.position = i;
+            delete n.placedIn;
+          });
+      } else if (c.type === 'preferences') {
+        s.foldersFirst = c.foldersFirst;
       } else if (c.type === 'undo' || c.type === 'redo') {
         const source = c.type === 'undo' ? s.history : s.redo;
         const snap = source?.pop();
@@ -1238,6 +1267,7 @@ export class Engine {
         s.history = [...(s.history ?? []), before!].slice(-30);
         s.redo = [];
       }
+      arrangeFoldersFirst(s);
       await this.project(s);
       if (c.type !== 'read') s.error = undefined;
       await this.persist(s, !['read', 'reconcile', 'export'].includes(c.type));

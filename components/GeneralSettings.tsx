@@ -238,6 +238,29 @@ export function GeneralSettings(props: Props) {
           )}
           {section === 'Workspaces' && workspace && (
             <section aria-label={t('Workspace settings')} className="space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <label htmlFor="settings-folders-first" className="font-medium">
+                  {t('Folders on top')}
+                </label>
+                <Switch
+                  id="settings-folders-first"
+                  checked={!!props.state.foldersFirst}
+                  disabled={saving}
+                  onCheckedChange={async (value) => {
+                    setSaving(true);
+                    try {
+                      await props.run({ type: 'preferences', foldersFirst: value });
+                    } finally {
+                      setSaving(false);
+                    }
+                  }}
+                />
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                {t(
+                  'In every workspace, folders stay above tabs and keep your order. New and moved-in tabs go below them; a tab stays between folders only when you drag it there.',
+                )}
+              </p>
               <div className="space-y-1">
                 <label htmlFor="settings-workspace">{t('Workspace')}</label>
                 <Select value={workspace.id} onValueChange={setWorkspaceId}>

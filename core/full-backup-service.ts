@@ -63,6 +63,7 @@ export function restoredTree(backup: FullBackup, current: State): State {
     redo: structuredClone(library.redo),
     trash: structuredClone(library.trash),
     backupOpenTabs: structuredClone(library.openTabs),
+    foldersFirst: current.foldersFirst,
   };
 }
 export class FullBackupService {

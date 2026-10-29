@@ -5,7 +5,7 @@ import { Home, BookmarkCheck, Copy, RotateCcw } from 'lucide-react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Switch } from './ui/switch';
-import { uid, type State, type TreeNode } from '../core/model';
+import { uid, type PanelState, type State, type TreeNode } from '../core/model';
 import type { Command } from '../core/engine';
 import { normalizePattern, previewRules, routingFingerprint } from '../core/rules';
 import type { FolderRule } from '../core/model';
@@ -404,14 +404,20 @@ export function ItemExtras({
   );
 }
 
-export function Library({ state, run }: { state: State; run: (c: Command) => Promise<boolean> }) {
+export function Library({
+  state,
+  run,
+}: {
+  state: PanelState;
+  run: (c: Command) => Promise<boolean>;
+}) {
   return (
     <div className="space-y-4 text-xs">
       <div className="flex gap-1">
         <Button
           size="xs"
           variant="outline"
-          disabled={!state.history?.length}
+          disabled={!state.historyCount}
           onClick={() => void run({ type: 'undo' })}
         >
           {t('Undo tree change')}
@@ -419,7 +425,7 @@ export function Library({ state, run }: { state: State; run: (c: Command) => Pro
         <Button
           size="xs"
           variant="ghost"
-          disabled={!state.redo?.length}
+          disabled={!state.redoCount}
           onClick={() => void run({ type: 'redo' })}
         >
           {t('Redo')}
@@ -432,18 +438,17 @@ export function Library({ state, run }: { state: State; run: (c: Command) => Pro
       <p className="text-[10px] text-muted-foreground">
         {t('Restore creates a saved copy. Current projects stay intact.')}
       </p>
-      {!state.snapshots?.length && (
+      {!state.savedCopies.length && (
         <p className="text-muted-foreground">
           {t('Save a snapshot from a folder or workspace menu.')}
         </p>
       )}
-      {state.snapshots?.map((x) => (
+      {state.savedCopies.map((x) => (
         <div key={x.id} className="flex items-center gap-2">
           <div className="min-w-0 flex-1">
             <p className="truncate">{x.title}</p>
             <p className="text-[10px] text-muted-foreground">
-              {new Date(x.at).toLocaleString(readLanguage())} ·{' '}
-              {x.nodes.filter((n) => n.type === 'tab').length} {t('tabs')}
+              {new Date(x.at).toLocaleString(readLanguage())} · {x.tabs} {t('tabs')}
             </p>
           </div>
           <Button
