@@ -236,3 +236,18 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+.native-drop-indicator {
+  display: none;
+}
+.native-drop-indicator[data-pointer-over='true'],
+[data-native-drop='before'] .native-drop-indicator[data-drop-indicator='before'],
+[data-native-drop='after'] .native-drop-indicator[data-drop-indicator='after'] {
+  display: block;
+}
+[data-native-drop='inside'] > .tree-row,
+[data-native-drop='inside'].root-drop,
+[data-native-drop='pin-cell'] {
+  outline: 1px solid var(--primary);
+  background-color: color-mix(in srgb, var(--primary) 15%, transparent);
+}

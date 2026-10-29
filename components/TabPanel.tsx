@@ -1,3 +1,4 @@
+import { NativeTabDrag } from './NativeTabDrag';
 import { t, useLanguage, errorText, readLanguage } from '../lib/i18n';
 import { TreeLines, treeGuides, type Guide } from './TreeLines';
 import { WindowedList } from './WindowedList';
@@ -146,7 +147,7 @@ class RowPointerSensor extends PointerSensor {
           e.ctrlKey ||
           e.metaKey ||
           e.shiftKey ||
-          target.closest('input,select,textarea,a,[role=switch]')
+          target.closest('input,select,textarea,a,[role=switch],[data-native-tab]')
         )
           return false;
         const button = target.closest('button');
@@ -360,6 +361,8 @@ function Row({
               after.setNodeRef(element);
               drag.setNodeRef(element);
             }}
+            draggable={live && n.type === 'tab'}
+            data-native-tab={live && n.type === 'tab' ? n.id : undefined}
             onPointerDown={(event) => drag.listeners?.onPointerDown?.(event)}
             className={cn(
               'tree-row group select-none',
@@ -413,18 +416,16 @@ function Row({
             }}
           >
             <TreeLines guide={guide} />
-            {before.isOver && (
-              <span
-                data-drop-indicator="before"
-                className="pointer-events-none absolute -top-px right-0 left-0 z-20 h-0.5 rounded bg-primary"
-              />
-            )}
-            {after.isOver && (
-              <span
-                data-drop-indicator="after"
-                className="pointer-events-none absolute -bottom-px right-0 left-0 z-20 h-0.5 rounded bg-primary"
-              />
-            )}
+            <span
+              data-pointer-over={before.isOver || undefined}
+              data-drop-indicator="before"
+              className="native-drop-indicator pointer-events-none absolute -top-px right-0 left-0 z-20 h-0.5 rounded bg-primary"
+            />
+            <span
+              data-pointer-over={after.isOver || undefined}
+              data-drop-indicator="after"
+              className="native-drop-indicator pointer-events-none absolute -bottom-px right-0 left-0 z-20 h-0.5 rounded bg-primary"
+            />
             {multi && (
               <input
                 type="checkbox"
@@ -640,12 +641,24 @@ function containerLabel(state: State, n: TreeNode): string {
         .map((p) => p.title)
         .join(' / ');
 }
-function RootDrop({ id, busy, onNewTab }: { id: string; busy: boolean; onNewTab: () => void }) {
+function RootDrop({
+  id,
+  busy,
+  onNewTab,
+  dragging,
+}: {
+  id: string;
+  busy: boolean;
+  onNewTab: () => void;
+  dragging: boolean;
+}) {
   const drop = useDroppable({ id: `inside:${id}` });
-  const { active } = useDndContext();
+  const { active: pointerActive } = useDndContext();
+  const active = pointerActive || dragging;
   return (
     <div
       ref={drop.setNodeRef}
+      data-root-drop={id}
       className={cn('root-drop', !active && 'border-solid', drop.isOver && 'drop-in')}
     >
       {active ? (
@@ -706,6 +719,8 @@ function PinnedTab({
           gridColumn: `${tile.x + 1} / span ${tile.w}`,
           gridRow: `${tile.y + 1} / span ${tile.h}`,
         }}
+        draggable={live}
+        data-native-tab={live ? node.id : undefined}
         data-pinned-node-id={node.id}
         ref={(element) => {
           drag.setNodeRef(element);
@@ -1177,8 +1192,13 @@ export default function TabPanel() {
   const onDragEnd = (e: DragEndEvent) => {
     if (!e.over || busy) return;
     const target = String(e.over.id);
-    const id = String(e.active.data.current?.nodeId ?? e.active.id);
-    const targetId = String(e.over.data.current?.nodeId ?? target.slice(target.indexOf(':') + 1));
+    moveDraggedTab(
+      String(e.active.data.current?.nodeId ?? e.active.id),
+      target,
+      String(e.over.data.current?.nodeId ?? target.slice(target.indexOf(':') + 1)),
+    );
+  };
+  const moveDraggedTab = (id: string, target: string, targetId: string) => {
     if (target.startsWith('pin-cell:')) {
       const tile = gridLayout.tiles.get(id);
       if (tile) {
@@ -1636,6 +1656,17 @@ export default function TabPanel() {
   };
   return (
     <TooltipProvider delayDuration={450}>
+      <NativeTabDrag
+        state={state}
+        busy={busy}
+        run={run}
+        onMove={moveDraggedTab}
+        onActive={(id) => {
+          setDetailsId(undefined);
+          setDragPin(id && gridLayout.tiles.has(id) ? id : undefined);
+          setDragRow(id && !gridLayout.tiles.has(id) ? id : undefined);
+        }}
+      />
       <main
         aria-busy={busy}
         className="flex h-dvh min-w-0 flex-col overflow-hidden"
@@ -2052,6 +2083,7 @@ export default function TabPanel() {
                       )}
                   </KeyboardTree>
                   <RootDrop
+                    dragging={!!dragPin || !!dragRow}
                     id={current.id}
                     busy={busy}
                     onNewTab={() => void run({ type: 'newTab', parentId: current.id })}

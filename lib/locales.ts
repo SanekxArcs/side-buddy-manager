@@ -13,6 +13,22 @@ Sync Work Buddy on your PC first to share its projects.|Спочатку син�
 Work Buddy project|Проєкт Work Buddy|Projekt Work Buddy
 No shared link|Без спільного зв’язку|Bez wspólnego powiązania
 Sync now|Синхронізувати зараз|Synchronizuj teraz
+Work Buddy on this PC|Work Buddy на цьому ПК|Work Buddy na tym komputerze
+Deliver browser activity to Work Buddy on this PC|Передавати активність браузера до Work Buddy на цьому ПК|Przekazuj aktywność przeglądarki do Work Buddy na tym komputerze
+Paste the access key from Work Buddy → Settings → Browser extension. Activity is delivered over the local bridge while both apps run; nothing leaves this PC and no cloud quota is used.|Вставте ключ доступу з Work Buddy → Налаштування → Розширення браузера. Активність передається локальним мостом, поки працюють обидва застосунки; ніщо не залишає цей ПК і хмарний ліміт не витрачається.|Wklej klucz dostępu z Work Buddy → Ustawienia → Rozszerzenie przeglądarki. Aktywność jest przekazywana lokalnym mostem, gdy działają obie aplikacje; nic nie opuszcza tego komputera i limit chmury nie jest zużywany.
+Extension access key|Ключ доступу розширення|Klucz dostępu rozszerzenia
+Connect to Work Buddy on this PC|Підключити Work Buddy на цьому ПК|Połącz z Work Buddy na tym komputerze
+Last delivered|Востаннє передано|Ostatnio przekazano
+Convex now keeps only a backup copy. Sync now uploads immediately.|Convex тепер зберігає лише резервну копію. «Синхронізувати зараз» завантажує негайно.|Convex przechowuje teraz tylko kopię zapasową. „Synchronizuj teraz” wysyła natychmiast.
+Cloud backup every|Резервна копія в хмарі кожні|Kopia w chmurze co
+15 minutes|15 хвилин|15 minut
+1 hour|1 година|1 godzina
+3 hours|3 години|3 godziny
+24 hours|24 години|24 godziny
+Work Buddy is not running on this PC|Work Buddy не запущено на цьому ПК|Work Buddy nie jest uruchomiony na tym komputerze
+Paste the extension access key from Work Buddy settings|Вставте ключ доступу розширення з налаштувань Work Buddy|Wklej klucz dostępu rozszerzenia z ustawień Work Buddy
+Allow access to Work Buddy on this PC first|Спочатку дозвольте доступ до Work Buddy на цьому ПК|Najpierw zezwól na dostęp do Work Buddy na tym komputerze
+Work Buddy rejected the access key. Copy it again from Work Buddy settings.|Work Buddy відхилив ключ доступу. Скопіюйте його знову з налаштувань Work Buddy.|Work Buddy odrzucił klucz dostępu. Skopiuj go ponownie z ustawień Work Buddy.
 Work Buddy connection|Підключення Work Buddy|Połączenie Work Buddy
 Send browser activity to Work Buddy|Надсилати активність браузера у Work Buddy|Wysyłaj aktywność przeglądarki do Work Buddy
 Share recorded browser activity and project labels with your Work Buddy daily timeline. Query strings and fragments are removed. No page content is sent.|Додавайте записану активність браузера та назви проєктів до хронології Work Buddy. Параметри URL і фрагменти видаляються. Вміст сторінок не надсилається.|Dodawaj zarejestrowaną aktywność przeglądarki i nazwy projektów do osi czasu Work Buddy. Parametry adresów i fragmenty są usuwane. Treść stron nie jest wysyłana.

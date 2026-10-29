@@ -24,6 +24,7 @@ export default defineConfig({
     optional_host_permissions: [
       'https://generativelanguage.googleapis.com/*',
       'https://*.convex.site/*',
+      'http://127.0.0.1:49837/*',
     ],
     commands: {
       'search-projects': {

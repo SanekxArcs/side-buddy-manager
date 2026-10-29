@@ -1,12 +1,15 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { useEffect, useState } from 'react';
-import { Cloud, RefreshCw } from 'lucide-react';
+import { Cloud, MonitorSmartphone, RefreshCw } from 'lucide-react';
 import { featureRequest } from '../shared/features';
 import {
+  CLOUD_INTERVALS,
+  WORK_BUDDY_LOCAL_URL,
   type WorkBuddyRegistry,
   parseWorkBuddyConnection,
   type WorkBuddyConnection as Connection,
 } from '../core/workbuddy-sync';
+import { Input } from './ui/input';
 import { t, errorText, readLanguage } from '../lib/i18n';
 import { Button } from './ui/button';
 import { Switch } from './ui/switch';
@@ -20,13 +23,24 @@ type Status = {
   syncing: boolean;
   lastSyncedAt: number | null;
   error: string | null;
+  cloudIntervalMinutes: number;
+  local: {
+    enabled: boolean;
+    hasKey: boolean;
+    deliveredDays: number;
+    lastDeliveredAt: number | null;
+    error: string | null;
+  };
 };
+const intervalLabel = (minutes: number) =>
+  minutes < 60 ? t('15 minutes') : minutes === 60 ? t('1 hour') : minutes === 180 ? t('3 hours') : t('24 hours');
 export function WorkBuddyConnection() {
   const [registry, setRegistry] = useState<WorkBuddyRegistry>();
   const [pending, setPending] = useState<Connection>();
   const [status, setStatus] = useState<Status>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [accessKey, setAccessKey] = useState('');
   const refresh = () =>
     featureRequest<Status>({ type: 'workBuddyStatus' })
       .then((value) => {
@@ -80,6 +94,108 @@ export function WorkBuddyConnection() {
           'Share recorded browser activity and project labels with your Work Buddy daily timeline. Query strings and fragments are removed. No page content is sent.',
         )}
       </p>
+      <div className="space-y-2 rounded-md border p-2">
+        <div className="flex items-center justify-between gap-2">
+          <strong className="flex items-center gap-2">
+            <MonitorSmartphone size={14} />
+            {t('Work Buddy on this PC')}
+          </strong>
+          <Switch
+            aria-label={t('Deliver browser activity to Work Buddy on this PC')}
+            checked={!!status?.local.enabled}
+            disabled={busy || !status?.local.hasKey}
+            onCheckedChange={(enabled) =>
+              void run(() =>
+                featureRequest({ type: 'workBuddyConfigureLocal', config: { enabled } }),
+              )
+            }
+          />
+        </div>
+        <p className="text-muted-foreground">
+          {t(
+            'Paste the access key from Work Buddy → Settings → Browser extension. Activity is delivered over the local bridge while both apps run; nothing leaves this PC and no cloud quota is used.',
+          )}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Input
+            type="password"
+            autoComplete="off"
+            className="h-7 flex-1 text-xs"
+            aria-label={t('Extension access key')}
+            placeholder={status?.local.hasKey ? '••••••••' : t('Extension access key')}
+            value={accessKey}
+            onChange={(e) => setAccessKey(e.target.value)}
+          />
+          <Button
+            size="xs"
+            disabled={busy || (!accessKey.trim() && !status?.local.hasKey)}
+            onClick={() => {
+              const permission = chrome.permissions.request({
+                origins: [`${WORK_BUDDY_LOCAL_URL}/*`],
+              });
+              void run(async () => {
+                if (!(await permission)) throw Error('Allow access to Work Buddy on this PC first');
+                await featureRequest({
+                  type: 'workBuddyConfigureLocal',
+                  config: { enabled: true, ...(accessKey.trim() ? { accessKey } : {}) },
+                });
+                setAccessKey('');
+              });
+            }}
+          >
+            {t('Connect to Work Buddy on this PC')}
+          </Button>
+        </div>
+        {status?.local.hasKey && (
+          <p className="text-muted-foreground">
+            {t('Last delivered')}:{' '}
+            {status.local.lastDeliveredAt
+              ? new Date(status.local.lastDeliveredAt).toLocaleString(readLanguage())
+              : '—'}
+          </p>
+        )}
+        {status?.local.error && (
+          <p role="alert" className="text-destructive">
+            {errorText(status.local.error)}
+          </p>
+        )}
+      </div>
+      <p className="text-muted-foreground">
+        {t('Convex now keeps only a backup copy. Sync now uploads immediately.')}
+      </p>
+      {status?.hasKey && (
+        <div className="flex items-center justify-between gap-2">
+          <span>{t('Cloud backup every')}</span>
+          <Select
+            disabled={busy}
+            value={String(status.cloudIntervalMinutes)}
+            onValueChange={(value) =>
+              void run(() =>
+                featureRequest({
+                  type: 'workBuddyConfigure',
+                  config: {
+                    enabled: status.enabled,
+                    siteUrl: status.siteUrl,
+                    deviceId: status.deviceId,
+                    cloudIntervalMinutes: Number(value),
+                  },
+                }),
+              )
+            }
+          >
+            <SelectTrigger className="compact-select w-32" aria-label={t('Cloud backup every')}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {CLOUD_INTERVALS.map((minutes) => (
+                <SelectItem key={minutes} value={String(minutes)}>
+                  {intervalLabel(minutes)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
       <div className="flex flex-wrap gap-2">
         <Button
           size="xs"

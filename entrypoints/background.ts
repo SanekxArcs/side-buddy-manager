@@ -66,6 +66,7 @@ export default defineBackground(() => {
   chrome.tabs.onCreated.addListener((tab) => {
     if (!tab.incognito && tab.id != null && (tab.pendingUrl || tab.url))
       engine.observeTabUrl(tab.id, tab.pendingUrl || tab.url!);
+    if (!tab.incognito && tab.id != null) engine.observeOpener(tab.id, tab.openerTabId);
     reconcile();
   });
   chrome.tabs.onUpdated.addListener(reconcile);
@@ -119,8 +120,10 @@ export default defineBackground(() => {
           if (message.command.type === 'workBuddyStatus') return workBuddy.status();
           if (message.command.type === 'workBuddyConfigure')
             return workBuddy.configure(message.command.config);
+          if (message.command.type === 'workBuddyConfigureLocal')
+            return workBuddy.configureLocal(message.command.config);
           if (message.command.type === 'workBuddySync') {
-            await workBuddy.sync();
+            await workBuddy.sync(true);
             return workBuddy.status();
           }
           throw Error('Unknown Work Buddy command');

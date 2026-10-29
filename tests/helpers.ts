@@ -9,6 +9,7 @@ export function harness(seed: State = initialState()) {
   const session: Record<string, unknown> = {};
   let nextTab = 100;
   let nextGroup = 500;
+  let nextWindow = 3;
   const addTab = (id: number, url: string, windowId = 1, groupId = -1, pinned = false) => {
     const t = {
       id,
@@ -42,14 +43,36 @@ export function harness(seed: State = initialState()) {
       },
     },
     windows: {
-      getAll: vi.fn(async () => [
-        { id: 1, incognito: false },
-        { id: 2, incognito: false },
-      ]),
+      getAll: vi.fn(async () =>
+        [...new Set([1, 2, ...tabs.map((t) => t.windowId)])].map((id) => ({
+          id,
+          type: 'normal',
+          incognito: false,
+        })),
+      ),
+      get: vi.fn(async (id: number) => ({ id, type: 'normal', incognito: false })),
+      create: vi.fn(async (p: { tabId: number }) => {
+        const tab = tabs.find((t) => t.id === p.tabId);
+        if (!tab) throw Error('Tab gone');
+        tab.windowId = nextWindow++;
+        tab.groupId = -1;
+        tab.index = 0;
+        cleanup();
+        return { id: tab.windowId, type: 'normal', incognito: false };
+      }),
       getLastFocused: vi.fn(async () => ({ id: 1 })),
       update: vi.fn(async () => ({})),
     },
     tabs: {
+      move: vi.fn(async (id: number, p: { windowId: number; index: number }) => {
+        const tab = tabs.find((t) => t.id === id);
+        if (!tab) throw Error('Tab gone');
+        tab.windowId = p.windowId;
+        tab.groupId = -1;
+        tab.index = tabs.filter((t) => t.windowId === p.windowId).length - 1;
+        cleanup();
+        return structuredClone(tab);
+      }),
       get: vi.fn(async (id: number) => {
         const t = tabs.find((t) => t.id === id);
         if (!t) throw new Error('Tab gone');

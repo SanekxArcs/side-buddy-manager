@@ -46,6 +46,15 @@ const shapes = {
   reconcile: empty,
   export: { id: id.optional() },
   newTab: { parentId: id },
+  transferTab: {
+    id,
+    expectedWindowId: z.number().int().nonnegative(),
+    windowId: z.number().int().nonnegative().optional(),
+    left: z.number().int().min(-100000).max(100000).optional(),
+    top: z.number().int().min(-100000).max(100000).optional(),
+    width: z.number().int().min(100).max(10000).optional(),
+    height: z.number().int().min(100).max(10000).optional(),
+  },
   create: {
     kind: z.enum(['folder', 'workspace', 'tab']),
     parentId: id.optional(),
@@ -195,6 +204,12 @@ export function parseCommand(raw: unknown): Command {
         parsed.error.issues.map((e) => `${e.path.join('.')}: ${e.message}`).join('; '),
     );
   const command = parsed.data as Command;
+  if (
+    command.type === 'transferTab' &&
+    command.windowId === undefined &&
+    (command.left === undefined || command.top === undefined)
+  )
+    throw Error('Choose a drop position for the new window.');
   if (command.type === 'bulk' && command.action === 'move' && !command.parentId)
     throw Error('Choose a destination for the bulk move.');
   return command;

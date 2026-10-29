@@ -18,7 +18,7 @@ A slim, local Chrome MV3 side panel for daily project work. WXT + React + TypeSc
 
 The installed unpacked folder is the sibling `outputs/nested-tab-manager-chrome`. `npm run build` and `npm run zip` update it directly, copying the manifest last. Open `chrome://extensions` and click **Reload** on Nested Tab Manager. Keep Developer mode enabled. Keep the same folder to preserve the extension identity and local data.
 
-The bottom menu shows v0.8.4 (protocol 16). A compiled version/protocol handshake detects an old background worker and requests one automatic reload. Reopen the panel afterward. A repeated mismatch shows an error instead of silently ignoring buttons.
+The bottom menu shows v0.8.4 (protocol 17). A compiled version/protocol handshake detects an old background worker and requests one automatic reload. Reopen the panel afterward. A repeated mismatch shows an error instead of silently ignoring buttons.
 
 The header's light/dark button remembers the most recently selected theme in each mode. For example, Blue → light → dark returns to Blue, and Beige → dark → light returns to Beige. Both choices survive panel reloads, synchronize with search documents and are included in full backups. Older full backups remain importable; missing mode choices fall back to the imported active theme and standard White/Dark.
 
@@ -241,6 +241,14 @@ Library-only JSON export includes the current tree, homes, custom names, icons, 
 
 Dexie schema v2 migrates existing saved links in place and retains an untouched `migration-v1-backup`. Current and previous state snapshots are saved transactionally in IndexedDB. Chrome bindings are trusted only within the matching browser session. Browser restart recovery matches exact URLs one-to-one, preferring formerly live entries, with a two-minute delayed restoration interval.
 
+## Drag tabs between windows
+
+Drag a live tab row (title, favicon or handle) or pinned tile outside the **whole Chrome window**, then release to detach it into a focused window near the pointer. Leaving only the side panel does not detach. The new window is created on release and uses the existing Chrome tab, retaining page/form state, saved homes, notes and project membership. Chrome closes a source window after its last native tab leaves. Failed creation leaves the original tab in place; errors appear in the panel.
+
+Drop onto another open Nested Tabs panel to move the tab into that panel's window; dropping on a row also applies the usual tree placement. Tree insertion lines, folder/root drops, multi-selection moves, pin-grid placement and keyboard dragging remain available. Saved links retain their existing tree-only drag behavior. Chrome's native tab strip and arbitrary web pages are not extension drop targets.
+
+Run `node tests/tab-detach-browser.mjs` after building. It exercises real native mouse dragging inside the panel and injects outside-release/cross-panel events against the real Chrome APIs, including page-state preservation, failure, cancellation and last-tab behavior. OS delivery outside the window, the actual docked side panel, Escape during an OS drag and mixed-DPI/multi-monitor drop positions still require manual verification.
+
 ## Develop and verify
 
 Use Node 22.12+ and npm. The lockfile fixes dependency versions.
@@ -314,6 +322,12 @@ Tracker → Options → **Work Buddy connection** can send recorded foreground b
 Only cleaned addresses, recorded titles, timestamps and project/workspace/folder labels are shared. For project linking, the folder names and paths of all workspaces are also sent to the connected Work Buddy deployment as a folder catalog; it is re-sent only when it changes. URL credentials, query strings and fragments are removed before upload. Current domain/privacy exclusions are applied again to retained history. Source identity survives worker/browser restarts; failed uploads retry on the next minute alarm. Deleted days become empty replacements on the next successful sync. Unlimited local retention is capped at 90 cloud days.
 
 Connection keys remain in this extension profile, outside builds and backups. The imported read key is discarded. Disable sharing with the connection switch; this leaves the last cloud copy. To delete a day, delete it in the tracker while connected and sync successfully. Reload the unpacked extension in `chrome://extensions` after rebuilding.
+
+## 0.8.6 · Local delivery to Work Buddy, Convex as backup
+
+Per-minute cloud sync plus Work Buddy's per-minute cloud reads were using up the free Convex data egress. Tracker → Options → **Work Buddy connection** now has **Work Buddy on this PC**: paste the extension access key from Work Buddy → Settings → Browser extension, click **Connect to Work Buddy on this PC** and allow access to `http://127.0.0.1:49837`. The extension reads the paired PC ID from Work Buddy, and from then on changed days are posted straight to Work Buddy's loopback bridge on the one-minute alarm. Nothing leaves the PC on that path and no cloud quota is used. Delivery pauses with an explanatory status while Work Buddy is closed and catches up when it starts.
+
+The Convex connection stays as a backup: **Cloud backup every** 15 minutes, 1, 3 or 24 hours (default 1 hour), with **Sync now** forcing an immediate upload. A failed backup retries after five minutes. Shared project links still go through Convex and refresh with the backup or **Refresh projects**. Work Buddy's own cloud reads are off by default in its new version, so both apps must be updated together.
 
 ## 0.8.2 · Work Buddy sync compatibility
 

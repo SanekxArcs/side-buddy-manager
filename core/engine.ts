@@ -3,6 +3,7 @@ import { temporaryHome } from './home';
 import {
   initializePinOrder,
   reorderPin,
+  children,
   closeNode,
   getNode,
   INBOX,
@@ -16,6 +17,7 @@ import {
   COLOR_HEX,
   statusNodes,
   statusColor,
+  type Binding,
   type TreeNode,
   type TreeSnapshot,
   type FolderRule,
@@ -37,6 +39,16 @@ export type Command =
   | { type: 'read' | 'reconcile' }
   | { type: 'export'; id?: string }
   | { type: 'newTab'; parentId: string }
+  | {
+      type: 'transferTab';
+      id: string;
+      expectedWindowId: number;
+      windowId?: number;
+      left?: number;
+      top?: number;
+      width?: number;
+      height?: number;
+    }
   | { type: 'statusUpsert'; id?: string; name: string; color: Color }
   | { type: 'statusDelete'; id: string }
   | { type: 'pinGrid'; id: string; columns: number; rows: number }
@@ -131,8 +143,16 @@ export class Engine {
     this.observedUrls.set(tabId, url);
     this.invalidate();
   }
+  private observedOpeners = new Map<number, number>();
+  /** Chrome drops `openerTabId` once the opener closes; remember it from onCreated. */
+  observeOpener(tabId: number, openerTabId: number | undefined): void {
+    if (openerTabId == null) return;
+    this.observedOpeners.set(tabId, openerTabId);
+    this.invalidate();
+  }
   forgetTab(tabId: number): void {
     this.observedUrls.delete(tabId);
+    this.observedOpeners.delete(tabId);
     this.invalidate();
   }
   /** Chrome listeners call this synchronously, before their debounced refresh. */
@@ -290,6 +310,7 @@ export class Engine {
   }
   private async pull(s: State): Promise<void> {
     const changed = new Set<string>();
+    const inherited = new Set<string>();
     const tabs = await this.actual();
     const liveGroups = new Set(tabs.map((t) => t.groupId));
     const groups = (await this.api.tabGroups.query({})).filter((g) => liveGroups.has(g.id));
@@ -330,7 +351,17 @@ export class Engine {
           n = { ...makeNode('tab', t.title || url || 'New tab', INBOX, s.nodes.length), url };
           s.nodes.push(n);
           byId.set(n.id, n);
+          const opener = this.openerOf(t, url, tabs, oldBindings, byId);
+          if (opener?.parentId) {
+            // A tab opened from a link or duplicated lands beside its opener in Chrome;
+            // the tree follows, even for folders without a native group.
+            const siblings = children(s, opener.parentId);
+            const next = siblings[siblings.findIndex((x) => x.id === opener.id) + 1];
+            moveNode(s, n.id, opener.parentId, next?.id);
+            inherited.add(n.id);
+          }
         }
+        this.observedOpeners.delete(t.id!);
         b = {
           nodeId: n.id,
           tabId: t.id!,
@@ -410,6 +441,7 @@ export class Engine {
         m.collapsed = g.collapsed;
       }
     }
+    const shifted = new Map<string, { parentId: string | null; windowId: number }>();
     for (const t of tabs) {
       const b = byTab.get(t.id!)!;
       const n = node(b.nodeId);
@@ -423,7 +455,7 @@ export class Engine {
           (old) => old.tabId === t.id && old.windowId === t.windowId && old.index !== t.index,
         )
       )
-        n.position = t.index;
+        shifted.set(`${n.parentId}:${t.windowId}`, { parentId: n.parentId, windowId: t.windowId });
       Object.assign(b, {
         windowId: t.windowId,
         groupId: t.groupId,
@@ -434,6 +466,16 @@ export class Engine {
         audible: t.audible,
       });
     }
+    // Live siblings follow the Chrome tab strip only among the slots they already
+    // hold. Folders and saved tabs keep their places, so closing or dragging a tab
+    // never interleaves loose tabs between folders.
+    for (const { parentId, windowId } of shifted.values()) {
+      const members = s.bindings
+        .filter((b) => b.windowId === windowId && byId.get(b.nodeId)?.parentId === parentId)
+        .map((b) => ({ n: node(b.nodeId), index: b.index }));
+      const slots = members.map((m) => m.n.position).sort((a, b) => a - b);
+      members.sort((a, b) => a.index - b.index).forEach((m, i) => (m.n.position = slots[i]!));
+    }
     if (this.fresh) {
       for (const id of this.formerlyLive)
         if (!s.bindings.some((b) => b.nodeId === id) && s.nodes.some((n) => n.id === id))
@@ -442,6 +484,7 @@ export class Engine {
       this.formerlyLive.clear();
     }
     for (const id of changed) {
+      if (inherited.has(id)) continue; // Like duplicates, opener-placed tabs stay put.
       const n = node(id);
       const target = ruleDestination(s, n);
       if (target) moveNode(s, id, target);
@@ -462,6 +505,26 @@ export class Engine {
         !!(n.notes || n.status || n.icon || n.favorite || n.essential || n.archived),
     );
     initializePinOrder(s);
+  }
+  /** The live tab a new tab came from: its Chrome opener, or the original of a duplicate. */
+  private openerOf(
+    t: chrome.tabs.Tab,
+    url: string,
+    tabs: chrome.tabs.Tab[],
+    oldBindings: Binding[],
+    byId: Map<string, TreeNode>,
+  ): TreeNode | undefined {
+    const openerTabId = t.openerTabId ?? this.observedOpeners.get(t.id!);
+    let binding =
+      openerTabId == null ? undefined : oldBindings.find((b) => b.tabId === openerTabId);
+    if (!binding) {
+      // Chrome's "Duplicate" sets no opener; the copy sits right after its original.
+      const left = tabs.find((x) => x.windowId === t.windowId && x.index === t.index - 1);
+      const original = left ? oldBindings.find((b) => b.tabId === left.id) : undefined;
+      if (original && left!.groupId === t.groupId && byId.get(original.nodeId)?.url === url)
+        binding = original;
+    }
+    return binding ? byId.get(binding.nodeId) : undefined;
   }
   private savePlace(s: State, n: TreeNode) {
     if (n.type !== 'tab' || !n.url || !reopenable(n.url))
@@ -656,6 +719,7 @@ export class Engine {
           'statusUpsert',
           'statusDelete',
           'statusMove',
+          'transferTab',
         ].includes(c.type) &&
         !(
           c.type === 'edit' &&
@@ -789,6 +853,42 @@ export class Engine {
             delete node.status;
           }
         s.statuses = s.statuses!.filter((v) => v.id !== c.id);
+      } else if (c.type === 'transferTab') {
+        const n = getNode(s, c.id);
+        const binding = s.bindings.find((b) => b.nodeId === n.id);
+        if (n.type !== 'tab' || !binding) throw Error('Choose an open tab to move.');
+        const tab = await this.api.tabs.get(binding.tabId);
+        // A second delivery or a stale drag must never detach the moved tab again.
+        if (tab.windowId !== c.expectedWindowId) throw Error('This tab has already moved.');
+        let windowId: number;
+        if (c.windowId !== undefined) {
+          const target = await this.api.windows.get(c.windowId);
+          if (target.type !== 'normal' || target.incognito)
+            throw Error('Choose a normal Chrome window.');
+          windowId = c.windowId;
+          if (windowId !== tab.windowId) await this.api.tabs.move(tab.id!, { windowId, index: -1 });
+        } else {
+          // Chrome moves the existing WebContents atomically. No URL recreation,
+          // placeholder tab, original close, or retry on failure.
+          const target = await this.api.windows.create({
+            tabId: tab.id!,
+            type: 'normal',
+            focused: true,
+            left: c.left!,
+            top: c.top!,
+            ...(c.width === undefined ? {} : { width: c.width }),
+            ...(c.height === undefined ? {} : { height: c.height }),
+          });
+          if (target?.id == null) throw Error('Chrome did not return the new window.');
+          windowId = target.id;
+        }
+        this.invalidate();
+        // Refresh bindings before projecting native groups into their new windows.
+        binding.groupId = -1; // Keep the logical folder when Chrome ungroups during a move.
+        await this.api.tabs.update(tab.id!, { active: true, pinned: tab.pinned });
+        await this.pull(s);
+        await this.api.windows.update(windowId, { focused: true });
+        s.focusRequest = { id: n.id, token: uid() };
       } else if (c.type === 'newTab') {
         const parent = getNode(s, c.parentId);
         if (parent.type === 'tab') throw Error('Choose a folder or workspace.');
