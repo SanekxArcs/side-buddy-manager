@@ -257,7 +257,7 @@ describe('serialized browser reconciliation', () => {
       const before = (await e.execute({ type: 'read' })) as State;
       const id = before.bindings[0]!.nodeId;
       const after = (await e.execute({ type: 'closeRemove', id })) as State;
-      expect(h.tabs).toHaveLength(0);
+      expect(h.tabs.map((t) => t.url)).toEqual(['chrome://newtab/']); // keeps the window open
       expect(after.bindings).toHaveLength(0);
       expect(after.nodes.some((n) => n.id === id)).toBe(false);
       expect(after.nodes.some((n) => n.pending)).toBe(false);

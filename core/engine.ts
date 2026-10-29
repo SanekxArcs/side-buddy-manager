@@ -86,6 +86,8 @@ export type Command =
       favorite?: boolean;
       archived?: boolean;
       autoRouteDisabled?: boolean;
+      keepOpen?: boolean;
+      keepAwake?: boolean;
     }
   | { type: 'move'; id: string; parentId: string; beforeId?: string }
   | { type: 'native'; id: string; enabled: boolean }
@@ -489,6 +491,8 @@ export class Engine {
         discarded: t.discarded,
         audible: t.audible,
       });
+      if (n.keepAwake && t.autoDiscardable)
+        void this.api.tabs.update(t.id!, { autoDiscardable: false }).catch(() => {});
     }
     // Live siblings follow the Chrome tab strip only among the slots they already
     // hold. Folders and saved tabs keep their places, so closing or dragging a tab
@@ -550,6 +554,20 @@ export class Engine {
     }
     return binding ? byId.get(binding.nodeId) : undefined;
   }
+  /**
+   * Chrome closes a window with its last tab, and quits with its last window. Before
+   * closing tabs, a window that would be left empty gets a new active tab.
+   */
+  private async keepWindowsOpen(tabIds: number[]) {
+    const closing = new Set(tabIds);
+    if (!closing.size) return;
+    const tabs = await this.api.tabs.query({});
+    const windows = new Set(tabs.filter((t) => closing.has(t.id!)).map((t) => t.windowId));
+    for (const windowId of windows)
+      if (tabs.filter((t) => t.windowId === windowId).every((t) => closing.has(t.id!)))
+        await this.api.tabs.create({ windowId, active: true });
+  }
+
   private savePlace(s: State, n: TreeNode) {
     if (n.type !== 'tab' || !n.url || !reopenable(n.url))
       throw new Error('This address cannot be saved.');
@@ -824,6 +842,7 @@ export class Engine {
                 this.invalidate();
                 continue;
               }
+              await this.keepWindowsOpen([item.binding!.tabId]);
               await this.api.tabs.remove(item.binding!.tabId);
               closeNode(s, item.node.id, 'save');
               report.closed++;
@@ -849,6 +868,9 @@ export class Engine {
           if ([...closing].some((id) => !allowed.has(id)))
             throw Error('Duplicates changed since this review. Analyze again before applying.');
           if (closing.size > 100) throw Error('Remove up to 100 duplicates at once.');
+          await this.keepWindowsOpen(
+            s.bindings.filter((b) => closing.has(b.nodeId)).map((b) => b.tabId),
+          );
           for (const id of closing) {
             const live = s.bindings.find((b) => b.nodeId === id);
             if (live) await this.api.tabs.remove(live.tabId);
@@ -1027,6 +1049,19 @@ export class Engine {
           'autoRouteDisabled',
         ] as const)
           if (c[key] !== undefined) Object.assign(n, { [key]: c[key] });
+        if (c.keepOpen !== undefined || c.keepAwake !== undefined) {
+          if (n.type !== 'tab') throw new Error('Choose a tab.');
+          if (c.keepOpen !== undefined) n.keepOpen = c.keepOpen || undefined;
+          if (c.keepAwake !== undefined) {
+            n.keepAwake = c.keepAwake || undefined;
+            const live = s.bindings.find((b) => b.nodeId === n.id);
+            // Chrome's memory saver must not discard it either.
+            if (live)
+              await this.api.tabs
+                .update(live.tabId, { autoDiscardable: !c.keepAwake })
+                .catch(() => {});
+          }
+        }
         if (
           n.icon &&
           !(
@@ -1177,7 +1212,11 @@ export class Engine {
             if (s.foldersFirst && n.type === 'tab') n.placedIn = n.parentId!;
           }
         } else {
-          const tabs = nodes.filter((n) => n.type === 'tab');
+          const tabs = nodes.filter((n) => n.type === 'tab' && !(action === 'close' && n.keepOpen));
+          if (action === 'close')
+            await this.keepWindowsOpen(
+              tabs.flatMap((n) => s.bindings.filter((b) => b.nodeId === n.id).map((b) => b.tabId)),
+            );
           if (action === 'save' || action === 'close') {
             const trial = structuredClone(s);
             for (const n of tabs)
@@ -1276,12 +1315,16 @@ export class Engine {
         // Chrome unloads the page but keeps the tab; it reloads when you switch to it.
         const ids = new Set(subtree(s, c.id).map((n) => n.id));
         const live = s.bindings.filter((b) => ids.has(b.nodeId) && !b.discarded);
-        const awake = live.filter((b) => !b.active && !b.audible);
+        const awake = live.filter(
+          (b) => !b.active && !b.audible && !getNode(s, b.nodeId).keepAwake,
+        );
         if (getNode(s, c.id).type === 'tab' && live.length && !awake.length)
           throw Error(
-            live[0]!.active
-              ? 'Chrome cannot put the tab you are viewing to sleep. Switch to another tab first.'
-              : 'This tab is playing sound, so it stays awake.',
+            getNode(s, c.id).keepAwake
+              ? 'This tab is set to stay awake.'
+              : live[0]!.active
+                ? 'Chrome cannot put the tab you are viewing to sleep. Switch to another tab first.'
+                : 'This tab is playing sound, so it stays awake.',
           );
         let failed = 0;
         for (const b of awake) {
@@ -1391,11 +1434,16 @@ export class Engine {
         const live = s.bindings.find((b) => b.nodeId === n.id);
         if (c.type === 'remove' && live)
           throw new Error('Close the live tab before removing its saved entry.');
+        if (live && n.keepOpen)
+          throw new Error('This tab is kept open. Turn off Keep open in its menu first.');
         if (c.type === 'saveClose') {
           if (!n.home) this.savePlace(s, n);
           await this.repo.save(s);
         }
-        if (live) await this.api.tabs.remove(live.tabId);
+        if (live) {
+          await this.keepWindowsOpen([live.tabId]);
+          await this.api.tabs.remove(live.tabId);
+        }
         closeNode(
           s,
           n.id,

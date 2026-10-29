@@ -22,7 +22,9 @@ const protectionLabel = (item: DuplicateItem) =>
           ? t('Away from home')
           : item.protected === 'essential'
             ? t('Essential')
-            : '';
+            : item.protected === 'keepOpen'
+              ? t('Kept open')
+              : '';
 
 function Group({
   group,

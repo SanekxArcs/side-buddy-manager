@@ -33,6 +33,10 @@ export interface TreeNode {
   notes?: string;
   favorite?: boolean;
   essential?: boolean;
+  /** Bulk close, save & close all and duplicate cleanup leave this tab open. */
+  keepOpen?: boolean;
+  /** Sleep all skips this tab, and Chrome's own memory saver may not discard it. */
+  keepAwake?: boolean;
   archived?: boolean;
   autoRouteDisabled?: boolean;
   /** Parent the user dropped this tab into; with folders on top it may sit between folders there. */

@@ -63,6 +63,8 @@ export const nodeSchema = z
     notes: z.string().max(10000).optional(),
     favorite: z.boolean().optional(),
     essential: z.boolean().optional(),
+    keepOpen: z.boolean().optional(),
+    keepAwake: z.boolean().optional(),
     archived: z.boolean().optional(),
     autoRouteDisabled: z.boolean().optional(),
     placedIn: z.string().max(128).optional(),

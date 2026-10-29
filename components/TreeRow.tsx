@@ -21,6 +21,7 @@ import {
   GripVertical,
   Home,
   Layers3,
+  Lock,
   Moon,
   Plus,
   X,
@@ -414,7 +415,17 @@ export function Row({
                 <Moon className="size-3" />
               </Button>
             )}
-            {((n.type === 'tab' && live) || (n.type === 'folder' && count > 0)) && (
+            {n.type === 'tab' && live && n.keepOpen && (
+              <span
+                className="flex size-5 shrink-0 items-center justify-center text-muted-foreground/70"
+                role="img"
+                aria-label={t('Kept open {0}', [n.title])}
+                title={t('Kept open · close actions skip this tab. Turn off in its menu.')}
+              >
+                <Lock className="size-3" />
+              </span>
+            )}
+            {((n.type === 'tab' && live && !n.keepOpen) || (n.type === 'folder' && count > 0)) && (
               <Button
                 variant="ghost"
                 size="icon-xs"
@@ -437,7 +448,7 @@ export function Row({
                 )}
               </Button>
             )}
-            {n.type === 'tab' && (
+            {n.type === 'tab' && !(live && n.keepOpen) && (
               <Button
                 variant="ghost"
                 size="icon-xs"

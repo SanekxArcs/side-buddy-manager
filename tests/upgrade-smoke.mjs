@@ -84,7 +84,7 @@ try {
     return result.value;
   };
   const hello = await command({ type: 'handshake' });
-  assert.equal(hello.protocol, 23);
+  assert.equal(hello.protocol, 24);
   assert.equal(
     hello.version,
     JSON.parse(await readFile(path.join(project, 'package.json'), 'utf8')).version,

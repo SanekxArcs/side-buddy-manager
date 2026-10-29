@@ -48,7 +48,8 @@ export function treeIndex(s: State, withPaths = false) {
     // Open tabs that Sleep would unload: not already asleep, viewed or playing sound.
     awake.set(
       n.id,
-      (awake.get(n.id) ?? 0) + Number(!!b && !b.discarded && !b.active && !b.audible),
+      (awake.get(n.id) ?? 0) +
+        Number(!!b && !b.discarded && !b.active && !b.audible && !n.keepAwake),
     );
     if (n.parentId) {
       tabs.set(n.parentId, (tabs.get(n.parentId) ?? 0) + tabs.get(n.id)!);

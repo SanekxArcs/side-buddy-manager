@@ -1,8 +1,15 @@
-# Nested Tab Manager · 0.8.14
+# Nested Tab Manager · 0.8.15
 
 ## Changelog
 
 Newest first. Feature details are in the sections below.
+
+### 0.8.15
+
+- **Closing never quits Chrome:** when **Save & close**, **Save & close all**, close, duplicate cleanup or AI grouping would close the last tabs of a window, a new tab opens there first and becomes active. Before, closing every tab closed the window, and with the last window Chrome itself.
+- **Keep open:** a switch in a tab's item menu. Save & close all, closing selected tabs, duplicate cleanup and AI grouping skip the tab, and its own close buttons give way to a lock icon until you turn the switch off.
+- **Never sleep:** a switch in a tab's item menu. Sleep all skips the tab, and Chrome's memory saver may not discard it either.
+- Protocol 24: reload the extension after updating.
 
 ### 0.8.14
 
@@ -73,6 +80,13 @@ Newest first. Feature details are in the sections below.
 - **0.5.0** · Automatic daily activity tracker.
 - **0.3.0** · Search, bookmarks and AI grouping.
 
+## Keep open, never sleep, and no accidental quit · 0.8.15
+
+- **A window is never emptied by the extension.** Chrome closes a window with its last tab, and quits with its last window. Now, before any extension action closes tabs (one tab, **Save & close all**, selected tabs, duplicate cleanup, AI grouping), a window that would be left empty first gets a new active tab. The saved links stay in the tree as before.
+- **Keep open** (tab item menu): bulk closes leave the tab open: **Save & close all** on its folder or workspace, closing selected tabs, the Duplicates manager and AI grouping's duplicate removal. On its row a lock replaces the save & close and close buttons, and the menu shows *Kept open* instead of its close actions. Turn the switch off to close it. Chrome's own tab close button cannot be blocked by an extension.
+- **Never sleep** (tab item menu): **Sleep all tabs** skips the tab and its moon button disappears. The tab is also marked as not discardable, so Chrome's memory saver leaves it loaded.
+- Both switches are saved with the tab and included in backups.
+
 ## Item menu and settings layout · 0.8.14
 
 - **Item menu order:** actions you take now come first, then where the item lives (status, **Move to**, **Favorite**), then collapsible sections, then actions that close or remove it in a footer. Rarely used settings no longer push the common ones down.
@@ -122,7 +136,7 @@ A slim, local Chrome MV3 side panel for daily project work. WXT + React + TypeSc
 
 The installed unpacked folder is the sibling `outputs/nested-tab-manager-chrome`. `npm run build` and `npm run zip` update it directly, copying the manifest last. Open `chrome://extensions` and click **Reload** on Nested Tab Manager. Keep Developer mode enabled. Keep the same folder to preserve the extension identity and local data.
 
-The bottom menu shows v0.8.14 (protocol 23). A compiled version/protocol handshake detects an old background worker and requests one automatic reload. Reopen the panel afterward. A repeated mismatch shows an error instead of silently ignoring buttons.
+The bottom menu shows v0.8.15 (protocol 24). A compiled version/protocol handshake detects an old background worker and requests one automatic reload. Reopen the panel afterward. A repeated mismatch shows an error instead of silently ignoring buttons.
 
 The header's light/dark button remembers the most recently selected theme in each mode. For example, Blue → light → dark returns to Blue, and Beige → dark → light returns to Beige. Both choices survive panel reloads, synchronize with search documents and are included in full backups. Older full backups remain importable; missing mode choices fall back to the imported active theme and standard White/Dark.
 

@@ -124,7 +124,7 @@ describe('cached reads and durable writes', () => {
     expect(recovered.error).toBe('Disk full');
     expect(recovered.nodes.find((n) => n.id === id)?.home?.url).toBe('https://important.test');
     await e.execute({ type: 'saveClose', id });
-    expect(h.tabs).toHaveLength(0);
+    expect(h.tabs.map((t) => t.url)).toEqual(['chrome://newtab/']); // keeps the window open
     expect(h.persisted().nodes.find((n) => n.id === id)?.home).toBeDefined();
   });
   it('reconciles changed browser IDs after worker/session restart despite cached reads', async () => {

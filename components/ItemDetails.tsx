@@ -5,6 +5,7 @@ import {
   ChevronRight,
   Copy,
   FolderPlus,
+  Lock,
   Moon,
   Pencil,
   Pin,
@@ -152,7 +153,13 @@ export function ItemDetails({
   const inside = subtree(state, n.id);
   const excluded = new Set(inside.map((a) => a.id));
   const liveInside = state.bindings.filter((b) => excluded.has(b.nodeId));
-  const awake = liveInside.filter((b) => !b.discarded && !b.active && !b.audible).length;
+  const awake = liveInside.filter(
+    (b) =>
+      !b.discarded &&
+      !b.active &&
+      !b.audible &&
+      !state.nodes.find((a) => a.id === b.nodeId)?.keepAwake,
+  ).length;
   const pinned = live?.pinned ?? n.home?.pinned;
   const edit = (value: Partial<Extract<Command, { type: 'edit' }>>) =>
     void run({ type: 'edit', id: n.id, ...value });
@@ -348,6 +355,16 @@ export function ItemDetails({
         {switchRow(`favorite-${n.id}`, t('Favorite'), !!n.favorite, (favorite) =>
           edit({ favorite }),
         )}
+        {tab && (
+          <>
+            {switchRow(`keep-open-${n.id}`, t('Keep open'), !!n.keepOpen, (keepOpen) =>
+              edit({ keepOpen }),
+            )}
+            {switchRow(`keep-awake-${n.id}`, t('Never sleep'), !!n.keepAwake, (keepAwake) =>
+              edit({ keepAwake }),
+            )}
+          </>
+        )}
       </div>
 
       <div>
@@ -463,7 +480,12 @@ export function ItemDetails({
 
       <footer className="flex flex-wrap gap-1 border-t pt-2">
         {tab ? (
-          live ? (
+          live && n.keepOpen ? (
+            <p className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+              <Lock className="size-3 shrink-0" />
+              {t('Kept open. Turn off Keep open to close it.')}
+            </p>
+          ) : live ? (
             <>
               <Button
                 size="xs"

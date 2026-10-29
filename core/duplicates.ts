@@ -2,7 +2,13 @@ import type { Binding, State, TreeNode } from './model';
 import { treeIndex } from './tree-index';
 
 export type DuplicateMode = 'open' | 'saved';
-export type DuplicateProtection = 'active' | 'pinned' | 'audible' | 'away' | 'essential';
+export type DuplicateProtection =
+  | 'active'
+  | 'pinned'
+  | 'audible'
+  | 'away'
+  | 'essential'
+  | 'keepOpen';
 export interface DuplicateItem {
   node: TreeNode;
   binding?: Binding;
@@ -33,15 +39,17 @@ export function duplicateProtection(
 ): DuplicateProtection | undefined {
   return node.essential
     ? 'essential'
-    : binding?.active
-      ? 'active'
-      : binding?.pinned || (!binding && node.home?.pinned)
-        ? 'pinned'
-        : binding?.audible
-          ? 'audible'
-          : binding && node.home && node.home.url !== node.url
-            ? 'away'
-            : undefined;
+    : node.keepOpen
+      ? 'keepOpen'
+      : binding?.active
+        ? 'active'
+        : binding?.pinned || (!binding && node.home?.pinned)
+          ? 'pinned'
+          : binding?.audible
+            ? 'audible'
+            : binding && node.home && node.home.url !== node.url
+              ? 'away'
+              : undefined;
 }
 
 export function duplicatePreview(s: State, mode: DuplicateMode, workspaceId?: string) {

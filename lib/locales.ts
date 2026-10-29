@@ -783,6 +783,14 @@ The two ways below are independent: use either one or both.|Два способ�
 Reaches Work Buddy through the internet, also on another PC. Convex keeps only a backup copy.|Передає дані у Work Buddy через інтернет, навіть на іншому ПК. Convex зберігає лише резервну копію.|Przekazuje dane do Work Buddy przez internet, także na innym komputerze. Convex przechowuje tylko kopię zapasową.
 Recorded time stays in this browser until you send it somewhere.|Записаний час лишається в цьому браузері, доки ви його нікуди не надішлете.|Zapisany czas zostaje w tej przeglądarce, dopóki go gdzieś nie wyślesz.
 Send this time to Work Buddy on this PC or through the cloud.|Надсилати цей час у Work Buddy на цьому ПК або через хмару.|Wysyłaj ten czas do Work Buddy na tym komputerze lub przez chmurę.
+Kept open|Не закривається|Nie zamyka się
+Keep open|Не закривати|Nie zamykaj
+Never sleep|Не присипляти|Nie usypiaj
+Kept open {0}|{0} не закривається|{0} nie zamyka się
+Kept open · close actions skip this tab. Turn off in its menu.|Не закривається · дії закриття пропускають цю вкладку. Вимкнути можна в її меню.|Nie zamyka się · akcje zamykania pomijają tę kartę. Wyłącz w jej menu.
+Kept open. Turn off Keep open to close it.|Не закривається. Щоб закрити, вимкніть «Не закривати».|Nie zamyka się. Aby ją zamknąć, wyłącz „Nie zamykaj”.
+This tab is kept open. Turn off Keep open in its menu first.|Ця вкладка не закривається. Спершу вимкніть «Не закривати» в її меню.|Ta karta się nie zamyka. Najpierw wyłącz „Nie zamykaj” w jej menu.
+This tab is set to stay awake.|Для цієї вкладки ввімкнено «Не присипляти».|Ta karta ma włączone „Nie usypiaj”.
 `;
 export const messages: Record<string, readonly [string, string]> = Object.fromEntries(
   rows

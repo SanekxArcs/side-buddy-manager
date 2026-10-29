@@ -1,0 +1,78 @@
+import { describe, it, expect } from 'vitest';
+import { Engine } from '../core/engine';
+import { INBOX, type State } from '../core/model';
+import { duplicateExtras, duplicatePreview } from '../core/duplicates';
+import { treeIndex } from '../core/tree-index';
+import { harness } from './helpers';
+
+async function setup(urls: string[]) {
+  const h = harness();
+  urls.forEach((url, i) => h.addTab(i + 1, url));
+  const e = new Engine(h.api, h.repo);
+  const s = (await e.execute({ type: 'read' })) as State;
+  const node = (tabId: number) => s.bindings.find((b) => b.tabId === tabId)!.nodeId;
+  return { h, e, s, node };
+}
+
+describe('closing the last tabs of a window', () => {
+  it('opens a new active tab first, so save & close all never closes Chrome', async () => {
+    const { h, e } = await setup(['https://a.test/', 'https://b.test/']);
+    const s = (await e.execute({ type: 'saveCloseTree', id: INBOX })) as State;
+    expect(h.tabs.map((t) => [t.url, t.active])).toEqual([['chrome://newtab/', true]]);
+    expect(h.mocks.tabs.create).toHaveBeenCalledWith({ windowId: 1, active: true });
+    expect(s.nodes.filter((n) => n.home)).toHaveLength(2);
+  });
+
+  it('leaves a window alone when other tabs stay in it', async () => {
+    const { h, e, node } = await setup(['https://a.test/', 'https://b.test/']);
+    await e.execute({ type: 'saveClose', id: node(1) });
+    expect(h.mocks.tabs.create).not.toHaveBeenCalled();
+    expect(h.tabs.map((t) => t.url)).toEqual(['https://b.test/']);
+  });
+});
+
+describe('keep open', () => {
+  it('is skipped by save & close all and duplicate cleanup, and blocks its own close', async () => {
+    const { h, e, node } = await setup([
+      'https://keep.test/',
+      'https://other.test/',
+      'https://keep.test/',
+    ]);
+    let s = (await e.execute({ type: 'edit', id: node(1), keepOpen: true })) as State;
+    s = (await e.execute({ type: 'edit', id: node(3), keepOpen: true })) as State;
+    // Both copies are kept open, so neither is offered for cleanup or AI grouping removal.
+    const [group] = duplicatePreview(s, 'open').groups;
+    expect(group!.members.map((m) => m.protected)).toEqual(['keepOpen', 'keepOpen']);
+    expect(group!.suggested).toEqual([]);
+    expect(duplicateExtras(s, [node(1), node(3)])).toEqual([]);
+    s = (await e.execute({ type: 'saveCloseTree', id: INBOX })) as State;
+    expect(h.tabs.map((t) => t.url)).toEqual(['https://keep.test/', 'https://keep.test/']);
+    expect(h.mocks.tabs.create).not.toHaveBeenCalled();
+    await expect(e.execute({ type: 'close', id: node(1) })).rejects.toThrow(
+      'This tab is kept open. Turn off Keep open in its menu first.',
+    );
+    await e.execute({ type: 'edit', id: node(1), keepOpen: false });
+    await e.execute({ type: 'close', id: node(1) });
+    expect(h.tabs.map((t) => t.url)).toEqual(['https://keep.test/']);
+    await expect(e.execute({ type: 'edit', id: INBOX, keepOpen: true })).rejects.toThrow(
+      'Choose a tab.',
+    );
+  });
+});
+
+describe('never sleep', () => {
+  it('is skipped by sleep all and stops Chrome from discarding it', async () => {
+    const { h, e, node } = await setup(['https://a.test/', 'https://b.test/']);
+    let s = (await e.execute({ type: 'edit', id: node(1), keepAwake: true })) as State;
+    expect(h.mocks.tabs.update).toHaveBeenCalledWith(1, { autoDiscardable: false });
+    expect(treeIndex(s).awake.get(INBOX)).toBe(1);
+    s = (await e.execute({ type: 'sleep', id: INBOX })) as State;
+    expect(h.mocks.tabs.discard.mock.calls.map(([id]) => id)).toEqual([2]);
+    await expect(e.execute({ type: 'sleep', id: node(1) })).rejects.toThrow(
+      'This tab is set to stay awake.',
+    );
+    await e.execute({ type: 'edit', id: node(1), keepAwake: false });
+    expect(h.mocks.tabs.update).toHaveBeenCalledWith(1, { autoDiscardable: true });
+    expect(s.nodes.find((n) => n.id === node(2))?.keepAwake).toBeUndefined();
+  });
+});

@@ -96,7 +96,7 @@ describe('real-usage regression scenarios', () => {
     await engine.execute({ type: 'setHome', id, url: 'https://app.example/project/42' });
     s = (await engine.execute({ type: 'open', id })) as State;
     expect(getNode(s, id).url).toBe('https://app.example/project/42');
-    expect(h.tabs[0]!.pinned).toBe(true);
+    expect(h.tabs.find((t) => t.url === 'https://app.example/project/42')!.pinned).toBe(true);
     await engine.execute({
       type: 'setHome',
       id,

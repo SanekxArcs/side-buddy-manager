@@ -49,7 +49,7 @@ describe('durable project places', () => {
     s = (await e.execute({ type: 'saveCloseTree', id: INBOX })) as State;
     expect(s.nodes.find((n) => n.id === id)?.home?.url).toBe('https://example.com/home');
     await e.execute({ type: 'openTree', id: INBOX });
-    expect(h.tabs[0]!.url).toBe('https://example.com/home');
+    expect(h.tabs.map((t) => t.url)).toContain('https://example.com/home');
   });
   it('duplicates the current live page without its custom name, saved home or automatic rules', async () => {
     const h = harness();
@@ -103,7 +103,7 @@ describe('durable project places', () => {
     const id = s.bindings[0]!.nodeId;
     await e.execute({ type: 'savePlace', id });
     s = (await e.execute({ type: 'closeRemove', id })) as State;
-    expect(h.tabs).toHaveLength(0);
+    expect(h.tabs.map((t) => t.url)).toEqual(['chrome://newtab/']); // keeps the window open
     expect(s.nodes.some((n) => n.id === id)).toBe(true);
     s = (await e.execute({ type: 'forgetPlace', id })) as State;
     expect(s.nodes.some((n) => n.id === id)).toBe(false);
@@ -139,11 +139,12 @@ describe('durable project places', () => {
     h.addTab(2, 'https://b.test', 2);
     const e = new Engine(h.api, h.repo);
     await e.execute({ type: 'saveCloseTree', id: INBOX });
-    expect(h.tabs).toHaveLength(0);
+    // Both windows would be left empty, so each keeps a new tab.
+    expect(h.tabs.map((t) => t.url)).toEqual(['chrome://newtab/', 'chrome://newtab/']);
     expect(h.persisted().nodes.filter((n) => n.home)).toHaveLength(2);
     await e.execute({ type: 'openTree', id: INBOX });
     await e.execute({ type: 'openTree', id: INBOX });
-    expect(h.tabs).toHaveLength(2);
+    expect(h.tabs.filter((t) => t.url !== 'chrome://newtab/')).toHaveLength(2);
   });
   it('restores snapshots as a saved copy and undoes tree moves without closing live tabs', async () => {
     const h = harness();

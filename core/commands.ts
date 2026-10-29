@@ -74,6 +74,8 @@ const shapes = {
     favorite: z.boolean().optional(),
     archived: z.boolean().optional(),
     autoRouteDisabled: z.boolean().optional(),
+    keepOpen: z.boolean().optional(),
+    keepAwake: z.boolean().optional(),
   },
   statusUpsert: {
     id: id.optional(),
