@@ -1,8 +1,13 @@
-# Nested Tab Manager · 0.8.12
+# Nested Tab Manager · 0.8.13
 
 ## Changelog
 
 Newest first. Feature details are in the sections below.
+
+### 0.8.13
+
+- **Archive suggestions:** folders where no tab was opened for 30 days (Settings → Workspaces → **Archive suggestions**: off, 7, 14, 30, 60 or 90 days) appear in a collapsible list above the tree. For each one you can archive it, set a status, or keep it, which asks again after the same number of days. Folders with open tabs, empty, favorite and archived folders are skipped, and a folder stands in for stale subfolders inside it.
+- Protocol 23: reload the extension after updating.
 
 ### 0.8.12
 
@@ -62,6 +67,14 @@ Newest first. Feature details are in the sections below.
 - **0.5.0** · Automatic daily activity tracker.
 - **0.3.0** · Search, bookmarks and AI grouping.
 
+## Archive suggestions · 0.8.13
+
+- **Settings → Workspaces → Archive suggestions** sets how long a folder may go unused: off, 7, 14, 30 (default), 60 or 90 days.
+- A folder counts as used when a tab inside it, in any subfolder, was opened, saved, closed or rearranged. Answering a suggestion also counts, for that folder and everything inside it.
+- Unused folders of the current workspace appear in the collapsible **Archive suggestions** list above the tree, longest idle first. Click a name to show the folder in the tree. The archive button archives it; the status menu gives it a status (from your custom statuses); the × keeps it and asks again after the same number of days. Restoring an archived folder also restarts its clock.
+- Only the topmost unused folder is listed, so a stale project shows once instead of once per subfolder. Folders with open tabs (including sleeping ones), empty folders, favorites and archived folders are never suggested.
+- Nothing happens automatically: a suggestion only changes the folder when you act on it, and archiving is an undo step as before.
+
 ## Sleeping tabs · 0.8.11
 
 - Hover a tab or folder row and click the moon button, or choose **Sleep** / **Sleep all tabs** in the item menu. A folder or workspace puts every open tab inside it to sleep, including subfolders.
@@ -94,7 +107,7 @@ A slim, local Chrome MV3 side panel for daily project work. WXT + React + TypeSc
 
 The installed unpacked folder is the sibling `outputs/nested-tab-manager-chrome`. `npm run build` and `npm run zip` update it directly, copying the manifest last. Open `chrome://extensions` and click **Reload** on Nested Tab Manager. Keep Developer mode enabled. Keep the same folder to preserve the extension identity and local data.
 
-The bottom menu shows v0.8.12 (protocol 22). A compiled version/protocol handshake detects an old background worker and requests one automatic reload. Reopen the panel afterward. A repeated mismatch shows an error instead of silently ignoring buttons.
+The bottom menu shows v0.8.13 (protocol 23). A compiled version/protocol handshake detects an old background worker and requests one automatic reload. Reopen the panel afterward. A repeated mismatch shows an error instead of silently ignoring buttons.
 
 The header's light/dark button remembers the most recently selected theme in each mode. For example, Blue → light → dark returns to Blue, and Beige → dark → light returns to Beige. Both choices survive panel reloads, synchronize with search documents and are included in full backups. Older full backups remain importable; missing mode choices fall back to the imported active theme and standard White/Dark.
 
@@ -374,9 +387,10 @@ Automated browser tests open the side-panel document as an extension page and ex
 | `components/TabPanel.tsx`        | Panel shell: tree, multi-select, drag/drop, dock, dialogs   |
 | `components/TreeRow.tsx`         | One tree row, its drag/drop targets and the root drop area  |
 | `components/PinnedTab.tsx`       | One pinned-grid tile and its menu anchor                    |
-| `components/ItemDetails.tsx`     | Item menu: open/pin/close, rename, move, groups, colors     |
+| `components/ItemDetails.tsx`     | Item menu: open/pin/close/sleep, window, rename, move, etc. |
 | `components/PanelDialogs.tsx`    | Create/rename and delete-container dialogs                  |
 | `components/CompactControls.tsx` | Compact icon button/select and container path labels        |
+| `components/ArchiveHints.tsx`    | Archive suggestions above the tree (`core/folder-archive`)  |
 | `components/ItemExtras.tsx`      | Homes, folder metadata/rules, snapshots and recovery        |
 | `lib/panel-request.ts`           | Version handshake and command requests from panels          |
 | `lib/use-follow-active.ts`       | Follow Chrome's active tab and focused window               |

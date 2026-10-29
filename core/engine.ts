@@ -108,7 +108,8 @@ export type Command =
         | 'openTree'
         | 'reveal'
         | 'sleep'
-        | 'openWindow';
+        | 'openWindow'
+        | 'dismissArchiveHint';
       id: string;
     }
   | { type: 'returnSeparated' }
@@ -142,7 +143,7 @@ export type Command =
       requestId: string;
     }
   | { type: 'sort'; id: string; by: 'title' | 'domain' }
-  | { type: 'preferences'; foldersFirst: boolean };
+  | { type: 'preferences'; foldersFirst?: boolean; archiveAfterDays?: number };
 
 export class Engine {
   private tail: Promise<unknown> = Promise.resolve();
@@ -749,6 +750,7 @@ export class Engine {
           'sleep',
           'openWindow',
           'returnSeparated',
+          'dismissArchiveHint',
         ].includes(c.type) &&
         !(
           c.type === 'edit' &&
@@ -1035,6 +1037,13 @@ export class Engine {
         )
           throw new Error('Choose an emoji or small image.');
         if (n.colorByStatus && n.status) n.color = statusColor(s, n.status) ?? n.color;
+        // Setting a status or restoring a folder answers its archive suggestion.
+        if (n.type === 'folder' && (c.status !== undefined || c.archived === false))
+          n.reviewedAt = Date.now();
+      } else if (c.type === 'dismissArchiveHint') {
+        const n = getNode(s, c.id);
+        if (n.type !== 'folder') throw Error('Choose a folder.');
+        n.reviewedAt = Date.now();
       } else if (c.type === 'move') {
         moveNode(s, c.id, c.parentId, c.beforeId);
         const moved = getNode(s, c.id);
@@ -1355,7 +1364,8 @@ export class Engine {
         await this.pull(s);
         await this.api.windows.update(main, { focused: true });
       } else if (c.type === 'preferences') {
-        s.foldersFirst = c.foldersFirst;
+        if (c.foldersFirst !== undefined) s.foldersFirst = c.foldersFirst;
+        if (c.archiveAfterDays !== undefined) s.archiveAfterDays = c.archiveAfterDays;
       } else if (c.type === 'undo' || c.type === 'redo') {
         const source = c.type === 'undo' ? s.history : s.redo;
         const snap = source?.pop();

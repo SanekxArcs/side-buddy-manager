@@ -20,6 +20,7 @@ import { AISettings } from './AISettings';
 import { useBookmarks } from '../lib/use-bookmarks';
 import { themes, type Theme } from '../lib/theme';
 import { children, type State, type ClosePolicy } from '../core/model';
+import { ARCHIVE_AFTER_DAYS } from '../core/folder-archive';
 import type { Command } from '../core/engine';
 import { BUILD_VERSION } from '../shared/protocol';
 import { cn } from '../lib/utils';
@@ -259,6 +260,43 @@ export function GeneralSettings(props: Props) {
               <p className="text-[11px] text-muted-foreground">
                 {t(
                   'In every workspace, folders stay above tabs and keep your order. New and moved-in tabs go below them; a tab stays between folders only when you drag it there.',
+                )}
+              </p>
+              <div className="flex items-center justify-between gap-3">
+                <label htmlFor="settings-archive-days" className="font-medium">
+                  {t('Archive suggestions')}
+                </label>
+                <Select
+                  value={String(props.state.archiveAfterDays ?? ARCHIVE_AFTER_DAYS)}
+                  disabled={saving}
+                  onValueChange={async (value) => {
+                    setSaving(true);
+                    try {
+                      await props.run({ type: 'preferences', archiveAfterDays: Number(value) });
+                    } finally {
+                      setSaving(false);
+                    }
+                  }}
+                >
+                  <SelectTrigger
+                    id="settings-archive-days"
+                    aria-label={t('Suggest archiving folders unused for')}
+                    className="compact-select w-32"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {[0, 7, 14, 30, 60, 90].map((days) => (
+                      <SelectItem key={days} value={String(days)}>
+                        {days ? t('After {0} days', [days]) : t('Off')}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                {t(
+                  'Folders where no tab was opened for this long appear above the tree, to archive, give a status or keep. Folders with open tabs, favorites and archived folders are skipped.',
                 )}
               </p>
               <div className="space-y-1">

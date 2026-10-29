@@ -750,6 +750,19 @@ Open tabs move into a new window; saved links open there.|Відкриті вк�
 This folder has no tabs to open in a window.|У цій папці немає вкладок, які можна відкрити у вікні.|W tym folderze nie ma kart do otwarcia w oknie.
 All open tabs are already in the main window.|Усі відкриті вкладки вже в головному вікні.|Wszystkie otwarte karty są już w oknie głównym.
 Chrome did not return the new window.|Chrome не повернув нове вікно.|Chrome nie zwrócił nowego okna.
+Archive suggestions|Пропозиції архівувати|Propozycje archiwizacji
+No tab in these folders was opened for {0}+ days. Archive them, set a status, or keep them for now.|У цих папках жодну вкладку не відкривали {0}+ днів. Заархівуйте їх, задайте статус або поки залиште.|W tych folderach żadnej karty nie otwierano od {0}+ dni. Zarchiwizuj je, nadaj status albo na razie zostaw.
+Show {0} in the tree|Показати {0} у дереві|Pokaż {0} w drzewie
+Last used {0} days ago|Востаннє використано {0} дн. тому|Ostatnio używane {0} dni temu
+{0} d|{0} дн.|{0} d
+Set status for {0}|Задати статус для {0}|Ustaw status dla {0}
+Archive folder {0}|Архівувати папку {0}|Archiwizuj folder {0}
+Keep {0}|Залишити {0}|Zachowaj {0}
+Keep · ask again in {0} days|Залишити · запитати знову через {0} дн.|Zachowaj · zapytaj ponownie za {0} dni
+Suggest archiving folders unused for|Пропонувати архівувати папки, не використані протягом|Proponuj archiwizację folderów nieużywanych przez
+After {0} days|Через {0} днів|Po {0} dniach
+Off|Вимкнено|Wyłączone
+Folders where no tab was opened for this long appear above the tree, to archive, give a status or keep. Folders with open tabs, favorites and archived folders are skipped.|Папки, у яких стільки часу не відкривали жодної вкладки, з'являються над деревом: їх можна заархівувати, задати статус або залишити. Папки з відкритими вкладками, обрані й архівні папки пропускаються.|Foldery, w których przez ten czas nie otwarto żadnej karty, pojawiają się nad drzewem: możesz je zarchiwizować, nadać status lub zostawić. Foldery z otwartymi kartami, ulubione i zarchiwizowane są pomijane.
 `;
 export const messages: Record<string, readonly [string, string]> = Object.fromEntries(
   rows

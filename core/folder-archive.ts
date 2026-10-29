@@ -1,5 +1,53 @@
 import { ancestors, type State, type TreeNode } from './model';
 import { treeIndex } from './tree-index';
+
+const DAY = 86_400_000;
+export const ARCHIVE_AFTER_DAYS = 30;
+export type ArchiveSuggestion = { n: TreeNode; idleDays: number };
+/**
+ * Folders nobody used for `archiveAfterDays`: no tab inside was opened, saved, closed or
+ * rearranged, and no suggestion for it or a parent was kept. Only the topmost such folder
+ * is listed. Folders with open tabs, empty, favorite and archived folders are skipped.
+ */
+export function archiveSuggestions(
+  s: State,
+  workspaceId: string,
+  now = Date.now(),
+  index = treeIndex(s),
+): ArchiveSuggestion[] {
+  const days = s.archiveAfterDays ?? ARCHIVE_AFTER_DAYS;
+  if (!days) return [];
+  // descendants() lists every parent before its children.
+  const nodes = index.descendants(workspaceId);
+  const reviewed = new Map<string, number>(),
+    used = new Map<string, number>();
+  for (const n of nodes)
+    reviewed.set(n.id, Math.max(reviewed.get(n.parentId!) ?? 0, n.reviewedAt ?? 0));
+  for (let i = nodes.length - 1; i >= 0; i--) {
+    const n = nodes[i]!;
+    const own =
+      n.type === 'tab'
+        ? Math.max(n.lastAccessed ?? 0, n.home?.at ?? 0, n.updatedAt)
+        : (n.reviewedAt ?? 0);
+    const last = Math.max(used.get(n.id) ?? 0, own);
+    used.set(n.id, last);
+    if (n.parentId) used.set(n.parentId, Math.max(used.get(n.parentId) ?? 0, last));
+  }
+  const idle = (n: TreeNode) => now - Math.max(used.get(n.id) ?? 0, reviewed.get(n.id) ?? 0);
+  const stale = (n?: TreeNode) =>
+    !!n &&
+    n.type === 'folder' &&
+    !index.archived.has(n.id) &&
+    !n.favorite &&
+    !n.essential &&
+    (index.tabs.get(n.id) ?? 0) > 0 &&
+    !index.live.get(n.id) &&
+    idle(n) >= days * DAY;
+  return nodes
+    .filter((n) => stale(n) && !stale(index.byId.get(n.parentId!)))
+    .map((n) => ({ n, idleDays: Math.floor(idle(n) / DAY) }))
+    .sort((a, b) => b.idleDays - a.idleDays || a.n.title.localeCompare(b.n.title));
+}
 export const isArchived = (s: State, id: string) =>
   ancestors(s, id).some((n) => n.type === 'folder' && n.archived);
 export type FolderRow = { n: TreeNode; depth: number; view?: string; context?: boolean };

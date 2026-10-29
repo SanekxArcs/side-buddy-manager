@@ -67,6 +67,7 @@ export const nodeSchema = z
     autoRouteDisabled: z.boolean().optional(),
     placedIn: z.string().max(128).optional(),
     lastAccessed: z.number().finite().optional(),
+    reviewedAt: z.number().finite().optional(),
     pending: z.boolean().optional(),
     updatedAt: z.number().finite(),
   })

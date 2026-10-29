@@ -38,6 +38,8 @@ export interface TreeNode {
   /** Parent the user dropped this tab into; with folders on top it may sit between folders there. */
   placedIn?: string;
   lastAccessed?: number;
+  /** A folder's archive suggestion was kept or answered with a status; restarts its idle clock. */
+  reviewedAt?: number;
   pending?: boolean;
   updatedAt: number;
 }
@@ -114,6 +116,8 @@ export interface State {
   }[];
   focusRequest?: { id: string; token: string };
   foldersFirst?: boolean;
+  /** Suggest archiving folders unused for this many days; 0 turns it off. Default 30. */
+  archiveAfterDays?: number;
 }
 /** A saved copy as panels list it; the copied nodes stay in the background. */
 export interface SnapshotSummary {

@@ -82,6 +82,7 @@ import { IconButton, CompactSelect } from './CompactControls';
 import { Row, RootDrop, RowPointerSensor, TabFavicon } from './TreeRow';
 import { PinnedTab } from './PinnedTab';
 import { ItemDetails } from './ItemDetails';
+import { ArchiveHints } from './ArchiveHints';
 import { DeleteContainersDialog, ItemFormDialog, type ItemForm } from './PanelDialogs';
 import { containerLabel } from './CompactControls';
 
@@ -985,6 +986,14 @@ export default function TabPanel() {
                 )}
               </section>
             )}
+            <ArchiveHints
+              state={state}
+              workspaceId={current.id}
+              index={indexed!}
+              busy={busy}
+              run={run}
+              onReveal={(id) => void run({ type: 'reveal', id })}
+            />
             <div
               className="flex min-h-0 flex-1 flex-col overflow-hidden pb-2"
               onContextMenu={(event) => {
