@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { librarySchema, nodeSchema, ruleSchema, validateTree } from './backup';
 import { activityRuleSchema, trackerSettingsSchema, validDay } from './activity';
 import type { State } from './model';
+import { accentIds, CUSTOM_ACCENT, darkThemeIds, lightThemeIds, themeIds } from './themes';
 export const MAX_FULL_BACKUP_BYTES = 256 * 1024 * 1024;
 export const TRANSFER_CHARS = 512 * 1024;
 const id = z.string().min(1).max(128),
@@ -80,9 +81,10 @@ export const activityBackupSchema = z
 export type ActivityBackup = z.infer<typeof activityBackupSchema>;
 export const preferencesSchema = z
   .object({
-    theme: z.enum(['dark', 'light', 'amoled', 'black', 'blue', 'red', 'beige']),
-    darkTheme: z.enum(['dark', 'amoled', 'black', 'blue', 'red']).optional(),
-    lightTheme: z.enum(['light', 'beige']).optional(),
+    theme: z.enum(themeIds),
+    darkTheme: z.enum(darkThemeIds).optional(),
+    lightTheme: z.enum(lightThemeIds).optional(),
+    accent: z.union([z.enum(accentIds), z.string().regex(CUSTOM_ACCENT)]).optional(),
     language: z.enum(['en', 'uk', 'pl']),
     workspace: id.nullable(),
     trackerDay: day.nullable(),

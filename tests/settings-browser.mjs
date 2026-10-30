@@ -33,6 +33,18 @@ try {
     ['Blue', 'blue'],
     ['Red', 'red'],
     ['Beige', 'beige'],
+    ['Slate', 'slate'],
+    ['Midnight', 'midnight'],
+    ['Purple', 'purple'],
+    ['Forest', 'forest'],
+    ['Coffee', 'coffee'],
+    ['Solarized', 'solarized'],
+    ['Paper', 'paper'],
+    ['Sky', 'sky'],
+    ['Mint', 'mint'],
+    ['Lavender', 'lavender'],
+    ['Rose', 'rose'],
+    ['Solarized light', 'solarized-light'],
     ['Dark', 'dark'],
   ]) {
     await page.getByRole('button', { name: `Theme ${name}`, exact: true }).click();
@@ -54,11 +66,44 @@ try {
         'rgb(0, 0, 0)',
       );
   }
+  // Accent colour: applies over any theme, reaches the palette, survives reload and theme changes.
+  const primary = (target) =>
+    target.evaluate(() => {
+      const probe = document.createElement('div');
+      probe.style.background = 'var(--primary)';
+      document.body.append(probe);
+      const value = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return value;
+    });
+  const themePrimary = await primary(page);
+  await page.getByRole('button', { name: 'Accent Violet', exact: true }).click();
+  await palette.waitForFunction(() => document.documentElement.dataset.accent === 'violet');
+  const violet = await primary(page);
+  assert.notEqual(violet, themePrimary, 'Accent must replace the theme primary');
+  assert.doesNotMatch(violet, /rgba\(0, 0, 0, 0\)/, 'Accent colour must resolve');
+  assert.equal(await primary(palette), violet);
+  await page.getByRole('button', { name: 'Theme Paper', exact: true }).click();
+  const violetLight = await primary(page);
+  assert.notEqual(violetLight, violet, 'Light themes use a deeper shade of the accent');
+  await page.getByRole('button', { name: 'Theme Dark', exact: true }).click();
+  await page.reload();
+  await page.getByLabel('Workspace folders and tabs').waitFor();
+  assert.equal(await page.locator('html').getAttribute('data-accent'), 'violet');
+  assert.equal(await primary(page), violet);
+  await page.getByRole('button', { name: 'General settings', exact: true }).click();
+  await page.getByLabel('Custom accent color').fill('#ff00aa');
+  await page.waitForFunction(() => localStorage.getItem('nested-accent') === '#ff00aa');
+  assert.notEqual(await primary(page), violet);
+  await page.getByRole('button', { name: 'Theme default', exact: true }).click();
+  await palette.waitForFunction(() => !document.documentElement.dataset.accent);
+  assert.equal(await primary(page), themePrimary);
   for (const [name, value] of [
     ['AMOLED', 'amoled'],
     ['Black', 'black'],
     ['Blue', 'blue'],
     ['Red', 'red'],
+    ['Midnight', 'midnight'],
     ['Dark', 'dark'],
   ]) {
     await page.getByRole('button', { name: `Theme ${name}`, exact: true }).click();
@@ -156,7 +201,7 @@ try {
   await page.screenshot({ path: path.join(root, 'screenshots/settings-amoled.png') });
   assert.deepEqual(errors, []);
   console.log(
-    'PASS: seven themes, persistence, live palette synchronization, AMOLED black, all settings sections full-width at 240–380px, workspace policy and optional bookmarks state.',
+    'PASS: nineteen themes, accent colours (preset, custom, theme default) with palette sync, persistence, live palette synchronization, AMOLED black, all settings sections full-width at 240–380px, workspace policy and optional bookmarks state.',
   );
 } finally {
   await context.close();

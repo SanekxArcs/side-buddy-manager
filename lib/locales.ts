@@ -797,6 +797,37 @@ Select only tabs.|Виберіть лише вкладки.|Wybierz tylko karty.
 Select several|Вибрати кілька|Zaznacz kilka
 Remove tabs ({0})|Видалити вкладки ({0})|Usuń karty ({0})
 Delete folders ({0})|Видалити теки ({0})|Usuń foldery ({0})
+Slate|Сланцева|Łupkowy
+Midnight|Опівнічна|Północny
+Purple|Фіолетова|Fioletowy
+Forest|Лісова|Leśny
+Coffee|Кавова|Kawowy
+Solarized|Solarized|Solarized
+Paper|Паперова|Papierowy
+Sky|Небесна|Błękitny
+Mint|М’ятна|Miętowy
+Lavender|Лавандова|Lawendowy
+Rose|Рожева|Różany
+Solarized light|Solarized світла|Solarized jasny
+Dark themes|Темні теми|Ciemne motywy
+Light themes|Світлі теми|Jasne motywy
+Accent color|Колір акценту|Kolor akcentu
+Buttons, highlights and the active tab. Kept when you switch themes.|Кнопки, підсвічування й активна вкладка. Зберігається, коли змінюєте тему.|Przyciski, wyróżnienia i aktywna karta. Zostaje po zmianie motywu.
+Theme default|Як у темі|Domyślny motywu
+Accent {0}|Акцент: {0}|Akcent: {0}
+Custom accent color|Власний колір акценту|Własny kolor akcentu
+Green|Зелений|Zielony
+Teal|Бірюзовий|Morski
+Cyan|Блакитний|Cyjan
+Azure|Лазуровий|Lazurowy
+Indigo|Індиго|Indygo
+Violet|Фіалковий|Fiołkowy
+Pink|Рожевий|Różowy
+Crimson|Малиновий|Karmazynowy
+Orange|Помаранчевий|Pomarańczowy
+Amber|Бурштиновий|Bursztynowy
+Lime|Лаймовий|Limonkowy
+Gray|Сірий|Szary
 `;
 export const messages: Record<string, readonly [string, string]> = Object.fromEntries(
   rows

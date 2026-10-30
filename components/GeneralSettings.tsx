@@ -5,7 +5,7 @@ import { FullBackupControls } from './FullBackupControls';
 import { TrackerPreferences } from './ActivityTracker';
 import { WorkBuddyConnection } from './WorkBuddyConnection';
 import { useEffect, useState } from 'react';
-import { Check, Settings2 } from 'lucide-react';
+import { Settings2 } from 'lucide-react';
 import { Button } from './ui/button';
 import { m, Pill } from './motion';
 import {
@@ -20,12 +20,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Switch } from './ui/switch';
 import { AISettings } from './AISettings';
 import { useBookmarks } from '../lib/use-bookmarks';
-import { themes, type Theme } from '../lib/theme';
+import { type Theme } from '../lib/theme';
+import { AppearanceSettings } from './AppearanceSettings';
 import { children, type State, type ClosePolicy } from '../core/model';
 import { ARCHIVE_AFTER_DAYS } from '../core/folder-archive';
 import type { Command } from '../core/engine';
 import { BUILD_VERSION } from '../shared/protocol';
-import { cn } from '../lib/utils';
 type Props = {
   backupRequest?: number;
   incomingFullFile?: File;
@@ -177,46 +177,7 @@ export function GeneralSettings(props: Props) {
                       <option value="pl">Polski</option>
                     </select>
                   </label>
-                  <div>
-                    <h3 className="font-medium">{t('Theme')}</h3>
-                    <p className="mt-1 text-[11px] text-muted-foreground">
-                      {t('Applied instantly to the panel and search. Saved on this browser.')}
-                    </p>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    {themes.map((item) => (
-                      <button
-                        key={item.id}
-                        aria-label={t('Theme {0}', [t(item.name)])}
-                        aria-pressed={props.theme === item.id}
-                        onClick={() => props.onThemeChange(item.id)}
-                        className={cn(
-                          'min-w-0 rounded-lg border p-2 text-left hover:bg-muted/50',
-                          props.theme === item.id && 'border-primary bg-accent',
-                        )}
-                      >
-                        <span
-                          className="mb-2 flex h-9 items-center gap-1 rounded border px-2"
-                          style={{ backgroundColor: item.background }}
-                        >
-                          <span
-                            className="h-2 w-2 rounded-full"
-                            style={{ backgroundColor: item.accent }}
-                          />
-                          <span
-                            className="h-1 w-8 rounded"
-                            style={{ backgroundColor: item.accent, opacity: 0.65 }}
-                          />
-                        </span>
-                        <span className="flex items-center justify-between gap-1 text-[11px]">
-                          {t(item.name)}
-                          {props.theme === item.id && (
-                            <Check className="size-3 shrink-0 text-primary" />
-                          )}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
+                  <AppearanceSettings theme={props.theme} onThemeChange={props.onThemeChange} />
                 </section>
               )}
               {section === 'AI' && (

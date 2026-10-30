@@ -1,6 +1,6 @@
 import { preferencesSchema, type BackupPreferences } from '../core/full-backup-format';
 import { validDay } from '../core/activity';
-import { applyTheme, readTheme, preferredTheme, isDarkTheme } from './theme';
+import { applyTheme, readTheme, readAccent, preferredTheme, isDarkTheme } from './theme';
 import { readLanguage, setLanguage } from './i18n';
 import { featureRequest } from '../shared/features';
 
@@ -16,6 +16,7 @@ export function readBackupPreferences(): BackupPreferences {
     theme: readTheme(),
     darkTheme: preferredTheme(true),
     lightTheme: preferredTheme(false),
+    ...(readAccent() === 'theme' ? {} : { accent: readAccent() }),
     language: readLanguage(),
     workspace: localStorage.getItem('nested-workspace'),
     trackerDay: day && validDay(day) ? day : null,
@@ -33,6 +34,8 @@ export function applyBackupPreferences(raw: BackupPreferences) {
     'nested-light-theme',
     prefs.lightTheme ?? (!isDarkTheme(prefs.theme) ? prefs.theme : 'light'),
   );
+  if (prefs.accent) localStorage.setItem('nested-accent', prefs.accent);
+  else localStorage.removeItem('nested-accent');
   localStorage.setItem('nested-archive-expanded', JSON.stringify(prefs.archiveExpanded));
   for (const [key, value] of [
     ['nested-workspace', prefs.workspace],
