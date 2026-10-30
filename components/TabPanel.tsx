@@ -1,6 +1,6 @@
 import { NativeTabDrag } from './NativeTabDrag';
 import { t, useLanguage, errorText, readLanguage } from '../lib/i18n';
-import { TreeLines, treeGuides } from './TreeLines';
+import { TreeLines, rowIndent, treeGuides } from './TreeLines';
 import { WindowedList } from './WindowedList';
 import { KeyboardTree } from './KeyboardTree';
 import { treeIndex } from '../core/tree-index';
@@ -562,7 +562,7 @@ export default function TabPanel() {
               }))
             }
             className="relative flex h-7 w-full min-w-0 items-center gap-1.5 rounded pr-2 text-left text-xs text-muted-foreground hover:bg-muted/50"
-            style={{ paddingLeft: 21 + Math.min(depth, 6) * 12 }}
+            style={{ paddingLeft: rowIndent(depth) + 1 }}
           >
             <TreeLines guide={guide} />
             {(archiveExpanded[`path:${n.id}`] ?? true) ? (
@@ -676,7 +676,7 @@ export default function TabPanel() {
       <div data-local-archive={n.id}>
         <button
           type="button"
-          style={{ paddingLeft: 21 + Math.min(depth, 6) * 12 }}
+          style={{ paddingLeft: rowIndent(depth) + 1 }}
           aria-label={t('Toggle archive in {0}', [n.title])}
           aria-expanded={!!archiveExpanded[n.id]}
           onClick={() => setArchiveExpanded((old) => ({ ...old, [n.id]: !old[n.id] }))}

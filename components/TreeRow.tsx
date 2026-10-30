@@ -1,5 +1,5 @@
 import { t } from '../lib/i18n';
-import { TreeLines, type Guide } from './TreeLines';
+import { TreeLines, rowIndent, type Guide } from './TreeLines';
 import {
   useEffect,
   useRef,
@@ -18,7 +18,6 @@ import {
   Clock3,
   FileText,
   Folder,
-  GripVertical,
   Home,
   Layers3,
   Lock,
@@ -194,12 +193,13 @@ export function Row({
             className={cn(
               'tree-row group select-none',
               context && 'text-muted-foreground',
+              n.type === 'folder' && (n.expanded || searching) && 'open-folder',
               (selected || checked) && 'selected',
               activeTab && 'bg-primary/10 shadow-[inset_2px_0_0_var(--primary)]',
               inside.isOver && 'drop-in',
               drag.isDragging && 'dragging',
             )}
-            style={{ paddingLeft: 4 + Math.min(depth, 6) * 12 }}
+            style={{ paddingLeft: rowIndent(depth) }}
             onClickCapture={(e) => {
               if (
                 (e.ctrlKey || e.metaKey || e.shiftKey) &&
@@ -263,19 +263,18 @@ export function Row({
                 tabIndex={tabIndex}
               />
             )}
+            {/* The whole row drags with the pointer; this stays only for keyboard dragging. */}
             <button
-              className="drag-handle flex h-5 w-3 shrink-0 touch-none items-center text-muted-foreground/30 opacity-0 outline-none group-hover:opacity-100 focus-visible:opacity-100"
+              className="drag-handle sr-only"
               ref={drag.setActivatorNodeRef}
               {...drag.attributes}
               onKeyDown={(event) => drag.listeners?.onKeyDown?.(event)}
               aria-label={t('Drag {0}', [n.title])}
               tabIndex={tabIndex}
-            >
-              <GripVertical className="size-3" />
-            </button>
+            />
             {n.type === 'folder' ? (
               <button
-                className="flex size-4 shrink-0 items-center text-muted-foreground"
+                className="flex h-4 w-3 shrink-0 items-center justify-center text-muted-foreground"
                 aria-label={n.expanded ? t('Collapse folder') : t('Expand folder')}
                 onClick={onToggle}
                 tabIndex={tabIndex}
@@ -325,7 +324,7 @@ export function Row({
               tabIndex={tabIndex}
             >
               {n.type === 'folder' && (
-                <span className="flex size-3.5 shrink-0 items-center justify-center">
+                <span className="flex size-4 shrink-0 items-center justify-center">
                   {n.icon ? (
                     n.icon.startsWith('data:') ? (
                       <img

@@ -1,8 +1,12 @@
-# Nested Tab Manager · 0.8.18
+# Nested Tab Manager · 0.8.19
 
 ## Changelog
 
 Newest first. Feature details are in the sections below.
+
+### 0.8.19
+
+- **Clearer folder structure:** tabs inside a folder now line up under the folder's icon, and the guide lines run from the folder's arrow. Open folders get a slightly lighter background. The drag grip and the empty space it took are gone, since the whole row drags. Keyboard dragging still works: screen readers and Tab focus still reach the hidden drag button.
 
 ### 0.8.18
 
@@ -150,7 +154,7 @@ A slim, local Chrome MV3 side panel for daily project work. WXT + React + TypeSc
 
 The installed unpacked folder is the sibling `outputs/nested-tab-manager-chrome`. `npm run build` and `npm run zip` update it directly, copying the manifest last. Open `chrome://extensions` and click **Reload** on Nested Tab Manager. Keep Developer mode enabled. Keep the same folder to preserve the extension identity and local data.
 
-The bottom menu shows v0.8.18 (protocol 25). A compiled version/protocol handshake detects an old background worker and requests one automatic reload. Reopen the panel afterward. A repeated mismatch shows an error instead of silently ignoring buttons.
+The bottom menu shows v0.8.19 (protocol 25). A compiled version/protocol handshake detects an old background worker and requests one automatic reload. Reopen the panel afterward. A repeated mismatch shows an error instead of silently ignoring buttons.
 
 The header's light/dark button remembers the most recently selected theme in each mode. For example, Blue → light → dark returns to Blue, and Beige → dark → light returns to Beige. Both choices survive panel reloads, synchronize with search documents and are included in full backups. Older full backups remain importable; missing mode choices fall back to the imported active theme and standard White/Dark.
 
@@ -300,7 +304,7 @@ Run `node tests/settings-browser.mjs` to verify themes, reload persistence, live
 
 ## New in 0.3.0: search, bookmarks and AI grouping
 
-**The whole tab row is draggable:** press and move the title, favicon or empty row space by at least 6px. Pinned tiles can also be dragged into folders. The grip remains available for keyboard dragging. Home, close, menu buttons, selection checkboxes and Ctrl/Shift selection stay independent; a drag does not activate/open the tab. Native image dragging is disabled on favicons.
+**The whole tab row is draggable:** press and move the title, favicon or empty row space by at least 6px. Pinned tiles can also be dragged into folders. A hidden drag button remains available for keyboard dragging. Home, close, menu buttons, selection checkboxes and Ctrl/Shift selection stay independent; a drag does not activate/open the tab. Native image dragging is disabled on favicons.
 
 The compact search dialog uses ranked multi-word matching across names, current/home URLs, paths, statuses and notes, with accent-insensitive matching and one-edit typo tolerance for words of at least four characters. Title prefixes rank above title words, URL and path matches. Global search is available from the header magnifier, the search-everywhere link and Alt+Shift+K. It supports All, Tabs, Saved, Bookmarks and Projects filters, highlighted matches, live updates and keyboard navigation.
 

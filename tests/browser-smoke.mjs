@@ -227,7 +227,7 @@ try {
   state = await command({ type: 'create', kind: 'folder', title: 'Research', parentId: nested.id });
   const deepest = state.nodes.find((n) => n.title === 'Research');
   const note = state.nodes.find((n) => n.title === 'Browser notes');
-  const handle = page.getByRole('button', { name: 'Drag Browser notes', exact: true });
+  const handle = page.locator('.row-title').filter({ hasText: 'Browser notes' });
   const target = page.locator('.row-title').filter({ hasText: 'Research' });
   await handle.waitFor();
   await target.waitFor();

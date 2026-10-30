@@ -177,6 +177,9 @@
   .tree-row {
     @apply relative flex h-7 items-center gap-1 rounded-md border border-transparent pr-1 hover:bg-muted/80;
   }
+  .tree-row.open-folder:not(.selected) {
+    @apply bg-muted/40 hover:bg-muted/80;
+  }
   .tree-row.selected {
     @apply border-primary/10 bg-accent;
   }

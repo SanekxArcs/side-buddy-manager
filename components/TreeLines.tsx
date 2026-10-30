@@ -1,3 +1,9 @@
+/** Indent per tree level: a folder's chevron plus the gap before its icon, so children line up under that icon. */
+export const INDENT = 16;
+/** Left padding of a tree row's content (inside its 1px border). */
+export const rowIndent = (depth: number) => 4 + Math.min(depth, 6) * INDENT;
+/** Guide x for a level: the centre of that level's chevron. */
+const guideX = (level: number) => 10 + level * INDENT;
 export type GuideRow = { id: string; depth: number };
 export type Guide = { depth: number; continued: boolean[]; children: boolean };
 export function treeGuides(rows: GuideRow[]) {
@@ -31,14 +37,14 @@ export function TreeLines({ guide }: { guide?: Guide }) {
               <span
                 data-guide-vertical
                 className="absolute top-0 border-l border-current"
-                style={{ left: 27 + i * 12, height: continued ? '100%' : '50%' }}
+                style={{ left: guideX(i), height: continued ? '100%' : '50%' }}
               />
             )}
             {branch && (
               <span
                 data-guide-elbow
-                className="absolute top-1/2 w-1.5 border-t border-current"
-                style={{ left: 27 + i * 12 }}
+                className="absolute top-1/2 w-2.5 border-t border-current"
+                style={{ left: guideX(i) }}
               />
             )}
           </span>
@@ -48,7 +54,7 @@ export function TreeLines({ guide }: { guide?: Guide }) {
         <span
           data-guide-stem
           className="absolute top-1/2 bottom-0 border-l border-current"
-          style={{ left: 27 + guide.depth * 12 }}
+          style={{ left: guideX(guide.depth) }}
         />
       )}
     </span>
