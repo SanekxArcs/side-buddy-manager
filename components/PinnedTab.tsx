@@ -37,6 +37,10 @@ export function PinnedTab({
   details: ReactNode;
 }) {
   const drag = useDraggable({ id: node.id });
+  const big = tile.w > 1 && tile.h > 1;
+  // The icon takes the room left after the padding and the label, up to a cap,
+  // so it grows with the tile but never reaches its edges.
+  const iconSize = big ? 'size-16 max-h-full max-w-full' : 'size-6 max-h-full max-w-full';
   // A tile on its way out (unpinned, moved) hands its menu over to wherever the item went.
   const present = useIsPresent();
   return (
@@ -78,7 +82,7 @@ export function PinnedTab({
             onKeyDown={(event) => drag.listeners?.onKeyDown?.(event)}
             variant="outline"
             className={cn(
-              'relative flex size-full min-h-0 min-w-0 flex-col gap-1 overflow-hidden cursor-grab rounded-lg border-border/80 bg-muted/40 p-0 shadow-none hover:-translate-y-px hover:border-primary/40 hover:bg-accent hover:shadow-sm active:translate-y-0 active:scale-95 active:cursor-grabbing',
+              'relative block size-full min-h-0 min-w-0 overflow-hidden cursor-grab rounded-lg border-border/80 bg-muted/40 p-0 shadow-none hover:-translate-y-px hover:border-primary/40 hover:bg-accent hover:shadow-sm active:translate-y-0 active:scale-95 active:cursor-grabbing',
               activeTab && 'border-primary bg-accent ring-1 ring-primary/50',
             )}
             aria-current={activeTab ? 'page' : undefined}
@@ -107,38 +111,44 @@ export function PinnedTab({
               onDetails(true);
             }}
           >
-            {node.icon ? (
-              node.icon.startsWith('data:') ? (
-                <img
-                  alt=""
-                  src={node.icon}
-                  draggable={false}
-                  className={cn(
-                    'pointer-events-none object-contain',
-                    tile.w > 1 && tile.h > 1
-                      ? 'size-10 max-h-[60%] max-w-[75%]'
-                      : 'size-5 max-h-[75%] max-w-[75%]',
-                  )}
-                />
-              ) : (
-                <span className={tile.w > 1 && tile.h > 1 ? 'text-3xl' : 'text-lg'}>
-                  {node.icon}
-                </span>
-              )
-            ) : (
-              <TabFavicon
-                node={!live && node.home ? { ...node, url: node.home.url } : node}
-                className={tile.w > 1 && tile.h > 1 ? 'size-8' : 'size-4'}
-              />
-            )}
-            {tile.w > 1 && tile.h > 1 && (
-              <span className="w-full truncate px-1 text-[10px] font-medium">
-                {node.customTitle ?? node.title}
+            {/* Out of flow, so the grid cells set the tile size and the icon only fills it. */}
+            <span
+              className={cn(
+                'absolute inset-0 flex flex-col items-center gap-0.5',
+                big ? 'px-1.5 pt-1 pb-0.5' : 'p-1',
+              )}
+            >
+              <span className="flex min-h-0 w-full flex-1 items-center justify-center">
+                {node.icon ? (
+                  node.icon.startsWith('data:') ? (
+                    <img
+                      alt=""
+                      src={node.icon}
+                      draggable={false}
+                      className={cn('pointer-events-none object-contain', iconSize)}
+                    />
+                  ) : (
+                    <span className={cn('leading-none', big ? 'text-3xl' : 'text-lg')}>
+                      {node.icon}
+                    </span>
+                  )
+                ) : (
+                  <TabFavicon
+                    node={!live && node.home ? { ...node, url: node.home.url } : node}
+                    size={big ? 64 : 32}
+                    className={cn('object-contain', iconSize)}
+                  />
+                )}
               </span>
-            )}
+              {big && (
+                <span className="w-full shrink-0 truncate px-0.5 text-[10px] leading-none font-medium pb-0.5">
+                  {node.customTitle ?? node.title}
+                </span>
+              )}
+            </span>
             {!live && (
               <span
-                className="absolute bottom-1 left-1 size-1 rounded-full bg-muted-foreground/70"
+                className="absolute top-1 right-1 size-1 rounded-full bg-muted-foreground/70"
                 aria-label={t('Saved pinned tab')}
               />
             )}

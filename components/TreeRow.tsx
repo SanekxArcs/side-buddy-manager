@@ -93,11 +93,20 @@ type RowProps = {
   /** Present when the tab, or some tab in the folder, can be put to sleep. */
   onSleep?: () => void;
 };
-export function TabFavicon({ node, className }: { node: TreeNode; className?: string }) {
+export function TabFavicon({
+  node,
+  className,
+  size = 32,
+}: {
+  node: TreeNode;
+  className?: string;
+  /** Requested pixel size; large pinned tiles ask for a sharper icon. */
+  size?: number;
+}) {
   const [failed, setFailed] = useState(false);
   const icon = new URL(chrome.runtime.getURL('/_favicon/'));
   icon.searchParams.set('pageUrl', node.url ?? 'about:blank');
-  icon.searchParams.set('size', '32');
+  icon.searchParams.set('size', String(size));
   useEffect(() => setFailed(false), [node.url]);
   return failed ? (
     <FileText aria-hidden="true" className={cn('size-3.5 text-muted-foreground/70', className)} />

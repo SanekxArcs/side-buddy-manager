@@ -1,8 +1,12 @@
-# Nested Tab Manager · 0.8.22
+# Nested Tab Manager · 0.8.23
 
 ## Changelog
 
 Newest first. Feature details are in the sections below.
+
+### 0.8.23
+
+- **Pinned icons fit their tile:** a tile's icon now fills the space left after a small margin and the label, so it no longer touches the top edge. Large tiles show icons up to 64 px with a sharper favicon, and small tiles shrink the icon instead of cropping it. The tile size comes only from the grid. The dot that marks a saved (closed) pinned tab moved to the top-right corner, away from the label.
 
 ### 0.8.22
 
@@ -180,7 +184,7 @@ A slim, local Chrome MV3 side panel for daily project work. WXT + React + TypeSc
 
 The installed unpacked folder is the sibling `outputs/nested-tab-manager-chrome`. `npm run build` and `npm run zip` update it directly, copying the manifest last. Open `chrome://extensions` and click **Reload** on Nested Tab Manager. Keep Developer mode enabled. Keep the same folder to preserve the extension identity and local data.
 
-The bottom menu shows v0.8.22 (protocol 25). A compiled version/protocol handshake detects an old background worker and requests one automatic reload. Reopen the panel afterward. A repeated mismatch shows an error instead of silently ignoring buttons.
+The bottom menu shows v0.8.23 (protocol 25). A compiled version/protocol handshake detects an old background worker and requests one automatic reload. Reopen the panel afterward. A repeated mismatch shows an error instead of silently ignoring buttons.
 
 The header's light/dark button remembers the most recently selected theme in each mode. For example, Blue → light → dark returns to Blue, and Beige → dark → light returns to Beige. Both choices survive panel reloads, synchronize with search documents and are included in full backups. Older full backups remain importable; missing mode choices fall back to the imported active theme and standard White/Dark.
 
