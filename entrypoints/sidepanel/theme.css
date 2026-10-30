@@ -175,7 +175,7 @@
 }
 @layer components {
   .tree-row {
-    @apply relative flex h-7 items-center gap-1 rounded-md border border-transparent pr-1 hover:bg-muted/80;
+    @apply relative flex h-7 items-center gap-1 rounded-md border border-transparent pr-1 transition-[background-color,border-color,opacity] duration-150 hover:bg-muted/80;
   }
   .tree-row.open-folder:not(.selected) {
     @apply bg-muted/40 hover:bg-muted/80;
@@ -230,6 +230,20 @@
 ::-webkit-scrollbar-thumb {
   background: var(--border);
   border-radius: 10px;
+}
+/* Every <details> opens and closes by height instead of snapping. */
+details {
+  interpolate-size: allow-keywords;
+}
+details::details-content {
+  block-size: 0;
+  overflow: hidden;
+  transition:
+    block-size 0.2s cubic-bezier(0.2, 0, 0, 1),
+    content-visibility 0.2s allow-discrete;
+}
+details[open]::details-content {
+  block-size: auto;
 }
 @media (prefers-reduced-motion: reduce) {
   *,

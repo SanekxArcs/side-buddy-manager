@@ -39,8 +39,23 @@ try {
   }
   const [a, b, c, d] = folders;
   const row = (id) => page.locator(`[data-node-id="${id}"][data-tree-view="main"] .tree-row`);
+  // New and moved rows ease into place; measure once nothing in the tree is moving.
+  const settled = () =>
+    page.waitForFunction(
+      () =>
+        new Promise((done) => {
+          const tree = document.querySelector('[role="tree"]');
+          const box = () =>
+            JSON.stringify(
+              [...tree.querySelectorAll('.tree-row')].map((r) => r.getBoundingClientRect().y),
+            );
+          const before = box();
+          setTimeout(() => done(box() === before && !tree.querySelector('[data-exiting]')), 100);
+        }),
+    );
   const drag = async (from, to, zone) => {
     await page.bringToFront();
+    await settled();
     const src = await row(from).boundingBox(),
       dst = await row(to).boundingBox();
     assert.ok(src && dst);

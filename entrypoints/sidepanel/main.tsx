@@ -2,6 +2,7 @@ import { applyTheme, readTheme } from '../../lib/theme';
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from '../../components/TabPanel';
+import { MotionProvider } from '../../components/motion';
 import './theme.css';
 import { hydrateBackupPreferences } from '../../lib/backup-preferences';
 
@@ -10,6 +11,8 @@ applyTheme(readTheme());
 
 createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <App />
+    <MotionProvider>
+      <App />
+    </MotionProvider>
   </React.StrictMode>,
 );

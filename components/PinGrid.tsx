@@ -9,13 +9,14 @@ import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
+import { m } from './motion';
 function Cell({ x, y }: { x: number; y: number }) {
   const drop = useDroppable({ id: `pin-cell:${x}:${y}` });
   return (
     <div
       ref={drop.setNodeRef}
       data-pin-cell={`${x}:${y}`}
-      className={`aspect-square min-w-0 rounded-lg border border-dashed ${drop.isOver ? 'border-primary bg-primary/20' : 'border-border/25 bg-muted/10'}`}
+      className={`aspect-square min-w-0 rounded-lg border border-dashed transition-colors duration-150 ${drop.isOver ? 'border-primary bg-primary/20' : 'border-border/25 bg-muted/10'}`}
       style={{ gridColumn: x + 1, gridRow: y + 1 }}
     />
   );
@@ -31,7 +32,8 @@ export function PinGrid({
 }) {
   const layout = pinLayout(state, workspaceId);
   return (
-    <div
+    <m.div
+      layoutScroll
       className="max-h-[40vh] min-h-0 overflow-y-auto overflow-x-hidden p-0.5"
       aria-label={t('Pinned grid')}
     >
@@ -44,7 +46,7 @@ export function PinGrid({
         ))}
         {children}
       </div>
-    </div>
+    </m.div>
   );
 }
 export function PinGridSettings({

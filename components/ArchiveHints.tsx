@@ -9,6 +9,7 @@ import type { Command } from '../core/engine';
 import { CompactSelect } from './CompactControls';
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
+import { AnimatePresence, Collapse, ListItem, Ticker } from './motion';
 
 /** Folders unused for the configured days, offered for archiving or a status above the tree. */
 export function ArchiveHints({
@@ -48,11 +49,13 @@ export function ArchiveHints({
         <Archive className="size-3" />
         {t('Archive suggestions')}
         <Badge variant="secondary" className="h-4 rounded px-1 text-[9px]">
-          {hints.length}
+          <Ticker value={hints.length} />
         </Badge>
-        <ChevronDown className={cn('ml-auto size-3', open && 'rotate-180')} />
+        <ChevronDown
+          className={cn('ml-auto size-3 transition-transform duration-200', open && 'rotate-180')}
+        />
       </button>
-      {open && (
+      <Collapse open={open}>
         <div className="max-h-56 overflow-y-auto border-t p-1.5">
           <p className="px-0.5 pb-1 text-[10px] text-muted-foreground">
             {t(
@@ -60,70 +63,72 @@ export function ArchiveHints({
               [days],
             )}
           </p>
-          {hints.map(({ n, idleDays }) => (
-            <div key={n.id} className="flex items-center gap-1 py-0.5">
-              <button
-                type="button"
-                className="min-w-0 flex-1 truncate text-left text-[11px] hover:underline"
-                title={t('Show {0} in the tree', [n.title])}
-                onClick={() => onReveal(n.id)}
-              >
-                {n.title}
-              </button>
-              <span
-                className="shrink-0 text-[10px] tabular-nums text-muted-foreground"
-                title={t('Last used {0} days ago', [idleDays])}
-              >
-                {t('{0} d', [idleDays])}
-              </span>
-              {statuses.length > 0 && (
-                <CompactSelect
-                  label={t('Set status for {0}', [n.title])}
-                  value={statuses.find((v) => v.name === n.status)?.id ?? '__none__'}
-                  className="h-5 max-w-20 text-[10px]"
+          <AnimatePresence initial={false}>
+            {hints.map(({ n, idleDays }) => (
+              <ListItem key={n.id} className="flex items-center gap-1 py-0.5">
+                <button
+                  type="button"
+                  className="min-w-0 flex-1 truncate text-left text-[11px] hover:underline"
+                  title={t('Show {0} in the tree', [n.title])}
+                  onClick={() => onReveal(n.id)}
+                >
+                  {n.title}
+                </button>
+                <span
+                  className="shrink-0 text-[10px] tabular-nums text-muted-foreground"
+                  title={t('Last used {0} days ago', [idleDays])}
+                >
+                  {t('{0} d', [idleDays])}
+                </span>
+                {statuses.length > 0 && (
+                  <CompactSelect
+                    label={t('Set status for {0}', [n.title])}
+                    value={statuses.find((v) => v.name === n.status)?.id ?? '__none__'}
+                    className="h-5 max-w-20 text-[10px]"
+                    disabled={busy}
+                    onChange={(value) => {
+                      const status = statuses.find((v) => v.id === value);
+                      if (status)
+                        void run({
+                          type: 'edit',
+                          id: n.id,
+                          status: status.name,
+                          colorByStatus: n.colorByStatus ?? true,
+                        });
+                    }}
+                    items={[
+                      { id: '__none__', label: t('Status') },
+                      ...statuses.map((v) => ({ id: v.id, label: v.name })),
+                    ]}
+                  />
+                )}
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  className="size-5 text-muted-foreground hover:text-primary"
+                  aria-label={t('Archive folder {0}', [n.title])}
+                  title={t('Archive folder')}
                   disabled={busy}
-                  onChange={(value) => {
-                    const status = statuses.find((v) => v.id === value);
-                    if (status)
-                      void run({
-                        type: 'edit',
-                        id: n.id,
-                        status: status.name,
-                        colorByStatus: n.colorByStatus ?? true,
-                      });
-                  }}
-                  items={[
-                    { id: '__none__', label: t('Status') },
-                    ...statuses.map((v) => ({ id: v.id, label: v.name })),
-                  ]}
-                />
-              )}
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                className="size-5 text-muted-foreground hover:text-primary"
-                aria-label={t('Archive folder {0}', [n.title])}
-                title={t('Archive folder')}
-                disabled={busy}
-                onClick={() => void run({ type: 'edit', id: n.id, archived: true })}
-              >
-                <Archive className="size-3" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                className="size-5 text-muted-foreground"
-                aria-label={t('Keep {0}', [n.title])}
-                title={t('Keep · ask again in {0} days', [days])}
-                disabled={busy}
-                onClick={() => void run({ type: 'dismissArchiveHint', id: n.id })}
-              >
-                <X className="size-3" />
-              </Button>
-            </div>
-          ))}
+                  onClick={() => void run({ type: 'edit', id: n.id, archived: true })}
+                >
+                  <Archive className="size-3" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  className="size-5 text-muted-foreground"
+                  aria-label={t('Keep {0}', [n.title])}
+                  title={t('Keep · ask again in {0} days', [days])}
+                  disabled={busy}
+                  onClick={() => void run({ type: 'dismissArchiveHint', id: n.id })}
+                >
+                  <X className="size-3" />
+                </Button>
+              </ListItem>
+            ))}
+          </AnimatePresence>
         </div>
-      )}
+      </Collapse>
     </section>
   );
 }

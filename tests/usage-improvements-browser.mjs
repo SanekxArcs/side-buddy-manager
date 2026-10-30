@@ -47,7 +47,8 @@ try {
   await page.keyboard.press('Space');
   assert.ok(await page.getByLabel('Selection controls', { exact: true }).isVisible());
   await page.keyboard.press('Escape');
-  assert.equal(await page.getByLabel('Selection controls', { exact: true }).count(), 0);
+  // The bar collapses before it leaves the DOM.
+  await page.getByLabel('Selection controls', { exact: true }).waitFor({ state: 'detached' });
   const notes = (await cmd({ type: 'read' })).nodes.find((node) => node.title === 'Project notes');
   await cmd({ type: 'pin', id: notes.id, pinned: true });
   await page.getByRole('button', { name: 'Open saved pinned Project notes', exact: true }).focus();
@@ -59,7 +60,8 @@ try {
   );
   assert.ok(!(await cmd({ type: 'read' })).bindings.some((binding) => binding.nodeId === notes.id));
   await page.keyboard.press('Escape');
-  assert.equal(await page.getByLabel('Selection controls', { exact: true }).count(), 0);
+  // The bar collapses before it leaves the DOM.
+  await page.getByLabel('Selection controls', { exact: true }).waitFor({ state: 'detached' });
   await page.evaluate(async (folderId) => {
     const db = await new Promise((resolve, reject) => {
       const request = indexedDB.open('nested-tabs-activity-v1');

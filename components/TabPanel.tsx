@@ -61,6 +61,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Popover, PopoverContent, PopoverTrigger, PopoverAnchor } from './ui/popover';
 import { TooltipProvider } from './ui/tooltip';
 import { cn } from '../lib/utils';
+import { AnimatePresence, Collapse, ListItem, Pill, Ticker, m } from './motion';
 import {
   COLOR_HEX as colors,
   statusColor as getStatusColor,
@@ -565,11 +566,12 @@ export default function TabPanel() {
             style={{ paddingLeft: rowIndent(depth) + 1 }}
           >
             <TreeLines guide={guide} />
-            {(archiveExpanded[`path:${n.id}`] ?? true) ? (
-              <ChevronDown className="size-3 shrink-0" />
-            ) : (
-              <ChevronRight className="size-3 shrink-0" />
-            )}
+            <ChevronRight
+              className={cn(
+                'size-3 shrink-0 transition-transform duration-200',
+                (archiveExpanded[`path:${n.id}`] ?? true) && 'rotate-90',
+              )}
+            />
             <Folder className="size-3.5 shrink-0" />
             <span className="truncate">{n.title}</span>
           </button>
@@ -683,11 +685,12 @@ export default function TabPanel() {
           className="relative flex h-7 w-full items-center gap-1.5 rounded px-2 text-[10px] text-muted-foreground hover:bg-muted/50"
         >
           <TreeLines guide={normalGuides.get(id)} />
-          {archiveExpanded[n.id] ? (
-            <ChevronDown className="size-3" />
-          ) : (
-            <ChevronRight className="size-3" />
-          )}
+          <ChevronRight
+            className={cn(
+              'size-3 transition-transform duration-200',
+              archiveExpanded[n.id] && 'rotate-90',
+            )}
+          />
           <Archive className="size-3" />
           <span>{t('Archive')}</span>
           <span className="ml-auto pr-1">{archivedChildren.length}</span>
@@ -746,7 +749,12 @@ export default function TabPanel() {
         </p>
 
         {panelView === 'tracker' ? (
-          <>
+          <m.div
+            key="tracker"
+            className="flex min-h-0 flex-1 flex-col"
+            initial={{ opacity: 0, x: 12 }}
+            animate={{ opacity: 1, x: 0 }}
+          >
             <div className="flex shrink-0 items-start gap-1 border-b px-3 py-2">
               <div className="min-w-0 flex-1">
                 <ProjectFocus state={state} />
@@ -763,9 +771,14 @@ export default function TabPanel() {
               </IconButton>
             </div>
             <ActivityTracker onWorkBuddy={() => setWorkBuddyRequest((n) => n + 1)} />
-          </>
+          </m.div>
         ) : (
-          <>
+          <m.div
+            key="tabs"
+            className="flex min-h-0 flex-1 flex-col"
+            initial={{ opacity: 0, x: -12 }}
+            animate={{ opacity: 1, x: 0 }}
+          >
             <section className="shrink-0 space-y-2 px-2.5 pt-2.5 pb-2">
               <div className="flex items-center gap-1">
                 <Layers3 className="mx-1 size-3.5 shrink-0 text-muted-foreground" />
@@ -806,17 +819,29 @@ export default function TabPanel() {
                     {detailsId === current.id ? details(current) : null}
                   </PopoverContent>
                 </Popover>
-                {separated > 0 && (
-                  <IconButton
-                    label={t('Bring back {0} tabs from other windows', [separated])}
-                    className="w-auto gap-0.5 px-1 text-warning"
-                    disabled={busy}
-                    onClick={() => void run({ type: 'returnSeparated' })}
-                  >
-                    <AppWindow className="size-3.5" />
-                    <span className="text-[10px] tabular-nums">{separated}</span>
-                  </IconButton>
-                )}
+                <AnimatePresence initial={false}>
+                  {separated > 0 && (
+                    <m.span
+                      key="separated"
+                      className="flex"
+                      initial={{ scale: 0.6, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      exit={{ scale: 0.6, opacity: 0 }}
+                    >
+                      <IconButton
+                        label={t('Bring back {0} tabs from other windows', [separated])}
+                        className="w-auto gap-0.5 px-1 text-warning"
+                        disabled={busy}
+                        onClick={() => void run({ type: 'returnSeparated' })}
+                      >
+                        <AppWindow className="size-3.5" />
+                        <span className="text-[10px] tabular-nums">
+                          <Ticker value={separated} />
+                        </span>
+                      </IconButton>
+                    </m.span>
+                  )}
+                </AnimatePresence>
                 <IconButton label={t('New workspace')} onClick={() => newItem('workspace')}>
                   <Plus className="size-3.5" />
                 </IconButton>
@@ -882,8 +907,8 @@ export default function TabPanel() {
               </Popover>
             </section>
 
-            {multi && checked.size > 0 && (
-              <div className="mx-2 mb-2 shrink-0 space-y-1 rounded-md border bg-muted/40 p-2">
+            <Collapse open={multi && checked.size > 0} className="shrink-0">
+              <div className="mx-2 mb-2 space-y-1 rounded-md border bg-muted/40 p-2">
                 <div className="flex gap-1">
                   <CompactSelect
                     label={t('Move selected items to')}
@@ -975,12 +1000,12 @@ export default function TabPanel() {
                   )}
                 </div>
               </div>
-            )}
-            {error && !form && !deleteId && !detailsId && (
-              <div className="mx-2 my-1 shrink-0">{errorMessage}</div>
-            )}
-            {pending.length > 0 && (
-              <section className="mx-2 mb-1 shrink-0 overflow-hidden rounded-md border border-warning/40 bg-warning/10">
+            </Collapse>
+            <Collapse open={!!error && !form && !deleteId && !detailsId} className="shrink-0">
+              <div className="mx-2 my-1">{errorMessage}</div>
+            </Collapse>
+            <Collapse open={pending.length > 0} className="shrink-0">
+              <section className="mx-2 mb-1 overflow-hidden rounded-md border border-warning/40 bg-warning/10">
                 <button
                   className="flex h-7 w-full items-center gap-1.5 px-2 text-[11px] text-warning"
                   aria-expanded={pendingOpen}
@@ -992,46 +1017,55 @@ export default function TabPanel() {
                     variant="secondary"
                     className="h-4 rounded bg-warning/15 px-1 text-[9px] text-warning"
                   >
-                    {pending.length}
+                    <Ticker value={pending.length} />
                   </Badge>
-                  <ChevronDown className={cn('ml-auto size-3', pendingOpen && 'rotate-180')} />
+                  <ChevronDown
+                    className={cn(
+                      'ml-auto size-3 transition-transform duration-200',
+                      pendingOpen && 'rotate-180',
+                    )}
+                  />
                 </button>
-                {pendingOpen && (
+                <Collapse open={pendingOpen}>
                   <div className="max-h-44 overflow-y-auto border-t border-warning/30 p-1.5">
                     <p className="px-0.5 pb-1 text-[10px] text-warning/80">
                       {t('Keep these closed links, or remove them.')}
                     </p>
-                    {pending.map((n) => (
-                      <div key={n.id} className="flex items-center gap-1 py-0.5">
-                        <span className="min-w-0 flex-1 truncate text-[11px]" title={n.url}>
-                          {n.title}
-                        </span>
-                        <Button
-                          variant="ghost"
-                          size="xs"
-                          className="h-5 px-1.5 text-[10px]"
-                          disabled={busy}
-                          onClick={() => void run({ type: 'resolve', id: n.id, decision: 'save' })}
-                        >
-                          {t('Save')}
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="xs"
-                          className="h-5 px-1.5 text-[10px] text-muted-foreground"
-                          disabled={busy}
-                          onClick={() =>
-                            void run({ type: 'resolve', id: n.id, decision: 'remove' })
-                          }
-                        >
-                          {t('Remove')}
-                        </Button>
-                      </div>
-                    ))}
+                    <AnimatePresence initial={false}>
+                      {pending.map((n) => (
+                        <ListItem key={n.id} className="flex items-center gap-1 py-0.5">
+                          <span className="min-w-0 flex-1 truncate text-[11px]" title={n.url}>
+                            {n.title}
+                          </span>
+                          <Button
+                            variant="ghost"
+                            size="xs"
+                            className="h-5 px-1.5 text-[10px]"
+                            disabled={busy}
+                            onClick={() =>
+                              void run({ type: 'resolve', id: n.id, decision: 'save' })
+                            }
+                          >
+                            {t('Save')}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="xs"
+                            className="h-5 px-1.5 text-[10px] text-muted-foreground"
+                            disabled={busy}
+                            onClick={() =>
+                              void run({ type: 'resolve', id: n.id, decision: 'remove' })
+                            }
+                          >
+                            {t('Remove')}
+                          </Button>
+                        </ListItem>
+                      ))}
+                    </AnimatePresence>
                   </div>
-                )}
+                </Collapse>
               </section>
-            )}
+            </Collapse>
             <ArchiveHints
               state={state}
               workspaceId={current.id}
@@ -1086,102 +1120,117 @@ export default function TabPanel() {
                   onDragEnd(e);
                 }}
               >
-                {pinned.length > 0 && (
-                  <section
-                    aria-label={t('Pinned tabs')}
-                    className="mx-2 mb-2 shrink-0 border-b pb-2"
-                  >
+                <Collapse open={pinned.length > 0} className="shrink-0">
+                  <section aria-label={t('Pinned tabs')} className="mx-2 mb-2 border-b pb-2">
                     <div className="flex h-5 items-center gap-1 px-0.5 text-[9px] font-medium tracking-wide text-muted-foreground">
                       <Pin className="size-2.5" />
                       {t('PINNED')}
                       <span className="ml-0.5 font-normal tabular-nums text-muted-foreground/60">
-                        {pinned.length}
+                        <Ticker value={pinned.length} />
                       </span>
                       <PinGridSettings key={current.id} node={current} run={run} />
                     </div>
-                    <PinGrid state={state} workspaceId={current.id}>
-                      {pinned.map((n) => (
-                        <PinnedTab
-                          key={n.id}
-                          node={n}
-                          tile={gridLayout.tiles.get(n.id)!}
-                          selection={
-                            multi ? (
-                              <input
-                                type="checkbox"
-                                aria-label={t('Select pinned {0}', [n.title])}
-                                checked={checked.has(n.id)}
-                                onChange={() =>
-                                  setChecked((old) => {
-                                    const next = new Set(old);
-                                    next.has(n.id) ? next.delete(n.id) : next.add(n.id);
-                                    return next;
-                                  })
-                                }
-                                className="absolute -top-1 -left-1 z-10 size-3 accent-primary"
-                              />
-                            ) : undefined
-                          }
-                          onDuplicate={() => void run({ type: 'duplicate', id: n.id })}
-                          onCheck={() =>
-                            setChecked((old) => {
-                              const next = new Set(old);
-                              next.has(n.id) ? next.delete(n.id) : next.add(n.id);
-                              return next;
-                            })
-                          }
-                          windowId={bindings.get(n.id)?.windowId}
-                          activeTab={
-                            !!bindings.get(n.id)?.active &&
-                            bindings.get(n.id)?.windowId === focusedWindowId
-                          }
-                          live={bindings.has(n.id)}
-                          open={detailsId === n.id}
-                          onDetails={(open) => {
-                            setDetailsId(open ? n.id : undefined);
-                            if (open) {
-                              setSelected(n.id);
-                              setDetailsView('main');
+                    {/* Keyed by workspace: switching swaps the grid instead of popping every tile. */}
+                    <PinGrid key={current.id} state={state} workspaceId={current.id}>
+                      <AnimatePresence initial={false}>
+                        {pinned.map((n) => (
+                          <PinnedTab
+                            key={n.id}
+                            node={n}
+                            tile={gridLayout.tiles.get(n.id)!}
+                            selection={
+                              multi ? (
+                                <input
+                                  type="checkbox"
+                                  aria-label={t('Select pinned {0}', [n.title])}
+                                  checked={checked.has(n.id)}
+                                  onChange={() =>
+                                    setChecked((old) => {
+                                      const next = new Set(old);
+                                      next.has(n.id) ? next.delete(n.id) : next.add(n.id);
+                                      return next;
+                                    })
+                                  }
+                                  className="absolute -top-1 -left-1 z-10 size-3 accent-primary"
+                                />
+                              ) : undefined
                             }
-                          }}
-                          onOpen={() => void run({ type: 'open', id: n.id })}
-                          details={detailsId === n.id ? details(n) : null}
-                        />
-                      ))}
+                            onDuplicate={() => void run({ type: 'duplicate', id: n.id })}
+                            onCheck={() =>
+                              setChecked((old) => {
+                                const next = new Set(old);
+                                next.has(n.id) ? next.delete(n.id) : next.add(n.id);
+                                return next;
+                              })
+                            }
+                            windowId={bindings.get(n.id)?.windowId}
+                            activeTab={
+                              !!bindings.get(n.id)?.active &&
+                              bindings.get(n.id)?.windowId === focusedWindowId
+                            }
+                            live={bindings.has(n.id)}
+                            open={detailsId === n.id}
+                            onDetails={(open) => {
+                              setDetailsId(open ? n.id : undefined);
+                              if (open) {
+                                setSelected(n.id);
+                                setDetailsView('main');
+                              }
+                            }}
+                            onOpen={() => void run({ type: 'open', id: n.id })}
+                            details={detailsId === n.id ? details(n) : null}
+                          />
+                        ))}
+                      </AnimatePresence>
                     </PinGrid>
                   </section>
-                )}
-                <div data-testid="tab-list-scroll" className="min-h-0 flex-1 overflow-y-auto">
-                  <KeyboardTree
-                    className="tree px-1.5"
-                    role="tree"
-                    aria-describedby="tree-keyboard-help"
-                    aria-label={t('Workspace folders and tabs')}
+                </Collapse>
+                <m.div
+                  layoutScroll
+                  data-testid="tab-list-scroll"
+                  className="min-h-0 flex-1 overflow-y-auto"
+                >
+                  <m.div
+                    key={current.id}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
                   >
-                    <WindowedList
-                      items={normalItems}
-                      itemKey={(g) => g.id}
-                      size={guideSize}
-                      render={(g) =>
-                        g.id.startsWith('archive:')
-                          ? renderArchive(g)
-                          : renderRow(normalByKey.get(g.id)!)
-                      }
-                      focusKey={mainFocusKey}
-                      focusToken={listFocusToken}
-                    />
-                    {folderLists.normal.length === 0 &&
-                      folderLists.roots.length === 0 &&
-                      pinned.length === 0 && (
-                        <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
-                          <Folder className="size-7 stroke-1 text-muted-foreground/30" />
-                          <h2 className="text-xs font-medium">{t('A fresh workspace')}</h2>
-                          <p className="max-w-48 text-[11px] leading-relaxed text-muted-foreground">
-                            {t('Add a folder or a saved link. Your open tabs are in Inbox.')}
-                          </p>
-                        </div>
-                      )}
-                  </KeyboardTree>
+                    <KeyboardTree
+                      className="tree px-1.5"
+                      role="tree"
+                      aria-describedby="tree-keyboard-help"
+                      aria-label={t('Workspace folders and tabs')}
+                    >
+                      <WindowedList
+                        items={normalItems}
+                        itemKey={(g) => g.id}
+                        size={guideSize}
+                        render={(g) =>
+                          g.id.startsWith('archive:')
+                            ? renderArchive(g)
+                            : renderRow(normalByKey.get(g.id)!)
+                        }
+                        focusKey={mainFocusKey}
+                        focusToken={listFocusToken}
+                      />
+                      {folderLists.normal.length === 0 &&
+                        folderLists.roots.length === 0 &&
+                        pinned.length === 0 && (
+                          <m.div
+                            className="flex flex-col items-center gap-2 px-6 py-12 text-center"
+                            initial={{ opacity: 0, y: 8 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.3, delay: 0.05 }}
+                          >
+                            <Folder className="size-7 stroke-1 text-muted-foreground/30" />
+                            <h2 className="text-xs font-medium">{t('A fresh workspace')}</h2>
+                            <p className="max-w-48 text-[11px] leading-relaxed text-muted-foreground">
+                              {t('Add a folder or a saved link. Your open tabs are in Inbox.')}
+                            </p>
+                          </m.div>
+                        )}
+                    </KeyboardTree>
+                  </m.div>
                   <RootDrop
                     dragging={!!dragPin || !!dragRow}
                     id={current.id}
@@ -1200,18 +1249,19 @@ export default function TabPanel() {
                         }
                         className="flex h-8 w-full min-w-0 items-center gap-1.5 rounded px-2 text-left text-[11px] text-muted-foreground hover:bg-muted/50"
                       >
-                        {archiveExpanded[current.id] ? (
-                          <ChevronDown className="size-3" />
-                        ) : (
-                          <ChevronRight className="size-3" />
-                        )}
+                        <ChevronRight
+                          className={cn(
+                            'size-3 transition-transform duration-200',
+                            archiveExpanded[current.id] && 'rotate-90',
+                          )}
+                        />
                         <Archive className="size-3" />
                         <span>{t('Archive')}</span>
                         <span className="ml-auto text-[10px] tabular-nums">
-                          {folderLists.roots.length}
+                          <Ticker value={folderLists.roots.length} />
                         </span>
                       </button>
-                      {archiveExpanded[current.id] && (
+                      <Collapse open={!!archiveExpanded[current.id]}>
                         <KeyboardTree
                           id="folder-archive-tree"
                           role="tree"
@@ -1226,16 +1276,20 @@ export default function TabPanel() {
                             focusToken={listFocusToken}
                           />
                         </KeyboardTree>
-                      )}
+                      </Collapse>
                     </section>
                   )}
-                </div>
+                </m.div>
                 <DragOverlay dropAnimation={null}>
                   {dragPin &&
                     (() => {
                       const n = getNode(state, dragPin);
                       return (
-                        <div className="pointer-events-none flex size-full items-center justify-center overflow-hidden rounded-lg border border-primary bg-popover/95 shadow-xl">
+                        <m.div
+                          className="pointer-events-none flex size-full items-center justify-center overflow-hidden rounded-lg border border-primary bg-popover/95 shadow-xl"
+                          initial={{ scale: 1, rotate: 0 }}
+                          animate={{ scale: 1.06, rotate: -2 }}
+                        >
                           {n.icon ? (
                             n.icon.startsWith('data:') ? (
                               <img
@@ -1249,7 +1303,7 @@ export default function TabPanel() {
                           ) : (
                             <TabFavicon node={n} className="size-5" />
                           )}
-                        </div>
+                        </m.div>
                       );
                     })()}
                   {!dragPin &&
@@ -1257,20 +1311,24 @@ export default function TabPanel() {
                     (() => {
                       const n = getNode(state, dragRow);
                       return (
-                        <div className="tree-row pointer-events-none w-max max-w-[220px] gap-1.5 border-primary/40 bg-popover/95 px-2 shadow-xl">
+                        <m.div
+                          className="tree-row pointer-events-none w-max max-w-[220px] gap-1.5 border-primary/40 bg-popover/95 px-2 shadow-xl"
+                          initial={{ scale: 1, opacity: 0.6 }}
+                          animate={{ scale: 1.03, opacity: 1 }}
+                        >
                           {n.type === 'tab' ? (
                             <TabFavicon node={n} />
                           ) : (
                             <Folder className="size-3.5 shrink-0 text-primary/80" />
                           )}
                           <span className="truncate text-xs leading-none">{n.title}</span>
-                        </div>
+                        </m.div>
                       );
                     })()}
                 </DragOverlay>
               </DndContext>
             </div>
-          </>
+          </m.div>
         )}
 
         <footer
@@ -1279,9 +1337,9 @@ export default function TabPanel() {
         >
           {panelView === 'tabs' && (
             <>
-              {multi && (
+              <Collapse open={multi}>
                 <div
-                  className="flex shrink-0 flex-wrap items-center gap-1 px-3 pb-1"
+                  className="flex flex-wrap items-center gap-1 px-3 pt-1 pb-1"
                   aria-label={t('Selection controls')}
                 >
                   <Button
@@ -1314,7 +1372,7 @@ export default function TabPanel() {
                     </>
                   )}
                 </div>
-              )}
+              </Collapse>
               <div className="flex min-h-7 shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 py-1">
                 <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[10px] text-muted-foreground">
                   <span className="size-1 rounded-full bg-primary" />
@@ -1322,12 +1380,18 @@ export default function TabPanel() {
                   <span className="text-border">/</span>
                   {t('{0} saved', [savedCount])}
                   {busy ? (
-                    <span role="status" className="ml-1 text-muted-foreground/70">
+                    <m.span
+                      key="saving"
+                      role="status"
+                      className="ml-1 text-muted-foreground/70"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                    >
                       {t('Saving…')}
-                    </span>
+                    </m.span>
                   ) : (
                     <Check
-                      className="ml-1 size-2.5 text-primary/60"
+                      className="ml-1 size-2.5 text-primary/60 animate-in zoom-in-50 fade-in-0 duration-200"
                       role="img"
                       aria-label={t('Saved locally')}
                     >
@@ -1356,26 +1420,28 @@ export default function TabPanel() {
           >
             <Button
               size="xs"
-              variant={panelView === 'tabs' ? 'secondary' : 'ghost'}
-              className="h-6 gap-1 px-1.5 text-[10px]"
+              variant="ghost"
+              className="relative isolate h-6 gap-1 px-1.5 text-[10px]"
               aria-pressed={panelView === 'tabs'}
               onClick={() => {
                 setPanelView('tabs');
                 void locateActive(true).catch(() => {});
               }}
             >
+              {panelView === 'tabs' && <Pill id="panel-view" />}
               <Layers3 className="size-3" />
               {t('Tabs')}
             </Button>
             <Button
               size="xs"
-              variant={panelView === 'tracker' ? 'secondary' : 'ghost'}
-              className="h-6 gap-1 px-1.5 text-[10px]"
+              variant="ghost"
+              className="relative isolate h-6 gap-1 px-1.5 text-[10px]"
               aria-label={t('Tracker')}
               aria-pressed={panelView === 'tracker'}
               aria-describedby="tracker-tracked-today"
               onClick={() => setPanelView('tracker')}
             >
+              {panelView === 'tracker' && <Pill id="panel-view" />}
               <Clock3 className="size-3" />
               {t('Tracker')}
               <span
@@ -1425,7 +1491,15 @@ export default function TabPanel() {
               label={isDarkTheme(theme) ? t('Switch to light theme') : t('Switch to dark theme')}
               onClick={toggleTheme}
             >
-              {isDarkTheme(theme) ? <Sun className="size-3.5" /> : <Moon className="size-3.5" />}
+              <m.span
+                key={isDarkTheme(theme) ? 'sun' : 'moon'}
+                className="flex"
+                initial={{ rotate: -90, scale: 0.5, opacity: 0 }}
+                animate={{ rotate: 0, scale: 1, opacity: 1 }}
+                transition={{ duration: 0.25, ease: [0.2, 0, 0, 1] }}
+              >
+                {isDarkTheme(theme) ? <Sun className="size-3.5" /> : <Moon className="size-3.5" />}
+              </m.span>
             </IconButton>
             <GeneralSettings
               backupRequest={backupRequest}

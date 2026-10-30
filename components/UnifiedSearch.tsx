@@ -15,6 +15,7 @@ import type { State } from '../core/model';
 import { useBookmarks } from '../lib/use-bookmarks';
 import { featureRequest } from '../shared/features';
 import { AISettings } from './AISettings';
+import { m, Pill } from './motion';
 export function Mark({ text, query }: { text: string; query: string }) {
   return (
     <>
@@ -204,11 +205,12 @@ export function UnifiedSearch({
           <Button
             key={id}
             size="xs"
-            variant={filter === id ? 'secondary' : 'ghost'}
+            variant="ghost"
             aria-pressed={filter === id}
-            className="h-6 px-1.5 text-[10px]"
+            className="relative isolate h-6 px-1.5 text-[10px]"
             onClick={() => setFilter(id)}
           >
+            {filter === id && <Pill id="search-filter" />}
             {t(label)}
           </Button>
         ))}
@@ -264,7 +266,8 @@ export function UnifiedSearch({
           {errorText(error || bm.error)}
         </p>
       )}
-      <div
+      <m.div
+        layoutScroll
         ref={resultsRef}
         id="search-results"
         role="listbox"
@@ -276,7 +279,13 @@ export function UnifiedSearch({
           </p>
         )}
         {results.map((n, i) => (
-          <div key={key(n)} role="presentation">
+          <m.div
+            key={key(n)}
+            role="presentation"
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.16, delay: Math.min(i, 8) * 0.015 }}
+          >
             {i === local.length && extra.length > 0 && (
               <p
                 role="presentation"
@@ -292,11 +301,12 @@ export function UnifiedSearch({
               aria-description={i >= local.length ? t('Suggested by AI') : undefined}
               id={`search-${key(n)}`}
               data-result={i}
-              className={`flex w-full items-center gap-2 rounded-md px-2 py-2 text-left ${index === i ? 'bg-accent' : 'hover:bg-muted/50'}`}
+              className={`relative isolate flex w-full items-center gap-2 rounded-md px-2 py-2 text-left ${index === i ? '' : 'hover:bg-muted/50'}`}
               onMouseMove={() => setIndex(i)}
               onFocus={() => setIndex(i)}
               onClick={() => void choose(n)}
             >
+              {index === i && <Pill id="search-highlight" className="bg-accent" />}
               {n.kind === 'bookmark' ? (
                 <Bookmark className="size-3.5 shrink-0 text-primary" />
               ) : n.kind === 'workspace' ? (
@@ -332,9 +342,9 @@ export function UnifiedSearch({
                       : t('Project')}
               </span>
             </button>
-          </div>
+          </m.div>
         ))}
-      </div>
+      </m.div>
       <footer className="flex shrink-0 flex-wrap justify-between gap-1 border-t px-3 py-2 text-[9px] text-muted-foreground">
         <span>{t('↑ ↓ navigate · Enter open · Esc close')}</span>
         <span>

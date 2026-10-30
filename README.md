@@ -1,8 +1,12 @@
-# Nested Tab Manager · 0.8.19
+# Nested Tab Manager · 0.8.20
 
 ## Changelog
 
 Newest first. Feature details are in the sections below.
+
+### 0.8.20
+
+- **Motion throughout the panel:** folders open and close smoothly, moved rows and pinned tiles glide to their new place, and the active-tab marker slides between rows. Panels, menus and the settings page ease in. Details are in [Animations](#animations--0820). The panel follows the system *Reduce motion* setting.
 
 ### 0.8.19
 
@@ -98,6 +102,20 @@ Newest first. Feature details are in the sections below.
 - **0.5.0** · Automatic daily activity tracker.
 - **0.3.0** · Search, bookmarks and AI grouping.
 
+## Animations · 0.8.20
+
+Short animations (about 0.15 s) show what changed, built with [Motion](https://motion.dev):
+
+- **Tree:** folders open and close by height and the arrow turns. Rows that are moved, dragged or reordered glide to their new place. The marker of the active tab slides from the previous active tab. Row highlights (hover, selected, drop target, open folder) fade, and a sleeping tab's icon dims gradually. Switching workspace fades the tree in.
+- **Pinned grid:** tiles pop in when pinned, shrink out when unpinned and glide to a new cell after a drag. Tiles lift a little on hover, and empty cells light up under a dragged tile.
+- **Dragging:** the dragged row or tile lifts slightly under the pointer.
+- **Panels:** the selection bar, pending closures, archive suggestions, the folder archive, error messages and the pinned section open and close by height. Handled items leave their list smoothly.
+- **Navigation:** the Tabs/Tracker switch, the settings sections and the search filters have a highlight that slides to the chosen item. Tabs and Tracker slide in from their side, the settings page slides in, and each settings section fades in.
+- **Search:** results fade in and the keyboard highlight glides between them.
+- **Small details:** counters roll to their new value, the theme button's sun and moon rotate, the saved check pops in, and every expandable section in the Tracker opens smoothly.
+
+Large trees (over 300 visible rows) skip row animations so scrolling stays fast. With the system *Reduce motion* setting on, movement is turned off. Motion keeps only quick fades.
+
 ## Keep open, never sleep, and no accidental quit · 0.8.15
 
 - **A window is never emptied by the extension.** Chrome closes a window with its last tab, and quits with its last window. Now, before any extension action closes tabs (one tab, **Save & close all**, selected tabs, duplicate cleanup, AI grouping), a window that would be left empty first gets a new active tab. The saved links stay in the tree as before.
@@ -154,7 +172,7 @@ A slim, local Chrome MV3 side panel for daily project work. WXT + React + TypeSc
 
 The installed unpacked folder is the sibling `outputs/nested-tab-manager-chrome`. `npm run build` and `npm run zip` update it directly, copying the manifest last. Open `chrome://extensions` and click **Reload** on Nested Tab Manager. Keep Developer mode enabled. Keep the same folder to preserve the extension identity and local data.
 
-The bottom menu shows v0.8.19 (protocol 25). A compiled version/protocol handshake detects an old background worker and requests one automatic reload. Reopen the panel afterward. A repeated mismatch shows an error instead of silently ignoring buttons.
+The bottom menu shows v0.8.20 (protocol 25). A compiled version/protocol handshake detects an old background worker and requests one automatic reload. Reopen the panel afterward. A repeated mismatch shows an error instead of silently ignoring buttons.
 
 The header's light/dark button remembers the most recently selected theme in each mode. For example, Blue → light → dark returns to Blue, and Beige → dark → light returns to Beige. Both choices survive panel reloads, synchronize with search documents and are included in full backups. Older full backups remain importable; missing mode choices fall back to the imported active theme and standard White/Dark.
 

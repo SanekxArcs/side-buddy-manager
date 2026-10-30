@@ -66,8 +66,9 @@ try {
     localToggle = page.getByRole('button', { name: 'Toggle archive in Client Leads', exact: true });
   await global.waitFor();
   await localToggle.waitFor();
-  assert.equal(await row(folder.id).count(), 0);
-  assert.equal(await page.locator(`[data-pinned-node-id="${pin}"]`).count(), 0);
+  // Archived rows and tiles animate out before they leave the DOM.
+  await row(folder.id).waitFor({ state: 'detached' });
+  await page.locator(`[data-pinned-node-id="${pin}"]`).waitFor({ state: 'detached' });
   assert.equal((await worker.evaluate((id) => chrome.tabs.get(id), native.id)).pinned, true);
   await localToggle.click();
   await row(link.id).waitFor();
@@ -81,7 +82,7 @@ try {
   assert.equal(await row(nested.id, global).getAttribute('aria-level'), '3');
   const breadcrumb = global.locator(`[data-archive-context-id="${parent.id}"]`).getByRole('button');
   await breadcrumb.click();
-  assert.equal(await row(folder.id, global).count(), 0);
+  await row(folder.id, global).waitFor({ state: 'detached' });
   assert.equal(
     await row(folder.id).count(),
     1,

@@ -13,7 +13,6 @@ import {
   AppWindow,
   Archive,
   Play,
-  ChevronDown,
   ChevronRight,
   Clock3,
   FileText,
@@ -28,6 +27,7 @@ import {
 import { Button } from './ui/button';
 import { Popover, PopoverContent, PopoverTrigger, PopoverAnchor } from './ui/popover';
 import { cn } from '../lib/utils';
+import { Ticker, m, useIsPresent } from './motion';
 import { COLOR_HEX as colors, type TreeNode } from '../core/model';
 
 export class RowPointerSensor extends PointerSensor {
@@ -106,7 +106,10 @@ export function TabFavicon({ node, className }: { node: TreeNode; className?: st
       draggable={false}
       src={icon.href}
       alt=""
-      className={cn('size-3.5 shrink-0 rounded-sm', className)}
+      className={cn(
+        'size-3.5 shrink-0 rounded-sm transition-[opacity,filter] duration-300',
+        className,
+      )}
       onError={() => setFailed(true)}
     />
   );
@@ -147,6 +150,8 @@ export function Row({
   onSleep,
 }: RowProps) {
   const rowElement = useRef<HTMLDivElement>(null);
+  // A row on its way out (pinned, moved away) hands its menu over to wherever the item went.
+  const present = useIsPresent();
   const keyboardMenu = useRef(false);
   const instance = `${view}:${n.id}`;
   const drag = useDraggable({ id: instance, data: { nodeId: n.id } });
@@ -195,7 +200,7 @@ export function Row({
               context && 'text-muted-foreground',
               n.type === 'folder' && (n.expanded || searching) && 'open-folder',
               (selected || checked) && 'selected',
-              activeTab && 'bg-primary/10 shadow-[inset_2px_0_0_var(--primary)]',
+              activeTab && 'bg-primary/10',
               inside.isOver && 'drop-in',
               drag.isDragging && 'dragging',
             )}
@@ -243,6 +248,14 @@ export function Row({
             }}
           >
             <TreeLines guide={guide} />
+            {activeTab && (
+              // One bar per view that glides from the previous active tab to this one.
+              <m.span
+                layoutId={`active-tab:${view}`}
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 -left-px w-0.5 rounded-full bg-primary"
+              />
+            )}
             <span
               data-pointer-over={before.isOver || undefined}
               data-drop-indicator="before"
@@ -279,11 +292,12 @@ export function Row({
                 onClick={onToggle}
                 tabIndex={tabIndex}
               >
-                {n.expanded || searching ? (
-                  <ChevronDown className="size-3" />
-                ) : (
-                  <ChevronRight className="size-3" />
-                )}
+                <ChevronRight
+                  className={cn(
+                    'size-3 transition-transform duration-200',
+                    (n.expanded || searching) && 'rotate-90',
+                  )}
+                />
               </button>
             ) : (
               <span
@@ -394,7 +408,7 @@ export function Row({
             )}
             {n.type === 'folder' && (
               <span className="min-w-3 text-right text-[10px] tabular-nums text-muted-foreground/70">
-                {count}
+                <Ticker value={count} />
               </span>
             )}
             {onSleep && (
@@ -486,22 +500,24 @@ export function Row({
             )}
           </div>
         </PopoverAnchor>
-        <PopoverContent
-          onCloseAutoFocus={(e) => {
-            if (keyboardMenu.current) {
-              e.preventDefault();
-              rowElement.current?.focus({ preventScroll: true });
-              keyboardMenu.current = false;
-            }
-          }}
-          align="end"
-          sideOffset={3}
-          collisionPadding={8}
-          className="w-64 overflow-y-auto p-3"
-          style={{ maxHeight: 'min(460px, var(--radix-popover-content-available-height))' }}
-        >
-          {details}
-        </PopoverContent>
+        {present && (
+          <PopoverContent
+            onCloseAutoFocus={(e) => {
+              if (keyboardMenu.current) {
+                e.preventDefault();
+                rowElement.current?.focus({ preventScroll: true });
+                keyboardMenu.current = false;
+              }
+            }}
+            align="end"
+            sideOffset={3}
+            collisionPadding={8}
+            className="w-64 overflow-y-auto p-3"
+            style={{ maxHeight: 'min(460px, var(--radix-popover-content-available-height))' }}
+          >
+            {details}
+          </PopoverContent>
+        )}
       </Popover>
     </div>
   );

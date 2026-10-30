@@ -1,6 +1,6 @@
 {
   "name": "nested-tab-manager",
-  "version": "0.8.19",
+  "version": "0.8.20",
   "private": true,
   "type": "module",
   "scripts": {
@@ -46,6 +46,7 @@
     "clsx": "^2.1.1",
     "dexie": "^4.0.11",
     "lucide-react": "^1.60.0",
+    "motion": "^14.8.0",
     "radix-ui": "^1.8.1",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",

@@ -7,6 +7,7 @@ import { WorkBuddyConnection } from './WorkBuddyConnection';
 import { useEffect, useState } from 'react';
 import { Check, Settings2 } from 'lucide-react';
 import { Button } from './ui/button';
+import { m, Pill } from './motion';
 import {
   Dialog,
   DialogContent,
@@ -106,7 +107,7 @@ export function GeneralSettings(props: Props) {
         </Button>
       </DialogTrigger>
       <DialogContent
-        className="top-0 left-0 flex h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 p-0 shadow-none data-[state=closed]:zoom-out-100 data-[state=open]:zoom-in-100 sm:max-w-none"
+        className="top-0 left-0 flex h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 p-0 shadow-none data-[state=closed]:zoom-out-100 data-[state=closed]:slide-out-to-right-4 data-[state=open]:zoom-in-100 data-[state=open]:slide-in-from-right-4 sm:max-w-none"
         aria-describedby="general-settings-description"
       >
         <DialogHeader className="shrink-0 gap-0.5 border-b px-3 py-2.5 text-left">
@@ -128,12 +129,13 @@ export function GeneralSettings(props: Props) {
                 {group.sections.map((name) => (
                   <Button
                     key={name}
-                    variant={name === section ? 'secondary' : 'ghost'}
+                    variant="ghost"
                     size="xs"
                     aria-pressed={name === section}
-                    className="h-6 px-2 text-[10px] min-[520px]:h-7 min-[520px]:w-full min-[520px]:justify-start min-[520px]:text-xs"
+                    className="relative isolate h-6 px-2 text-[10px] min-[520px]:h-7 min-[520px]:w-full min-[520px]:justify-start min-[520px]:text-xs"
                     onClick={() => setSection(name)}
                   >
+                    {name === section && <Pill id="settings-section" />}
                     {t(name)}
                   </Button>
                 ))}
@@ -141,7 +143,12 @@ export function GeneralSettings(props: Props) {
             ))}
           </nav>
           <div className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-3 py-3 text-xs [overflow-wrap:anywhere]">
-            <div className="mx-auto max-w-xl space-y-3">
+            <m.div
+              key={section}
+              className="mx-auto max-w-xl space-y-3"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+            >
               <h2 className="text-sm font-semibold">{t(section)}</h2>
               {section === 'Statuses' && <StatusSettings state={props.state} run={props.run} />}
               {section === 'Tracker' && (
@@ -437,7 +444,7 @@ export function GeneralSettings(props: Props) {
                   </p>
                 </section>
               )}
-            </div>
+            </m.div>
           </div>
         </div>
       </DialogContent>

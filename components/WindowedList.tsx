@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AnimatePresence, ListItem } from './motion';
 
 /** Shared default so the offsets memo is not invalidated by a fresh arrow on every render. */
 const defaultSize = () => 28;
@@ -80,9 +81,16 @@ export function WindowedList<T>({
   return (
     <div ref={host} data-windowed={virtual ? 'true' : undefined}>
       {virtual && <div aria-hidden="true" style={{ height: offsets[start] }} />}
-      {items.slice(start, end).map((item) => (
-        <div key={itemKey(item)}>{render(item)}</div>
-      ))}
+      {virtual ? (
+        items.slice(start, end).map((item) => <div key={itemKey(item)}>{render(item)}</div>)
+      ) : (
+        // Small enough to animate: opened, closed and moved rows ease into place.
+        <AnimatePresence initial={false}>
+          {items.map((item) => (
+            <ListItem key={itemKey(item)}>{render(item)}</ListItem>
+          ))}
+        </AnimatePresence>
+      )}
       {virtual && (
         <div aria-hidden="true" style={{ height: offsets[items.length]! - offsets[end]! }} />
       )}

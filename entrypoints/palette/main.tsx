@@ -2,6 +2,7 @@ import { applyTheme, readTheme, useTheme } from '../../lib/theme';
 import { t, useLanguage } from '../../lib/i18n';
 import { createRoot } from 'react-dom/client';
 import { UnifiedSearch } from '../../components/UnifiedSearch';
+import { MotionProvider } from '../../components/motion';
 import '../sidepanel/theme.css';
 import { hydrateBackupPreferences } from '../../lib/backup-preferences';
 await hydrateBackupPreferences().catch(() => undefined);
@@ -23,4 +24,8 @@ function Palette() {
     </main>
   );
 }
-createRoot(document.getElementById('root')!).render(<Palette />);
+createRoot(document.getElementById('root')!).render(
+  <MotionProvider>
+    <Palette />
+  </MotionProvider>,
+);
