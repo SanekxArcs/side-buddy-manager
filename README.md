@@ -1,8 +1,12 @@
-# Nested Tab Manager · 0.8.21
+# Nested Tab Manager · 0.8.22
 
 ## Changelog
 
 Newest first. Feature details are in the sections below.
+
+### 0.8.22
+
+- **Petrol theme:** a dark theme on a deep petrol-teal background (#025A6C) with a light aqua accent.
 
 ### 0.8.21
 
@@ -170,13 +174,13 @@ Large trees (over 300 visible rows) skip row animations so scrolling stays fast.
 - Tracker's **Compact** timeline groups only adjacent brief visits in the same domain/context. Expanding a group shows every raw interval; totals and raw history are preserved.
 - Full backups exclude the API key by default. **Share diagnostics** downloads allowlisted counts only, without credentials, raw addresses, names, notes, history content, or recap text. Optional recap language, coverage and project fields round-trip in format-2 backups; older backups remain importable.
 
-A slim, local Chrome MV3 side panel for daily project work. WXT + React + TypeScript, official shadcn/ui New York components, Tailwind CSS 4.3.3, Dexie, dnd-kit, Zod, Vitest and Playwright. Nineteen persistent themes (eleven dark, eight light) and a separate accent colour. Core tab management is local. No analytics, custom server, remote fonts or favicon service. Optional AI uses your Gemini API key.
+A slim, local Chrome MV3 side panel for daily project work. WXT + React + TypeScript, official shadcn/ui New York components, Tailwind CSS 4.3.3, Dexie, dnd-kit, Zod, Vitest and Playwright. Twenty persistent themes (twelve dark, eight light) and a separate accent colour. Core tab management is local. No analytics, custom server, remote fonts or favicon service. Optional AI uses your Gemini API key.
 
 ## Update the connected extension
 
 The installed unpacked folder is the sibling `outputs/nested-tab-manager-chrome`. `npm run build` and `npm run zip` update it directly, copying the manifest last. Open `chrome://extensions` and click **Reload** on Nested Tab Manager. Keep Developer mode enabled. Keep the same folder to preserve the extension identity and local data.
 
-The bottom menu shows v0.8.21 (protocol 25). A compiled version/protocol handshake detects an old background worker and requests one automatic reload. Reopen the panel afterward. A repeated mismatch shows an error instead of silently ignoring buttons.
+The bottom menu shows v0.8.22 (protocol 25). A compiled version/protocol handshake detects an old background worker and requests one automatic reload. Reopen the panel afterward. A repeated mismatch shows an error instead of silently ignoring buttons.
 
 The header's light/dark button remembers the most recently selected theme in each mode. For example, Blue → light → dark returns to Blue, and Beige → dark → light returns to Beige. Both choices survive panel reloads, synchronize with search documents and are included in full backups. Older full backups remain importable; missing mode choices fall back to the imported active theme and standard White/Dark.
 
@@ -314,7 +318,7 @@ A folder’s archive icon saves and closes all open tabs, including nested folde
 
 Open the header gear **General settings** for five compact sections:
 
-- **Appearance:** themes in two groups. Dark: Dark, AMOLED (pure black), Black (charcoal), Blue, Red, Slate, Midnight, Purple, Forest, Coffee and Solarized. Light: White, Beige, Paper, Sky, Mint, Lavender, Rose and Solarized light. Below them, **Accent color** sets the colour of buttons, highlights, the active-tab marker and focus rings. Choose **Theme default**, one of 12 presets, or any colour with the colour picker. The accent keeps its hue on every theme: it is lightened on dark themes and deepened on light ones, so text stays readable. Changes apply immediately, persist locally, sync to open search pages and are included in full backups.
+- **Appearance:** themes in two groups. Dark: Dark, AMOLED (pure black), Black (charcoal), Blue, Red, Slate, Midnight, Purple, Forest, Coffee, Solarized and Petrol. Light: White, Beige, Paper, Sky, Mint, Lavender, Rose and Solarized light. Below them, **Accent color** sets the colour of buttons, highlights, the active-tab marker and focus rings. Choose **Theme default**, one of 12 presets, or any colour with the colour picker. The accent keeps its hue on every theme: it is lightened on dark themes and deepened on light ones, so text stays readable. Changes apply immediately, persist locally, sync to open search pages and are included in full backups.
 - **AI:** the Gemini key, model selector, available-model loading and key removal. AI grouping choices remain next to the grouping preview.
 - **Search:** optional Chrome bookmark access and quick-search shortcut guidance.
 - **Workspaces:** select a workspace and choose its Ask / Save / Remove closure policy. Folder-specific styling, rules and native mapping remain in folder menus.

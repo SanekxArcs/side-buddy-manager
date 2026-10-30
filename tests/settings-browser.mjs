@@ -39,6 +39,7 @@ try {
     ['Forest', 'forest'],
     ['Coffee', 'coffee'],
     ['Solarized', 'solarized'],
+    ['Petrol', 'petrol'],
     ['Paper', 'paper'],
     ['Sky', 'sky'],
     ['Mint', 'mint'],
@@ -201,7 +202,7 @@ try {
   await page.screenshot({ path: path.join(root, 'screenshots/settings-amoled.png') });
   assert.deepEqual(errors, []);
   console.log(
-    'PASS: nineteen themes, accent colours (preset, custom, theme default) with palette sync, persistence, live palette synchronization, AMOLED black, all settings sections full-width at 240–380px, workspace policy and optional bookmarks state.',
+    'PASS: twenty themes, accent colours (preset, custom, theme default) with palette sync, persistence, live palette synchronization, AMOLED black, all settings sections full-width at 240–380px, workspace policy and optional bookmarks state.',
   );
 } finally {
   await context.close();

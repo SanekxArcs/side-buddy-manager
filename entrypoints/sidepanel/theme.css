@@ -233,6 +233,23 @@
   --input: #22606f;
   --ring: var(--primary);
 }
+:root[data-theme='petrol'] {
+  --background: #025a6c;
+  --foreground: #e8f7fa;
+  --card: #04647a;
+  --popover: #076c82;
+  --primary: #8ff0e4;
+  --primary-foreground: #013b46;
+  --secondary: #0a6c81;
+  --secondary-foreground: #dff3f7;
+  --muted: #08667b;
+  --muted-foreground: #a6d2db;
+  --accent: #11788d;
+  --accent-foreground: #f0fcfe;
+  --border: #1b7a8d;
+  --input: #25879b;
+  --ring: var(--primary);
+}
 :root[data-theme='paper'] {
   --background: #f5f5f4;
   --foreground: #1c1c1c;

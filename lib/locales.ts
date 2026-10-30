@@ -803,6 +803,7 @@ Purple|Фіолетова|Fioletowy
 Forest|Лісова|Leśny
 Coffee|Кавова|Kawowy
 Solarized|Solarized|Solarized
+Petrol|Петрольна|Petrolowy
 Paper|Паперова|Papierowy
 Sky|Небесна|Błękitny
 Mint|М’ятна|Miętowy

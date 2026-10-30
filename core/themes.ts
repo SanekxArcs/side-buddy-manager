@@ -12,6 +12,7 @@ export const themes = [
   { id: 'forest', name: 'Forest', dark: true, background: '#141a14', accent: '#a8d58a' },
   { id: 'coffee', name: 'Coffee', dark: true, background: '#1f1813', accent: '#e0b585' },
   { id: 'solarized', name: 'Solarized', dark: true, background: '#002b36', accent: '#35b5ab' },
+  { id: 'petrol', name: 'Petrol', dark: true, background: '#025a6c', accent: '#8ff0e4' },
   { id: 'light', name: 'White', dark: false, background: '#fbfdfc', accent: '#206040' },
   { id: 'beige', name: 'Beige', dark: false, background: '#f4ecdf', accent: '#886143' },
   { id: 'paper', name: 'Paper', dark: false, background: '#f5f5f4', accent: '#3f3f46' },
