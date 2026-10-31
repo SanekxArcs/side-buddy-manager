@@ -1,4 +1,4 @@
-# Privacy · Nested Tab Manager 0.8.0
+# Privacy · Nested Tab Manager
 
 Tab/project data, saved home addresses, folder metadata and rules are stored locally in this extension's IndexedDB. API settings are stored separately in this extension's local Chrome storage. Keys are not included in project exports or shared with Bookmark Helper.
 
@@ -24,7 +24,7 @@ New installations start with Tracker paused; recording begins only when enabled.
 
 Tracker does not use Chrome's browsing-history API or retroactively read earlier browser history. Inactive/background tabs, incognito, browser-internal/extension pages, time outside Chrome and Chrome-reported idle/locked periods are excluded. The idle detection threshold can include a short period without input before Chrome reports idle. The idle permission observes only active/idle/locked state, not keystrokes or screen content. Address privacy controls affect Tracker and its day recaps; they do not change the separate tab library, AI grouping or AI search.
 
-Records and optional recaps stay in a separate local IndexedDB for 7/30/90 local calendar days (including today), or until deleted. New settings default to 30 days. Shortening retention deletes older days immediately; daily cleanup continues while paused. Export or clear an individual day, or clear all activity with confirmation. Exports contain the recorded history, not a retroactively redacted copy. Activity is excluded from workspace backups and has a separate day JSON export. No data is sent to Work Buddy or Bookmark Helper.
+Records and optional recaps stay in a separate local IndexedDB for 7/30/90 local calendar days (including today), or until deleted. New settings default to 30 days. Shortening retention deletes older days immediately; daily cleanup continues while paused. Export or clear an individual day, or clear all activity with confirmation. Exports contain the recorded history, not a retroactively redacted copy. Activity is excluded from workspace backups and has a separate day JSON export. Work Buddy receives data only if you separately enable one of the optional connections described below. No data is sent to Bookmark Helper.
 
 Day recap first prepares a local preview of exactly what will be sent. Only **Send recap to Gemini** transmits that frozen payload: privacy-filtered URLs, titles, durations, related project labels and relevant enabled rules. Current exclusions/address detail also apply to historical data in this payload. URL rules are omitted unless full-address mode is selected. Up to 2,000 URL/project combinations and 500 related labels are included. Preview records are local, single-use and valid for five minutes; expired previews are cleaned up on a subsequent checkpoint. Deletion or settings/rule changes invalidate previews and prevent pending results from being saved. Already transmitted data cannot be recalled from Google.
 
@@ -38,7 +38,13 @@ An optional Working on choice attributes future observed activity to a project w
 
 Recap language is independent of interface language and defaults to Ukrainian. A local SHA-256 fingerprint and cutoff identify the reviewed input; additional activity or relevant input/language changes mark the recap for regeneration. Compact timeline groups are display-only and retain all original intervals.
 
-## Optional Work Buddy cloud connection · 0.8.1
+## Optional Work Buddy local connection
+
+Local sharing starts disabled. Connecting to Work Buddy on the same PC requires its local access key and optional permission for `http://127.0.0.1:49837`. When enabled, the extension delivers cleaned activity intervals and the browser project catalog to that loopback address without an internet connection. The interval payload applies current tracker privacy settings, always removes URL credentials/query strings/fragments, and includes timestamps, recorded titles, domains, and workspace/folder/project labels. It does not send page contents, cookies, passwords, incognito tabs, saved-tab library contents, or Gemini keys.
+
+The local access key stays in the extension profile's local Chrome storage and is excluded from project/full backups and diagnostics. Local and cloud delivery are independently enabled. Disabling either connection stops future delivery through it, but does not recall data already received by Work Buddy or the cloud deployment.
+
+## Optional Work Buddy cloud connection
 
 Cloud sharing starts disabled. Importing a private Work Buddy connection file and accepting server access enables periodic uploads to that configured Convex deployment. This is separate from enabling local activity recording. It sends retained observed browser intervals: timestamps, cleaned URL, recorded title, domain and workspace/folder/project labels. Current tracker privacy settings are applied again before upload. URL credentials, query strings and fragments are always removed. For project linking, the folder names and paths of all workspaces (the browser project catalog) are also sent to the connected deployment, and re-sent only when they change. It does not send page contents, cookies, passwords, incognito tabs, saved-tab library contents or Gemini keys.
 

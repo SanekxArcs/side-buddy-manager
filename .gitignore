@@ -10,6 +10,7 @@ node_modules/
 /*.zip
 
 # Generated test and debugging artifacts
+.artifacts/
 coverage/
 screenshots/
 test-results/
