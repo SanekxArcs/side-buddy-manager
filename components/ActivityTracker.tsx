@@ -29,6 +29,15 @@ import {
 import { cn } from '../lib/utils';
 import { compactActivity } from '../core/activity-review';
 type Action = (command: Record<string, unknown>) => Promise<unknown>;
+function downloadActivity(payload: unknown, filename: string) {
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 function Preferences({
   data,
   act,
@@ -818,6 +827,24 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                 className="space-y-2 rounded-lg border p-3"
               >
                 <h3 className="text-xs font-medium">{t('Day recap')}</h3>
+                <Button
+                  variant="outline"
+                  size="xs"
+                  disabled={busy}
+                  onClick={async () => {
+                    const history = await act({ type: 'trackerExportClaude' });
+                    if (history)
+                      downloadActivity(history, `nested-tabs-claude-history-${localDay()}.json`);
+                  }}
+                >
+                  <Download data-icon="inline-start" />
+                  {t('Export full history for Claude (JSON)')}
+                </Button>
+                <p className="text-[10px] leading-relaxed text-muted-foreground">
+                  {t(
+                    'Downloads all retained days, recorded URLs and titles, time rules, tracker settings and saved AI recaps. Nothing is sent automatically. Deleted or expired history is not available. Review this private file before uploading it to Claude.',
+                  )}
+                </p>
                 <p className="text-[10px] leading-relaxed text-muted-foreground">
                   {t(
                     'Only on request: send this day’s addresses at your chosen privacy level, titles, durations, project/folder labels and time rules to your configured Gemini model. Excluded domains are omitted. No page content is read.',

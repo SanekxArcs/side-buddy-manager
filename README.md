@@ -42,7 +42,7 @@ _Screenshots use demonstration data from automated browser scenarios, not a live
 - **Less clutter, fewer accidents.** Review duplicates, archive folders, sleep tabs, and protect important tabs with **Keep open** and **Never sleep**.
 - **Recovery and backups.** Use undo/redo, snapshots, Recently removed, workspace exports, and full JSON backup/restore with a review step.
 - **Make it yours.** Dark and light themes, a separate accent color, reduced-motion support, and English, Ukrainian, and Polish interfaces.
-- **Optional activity tracking.** Record foreground activity with privacy controls, retention, project attribution, and day exports. New installations start paused.
+- **Optional activity tracking.** Record foreground activity with privacy controls, retention, project attribution, and day exports. Export all retained history as JSON for Claude from the Day recap section, including recorded intervals, tracker settings, rules, and saved AI recaps. The file stays local until you choose to upload it; deleted or expired history cannot be recovered. New installations start paused.
 - **Optional Gemini AI.** Review grouping suggestions, find related links, or prepare a day recap using your own API key. Analysis itself never reorganizes tabs.
 
 See the [feature guide](docs/FEATURES.md) for workflows and optional integrations.

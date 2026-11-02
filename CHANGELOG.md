@@ -2,6 +2,10 @@
 
 Release history, newest first. See the [README](README.md) for setup and current features.
 
+### 0.8.24
+
+- **Full history export for Claude:** download a JSON file from the tracker's Day recap section with all retained activity, including the current interval, recorded URLs and titles, project/folder context, time rules, tracker settings, and saved AI recaps. The export is independent of the selected day and needs no AI credentials. Nothing is sent automatically; review the private file before uploading it. Deleted or expired history cannot be recovered.
+
 ### 0.8.23
 
 - **Pinned icons fit their tile:** a tile's icon now fills the space left after a small margin and the label, so it no longer touches the top edge. Large tiles show icons up to 64 px with a sharper favicon, and small tiles shrink the icon instead of cropping it. The tile size comes only from the grid. The dot that marks a saved (closed) pinned tab moved to the top-right corner, away from the label.

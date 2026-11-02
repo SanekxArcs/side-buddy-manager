@@ -126,6 +126,68 @@ describe('durable tracker service', () => {
       },
     };
   }
+  it('exports all retained days, recaps and the live interval for Claude without AI credentials', async () => {
+    const f = await setup();
+    const now = new Date(2026, 9, 21, 10).getTime();
+    const previous = now - 86400000;
+    vi.spyOn(Date, 'now').mockReturnValue(now);
+    try {
+      await f.db.intervals.bulkPut(splitActivity(cursor(previous), previous + 5000));
+      const recap = {
+        day: localDay(previous),
+        generatedAt: previous + 6000,
+        model: 'saved-model',
+        summary: 'Previous day recap',
+        highlights: ['Research'],
+        suggestions: [],
+      };
+      await f.db.summaries.put(recap);
+      await f.service.capture(now);
+      vi.spyOn(Date, 'now').mockReturnValue(now + 15000);
+      const exported = JSON.parse(
+        JSON.stringify(await f.service.command({ type: 'trackerExportClaude' })),
+      );
+      expect(exported).toMatchObject({
+        format: 'nested-tabs-activity-claude',
+        version: 1,
+        exportedAt: new Date(now + 15000).toISOString(),
+        settings: { urlMode: 'full', retentionDays: 0 },
+        rules: [],
+        summaries: [recap],
+      });
+      expect(exported.intervals).toHaveLength(2);
+      expect(exported.intervals[0]).toMatchObject({
+        day: localDay(previous),
+        start: previous,
+        end: previous + 5000,
+        url: page.url,
+      });
+      expect(exported.intervals[1]).toMatchObject({
+        day: localDay(now),
+        start: now,
+        end: now + 15000,
+      });
+      expect(exported).not.toHaveProperty('cursor');
+      expect(exported).not.toHaveProperty('apiKey');
+      expect(await f.db.intervals.count()).toBe(2);
+      expect(await f.db.summaries.get(recap.day)).toEqual(recap);
+    } finally {
+      await f.db.delete();
+    }
+  });
+  it('exports an empty history while tracking is paused', async () => {
+    const f = await setup();
+    try {
+      await f.service.command({ type: 'trackerSettings', settings: DEFAULT_TRACKER });
+      expect(await f.service.command({ type: 'trackerExportClaude' })).toMatchObject({
+        intervals: [],
+        summaries: [],
+        settings: { enabled: false },
+      });
+    } finally {
+      await f.db.delete();
+    }
+  });
   it('captures automatic folder time and explicit shared-tool projects as separate intervals', async () => {
     const f = await setup();
     let now = new Date(2026, 9, 21, 10).getTime();
