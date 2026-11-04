@@ -226,7 +226,7 @@ export function parseCommand(raw: unknown): Command {
   if (
     command.type === 'transferTab' &&
     command.windowId === undefined &&
-    (command.left === undefined || command.top === undefined)
+    (command.left === undefined) !== (command.top === undefined)
   )
     throw Error('Choose a drop position for the new window.');
   if (command.type === 'bulk' && command.action === 'move' && !command.parentId)

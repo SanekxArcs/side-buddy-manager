@@ -827,19 +827,42 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                 className="space-y-2 rounded-lg border p-3"
               >
                 <h3 className="text-xs font-medium">{t('Day recap')}</h3>
-                <Button
-                  variant="outline"
-                  size="xs"
-                  disabled={busy}
-                  onClick={async () => {
-                    const history = await act({ type: 'trackerExportClaude' });
-                    if (history)
-                      downloadActivity(history, `nested-tabs-claude-history-${localDay()}.json`);
-                  }}
-                >
-                  <Download data-icon="inline-start" />
-                  {t('Export full history for Claude (JSON)')}
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    disabled={busy}
+                    onClick={async () => {
+                      const history = await act({ type: 'trackerExportTodayClaude' });
+                      if (history)
+                        downloadActivity(
+                          history,
+                          'nested-tabs-claude-today-' + localDay() + '.json',
+                        );
+                    }}
+                  >
+                    <Download data-icon="inline-start" />
+                    {t('Export today history for Claude (JSON)')}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    disabled={busy}
+                    onClick={async () => {
+                      const history = await act({ type: 'trackerExportClaude' });
+                      if (history)
+                        downloadActivity(history, `nested-tabs-claude-history-${localDay()}.json`);
+                    }}
+                  >
+                    <Download data-icon="inline-start" />
+                    {t('Export full history for Claude (JSON)')}
+                  </Button>
+                </div>
+                <p className="text-[10px] leading-relaxed text-muted-foreground">
+                  {t(
+                    'Today export uses your local date, regardless of the selected day, and includes the current interval. Nothing is sent automatically.',
+                  )}
+                </p>
                 <p className="text-[10px] leading-relaxed text-muted-foreground">
                   {t(
                     'Downloads all retained days, recorded URLs and titles, time rules, tracker settings and saved AI recaps. Nothing is sent automatically. Deleted or expired history is not available. Review this private file before uploading it to Claude.',

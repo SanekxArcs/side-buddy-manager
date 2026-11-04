@@ -175,6 +175,72 @@ describe('durable tracker service', () => {
       await f.db.delete();
     }
   });
+  it('exports only today with the live interval split at local midnight', async () => {
+    const f = await setup();
+    const midnight = new Date(2026, 9, 21).getTime();
+    const previous = midnight - 10000;
+    vi.spyOn(Date, 'now').mockReturnValue(previous);
+    try {
+      const recap = (day: string) => ({
+        day,
+        generatedAt: midnight,
+        model: 'saved-model',
+        summary: 'Day recap',
+        highlights: [],
+        suggestions: [],
+      });
+      await f.db.summaries.bulkPut([recap(localDay(previous)), recap(localDay(midnight))]);
+      await f.service.capture(previous);
+      vi.spyOn(Date, 'now').mockReturnValue(midnight + 15000);
+      const exported = JSON.parse(
+        JSON.stringify(
+          await f.service.command({
+            type: 'trackerExportTodayClaude',
+            day: localDay(previous),
+          }),
+        ),
+      );
+      expect(exported).toMatchObject({
+        format: 'nested-tabs-activity-claude',
+        version: 1,
+        exportedAt: new Date(midnight + 15000).toISOString(),
+        settings: { urlMode: 'full', retentionDays: 0 },
+        rules: [],
+        summaries: [recap(localDay(midnight))],
+      });
+      expect(exported.scope).toContain(localDay(midnight));
+      expect(exported.intervals).toHaveLength(1);
+      expect(exported.intervals[0]).toMatchObject({
+        day: localDay(midnight),
+        start: midnight,
+        end: midnight + 15000,
+        url: page.url,
+      });
+      expect(await f.db.intervals.count()).toBe(2);
+      expect(await f.db.summaries.count()).toBe(2);
+      expect(exported).not.toHaveProperty('cursor');
+      expect(exported).not.toHaveProperty('apiKey');
+    } finally {
+      await f.db.delete();
+    }
+  });
+  it('exports an empty today when only older history exists and tracking is paused', async () => {
+    const f = await setup();
+    const now = new Date(2026, 9, 21, 10).getTime();
+    vi.spyOn(Date, 'now').mockReturnValue(now);
+    try {
+      await f.db.intervals.bulkPut(splitActivity(cursor(now - 86400000), now - 86395000));
+      await f.service.command({ type: 'trackerSettings', settings: DEFAULT_TRACKER });
+      expect(await f.service.command({ type: 'trackerExportTodayClaude' })).toMatchObject({
+        intervals: [],
+        summaries: [],
+        settings: { enabled: false },
+      });
+      expect(await f.db.intervals.count()).toBe(1);
+    } finally {
+      await f.db.delete();
+    }
+  });
   it('exports an empty history while tracking is paused', async () => {
     const f = await setup();
     try {

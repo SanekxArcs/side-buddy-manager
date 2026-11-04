@@ -111,10 +111,34 @@ describe('live tab transfers', () => {
     expect(h.tabs[0]!.windowId).toBe(1);
   });
 
-  it('rejects missing geometry, stale sources and saved tabs before creating windows', async () => {
-    expect(() => parseCommand({ type: 'transferTab', id: 'x', expectedWindowId: 1 })).toThrow(
-      'drop position',
+  it.each([false, true])('moves from the menu without geometry, pinned=%s', async (pinned) => {
+    const { h, engine, id, before } = await fixture(pinned);
+    const command = parseCommand({ type: 'transferTab', id, expectedWindowId: 1 });
+    const state = (await engine.execute(command)) as State;
+    expect(h.mocks.windows.create).toHaveBeenCalledExactlyOnceWith({
+      tabId: 1,
+      type: 'normal',
+      focused: true,
+    });
+    expect(state.bindings.find((binding) => binding.nodeId === id)).toMatchObject({
+      tabId: 1,
+      windowId: 3,
+      pinned,
+    });
+    expect(state.nodes.find((node) => node.id === id)).toEqual(
+      before.nodes.find((node) => node.id === id),
     );
+    expect(h.mocks.tabs.create).not.toHaveBeenCalled();
+    expect(h.mocks.tabs.remove).not.toHaveBeenCalled();
+  });
+
+  it('rejects incomplete geometry, stale sources and saved tabs before creating windows', async () => {
+    expect(() =>
+      parseCommand({ type: 'transferTab', id: 'x', expectedWindowId: 1, left: 0 }),
+    ).toThrow('drop position');
+    expect(() =>
+      parseCommand({ type: 'transferTab', id: 'x', expectedWindowId: 1, top: 0 }),
+    ).toThrow('drop position');
     const { h, engine, id } = await fixture();
     await expect(
       engine.execute({ type: 'transferTab', id, expectedWindowId: 2, left: 0, top: 0 }),

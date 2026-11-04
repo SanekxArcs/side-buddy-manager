@@ -1,5 +1,7 @@
 // English keys remain stable across languages. Names, URLs and user-defined statuses are data.
 const rows = `
+Export today history for Claude (JSON)|Експортувати історію за сьогодні для Claude (JSON)|Eksportuj dzisiejszą historię dla Claude (JSON)
+Today export uses your local date, regardless of the selected day, and includes the current interval. Nothing is sent automatically.|Експорт за сьогодні використовує вашу локальну дату незалежно від вибраного дня та включає поточний інтервал. Нічого не надсилається автоматично.|Dzisiejszy eksport używa lokalnej daty niezależnie od wybranego dnia i zawiera bieżący przedział czasu. Nic nie jest wysyłane automatycznie.
 Export full history for Claude (JSON)|Експортувати всю історію для Claude (JSON)|Eksportuj całą historię dla Claude (JSON)
 Downloads all retained days, recorded URLs and titles, time rules, tracker settings and saved AI recaps. Nothing is sent automatically. Deleted or expired history is not available. Review this private file before uploading it to Claude.|Завантажує всі збережені дні, записані URL і заголовки, правила часу, налаштування трекера та збережені AI-підсумки. Нічого не надсилається автоматично. Видалена або прострочена історія недоступна. Перевірте цей приватний файл перед завантаженням у Claude.|Pobiera wszystkie zachowane dni, zapisane adresy URL i tytuły, reguły czasu, ustawienia trackera i zapisane podsumowania AI. Nic nie jest wysyłane automatycznie. Usunięta lub wygasła historia jest niedostępna. Sprawdź ten prywatny plik przed przesłaniem go do Claude.
 Delete selected folders; keep their tabs and links.|Видалити вибрані папки, зберігши вкладки та посилання.|Usuń zaznaczone foldery, zachowując karty i linki.
@@ -748,6 +750,7 @@ This tab is playing sound, so it stays awake.|Ця вкладка відтвор
 Tabs Chrome could not put to sleep: {0}. They stay loaded.|Вкладок, які Chrome не зміг приспати: {0}. Вони лишаються завантаженими.|Karty, których Chrome nie uśpił: {0}. Pozostają załadowane.
 Bring back {0} tabs from other windows|Повернути вкладки з інших вікон: {0}|Przywróć karty z innych okien: {0}
 Open in new window ({0})|Відкрити в новому вікні ({0})|Otwórz w nowym oknie ({0})
+Move to new window|Перенести в нове вікно|Przenieś do nowego okna
 Open tabs move into a new window; saved links open there.|Відкриті вкладки переїдуть у нове вікно, а збережені посилання відкриються там.|Otwarte karty przeniosą się do nowego okna, a zapisane linki otworzą się w nim.
 This folder has no tabs to open in a window.|У цій папці немає вкладок, які можна відкрити у вікні.|W tym folderze nie ma kart do otwarcia w oknie.
 All open tabs are already in the main window.|Усі відкриті вкладки вже в головному вікні.|Wszystkie otwarte karty są już w oknie głównym.

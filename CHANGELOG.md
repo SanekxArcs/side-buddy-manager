@@ -2,6 +2,10 @@
 
 Release history, newest first. See the [README](README.md) for setup and current features.
 
+### Unreleased
+
+- **Today history export for Claude:** a separate JSON export includes only today's recorded activity and saved recap, plus tracker settings and rules. Uses the local date regardless of the selected day and includes the current interval. Full history export remains available.
+
 ### 0.8.24
 
 - **Full history export for Claude:** download a JSON file from the tracker's Day recap section with all retained activity, including the current interval, recorded URLs and titles, project/folder context, time rules, tracker settings, and saved AI recaps. The export is independent of the selected day and needs no AI credentials. Nothing is sent automatically; review the private file before uploading it. Deleted or expired history cannot be recovered.

@@ -1028,8 +1028,8 @@ export class Engine {
             tabId: tab.id!,
             type: 'normal',
             focused: true,
-            left: c.left!,
-            top: c.top!,
+            ...(c.left === undefined ? {} : { left: c.left }),
+            ...(c.top === undefined ? {} : { top: c.top }),
             ...(c.width === undefined ? {} : { width: c.width }),
             ...(c.height === undefined ? {} : { height: c.height }),
           });

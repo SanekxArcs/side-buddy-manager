@@ -100,6 +100,37 @@ try {
     [panelWindow],
     'the emptied window closes',
   );
+  for (const pinned of [false, true]) {
+    const node = nodes[0];
+    const tabId = tripTabs[0];
+    await cmd({ type: 'pin', id: node, pinned });
+    const surface = page.locator(
+      pinned
+        ? `[data-pinned-node-id="${node}"] [data-drag-surface]`
+        : `[data-node-id="${node}"] .row-title`,
+    );
+    await surface.click({ button: 'right' });
+    await page.getByRole('button', { name: 'Move to new window', exact: true }).click();
+    await page
+      .getByRole('button', { name: 'Close item details', exact: true })
+      .waitFor({ state: 'detached' });
+    s = await cmd({ type: 'read' });
+    const moved = s.bindings.find((binding) => binding.nodeId === node);
+    assert.equal(moved.tabId, tabId, 'the menu moves the original tab');
+    assert.notEqual(moved.windowId, panelWindow);
+    assert.equal(moved.pinned, pinned);
+    assert.equal(s.nodes.find((item) => item.id === node).parentId, folder);
+    assert.equal(
+      (await worker.evaluate(() => chrome.tabs.query({ url: 'https://trip.test/1' }))).length,
+      1,
+    );
+    await cmd({
+      type: 'transferTab',
+      id: node,
+      expectedWindowId: moved.windowId,
+      windowId: panelWindow,
+    });
+  }
   assert.deepEqual(errors, []);
   console.log('Folder window: open folder in a new window and bring separated tabs back passed.');
 } finally {

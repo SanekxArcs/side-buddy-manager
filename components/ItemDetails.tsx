@@ -260,6 +260,26 @@ export function ItemDetails({
             >
               {live ? t('Switch to tab ↗') : t('Open link ↗')}
             </Button>
+            {live && (
+              <Button
+                size="xs"
+                variant="outline"
+                disabled={busy}
+                onClick={async () => {
+                  if (
+                    await run({
+                      type: 'transferTab',
+                      id: n.id,
+                      expectedWindowId: live.windowId,
+                    })
+                  )
+                    onClose();
+                }}
+              >
+                <AppWindow className="size-3" />
+                {t('Move to new window')}
+              </Button>
+            )}
             <Button
               size="xs"
               variant="outline"
