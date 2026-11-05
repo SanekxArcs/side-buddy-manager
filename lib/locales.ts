@@ -1,5 +1,125 @@
 // English keys remain stable across languages. Names, URLs and user-defined statuses are data.
 const rows = `
+Delete with contents|Видалити разом із вмістом|Usuń wraz z zawartością
+Deleted with contents.|Видалено разом із вмістом.|Usunięto wraz z zawartością.
+Delete with contents also closes the open tabs inside and removes saved links, nested folders and rules. Undo brings everything back.|«Видалити разом із вмістом» також закриває відкриті вкладки всередині та прибирає збережені посилання, вкладені теки й правила. Скасування повертає все назад.|„Usuń wraz z zawartością” zamyka też otwarte karty w środku i usuwa zapisane linki, zagnieżdżone foldery i reguły. Cofnij przywraca wszystko.
+Opened from pin {0}|Відкрито з піна {0}|Otwarte z pinezki {0}
+Tabs opened from the pin {0} · click to switch to it|Вкладки, відкриті з піна {0} · натисніть, щоб перейти до нього|Karty otwarte z pinezki {0} · kliknij, aby do niej przejść
+Group tabs opened from pins|Групувати вкладки, відкриті з пінів|Grupuj karty otwarte z pinezek
+A tab opened from a pinned tab goes into a folder named after the pin.|Вкладка, відкрита із запіненої, потрапляє в теку з назвою піна.|Karta otwarta z przypiętej karty trafia do folderu o nazwie pinezki.
+The folder appears first in the pin's workspace and carries a pin mark that switches to the pin. Later tabs from the same pin join it. It disappears once it holds nothing; saved addresses keep it.|Тека з'являється першою у воркспейсі піна і має значок піна, який переходить до нього. Наступні вкладки з того ж піна додаються до неї. Вона зникає, коли порожня; збережені адреси її зберігають.|Folder pojawia się jako pierwszy w przestrzeni pinezki i ma znak pinezki, który do niej przełącza. Kolejne karty z tej samej pinezki dołączają do niego. Znika, gdy jest pusty; zapisane adresy go zachowują.
+Storage used|Використано сховища|Zajęte miejsce
+Refresh|Оновити|Odśwież
+{0} library, activity and snapshots · {1} settings · {2} available in this profile|{0} бібліотека, активність і знімки · {1} налаштування · {2} доступно в цьому профілі|{0} biblioteka, aktywność i migawki · {1} ustawienia · {2} dostępne w tym profilu
+Measuring…|Вимірювання…|Pomiar…
+Bring back {0} tabs from other windows in {1}|Повернути вкладок з інших вікон: {0} у {1}|Przywróć karty z innych okien: {0} w {1}
+{0} tabs inside are open in another window · click to bring them back|Вкладок усередині відкрито в іншому вікні: {0} · натисніть, щоб повернути їх|Kart w środku otwartych w innym oknie: {0} · kliknij, aby je przywrócić
+Bring tabs back to main window|Повернути вкладки в головне вікно|Przywróć karty do głównego okna
+Active rules|Активні правила|Aktywne reguły
+{0} active of {1} rules. Lower priority number wins, then the longest pattern.|Активних правил: {0} з {1}. Перемагає менший номер пріоритету, потім довший шаблон.|Aktywne reguły: {0} z {1}. Wygrywa niższy numer priorytetu, potem dłuższy wzorzec.
+No rules yet. Add them from the Rules tab or from a folder menu.|Правил ще немає. Додайте їх на вкладці «Правила» або з меню теки.|Nie ma jeszcze reguł. Dodaj je na karcie „Reguły” lub z menu folderu.
+New tab in {0}|Нова вкладка в {0}|Nowa karta w {0}
+New tab in this folder|Нова вкладка в цій теці|Nowa karta w tym folderze
+Auto group|Автогрупування|Autogrupowanie
+Auto grouping|Автоматичне групування|Automatyczne grupowanie
+Organize tabs with rules from your folders, or with AI.|Упорядковуйте вкладки за правилами з ваших тек або за допомогою ШІ.|Porządkuj karty regułami z Twoich folderów albo z pomocą AI.
+Rules|Правила|Reguły
+Patterns that two or more tabs of one folder share and no tab elsewhere uses. Adding a rule routes matching tabs now and in the future; saved addresses and manually moved tabs stay put.|Шаблони, спільні для двох чи більше вкладок однієї теки й відсутні деінде. Додане правило спрямовує відповідні вкладки зараз і надалі; збережені адреси та вручну переміщені вкладки лишаються на місці.|Wzorce wspólne dla co najmniej dwóch kart jednego folderu i nieużywane nigdzie indziej. Dodana reguła kieruje pasujące karty teraz i w przyszłości; zapisane adresy i ręcznie przeniesione karty zostają na miejscu.
+No suggestions right now. They appear when two or more tabs in one folder share a domain or address part no other folder uses.|Наразі пропозицій немає. Вони з’являються, коли дві чи більше вкладок однієї теки мають спільний домен або частину адреси, яких не використовує жодна інша тека.|Brak sugestii. Pojawiają się, gdy co najmniej dwie karty jednego folderu mają wspólną domenę lub część adresu, której nie używa żaden inny folder.
+Add {0} rules and route now|Додати правил: {0} і спрямувати зараз|Dodaj reguły: {0} i skieruj teraz
+Added {0} rules.|Додано правил: {0}.|Dodano reguły: {0}.
+Suggested rules|Запропоновані правила|Sugerowane reguły
+Shared by tabs in this folder and by no tab elsewhere. Adding opens a preview.|Спільні для вкладок цієї теки й відсутні в інших. Додавання відкриває попередній перегляд.|Wspólne dla kart w tym folderze i nieużywane nigdzie indziej. Dodanie otwiera podgląd.
+Add|Додати|Dodaj
+{0} suggested|Запропоновано: {0}|Sugerowane: {0}
+Sleep all pinned|Приспати всі закріплені|Uśpij wszystkie przypięte
+Save & close all pinned|Зберегти й закрити всі закріплені|Zapisz i zamknij wszystkie przypięte
+The full source code is public on GitHub under the MIT licence. Anyone can download it, build it, study it and modify it for free. Bug reports and focused pull requests are welcome.|Повний вихідний код відкритий на GitHub за ліцензією MIT. Кожен може безкоштовно завантажити, зібрати, вивчити та змінити його. Повідомлення про помилки та сфокусовані pull request вітаються.|Pełny kod źródłowy jest publiczny na GitHub na licencji MIT. Każdy może bezpłatnie go pobrać, zbudować, przestudiować i zmodyfikować. Zgłoszenia błędów i konkretne pull requesty są mile widziane.
+Sleep unused tabs|Присипляти невикористані вкладки|Usypiaj nieużywane karty
+Unload open tabs nobody looked at for this long; they reload when opened.|Вивантажувати відкриті вкладки, на які ніхто не дивився стільки часу; вони перезавантажаться при відкритті.|Wyładowuj otwarte karty, na które nikt nie patrzył tak długo; wczytają się ponownie po otwarciu.
+The tab you are viewing, tabs playing sound and tabs set to Never sleep stay loaded. Chrome keeps the tab and its address; only the page is unloaded.|Вкладка, яку ви переглядаєте, вкладки зі звуком і вкладки з «Ніколи не присипляти» лишаються завантаженими. Chrome зберігає вкладку та її адресу; вивантажується лише сторінка.|Karta, którą oglądasz, karty odtwarzające dźwięk i karty z „Nigdy nie usypiaj” pozostają wczytane. Chrome zachowuje kartę i jej adres; wyładowana jest tylko strona.
+Sleep tabs unused for|Присипляти вкладки, невикористані протягом|Usypiaj karty nieużywane przez
+After {0} h|Через {0} год|Po {0} godz.
+After {0} min|Через {0} хв|Po {0} min
+Save & close stale tabs|Зберігати й закривати застарілі вкладки|Zapisuj i zamykaj nieużywane karty
+Open tabs untouched for this long are saved and closed, once an hour.|Відкриті вкладки, до яких не торкалися стільки часу, зберігаються й закриваються раз на годину.|Otwarte karty nietknięte tak długo są zapisywane i zamykane raz na godzinę.
+The saved link stays where the tab was and reopens at its saved address. The tab you are viewing, pinned tabs, tabs playing sound and tabs set to Keep open are left open. Off by default.|Збережене посилання лишається на місці вкладки й відкривається за збереженою адресою. Вкладка, яку ви переглядаєте, закріплені вкладки, вкладки зі звуком і вкладки з «Тримати відкритою» лишаються відкритими. Типово вимкнено.|Zapisany link zostaje w miejscu karty i otwiera się pod zapisanym adresem. Karta, którą oglądasz, przypięte karty, karty z dźwiękiem i karty z „Zostaw otwartą” pozostają otwarte. Domyślnie wyłączone.
+Save and close tabs unused for|Зберігати й закривати вкладки, невикористані протягом|Zapisuj i zamykaj karty nieużywane przez
+Switch to an open copy|Переходити до відкритої копії|Przełączaj do otwartej kopii
+Opening a saved link whose address is already open switches to that tab instead of opening a second one.|Відкриття збереженого посилання, адреса якого вже відкрита, переходить до тієї вкладки замість відкриття другої.|Otwarcie zapisanego linku, którego adres jest już otwarty, przełącza do tej karty zamiast otwierać drugą.
+Nest by opener|Вкладати за джерелом|Zagnieżdżaj według źródła
+Indent a tab under the tab it was opened from.|Зсувати вкладку під вкладку, з якої її відкрито.|Wcinaj kartę pod kartą, z której została otwarta.
+The tree already places a new tab next to the tab it came from. With this on, the row is also indented with a small arrow while both stay in the same folder.|Дерево вже ставить нову вкладку поруч із вкладкою, з якої вона з’явилася. З цією опцією рядок ще й зсувається зі стрілкою, доки обидві лишаються в одній теці.|Drzewo już umieszcza nową kartę obok karty, z której pochodzi. Z tą opcją wiersz jest też wcięty ze strzałką, dopóki obie pozostają w tym samym folderze.
+Unbound commands you can give a key there: open the side panel, save & close the current tab, sleep the other tabs in the window, show the current tab in the tree, next and previous workspace.|Команди без клавіш, яким можна призначити клавішу там: відкрити бічну панель, зберегти й закрити поточну вкладку, приспати інші вкладки вікна, показати поточну вкладку в дереві, наступний і попередній простір.|Polecenia bez skrótu, którym możesz tam przypisać klawisz: otwórz panel boczny, zapisz i zamknij bieżącą kartę, uśpij pozostałe karty okna, pokaż bieżącą kartę w drzewie, następny i poprzedni obszar.
+Open keyboard shortcuts|Відкрити комбінації клавіш|Otwórz skróty klawiszowe
+Share as text|Поділитися як текстом|Udostępnij jako tekst
+Copied|Скопійовано|Skopiowano
+Copy links|Копіювати посилання|Kopiuj linki
+Copy as Markdown|Копіювати як Markdown|Kopiuj jako Markdown
+Download HTML|Завантажити HTML|Pobierz HTML
+Automatic snapshots|Автоматичні знімки|Migawki automatyczne
+The whole library is copied every 15 minutes when something changed; the last 8 copies are kept. Restoring adds the copy next to your current workspaces.|Уся бібліотека копіюється кожні 15 хвилин, якщо щось змінилося; зберігаються останні 8 копій. Відновлення додає копію поруч із поточними просторами.|Cała biblioteka jest kopiowana co 15 minut, gdy coś się zmieniło; zachowywanych jest ostatnich 8 kopii. Przywrócenie dodaje kopię obok bieżących obszarów.
+No automatic snapshot yet.|Автоматичних знімків ще немає.|Nie ma jeszcze migawki automatycznej.
+{0} unused tabs were saved and closed.|Невикористаних вкладок збережено й закрито: {0}.|Zapisano i zamknięto nieużywane karty: {0}.
+Opened from the tab above|Відкрито з вкладки вище|Otwarta z karty powyżej
+Has notes|Має нотатки|Ma notatki
+Windows|Вікна|Okna
+Open windows|Відкриті вікна|Otwarte okna
+Main window|Головне вікно|Okno główne
+focused|у фокусі|aktywne
+{0} tabs|Вкладок: {0}|Kart: {0}
+Dismiss|Закрити|Zamknij
+Behaviour settings|Налаштування поведінки|Ustawienia zachowania
+Menu for {0}|Меню: {0}|Menu: {0}
+Right-click any item, or press its ⋯ button, for pin, notes, rules and more.|Клацніть правою кнопкою на будь-якому елементі або натисніть його ⋯, щоб закріпити, додати нотатки, правила тощо.|Kliknij prawym przyciskiem dowolny element lub naciśnij jego ⋯, aby przypiąć, dodać notatki, reguły i więcej.
+Dismiss hint|Закрити підказку|Zamknij podpowiedź
+Undo|Скасувати|Cofnij
+Moved.|Переміщено.|Przeniesiono.
+Deleted.|Видалено.|Usunięto.
+Archived.|Архівовано.|Zarchiwizowano.
+Restored from archive.|Відновлено з архіву.|Przywrócono z archiwum.
+Removed.|Видалено.|Usunięto.
+Sorted.|Відсортовано.|Posortowano.
+Undone.|Скасовано.|Cofnięto.
+Redone.|Повторено.|Ponowiono.
+Behaviour|Поведінка|Zachowanie
+Learn more|Докладніше|Więcej
+Folders stay above tabs in every workspace.|Теки лишаються над вкладками в кожному просторі.|Foldery pozostają nad kartami w każdym obszarze.
+New and moved-in tabs go below the folders; a tab stays between folders only when you drag it there.|Нові й переміщені вкладки стають під теками; вкладка лишається між теками, лише якщо ви перетягли її туди.|Nowe i przeniesione karty trafiają pod foldery; karta zostaje między folderami tylko wtedy, gdy ją tam przeciągniesz.
+Suggest archiving folders that sat unused for this long.|Пропонувати архівувати теки, якими не користувалися стільки часу.|Proponuj archiwizację folderów nieużywanych przez ten czas.
+How closing a tab is handled is set per workspace, in the workspace menu next to its name.|Як обробляти закриття вкладки, налаштовується для кожного простору в меню простору поруч із його назвою.|Sposób obsługi zamknięcia karty ustawia się dla każdego obszaru w menu obszaru obok jego nazwy.
+What is recorded|Що записується|Co jest rejestrowane
+Only the active HTTP(S) tab in the focused Chrome window counts. Background tabs, incognito, other apps, idle and locked time are left out.|Враховується лише активна HTTP(S)-вкладка у вікні Chrome у фокусі. Фонові вкладки, інкогніто, інші застосунки, простій і заблокований екран не враховуються.|Liczy się tylko aktywna karta HTTP(S) w aktywnym oknie Chrome. Karty w tle, incognito, inne aplikacje, bezczynność i zablokowany ekran są pomijane.
+The address this tab returns to after it closes.|Адреса, до якої вкладка повертається після закриття.|Adres, do którego karta wraca po zamknięciu.
+Save & close {0}|Зберегти й закрити {0}|Zapisz i zamknij {0}
+Close {0}|Закрити {0}|Zamknij {0}
+Nothing to undo.|Нічого скасовувати.|Nie ma czego cofnąć.
+Undo · Ctrl+Z|Скасувати · Ctrl+Z|Cofnij · Ctrl+Z
+Open quick search with {0}. Change extension shortcuts in Chrome → Extensions → Keyboard shortcuts.|Швидкий пошук відкривається через {0}. Змінити комбінації клавіш розширення можна в Chrome → Розширення → Комбінації клавіш.|Szybkie wyszukiwanie otwiera {0}. Skróty rozszerzenia zmienisz w Chrome → Rozszerzenia → Skróty klawiszowe.
+Set up AI|Налаштувати ШІ|Skonfiguruj AI
+Set up AI in Settings → AI to search by meaning.|Налаштуйте ШІ в Налаштування → ШІ, щоб шукати за змістом.|Skonfiguruj AI w Ustawienia → AI, aby szukać według znaczenia.
+Cloud backup|Резервна копія в хмарі|Kopia w chmurze
+Once a day, retained activity is copied to your own Convex deployment, where Work Buddy can read it on any PC. Sync now uploads immediately.|Раз на день збережена активність копіюється у ваш власний Convex-деплоймент, звідки Work Buddy може прочитати її на будь-якому ПК. «Синхронізувати зараз» завантажує негайно.|Raz dziennie zachowana aktywność jest kopiowana do Twojego własnego wdrożenia Convex, skąd Work Buddy może ją odczytać na dowolnym komputerze. „Synchronizuj teraz” wysyła natychmiast.
+Next backup|Наступна резервна копія|Następna kopia
+Syncing…|Синхронізація…|Synchronizacja…
+Browser storage is full. Export a backup, then empty Recently removed or delete old snapshots.|Сховище браузера заповнене. Експортуйте резервну копію, потім очистьте «Нещодавно видалені» або видаліть старі знімки.|Pamięć przeglądarki jest pełna. Wyeksportuj kopię zapasową, a potem opróżnij „Ostatnio usunięte” lub usuń stare migawki.
+About|Про розширення|O rozszerzeniu
+About Nested Tab Manager|Про Nested Tab Manager|O Nested Tab Manager
+Version {0}|Версія {0}|Wersja {0}
+A local home for your tabs, projects and saved links. No account, no server, no tracking: everything stays in this browser profile.|Локальний дім для ваших вкладок, проєктів і збережених посилань. Без облікового запису, сервера чи стеження: усе залишається в цьому профілі браузера.|Lokalny dom dla Twoich kart, projektów i zapisanych linków. Bez konta, serwera i śledzenia: wszystko zostaje w tym profilu przeglądarki.
+Open source|Відкритий код|Otwarte źródło
+The full source code is public on GitHub. Anyone can download it, build it, study it and modify it for free. Bug reports and focused pull requests are welcome.|Повний вихідний код відкритий на GitHub. Кожен може безкоштовно завантажити, зібрати, вивчити та змінити його. Повідомлення про помилки та сфокусовані pull request вітаються.|Pełny kod źródłowy jest publiczny na GitHub. Każdy może bezpłatnie go pobrać, zbudować, przestudiować i zmodyfikować. Zgłoszenia błędów i konkretne pull requesty są mile widziane.
+Source code on GitHub|Вихідний код на GitHub|Kod źródłowy na GitHub
+Report a bug or request a feature|Повідомити про помилку або запропонувати функцію|Zgłoś błąd lub zaproponuj funkcję
+GitHub issues|GitHub issues|GitHub issues
+What changed in each version|Що змінилося в кожній версії|Co zmieniło się w każdej wersji
+Changelog|Журнал змін|Lista zmian
+About the author|Про автора|O autorze
+Made by Oleksandr Dzisiak (SanekxArcs), a front-end developer from Ukraine who builds small tools that make everyday work calmer. This extension started as a personal fix for tab overload and grew into a project shared with everyone.|Створив Олександр Дзісяк (SanekxArcs), фронтенд-розробник з України, який робить невеликі інструменти, що роблять щоденну роботу спокійнішою. Це розширення почалося як особисте рішення проблеми надлишку вкладок і виросло в проєкт, яким ділюся з усіма.|Stworzył Oleksandr Dzisiak (SanekxArcs), front-end developer z Ukrainy, który tworzy małe narzędzia ułatwiające codzienną pracę. To rozszerzenie zaczęło się jako osobiste rozwiązanie problemu nadmiaru kart i wyrosło na projekt udostępniony wszystkim.
+More projects by the author|Інші проєкти автора|Więcej projektów autora
+Support the project|Підтримати проєкт|Wesprzyj projekt
+The extension is free and will stay free. If it saves you time, you can support further development with a small contribution. Thank you!|Розширення безкоштовне і таким залишиться. Якщо воно економить ваш час, ви можете підтримати подальшу розробку невеликим внеском. Дякую!|Rozszerzenie jest bezpłatne i takie pozostanie. Jeśli oszczędza Twój czas, możesz wesprzeć dalszy rozwój niewielkim wkładem. Dziękuję!
+Support the author|Підтримати автора|Wesprzyj autora
 Export today history for Claude (JSON)|Експортувати історію за сьогодні для Claude (JSON)|Eksportuj dzisiejszą historię dla Claude (JSON)
 Today export uses your local date, regardless of the selected day, and includes the current interval. Nothing is sent automatically.|Експорт за сьогодні використовує вашу локальну дату незалежно від вибраного дня та включає поточний інтервал. Нічого не надсилається автоматично.|Dzisiejszy eksport używa lokalnej daty niezależnie od wybranego dnia i zawiera bieżący przedział czasu. Nic nie jest wysyłane automatycznie.
 Export full history for Claude (JSON)|Експортувати всю історію для Claude (JSON)|Eksportuj całą historię dla Claude (JSON)
@@ -17,22 +137,6 @@ Sync Work Buddy on your PC first to share its projects.|Спочатку син�
 Work Buddy project|Проєкт Work Buddy|Projekt Work Buddy
 No shared link|Без спільного зв’язку|Bez wspólnego powiązania
 Sync now|Синхронізувати зараз|Synchronizuj teraz
-Work Buddy on this PC|Work Buddy на цьому ПК|Work Buddy na tym komputerze
-Deliver browser activity to Work Buddy on this PC|Передавати активність браузера до Work Buddy на цьому ПК|Przekazuj aktywność przeglądarki do Work Buddy na tym komputerze
-Paste the access key from Work Buddy → Settings → Browser extension. Activity is delivered over the local bridge while both apps run; nothing leaves this PC and no cloud quota is used.|Вставте ключ доступу з Work Buddy → Налаштування → Розширення браузера. Активність передається локальним мостом, поки працюють обидва застосунки; ніщо не залишає цей ПК і хмарний ліміт не витрачається.|Wklej klucz dostępu z Work Buddy → Ustawienia → Rozszerzenie przeglądarki. Aktywność jest przekazywana lokalnym mostem, gdy działają obie aplikacje; nic nie opuszcza tego komputera i limit chmury nie jest zużywany.
-Extension access key|Ключ доступу розширення|Klucz dostępu rozszerzenia
-Connect to Work Buddy on this PC|Підключити Work Buddy на цьому ПК|Połącz z Work Buddy na tym komputerze
-Last delivered|Востаннє передано|Ostatnio przekazano
-Convex now keeps only a backup copy. Sync now uploads immediately.|Convex тепер зберігає лише резервну копію. «Синхронізувати зараз» завантажує негайно.|Convex przechowuje teraz tylko kopię zapasową. „Synchronizuj teraz” wysyła natychmiast.
-Cloud backup every|Резервна копія в хмарі кожні|Kopia w chmurze co
-15 minutes|15 хвилин|15 minut
-1 hour|1 година|1 godzina
-3 hours|3 години|3 godziny
-24 hours|24 години|24 godziny
-Work Buddy is not running on this PC|Work Buddy не запущено на цьому ПК|Work Buddy nie jest uruchomiony na tym komputerze
-Paste the extension access key from Work Buddy settings|Вставте ключ доступу розширення з налаштувань Work Buddy|Wklej klucz dostępu rozszerzenia z ustawień Work Buddy
-Allow access to Work Buddy on this PC first|Спочатку дозвольте доступ до Work Buddy на цьому ПК|Najpierw zezwól na dostęp do Work Buddy na tym komputerze
-Work Buddy rejected the access key. Copy it again from Work Buddy settings.|Work Buddy відхилив ключ доступу. Скопіюйте його знову з налаштувань Work Buddy.|Work Buddy odrzucił klucz dostępu. Skopiuj go ponownie z ustawień Work Buddy.
 Work Buddy connection|Підключення Work Buddy|Połączenie Work Buddy
 Send browser activity to Work Buddy|Надсилати активність браузера у Work Buddy|Wysyłaj aktywność przeglądarki do Work Buddy
 Share recorded browser activity and project labels with your Work Buddy daily timeline. Query strings and fragments are removed. No page content is sent.|Додавайте записану активність браузера та назви проєктів до хронології Work Buddy. Параметри URL і фрагменти видаляються. Вміст сторінок не надсилається.|Dodawaj zarejestrowaną aktywność przeglądarki i nazwy projektów do osi czasu Work Buddy. Parametry adresów i fragmenty są usuwane. Treść stron nie jest wysyłana.
@@ -45,7 +149,7 @@ Move to workspace root|Перемістити в корінь простору|P
 Tracked today|Відстежено сьогодні|Śledzono dzisiaj
 Selection controls|Дії з вибраним|Działania zaznaczenia
 Choose an existing project folder.|Виберіть наявну папку проєкту.|Wybierz istniejący folder projektu.
-Review this sign-in address in the saved home settings before reopening it.|Перед відкриттям перевірте цю адресу входу в налаштуваннях збереженої адреси.|Przed ponownym otwarciem sprawdź ten adres logowania w ustawieniach zapisanego adresu.
+Review this sign-in address in the saved address settings before reopening it.|Перед відкриттям перевірте цю адресу входу в налаштуваннях збереженої адреси.|Przed ponownym otwarciem sprawdź ten adres logowania w ustawieniach zapisanego adresu.
 Confirm that you want to keep this sign-in address.|Підтвердьте збереження цієї адреси входу.|Potwierdź zachowanie tego adresu logowania.
 Compact|Компактно|Kompaktowo
 Compact timeline|Компактна хронологія|Kompaktowa oś czasu
@@ -62,14 +166,14 @@ This looks like a temporary sign-in address. Choose the application page or expl
 Keep this sign-in address|Залишити цю адресу входу|Zachowaj ten adres logowania
 Use current page as home|Використати поточну сторінку як домашню|Ustaw bieżącą stronę jako główną
 Save home address|Зберегти домашню адресу|Zapisz adres główny
-Project timing|Час проєктів|Czas projektów
+Folder timing|Час тек|Czas folderów
 Working on|Працюю над|Pracuję nad
 Automatic · tab folder|Автоматично · папка вкладки|Automatycznie · folder karty
 Tracking paused|Відстеження призупинено|Śledzenie wstrzymane
-Shared tabs count toward this project until you switch back to Automatic.|Спільні вкладки враховуються в цьому проєкті, доки не повернете автоматичний режим.|Wspólne karty liczą się do tego projektu do powrotu do trybu automatycznego.
-Time follows each tab’s project folder.|Час враховується за папкою проєкту кожної вкладки.|Czas jest przypisywany do folderu projektu każdej karty.
-Recent projects|Недавні проєкти|Ostatnie projekty
-Choose a recent project to reveal its existing tabs.|Виберіть недавній проєкт, щоб показати його вкладки.|Wybierz ostatni projekt, aby pokazać jego istniejące karty.
+Shared tabs count toward this folder until you switch back to Automatic.|Спільні вкладки враховуються в цій теці, доки ви не повернетеся до «Автоматично».|Wspólne karty liczą się do tego folderu, dopóki nie wrócisz do „Automatycznie”.
+Time follows each tab’s folder.|Час враховується за текою кожної вкладки.|Czas jest przypisywany do folderu każdej karty.
+Recent folders|Недавні теки|Ostatnie foldery
+Choose a recent folder to reveal its tabs.|Виберіть недавню теку, щоб показати її вкладки.|Wybierz ostatni folder, aby pokazać jego karty.
 Bottom menu|Нижнє меню|Dolne menu
 More actions|Інші дії|Więcej działań
 New folder at root|Нова папка в корені|Nowy folder w katalogu głównym
@@ -134,13 +238,13 @@ Ask|Запитувати|Pytaj
 Ask AI|Запитати ШІ|Zapytaj AI
 Ask keeps closed links in Pending until you decide.|Закриті посилання очікуватимуть на ваше рішення.|Zamknięte linki czekają na Twoją decyzję.
 Ask keeps closures pending for your decision. Save keeps a link to reopen; Remove clears unsaved entries. Saved home tabs remain available.|«Запитувати» залишає закриті вкладки на розгляд. «Зберігати» лишає посилання, «Видаляти» прибирає незбережені записи. Вкладки зі збереженою домашньою адресою залишаються доступними.|„Pytaj” pozostawia zamknięte karty do decyzji. „Zapisuj” zachowuje link, „Usuwaj” usuwa niezapisane wpisy. Karty z adresem domowym pozostają dostępne.
-At home|На домашній адресі|Pod adresem domowym
+At saved address|На збереженій адресі|Pod zapisanym adresem
 Auto-routing rules|Правила автосортування|Reguły automatycznego przenoszenia
 Automatic routing|Автосортування|Automatyczne przenoszenie
 Automatic tracking|Автоматичний облік|Automatyczne rejestrowanie
 Automatically follows active tabs; click to locate again|Стежить за активною вкладкою; натисніть, щоб знайти її|Śledzi aktywną kartę; kliknij, aby znaleźć ją ponownie
-Away from home|Поза домашньою адресою|Poza adresem domowym
-Away from home · return to saved address|Поза домом · повернутися до збереженої адреси|Poza domem · wróć do zapisanego adresu
+Away from saved address|Поза збереженою адресою|Poza zapisanym adresem
+Moved away · return to saved address|Вкладка пішла з адреси · повернутися до збереженої|Karta odeszła · wróć do zapisanego adresu
 Back up your workspaces, saved tabs, folders and routing rules. API keys and appearance preferences stay on this browser.|Резервна копія просторів, вкладок, тек і правил. API-ключі та вигляд залишаються в цьому браузері.|Kopia obszarów, zapisanych kart, folderów i reguł. Klucze API i wygląd pozostają w tej przeglądarce.
 Bookmark|Закладка|Zakładka
 Bookmark access is off|Доступ до закладок вимкнено|Dostęp do zakładek jest wyłączony
@@ -162,7 +266,7 @@ Close|Закрити|Zamknij
 Close and remove tab|Закрити й видалити вкладку|Zamknij i usuń kartę
 Close item details|Закрити властивості|Zamknij szczegóły
 Close search|Закрити пошук|Zamknij wyszukiwanie
-Close · saved home stays|Закрити · домашня адреса лишається|Zamknij · adres domowy zostaje
+Close · saved address stays|Закрити · збережена адреса лишається|Zamknij · zapisany adres zostaje
 Closed tab|Закрита вкладка|Zamknięta karta
 Collapse URL|Згорнути адресу|Zwiń adres
 Collapse folder|Згорнути теку|Zwiń folder
@@ -212,7 +316,7 @@ Export JSON|Експорт JSON|Eksport JSON
 Export current workspace|Експорт поточного простору|Eksport bieżącego obszaru
 Export this day|Експорт цього дня|Eksport tego dnia
 Favorite|Обране|Ulubione
-Find project, folder or tab|Знайти проєкт, теку чи вкладку|Znajdź projekt, folder lub kartę
+Find a workspace, folder or tab|Знайти простір, теку чи вкладку|Znajdź obszar, folder lub kartę
 Finding your tabs…|Шукаємо вкладки…|Szukanie kart…
 Folder|Тека|Folder
 Folder archive|Архів тек|Archiwum folderów
@@ -223,16 +327,16 @@ Folder status|Статус теки|Status folderu
 Folder status controls|Керування статусами тек|Zarządzanie statusami folderów
 For review|На перевірку|Do sprawdzenia
 Forget key|Видалити ключ|Usuń klucz
-Forget saved place|Забути збережене місце|Zapomnij zapisane miejsce
+Forget saved address|Забути збережену адресу|Zapomnij zapisany adres
 Full address|Повна адреса|Pełny adres
 Gemini API key|API-ключ Gemini|Klucz API Gemini
 Gemini model|Модель Gemini|Model Gemini
 General settings|Загальні налаштування|Ustawienia ogólne
-Go home|На домашню адресу|Wróć do adresu domowego
+Go to saved address|Перейти до збереженої адреси|Przejdź do zapisanego adresu
 Group activity by|Групувати активність за|Grupuj aktywność według
 Group by domain|За доменом|Według domeny
 Group by my rules|За моїми правилами|Według moich reguł
-Group by project / folder|За проєктом / текою|Według projektu / folderu
+Group by folder|За текою|Według folderu
 Group name|Назва групи|Nazwa grupy
 Group tabs|Групувати вкладки|Grupuj karty
 Icon or emoji|Піктограма або емодзі|Ikona lub emoji
@@ -240,10 +344,10 @@ Import|Імпорт|Import
 Import JSON|Імпорт JSON|Import JSON
 Include AI tab {0}|Включити вкладку ШІ {0}|Uwzględnij kartę AI {0}
 Include bookmarks|Додати закладки|Uwzględnij zakładki
-Include bookmarks alongside tabs, folders and projects. Access is optional; your bookmarks are never edited.|Показувати закладки разом із вкладками, теками й проєктами. Доступ необов’язковий; закладки не змінюються.|Pokazuj zakładki razem z kartami, folderami i projektami. Dostęp jest opcjonalny; zakładki nie są edytowane.
+Include bookmarks alongside tabs, folders and workspaces. Access is optional; your bookmarks are never edited.|Показувати закладки разом із вкладками, теками й просторами. Доступ необов’язковий; закладки ніколи не змінюються.|Pokazuj zakładki obok kart, folderów i obszarów. Dostęp jest opcjonalny; zakładki nigdy nie są zmieniane.
 Its folders and tabs move to its parent, or Inbox for a workspace. Open tabs and saved links are kept.|Вміст переміститься до батьківської теки, або до Inbox для простору. Відкриті вкладки й посилання збережуться.|Zawartość trafi do folderu nadrzędnego lub Inbox w przypadku obszaru. Otwarte karty i zapisane linki zostaną zachowane.
 Keep activity for|Зберігати активність|Przechowuj aktywność przez
-Keep these closed links, or remove them.|Збережіть ці закриті посилання або видаліть їх.|Zachowaj te zamknięte linki lub je usuń.
+This workspace asks on every close. Keep each link, or remove it.|Цей простір запитує при кожному закритті. Збережіть кожне посилання або видаліть його.|Ten obszar pyta przy każdym zamknięciu. Zachowaj każdy link lub go usuń.
 Keep these privacy settings|Зберегти ці налаштування приватності|Zachowaj te ustawienia prywatności
 Keep your tree organized, one item at a time.|Упорядковуйте дерево, елемент за елементом.|Porządkuj drzewo, element po elemencie.
 Kept when this tab or Chrome group closes.|Зберігається після закриття вкладки чи групи Chrome.|Zostaje po zamknięciu karty lub grupy Chrome.
@@ -256,7 +360,7 @@ Loading day history…|Завантаження історії днів…|Wczyt
 Loading tracker…|Завантаження обліку…|Wczytywanie rejestru…
 Loading…|Завантаження…|Wczytywanie…
 Local|Локально|Lokalnie
-Local project history and saved copies.|Локальна історія проєктів і збережені копії.|Lokalna historia projektów i zapisane kopie.
+Local history and saved copies.|Локальна історія та збережені копії.|Lokalna historia i zapisane kopie.
 Locate active|Знайти активну|Znajdź aktywną
 Lower priority number wins, then the longest pattern, then rule ID. Saved homes and manual routing overrides stay put.|Перемагає менше число пріоритету, далі довший шаблон, потім ID правила. Домашні адреси та ручні винятки не переміщуються.|Wygrywa niższy numer priorytetu, potem dłuższy wzorzec, następnie ID reguły. Adresy domowe i ręczne wyjątki nie są przenoszone.
 Make Nested Tabs feel like yours.|Налаштуйте Nested Tabs під себе.|Dostosuj Nested Tabs do siebie.
@@ -303,7 +407,7 @@ Panel views|Розділи панелі|Widoki panelu
 Pause activity tracking|Призупинити облік активності|Wstrzymaj rejestrowanie aktywności
 Pause when idle after|Пауза при бездіяльності через|Pauza po bezczynności przez
 Pending closure|Очікує рішення|Czeka na decyzję
-Pending closures|Закриті вкладки на розгляд|Zamknięte karty do decyzji
+Closed tabs to review|Закриті вкладки на розгляд|Zamknięte karty do decyzji
 Pin|Закріпити|Przypnij
 Pinned grid|Сітка закріплених|Siatka przypiętych
 Pinned grid columns|Стовпці сітки закріплених|Kolumny siatki przypiętych
@@ -312,9 +416,9 @@ Pinned tabs|Закріплені вкладки|Przypięte karty
 Pinned tile size|Розмір закріпленої плитки|Rozmiar przypiętego kafelka
 Previous activity day|Попередній день активності|Poprzedni dzień aktywności
 Project|Проєкт|Projekt
-Project notes|Нотатки проєкту|Notatki projektu
+Notes|Нотатки|Notatki
 Protected — unchanged|Захищена — без змін|Chroniona — bez zmian
-Ranked local search and optional AI across tabs, projects and bookmarks.|Локальний пошук із ранжуванням і необов’язковим ШІ серед вкладок, проєктів і закладок.|Lokalne wyszukiwanie z rankingiem i opcjonalnym AI w kartach, projektach i zakładkach.
+Ranked local search and optional AI across tabs, folders and bookmarks.|Локальний пошук із ранжуванням і необов’язковий ШІ для вкладок, тек і закладок.|Lokalne wyszukiwanie z rankingiem i opcjonalne AI dla kart, folderów i zakładek.
 Recently removed · 30 days|Нещодавно видалені · 30 днів|Ostatnio usunięte · 30 dni
 Recorded address detail|Деталізація записаних адрес|Szczegółowość zapisywanych adresów
 Redo|Повторити|Ponów
@@ -323,16 +427,16 @@ Refresh preview|Оновити перегляд|Odśwież podgląd
 Refresh tabs|Оновити вкладки|Odśwież karty
 Regenerate day summary|Повторити підсумок дня|Wygeneruj podsumowanie ponownie
 Remove|Видалити|Usuń
-Remove saved place|Видалити збережене місце|Usuń zapisane miejsce
+Remove saved address|Видалити збережену адресу|Usuń zapisany adres
 Rename|Перейменувати|Zmień nazwę
 Rename status|Перейменувати статус|Zmień nazwę statusu
 Reset icon|Скинути піктограму|Resetuj ikonę
 Restore|Відновити|Przywróć
 Restore copy|Відновити копію|Przywróć kopię
-Restore creates a saved copy. Current projects stay intact.|Відновлення створює збережену копію. Поточні проєкти не змінюються.|Przywracanie tworzy zapisaną kopię. Bieżące projekty pozostają bez zmian.
+Restore creates a saved copy. Current folders stay intact.|Відновлення створює збережену копію. Поточні теки не змінюються.|Przywracanie tworzy zapisaną kopię. Obecne foldery pozostają nienaruszone.
 Restore folder|Відновити теку|Przywróć folder
 Resume activity tracking|Відновити облік активності|Wznów rejestrowanie aktywności
-Return home {0}|На домашню адресу: {0}|Wróć do adresu domowego: {0}
+Return to saved address {0}|Повернутися до збереженої адреси: {0}|Wróć do zapisanego adresu: {0}
 Review exactly what will be sent to Google Gemini. This preview expires after 5 minutes. Excluded domains and address privacy are already applied.|Перегляньте точні дані для Google Gemini. Перегляд дійсний 5 хвилин. Виключення доменів і приватність адрес уже враховано.|Sprawdź dokładne dane dla Google Gemini. Podgląd wygasa po 5 minutach. Wykluczenia domen i prywatność adresów są już uwzględnione.
 Routing changed. Preview again before applying.|Сортування змінилося. Оновіть перегляд перед застосуванням.|Reguły lub karty się zmieniły. Odśwież podgląd przed zastosowaniem.
 Routing pattern|Шаблон сортування|Wzorzec przenoszenia
@@ -350,17 +454,17 @@ Save & close · keep in extension|Зберегти й закрити · лиши
 Save AI settings|Зберегти налаштування ШІ|Zapisz ustawienia AI
 Save a snapshot from a folder or workspace menu.|Збережіть знімок із меню теки чи простору.|Zapisz migawkę z menu folderu lub obszaru.
 Save domain exclusions|Зберегти виключення доменів|Zapisz wykluczenia domen
-Save home|Зберегти домашню адресу|Zapisz adres domowy
-Save homes|Зберегти домашні адреси|Zapisz adresy domowe
+Save address|Зберегти адресу|Zapisz adres
+Save addresses|Зберегти адреси|Zapisz adresy
 Save status|Зберегти статус|Zapisz status
 Saved|Збережена|Zapisana
 Saved activity days|Збережені дні активності|Zapisane dni aktywności
-Saved home|Збережена домашня адреса|Zapisany adres domowy
+Saved address|Збережена адреса|Zapisany adres
 Saved locally|Збережено локально|Zapisano lokalnie
 Saved pinned tab|Збережена закріплена вкладка|Zapisana przypięta karta
 Saving…|Збереження…|Zapisywanie…
 Search Chrome bookmarks|Пошук у закладках Chrome|Szukaj w zakładkach Chrome
-Search all projects · Alt+Shift+K|Пошук у всіх проєктах · Alt+Shift+K|Szukaj we wszystkich projektach · Alt+Shift+K
+Search everything · Alt+Shift+K|Пошук усюди · Alt+Shift+K|Szukaj wszędzie · Alt+Shift+K
 Search everything|Пошук усюди|Szukaj wszędzie
 Search settings|Налаштування пошуку|Ustawienia wyszukiwania
 Searching…|Пошук…|Wyszukiwanie…
@@ -399,7 +503,7 @@ Switch to tab ↗|Перейти до вкладки ↗|Przejdź do karty ↗
 Tab|Вкладка|Karta
 Tabs|Вкладки|Karty
 Tabs to send to Gemini|Вкладки для надсилання Gemini|Karty do wysłania do Gemini
-Tabs, projects and bookmarks…|Вкладки, проєкти й закладки…|Karty, projekty i zakładki…
+Tabs, folders and bookmarks…|Вкладки, теки й закладки…|Karty, foldery i zakładki…
 The key stays in this extension's local settings and is excluded from project exports. Bookmark Helper remains independent.|Ключ зберігається локально в налаштуваннях розширення й не експортується з проєктами. Bookmark Helper залишається незалежним.|Klucz pozostaje w lokalnych ustawieniach rozszerzenia i nie jest eksportowany z projektami. Bookmark Helper pozostaje niezależny.
 Theme|Тема|Motyw
 Theme {0}|Тема: {0}|Motyw: {0}
@@ -427,7 +531,7 @@ Undo restores organization. It does not close or reopen Chrome tabs.|Скасу�
 Undo tree change|Скасувати зміну дерева|Cofnij zmianę drzewa
 Unpin|Відкріпити|Odepnij
 Until I delete it|Доки не видалю|Dopóki nie usunę
-Update home|Оновити домашню адресу|Zaktualizuj adres domowy
+Update address|Оновити адресу|Zaktualizuj adres
 Upload custom icon|Завантажити власну піктограму|Prześlij własną ikonę
 Upload icon|Завантажити піктограму|Prześlij ikonę
 View all data to send|Переглянути всі дані для надсилання|Zobacz wszystkie wysyłane dane
@@ -774,20 +878,16 @@ Name & icon|Назва та піктограма|Nazwa i ikona
 New folder inside|Нова тека всередині|Nowy folder w środku
 Today {0}|сьогодні {0}|dzisiaj {0}
 Tabs: {0} · open: {1}|Вкладок: {0} · відкрито: {1}|Karty: {0} · otwarte: {1}
-A saved home stays when this tab or Chrome group closes, and the tab can go back to it.|Збережена домашня адреса лишається, коли вкладка чи група Chrome закривається, і до неї можна повернутися.|Zapisany adres domowy zostaje po zamknięciu karty lub grupy Chrome i można do niego wrócić.
+A saved address survives closing this tab or its Chrome group, and the tab can return to it.|Збережена адреса лишається після закриття вкладки чи її групи Chrome, і вкладка може до неї повернутися.|Zapisany adres pozostaje po zamknięciu karty lub jej grupy Chrome, a karta może do niego wrócić.
 Save a copy of this folder to restore later.|Зберегти копію теки, щоб відновити пізніше.|Zapisz kopię folderu, aby przywrócić ją później.
 General|Загальне|Ogólne
 Tabs & folders|Вкладки й теки|Karty i foldery
 Time tracking|Облік часу|Rejestr czasu
 Advanced|Додатково|Zaawansowane
 Work Buddy|Work Buddy|Work Buddy
-Cloud sync|Синхронізація через хмару|Synchronizacja w chmurze
-Local · no internet|Локально · без інтернету|Lokalnie · bez internetu
 Internet · Convex|Інтернет · Convex|Internet · Convex
-The two ways below are independent: use either one or both.|Два способи нижче незалежні: вмикайте один або обидва.|Dwa sposoby poniżej są niezależne: włącz jeden lub oba.
-Reaches Work Buddy through the internet, also on another PC. Convex keeps only a backup copy.|Передає дані у Work Buddy через інтернет, навіть на іншому ПК. Convex зберігає лише резервну копію.|Przekazuje dane do Work Buddy przez internet, także na innym komputerze. Convex przechowuje tylko kopię zapasową.
 Recorded time stays in this browser until you send it somewhere.|Записаний час лишається в цьому браузері, доки ви його нікуди не надішлете.|Zapisany czas zostaje w tej przeglądarce, dopóki go gdzieś nie wyślesz.
-Send this time to Work Buddy on this PC or through the cloud.|Надсилати цей час у Work Buddy на цьому ПК або через хмару.|Wysyłaj ten czas do Work Buddy na tym komputerze lub przez chmurę.
+Back this time up to Work Buddy through the cloud, once a day.|Робіть резервну копію цього часу у Work Buddy через хмару раз на день.|Twórz kopię tego czasu w Work Buddy przez chmurę raz dziennie.
 Kept open|Не закривається|Nie zamyka się
 Keep open|Не закривати|Nie zamykaj
 Never sleep|Не присипляти|Nie usypiaj

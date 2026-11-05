@@ -307,7 +307,7 @@ export function FullBackupControls({
           {t('Reload panel')}
         </Button>
       )}
-      <p className="text-[10px] text-muted-foreground">
+      <p className="text-[11px] text-muted-foreground">
         {t(
           'Chrome cookies, passwords, page contents and native bookmarks are outside this backup. Chrome permissions must be granted again on a new browser.',
         )}

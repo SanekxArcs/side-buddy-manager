@@ -27,7 +27,11 @@ type Entry = {
   inflight?: Promise<void>;
 };
 const EMPTY: Snapshot = { error: '' };
-const POLL_MS = 5000;
+/**
+ * The background announces every capture and tracker change, so polling only keeps the
+ * clock of the open visit moving; reads extend that visit without querying Chrome.
+ */
+const POLL_MS = 20000;
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 /** One poll timer and one in-flight read per day, shared by every mounted subscriber. */
 const entries = new Map<string, Entry>();
@@ -56,6 +60,9 @@ function refreshDay(day: string, force = false): Promise<void> {
   entry.inflight = request;
   return request;
 }
+const onTrackerChanged = (m: { type?: string }) => {
+  if (m?.type === 'trackerChanged') for (const key of entries.keys()) void refreshDay(key, true);
+};
 function subscribeDay(day: string, listener: () => void) {
   let entry = entries.get(day);
   if (!entry) {
@@ -65,6 +72,8 @@ function subscribeDay(day: string, listener: () => void) {
   const current = entry;
   current.listeners.add(listener);
   if (current.listeners.size === 1) {
+    if (entries.size === 1 && typeof chrome !== 'undefined' && chrome.runtime?.onMessage)
+      chrome.runtime.onMessage.addListener(onTrackerChanged);
     void refreshDay(day);
     current.timer = setInterval(() => void refreshDay(day), POLL_MS);
   }
@@ -74,6 +83,8 @@ function subscribeDay(day: string, listener: () => void) {
       clearInterval(current.timer);
       current.generation++;
       if (entries.get(day) === current) entries.delete(day);
+      if (!entries.size && typeof chrome !== 'undefined' && chrome.runtime?.onMessage)
+        chrome.runtime.onMessage.removeListener(onTrackerChanged);
     }
   };
 }

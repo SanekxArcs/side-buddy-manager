@@ -92,11 +92,15 @@ try {
     });
     db.close();
   }, alpha);
-  await page.getByLabel('Tracked today', { exact: true }).filter({ hasText: '0:11' }).waitFor();
+  // A direct database write sends no change signal, so the footer waits for the 20 s poll.
+  await page
+    .getByLabel('Tracked today', { exact: true })
+    .filter({ hasText: '0:11' })
+    .waitFor({ timeout: 30000 });
   assert.ok(
     await page
       .getByRole('navigation', { name: 'Panel views' })
-      .getByRole('button', { name: 'AI group', exact: true })
+      .getByRole('button', { name: 'Auto group', exact: true })
       .isVisible(),
   );
   await page.getByRole('button', { name: 'Client Alpha', exact: true }).click({ button: 'right' });
@@ -147,7 +151,7 @@ try {
     .waitFor();
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
 
-  await page.getByRole('button', { name: 'Recent projects', exact: true }).click();
+  await page.getByRole('button', { name: 'Recent folders', exact: true }).click();
   await page.getByRole('combobox', { name: 'Working on', exact: true }).click();
   await page.getByRole('option', { name: /Inbox \/ Client Alpha ·/ }).click();
   await page.waitForFunction(
@@ -227,7 +231,7 @@ try {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     const dock = await page.getByLabel('Bottom menu', { exact: true }).boundingBox();
     assert.ok(dock.y > 600 && dock.y + dock.height <= 851);
-    for (const name of ['Folder', 'AI group', 'New tab']) {
+    for (const name of ['Folder', 'Auto group', 'New tab']) {
       const button = await page.getByRole('button', { name, exact: true }).boundingBox();
       assert.ok(button.x >= 0 && button.x + button.width <= width, `${name} clipped at ${width}px`);
     }
@@ -235,7 +239,7 @@ try {
       path: path.join(root, `screenshots/usage-bottom-${width}.png`),
       animations: 'disabled',
     });
-    await page.getByRole('button', { name: 'Recent projects', exact: true }).click();
+    await page.getByRole('button', { name: 'Recent folders', exact: true }).click();
     const projectMenu = await page
       .getByRole('combobox', { name: 'Working on', exact: true })
       .boundingBox();

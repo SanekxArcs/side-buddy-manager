@@ -162,11 +162,14 @@ function Preferences({
           </SelectContent>
         </Select>
       </label>
-      <p className="text-[10px] text-muted-foreground">
-        {t(
-          'Shortening retention deletes older activity and summaries immediately. Address detail and exclusions apply to future recording and all new AI recaps; existing history is unchanged.',
-        )}
-      </p>
+      <details className="text-[11px] text-muted-foreground">
+        <summary className="cursor-pointer select-none text-primary">{t('Learn more')}</summary>
+        <p className="pt-1 leading-relaxed">
+          {t(
+            'Shortening retention deletes older activity and summaries immediately. Address detail and exclusions apply to future recording and all new AI recaps; existing history is unchanged.',
+          )}
+        </p>
+      </details>
       <label className="block space-y-1">
         {t('Excluded domains')}
         <textarea
@@ -187,21 +190,26 @@ function Preferences({
       >
         {t('Save domain exclusions')}
       </Button>
-      <p className="text-[10px] text-muted-foreground">
+      <p className="text-[11px] text-muted-foreground">
         {t(
           'Subdomains are excluded too. Domain-only mode also replaces page titles with the domain. Workspace and folder labels are still recorded.',
         )}
       </p>
-      <p className="text-[11px] leading-relaxed text-muted-foreground">
-        {t(
-          'Counts only the active HTTP(S) tab in the focused Chrome window. Background tabs, incognito, other apps, idle and locked time are excluded. Enable recording when you need it.',
-        )}
-      </p>
-      <p className="text-[11px] leading-relaxed text-muted-foreground">
-        {t(
-          'Time is checkpointed every minute; unobserved sleep/restart gaps are skipped. No history is imported from Chrome. Full addresses may contain sensitive information.',
-        )}
-      </p>
+      <details className="rounded-md border px-2 py-1.5 text-[11px] text-muted-foreground">
+        <summary className="cursor-pointer select-none font-medium text-foreground">
+          {t('What is recorded')}
+        </summary>
+        <p className="pt-1.5 leading-relaxed">
+          {t(
+            'Only the active HTTP(S) tab in the focused Chrome window counts. Background tabs, incognito, other apps, idle and locked time are left out.',
+          )}
+        </p>
+        <p className="pt-1.5 leading-relaxed">
+          {t(
+            'Time is checkpointed every minute; unobserved sleep/restart gaps are skipped. No history is imported from Chrome. Full addresses may contain sensitive information.',
+          )}
+        </p>
+      </details>
       {confirmClear ? (
         <div className="space-y-2 rounded-md border p-2">
           <p>{t('Delete all activity and AI recaps? Recording can continue if enabled.')}</p>
@@ -229,7 +237,7 @@ function Preferences({
       {onWorkBuddy && (
         <div className="flex items-center justify-between gap-2 rounded-md border p-2">
           <span className="text-[11px] text-muted-foreground">
-            {t('Send this time to Work Buddy on this PC or through the cloud.')}
+            {t('Back this time up to Work Buddy through the cloud, once a day.')}
           </span>
           <Button size="xs" variant="outline" className="shrink-0" onClick={onWorkBuddy}>
             {t('Work Buddy')}
@@ -400,7 +408,7 @@ function TrackedURL({ url }: { url: string }) {
       </a>
       {url.length > 130 && (
         <button
-          className="mt-0.5 text-[9px] text-muted-foreground hover:text-foreground"
+          className="mt-0.5 text-[10px] text-muted-foreground hover:text-foreground"
           onClick={() => setExpanded(!expanded)}
         >
           {expanded ? t('Collapse URL') : t('Show full URL')}
@@ -611,7 +619,7 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
             <SelectContent>
               <SelectItem value="domain">{t('Group by domain')}</SelectItem>
               <SelectItem value="rules">{t('Group by my rules')}</SelectItem>
-              <SelectItem value="project">{t('Group by project / folder')}</SelectItem>
+              <SelectItem value="project">{t('Group by folder')}</SelectItem>
               <SelectItem value="none">{t('All full links')}</SelectItem>
             </SelectContent>
           </Select>
@@ -640,7 +648,7 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                   <Download className="size-3" />
                   {t('Export this day')}
                 </Button>
-                <p className="text-[10px] text-muted-foreground">
+                <p className="text-[11px] text-muted-foreground">
                   {t('Activity has a separate backup from your tab workspaces.')}
                 </p>
                 {confirmDelete ? (
@@ -710,7 +718,7 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                 <div className="space-y-2 py-10 text-center text-muted-foreground">
                   <Clock3 className="mx-auto size-6 stroke-1" />
                   <p className="text-xs">{t('No recorded activity for this day.')}</p>
-                  <p className="text-[10px]">
+                  <p className="text-[11px]">
                     {t('Tracking starts with this update. Browse a web page in Chrome to begin.')}
                   </p>
                 </div>
@@ -756,7 +764,7 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                         </h3>
                         <TrackedURL url={r.url} />
                         <p
-                          className="mt-1 truncate text-[9px] text-muted-foreground"
+                          className="mt-1 truncate text-[10px] text-muted-foreground"
                           title={r.workspace + ' / ' + r.folder}
                         >
                           {r.workspace}
@@ -801,7 +809,7 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                           </div>
                           <TrackedURL url={l.url} />
                           <p
-                            className="truncate text-[9px] text-muted-foreground"
+                            className="truncate text-[10px] text-muted-foreground"
                             title={l.workspace + ' / ' + l.folder}
                           >
                             {t('{0} visits · {1}', [
@@ -858,17 +866,17 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                     {t('Export full history for Claude (JSON)')}
                   </Button>
                 </div>
-                <p className="text-[10px] leading-relaxed text-muted-foreground">
+                <p className="text-[11px] leading-relaxed text-muted-foreground">
                   {t(
                     'Today export uses your local date, regardless of the selected day, and includes the current interval. Nothing is sent automatically.',
                   )}
                 </p>
-                <p className="text-[10px] leading-relaxed text-muted-foreground">
+                <p className="text-[11px] leading-relaxed text-muted-foreground">
                   {t(
                     'Downloads all retained days, recorded URLs and titles, time rules, tracker settings and saved AI recaps. Nothing is sent automatically. Deleted or expired history is not available. Review this private file before uploading it to Claude.',
                   )}
                 </p>
-                <p className="text-[10px] leading-relaxed text-muted-foreground">
+                <p className="text-[11px] leading-relaxed text-muted-foreground">
                   {t(
                     'Only on request: send this day’s addresses at your chosen privacy level, titles, durations, project/folder labels and time rules to your configured Gemini model. Excluded domains are omitted. No page content is read.',
                   )}
@@ -899,7 +907,7 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                         'Review exactly what will be sent to Google Gemini. This preview expires after 5 minutes. Excluded domains and address privacy are already applied.',
                       )}
                     </p>
-                    <p className="text-[10px] text-muted-foreground">
+                    <p className="text-[11px] text-muted-foreground">
                       {t('{0} links · {1} omitted · {2}', [
                         recapPreview.payload.links.length,
                         recapPreview.payload.omitted,
@@ -939,7 +947,7 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                   </div>
                 )}
                 {data.summary && (
-                  <p className="text-[10px] text-muted-foreground">
+                  <p className="text-[11px] text-muted-foreground">
                     {data.summary.inputThrough
                       ? t('Recap covers activity through {0}', [
                           new Date(data.summary.inputThrough).toLocaleString(readLanguage()),
@@ -972,7 +980,7 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                         </ul>
                       </div>
                     )}
-                    <p className="text-[9px] text-muted-foreground">
+                    <p className="text-[11px] text-muted-foreground">
                       {new Date(data.summary.generatedAt).toLocaleString(readLanguage())} ·{' '}
                       {data.summary.model}
                     </p>

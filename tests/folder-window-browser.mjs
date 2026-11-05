@@ -83,6 +83,8 @@ try {
     'the saved link opens once, in the new window',
   );
 
+  // The bring-back action lives in the Windows overview since 0.8.29.
+  await page.getByRole('button', { name: 'Windows', exact: true }).click();
   await page
     .getByRole('button', { name: 'Bring back 3 tabs from other windows', exact: true })
     .click();
@@ -91,9 +93,12 @@ try {
     if (nodes.every((node) => windowOf(s, node) === panelWindow)) break;
     await page.waitForTimeout(100);
   }
+  // The bring-back action lives in the Windows overview since 0.8.29.
+  await page.getByRole('button', { name: 'Windows', exact: true }).click();
   await page
     .getByRole('button', { name: 'Bring back 3 tabs from other windows', exact: true })
     .waitFor({ state: 'detached' });
+  await page.keyboard.press('Escape');
   const windows = await worker.evaluate(() => chrome.windows.getAll({ windowTypes: ['normal'] }));
   assert.deepEqual(
     windows.map((w) => w.id),

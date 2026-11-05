@@ -8,6 +8,7 @@ import { Switch } from './ui/switch';
 import { uid, type PanelState, type State, type TreeNode } from '../core/model';
 import type { Command } from '../core/engine';
 import { normalizePattern, previewRules, routingFingerprint } from '../core/rules';
+import { suggestRules } from '../core/rule-suggestions';
 import type { FolderRule } from '../core/model';
 
 type Run = (c: Command) => Promise<boolean>;
@@ -117,18 +118,18 @@ export function TabName({ node: n, run }: { node: TreeNode; run: Run }) {
 export function homeState(n: TreeNode, state: State) {
   if (!n.home) return t('Not saved');
   if (!state.bindings.some((b) => b.nodeId === n.id)) return t('Saved');
-  return n.url !== n.home.url ? t('Away from home') : t('At home');
+  return n.url !== n.home.url ? t('Away from saved address') : t('At saved address');
 }
 
 export function HomeFields({ node: n, run }: { node: TreeNode; run: Run }) {
   return (
     <>
-      <p className="text-[10px] text-muted-foreground">
+      <p className="text-[11px] text-muted-foreground">
         {n.home ? (
           <span className="break-all">{n.home.url}</span>
         ) : (
           t(
-            'A saved home stays when this tab or Chrome group closes, and the tab can go back to it.',
+            'A saved address survives closing this tab or its Chrome group, and the tab can return to it.',
           )
         )}
       </p>
@@ -139,7 +140,7 @@ export function HomeFields({ node: n, run }: { node: TreeNode; run: Run }) {
           onClick={() => void run({ type: 'savePlace', id: n.id })}
         >
           <BookmarkCheck className="size-3" />
-          {n.home ? t('Update home') : t('Save home')}
+          {n.home ? t('Update address') : t('Save address')}
         </Button>
         {n.home && (
           <Button
@@ -148,7 +149,7 @@ export function HomeFields({ node: n, run }: { node: TreeNode; run: Run }) {
             onClick={() => void run({ type: 'returnHome', id: n.id })}
           >
             <Home className="size-3" />
-            {t('Go home')}
+            {t('Go to saved address')}
           </Button>
         )}
         {n.home && (
@@ -158,7 +159,7 @@ export function HomeFields({ node: n, run }: { node: TreeNode; run: Run }) {
             className="text-muted-foreground hover:text-destructive"
             onClick={() => void run({ type: 'forgetPlace', id: n.id })}
           >
-            {t('Forget saved place')}
+            {t('Forget saved address')}
           </Button>
         )}
       </div>
@@ -171,7 +172,7 @@ export function NotesField({ node: n, run }: { node: TreeNode; run: Run }) {
   const edit = editor(n, run);
   return (
     <textarea
-      aria-label={t('Project notes')}
+      aria-label={t('Notes')}
       key={`notes-${n.id}`}
       defaultValue={n.notes ?? ''}
       maxLength={10000}
@@ -188,6 +189,7 @@ export function RoutingRules({ node: n, state, run }: { node: TreeNode; state: S
   const [kind, setKind] = useState<'domain' | 'url'>('domain');
   const [error, setError] = useState('');
   const currentRouting = useMemo(() => routingFingerprint(state), [state]);
+  const suggestions = useMemo(() => suggestRules(state, n.id), [state, n.id]);
   const [preview, setPreview] = useState<{
     rule?: FolderRule;
     fingerprint: string;
@@ -210,11 +212,43 @@ export function RoutingRules({ node: n, state, run }: { node: TreeNode; state: S
   };
   return (
     <>
-      <p className="text-[10px] text-muted-foreground">
+      <p className="text-[11px] text-muted-foreground">
         {t(
           'New tabs and changed URLs, across windows. Saved homes and manually moved tabs stay put.',
         )}
       </p>
+      {suggestions.length > 0 && (
+        <section aria-label={t('Suggested rules')} className="space-y-1 rounded border p-2">
+          <p className="font-medium">{t('Suggested rules')}</p>
+          <p className="text-[11px] text-muted-foreground">
+            {t('Shared by tabs in this folder and by no tab elsewhere. Adding opens a preview.')}
+          </p>
+          {suggestions.map((x) => (
+            <div key={`${x.kind}:${x.pattern}`} className="flex items-center gap-1">
+              <span className="min-w-0 flex-1 truncate" title={x.pattern}>
+                {t(x.kind === 'domain' ? 'Domain' : 'URL contains')}: {x.pattern}
+                <span className="text-muted-foreground"> · {t('{0} tabs', [x.covers])}</span>
+              </span>
+              <Button
+                size="xs"
+                variant="outline"
+                onClick={() =>
+                  review({
+                    id: uid(),
+                    folderId: n.id,
+                    kind: x.kind,
+                    pattern: x.pattern,
+                    enabled: true,
+                    priority: 0,
+                  })
+                }
+              >
+                {t('Add')}
+              </Button>
+            </div>
+          ))}
+        </section>
+      )}
       {(state.rules ?? [])
         .filter((r) => r.folderId === n.id)
         .map((r) => (
@@ -285,7 +319,7 @@ export function RoutingRules({ node: n, state, run }: { node: TreeNode; state: S
               preview.rows.filter((r) => r.matches.length > 1).length,
             ])}
           </p>
-          <p className="text-[10px] text-muted-foreground">
+          <p className="text-[11px] text-muted-foreground">
             {t(
               'Lower priority number wins, then the longest pattern, then rule ID. Saved homes and manual routing overrides stay put.',
             )}
@@ -393,43 +427,72 @@ export function Library({
           {t('Redo')}
         </Button>
       </div>
-      <p className="text-[10px] text-muted-foreground">
+      <p className="text-[11px] text-muted-foreground">
         {t('Undo restores organization. It does not close or reopen Chrome tabs.')}
       </p>
       <h3 className="font-medium">{t('Snapshots')}</h3>
-      <p className="text-[10px] text-muted-foreground">
-        {t('Restore creates a saved copy. Current projects stay intact.')}
+      <p className="text-[11px] text-muted-foreground">
+        {t('Restore creates a saved copy. Current folders stay intact.')}
       </p>
-      {!state.savedCopies.length && (
+      {!state.savedCopies.some((x) => !x.automatic) && (
         <p className="text-muted-foreground">
           {t('Save a snapshot from a folder or workspace menu.')}
         </p>
       )}
-      {state.savedCopies.map((x) => (
-        <div key={x.id} className="flex items-center gap-2">
-          <div className="min-w-0 flex-1">
-            <p className="truncate">{x.title}</p>
-            <p className="text-[10px] text-muted-foreground">
-              {new Date(x.at).toLocaleString(readLanguage())} · {x.tabs} {t('tabs')}
-            </p>
+      {state.savedCopies
+        .filter((x) => !x.automatic)
+        .map((x) => (
+          <div key={x.id} className="flex items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <p className="truncate">{x.title}</p>
+              <p className="text-[11px] text-muted-foreground">
+                {new Date(x.at).toLocaleString(readLanguage())} · {x.tabs} {t('tabs')}
+              </p>
+            </div>
+            <Button
+              size="xs"
+              variant="outline"
+              onClick={() => void run({ type: 'restoreSnapshot', id: x.id })}
+            >
+              {t('Restore copy')}
+            </Button>
+            <Button
+              size="icon-xs"
+              variant="ghost"
+              aria-label={t('Delete snapshot {0}', [x.title])}
+              onClick={() => void run({ type: 'deleteSnapshot', id: x.id })}
+            >
+              ×
+            </Button>
           </div>
-          <Button
-            size="xs"
-            variant="outline"
-            onClick={() => void run({ type: 'restoreSnapshot', id: x.id })}
-          >
-            {t('Restore copy')}
-          </Button>
-          <Button
-            size="icon-xs"
-            variant="ghost"
-            aria-label={t('Delete snapshot {0}', [x.title])}
-            onClick={() => void run({ type: 'deleteSnapshot', id: x.id })}
-          >
-            ×
-          </Button>
-        </div>
-      ))}
+        ))}
+      <h3 className="font-medium">{t('Automatic snapshots')}</h3>
+      <p className="text-[11px] text-muted-foreground">
+        {t(
+          'The whole library is copied every 15 minutes when something changed; the last 8 copies are kept. Restoring adds the copy next to your current workspaces.',
+        )}
+      </p>
+      {!state.savedCopies.some((x) => x.automatic) && (
+        <p className="text-muted-foreground">{t('No automatic snapshot yet.')}</p>
+      )}
+      {state.savedCopies
+        .filter((x) => x.automatic)
+        .map((x) => (
+          <div key={x.id} className="flex items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <p className="truncate">
+                {new Date(x.at).toLocaleString(readLanguage())} · {x.tabs} {t('tabs')}
+              </p>
+            </div>
+            <Button
+              size="xs"
+              variant="outline"
+              onClick={() => void run({ type: 'restoreSnapshot', id: x.id })}
+            >
+              {t('Restore copy')}
+            </Button>
+          </div>
+        ))}
       <h3 className="font-medium">{t('Recently removed · 30 days')}</h3>
       {!state.trash?.length && <p className="text-muted-foreground">{t('Nothing removed.')}</p>}
       {state.trash?.map((x) => (

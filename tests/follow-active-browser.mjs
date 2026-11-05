@@ -154,10 +154,8 @@ try {
   await located(na, 'Client A');
   await activate(native.b, native.wb);
   await located(nb, 'Client B');
-  await page
-    .getByRole('button', { name: 'Search all projects · Alt+Shift+K', exact: true })
-    .click();
-  await page.getByLabel('Find project, folder or tab').fill('Resource 30');
+  await page.getByRole('button', { name: 'Search everything · Alt+Shift+K', exact: true }).click();
+  await page.getByLabel('Find a workspace, folder or tab').fill('Resource 30');
   await page.getByRole('option').filter({ hasText: 'Resource 30' }).waitFor();
   await page.bringToFront();
   await page.keyboard.press('Escape');

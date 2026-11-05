@@ -1,15 +1,12 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { useEffect, useState } from 'react';
-import { Cloud, MonitorSmartphone, RefreshCw, Wifi, WifiOff } from 'lucide-react';
+import { Cloud, RefreshCw, Wifi } from 'lucide-react';
 import { featureRequest } from '../shared/features';
 import {
-  CLOUD_INTERVALS,
-  WORK_BUDDY_LOCAL_URL,
   type WorkBuddyRegistry,
   parseWorkBuddyConnection,
   type WorkBuddyConnection as Connection,
 } from '../core/workbuddy-sync';
-import { Input } from './ui/input';
 import { t, errorText, readLanguage } from '../lib/i18n';
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
@@ -23,34 +20,18 @@ type Status = {
   hasKey: boolean;
   syncing: boolean;
   lastSyncedAt: number | null;
+  nextCloudAt: number | null;
   error: string | null;
-  cloudIntervalMinutes: number;
-  local: {
-    enabled: boolean;
-    hasKey: boolean;
-    deliveredDays: number;
-    lastDeliveredAt: number | null;
-    error: string | null;
-  };
 };
-const intervalLabel = (minutes: number) =>
-  minutes < 60
-    ? t('15 minutes')
-    : minutes === 60
-      ? t('1 hour')
-      : minutes === 180
-        ? t('3 hours')
-        : t('24 hours');
 const when = (at: number | null) => (at ? new Date(at).toLocaleString(readLanguage()) : '—');
 
-/** Work Buddy delivery: over the local bridge on this PC and through the cloud, switched separately. */
+/** Work Buddy backup: a once-a-day copy of recorded activity in your own Convex deployment. */
 export function WorkBuddyConnection() {
   const [registry, setRegistry] = useState<WorkBuddyRegistry>();
   const [pending, setPending] = useState<Connection>();
   const [status, setStatus] = useState<Status>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [accessKey, setAccessKey] = useState('');
   const refresh = () =>
     featureRequest<Status>({ type: 'workBuddyStatus' })
       .then((value) => {
@@ -60,7 +41,8 @@ export function WorkBuddyConnection() {
       .catch((e) => setError(e instanceof Error ? e.message : String(e)));
   useEffect(() => {
     void refresh();
-    const timer = setInterval(() => void refresh(), 5000);
+    // Status changes only when a sync runs; a slow poll catches the daily upload finishing.
+    const timer = setInterval(() => void refresh(), 30000);
     return () => clearInterval(timer);
   }, []);
   const run = async (fn: () => Promise<unknown>) => {
@@ -100,83 +82,14 @@ export function WorkBuddyConnection() {
       <p className="text-[11px] text-muted-foreground">
         {t(
           'Share recorded browser activity and project labels with your Work Buddy daily timeline. Query strings and fragments are removed. No page content is sent.',
-        )}{' '}
-        {t('The two ways below are independent: use either one or both.')}
+        )}
       </p>
 
-      <section aria-label={t('Work Buddy on this PC')} className="space-y-2 rounded-lg border p-3">
-        <div className="flex items-center justify-between gap-2">
-          <strong className="flex min-w-0 items-center gap-2">
-            <MonitorSmartphone size={14} className="shrink-0" />
-            {t('Work Buddy on this PC')}
-          </strong>
-          <Switch
-            aria-label={t('Deliver browser activity to Work Buddy on this PC')}
-            checked={!!status?.local.enabled}
-            disabled={busy || !status?.local.hasKey}
-            onCheckedChange={(enabled) =>
-              void run(() =>
-                featureRequest({ type: 'workBuddyConfigureLocal', config: { enabled } }),
-              )
-            }
-          />
-        </div>
-        <Badge variant="secondary" className="gap-1 text-[10px] font-normal">
-          <WifiOff className="size-3" />
-          {t('Local · no internet')}
-        </Badge>
-        <p className="text-muted-foreground">
-          {t(
-            'Paste the access key from Work Buddy → Settings → Browser extension. Activity is delivered over the local bridge while both apps run; nothing leaves this PC and no cloud quota is used.',
-          )}
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <Input
-            type="password"
-            autoComplete="off"
-            className="h-7 min-w-0 flex-1 basis-40 text-xs"
-            aria-label={t('Extension access key')}
-            placeholder={status?.local.hasKey ? '••••••••' : t('Extension access key')}
-            value={accessKey}
-            onChange={(e) => setAccessKey(e.target.value)}
-          />
-          <Button
-            size="xs"
-            disabled={busy || (!accessKey.trim() && !status?.local.hasKey)}
-            onClick={() => {
-              const permission = chrome.permissions.request({
-                origins: [`${WORK_BUDDY_LOCAL_URL}/*`],
-              });
-              void run(async () => {
-                if (!(await permission)) throw Error('Allow access to Work Buddy on this PC first');
-                await featureRequest({
-                  type: 'workBuddyConfigureLocal',
-                  config: { enabled: true, ...(accessKey.trim() ? { accessKey } : {}) },
-                });
-                setAccessKey('');
-              });
-            }}
-          >
-            {t('Connect to Work Buddy on this PC')}
-          </Button>
-        </div>
-        {status?.local.hasKey && (
-          <p className="text-muted-foreground">
-            {t('Last delivered')}: {when(status.local.lastDeliveredAt)}
-          </p>
-        )}
-        {status?.local.error && (
-          <p role="alert" className="text-destructive">
-            {errorText(status.local.error)}
-          </p>
-        )}
-      </section>
-
-      <section aria-label={t('Cloud sync')} className="space-y-2 rounded-lg border p-3">
+      <section aria-label={t('Cloud backup')} className="space-y-2 rounded-lg border p-3">
         <div className="flex items-center justify-between gap-2">
           <strong className="flex min-w-0 items-center gap-2">
             <Cloud size={14} className="shrink-0" />
-            {t('Cloud sync')}
+            {t('Cloud backup')}
           </strong>
           <Switch
             aria-label={t('Send browser activity to Work Buddy')}
@@ -198,48 +111,21 @@ export function WorkBuddyConnection() {
         </Badge>
         <p className="text-muted-foreground">
           {t(
-            'Reaches Work Buddy through the internet, also on another PC. Convex keeps only a backup copy.',
+            'Once a day, retained activity is copied to your own Convex deployment, where Work Buddy can read it on any PC. Sync now uploads immediately.',
           )}
         </p>
         {status?.hasKey && (
-          <>
-            <div className="flex items-center justify-between gap-2">
-              <span>{t('Cloud backup every')}</span>
-              <Select
-                disabled={busy}
-                value={String(status.cloudIntervalMinutes)}
-                onValueChange={(value) =>
-                  void run(() =>
-                    featureRequest({
-                      type: 'workBuddyConfigure',
-                      config: {
-                        enabled: status.enabled,
-                        siteUrl: status.siteUrl,
-                        deviceId: status.deviceId,
-                        cloudIntervalMinutes: Number(value),
-                      },
-                    }),
-                  )
-                }
-              >
-                <SelectTrigger className="compact-select w-32" aria-label={t('Cloud backup every')}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {CLOUD_INTERVALS.map((minutes) => (
-                    <SelectItem key={minutes} value={String(minutes)}>
-                      {intervalLabel(minutes)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <p className="break-all text-muted-foreground">
-              {t('Paired PC')}: {status.deviceId}
-              <br />
-              {t('Last synced')}: {when(status.lastSyncedAt)}
-            </p>
-          </>
+          <p className="break-all text-muted-foreground">
+            {t('Paired PC')}: {status.deviceId}
+            <br />
+            {t('Last synced')}: {when(status.lastSyncedAt)}
+            {status.enabled && (
+              <>
+                <br />
+                {t('Next backup')}: {status.syncing ? t('Syncing…') : when(status.nextCloudAt)}
+              </>
+            )}
+          </p>
         )}
         <div className="flex flex-wrap gap-2">
           <Button size="xs" variant="outline" disabled={busy} onClick={importConnection}>
@@ -279,7 +165,7 @@ export function WorkBuddyConnection() {
             </Button>
           </div>
         )}
-        <p className="text-[10px] text-muted-foreground">
+        <p className="text-[11px] text-muted-foreground">
           {t(
             'Import .env.workbuddy-sync from your PC. Its write key stays in this extension profile; it is not included in the build or backups. Local deletions update the cloud copy on the next successful sync. Cloud retention is at most 90 days.',
           )}

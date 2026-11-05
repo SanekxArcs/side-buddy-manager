@@ -16,6 +16,7 @@ const snapshot = z
     nodes: z.array(nodeSchema).max(50000),
     rules: z.array(ruleSchema).max(5000),
     liveNodeIds: z.array(id).max(50000).optional(),
+    automatic: z.boolean().optional(),
   })
   .strict();
 const openTab = z

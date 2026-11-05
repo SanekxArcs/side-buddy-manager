@@ -240,7 +240,7 @@ export function StatusSettings({ state, run }: { state: State; run: Run }) {
                   onClick={() => edit(status)}
                 >
                   <span className="block truncate">{status.name}</span>
-                  <span className="block text-[9px] font-normal text-muted-foreground">
+                  <span className="block text-[10px] font-normal text-muted-foreground">
                     {count} {t(' used')}
                   </span>
                 </button>

@@ -159,7 +159,8 @@ export function DeleteContainersDialog({
   busy: boolean;
   error: ReactNode;
   onCancel: () => void;
-  onConfirm: () => Promise<void>;
+  /** `withContents` also closes the open tabs inside and removes links, folders and rules. */
+  onConfirm: (withContents: boolean) => Promise<void>;
 }) {
   return (
     <Dialog
@@ -183,14 +184,32 @@ export function DeleteContainersDialog({
                     'Its folders and tabs move to its parent, or Inbox for a workspace. Open tabs and saved links are kept.',
                   )
                 : t('This container is empty.')}
+            {(folders || hasContents) && (
+              <>
+                {' '}
+                {t(
+                  'Delete with contents also closes the open tabs inside and removes saved links, nested folders and rules. Undo brings everything back.',
+                )}
+              </>
+            )}
           </DialogDescription>
         </DialogHeader>
         {error}
-        <div className="flex justify-end gap-1.5">
+        <div className="flex flex-wrap justify-end gap-1.5">
           <Button size="xs" variant="outline" onClick={onCancel}>
             {t('Cancel')}
           </Button>
-          <Button size="xs" disabled={busy} onClick={() => void onConfirm()}>
+          {(folders || hasContents) && (
+            <Button
+              size="xs"
+              variant="destructive"
+              disabled={busy}
+              onClick={() => void onConfirm(true)}
+            >
+              {t('Delete with contents')}
+            </Button>
+          )}
+          <Button size="xs" disabled={busy} onClick={() => void onConfirm(false)}>
             {folders || hasContents ? t('Delete & keep contents') : t('Delete')}
           </Button>
         </div>

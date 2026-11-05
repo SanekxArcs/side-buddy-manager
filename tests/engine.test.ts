@@ -399,6 +399,7 @@ describe('serialized browser reconciliation', () => {
     const h = harness();
     h.addTab(1, 'https://a.test');
     let e = new Engine(h.api, h.repo);
+    await e.execute({ type: 'edit', id: INBOX, closePolicy: 'ask' });
     let s = (await e.execute({ type: 'read' })) as State;
     const id = s.bindings[0]!.nodeId;
     h.tabs.splice(0);
@@ -526,6 +527,55 @@ describe('serialized browser reconciliation', () => {
     expect(h.tabs).toHaveLength(1);
     expect(s.mappings).toHaveLength(0);
     expect(h.mocks.tabs.remove).not.toHaveBeenCalled();
+  });
+  it('deletes a container with its contents: closes tabs, trashes links, drops rules; undo restores', async () => {
+    const h = harness();
+    h.addTab(1, 'https://a.test');
+    h.addTab(2, 'https://b.test');
+    const e = new Engine(h.api, h.repo);
+    let s = (await e.execute({
+      type: 'create',
+      kind: 'folder',
+      title: 'F',
+      parentId: INBOX,
+    })) as State;
+    const f = s.nodes.find((n) => n.title === 'F')!;
+    s = (await e.execute({
+      type: 'create',
+      kind: 'folder',
+      title: 'Sub',
+      parentId: f.id,
+    })) as State;
+    const sub = s.nodes.find((n) => n.title === 'Sub')!;
+    s = (await e.execute({
+      type: 'create',
+      kind: 'tab',
+      title: 'Saved',
+      url: 'https://saved.test',
+      parentId: sub.id,
+    })) as State;
+    const live = s.bindings.find((b) => b.tabId === 1)!.nodeId;
+    await e.execute({ type: 'move', id: live, parentId: f.id });
+    await e.execute({
+      type: 'ruleUpsert',
+      rule: {
+        id: 'r',
+        folderId: sub.id,
+        kind: 'domain',
+        pattern: 'x.test',
+        enabled: true,
+        priority: 1,
+      },
+    });
+    s = (await e.execute({ type: 'deleteContainer', id: f.id, withContents: true })) as State;
+    expect(h.mocks.tabs.remove).toHaveBeenCalledWith(1);
+    expect(s.nodes.map((n) => n.title)).not.toEqual(expect.arrayContaining(['F', 'Sub', 'Saved']));
+    expect(s.nodes.some((n) => n.id === live)).toBe(false);
+    expect(s.bindings.map((b) => b.tabId)).toEqual([2]);
+    expect(s.rules).toEqual([]);
+    expect(s.trash!.map((x) => x.node.title).sort()).toEqual(['Saved', 'https://a.test']);
+    s = (await e.execute({ type: 'undo' })) as State;
+    expect(s.nodes.map((n) => n.title)).toEqual(expect.arrayContaining(['F', 'Sub', 'Saved']));
   });
   it('reports API failures, saves a recovery snapshot, and keeps the command queue usable', async () => {
     const h = harness();

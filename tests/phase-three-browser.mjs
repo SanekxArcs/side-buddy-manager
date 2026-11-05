@@ -158,6 +158,8 @@ try {
         ?.getAttribute('tabindex') === '0',
   );
   await page.keyboard.press('Shift+Tab');
+  assert.equal(await page.locator(':focus').getAttribute('aria-label'), 'Folder');
+  await page.keyboard.press('Shift+Tab');
   assert.equal(await page.locator(':focus').getAttribute('aria-label'), 'New tab');
   await page.keyboard.press('Shift+Tab');
   await page.waitForFunction(
@@ -268,10 +270,12 @@ try {
       );
     };
   }, project.id);
-  await page.getByRole('button', { name: 'AI group', exact: true }).click();
+  await page.getByRole('button', { name: 'Auto group', exact: true }).click();
   assert.equal(
-    await page.getByLabel('AI grouping scope', { exact: true }).inputValue(),
-    project.id,
+    (
+      await page.getByRole('combobox', { name: 'AI grouping scope', exact: true }).textContent()
+    ).trim(),
+    project.title,
   );
   // Open tabs only first: the precise payload check below covers scope and exclusions.
   await page.getByRole('switch', { name: 'Include saved links in AI grouping' }).click();
@@ -305,12 +309,13 @@ try {
   );
   const palette = await context.newPage();
   await palette.goto(`chrome-extension://${id}/palette.html`);
-  await palette.getByLabel('Find project, folder or tab', { exact: true }).waitFor();
+  await palette.getByLabel('Find a workspace, folder or tab', { exact: true }).waitFor();
   await page.bringToFront();
   await page.getByRole('button', { name: 'General settings', exact: true }).click();
-  await page.getByLabel('Language', { exact: true }).selectOption('uk');
+  await page.getByRole('combobox', { name: 'Language', exact: true }).click();
+  await page.getByRole('option', { name: 'Українська', exact: true }).click();
   await page.getByRole('heading', { name: 'Налаштування', exact: true }).waitFor();
-  await palette.getByLabel('Знайти проєкт, теку чи вкладку', { exact: true }).waitFor();
+  await palette.getByLabel('Знайти простір, теку чи вкладку', { exact: true }).waitFor();
   assert.equal(await page.locator('html').getAttribute('lang'), 'uk');
   await mkdir(path.join(root, 'screenshots'), { recursive: true });
   for (const width of [240, 300, 380]) {
@@ -324,9 +329,10 @@ try {
     path: path.join(root, 'screenshots/phase-three-uk.png'),
     animations: 'disabled',
   });
-  await page.getByLabel('Мова', { exact: true }).selectOption('pl');
+  await page.getByRole('combobox', { name: 'Мова', exact: true }).click();
+  await page.getByRole('option', { name: 'Polski', exact: true }).click();
   await page.getByRole('heading', { name: 'Ustawienia', exact: true }).waitFor();
-  await palette.getByLabel('Znajdź projekt, folder lub kartę', { exact: true }).waitFor();
+  await palette.getByLabel('Znajdź obszar, folder lub kartę', { exact: true }).waitFor();
   await page.reload();
   await page.getByLabel('Foldery i karty obszaru', { exact: true }).waitFor();
   assert.equal(await page.locator('html').getAttribute('lang'), 'pl');

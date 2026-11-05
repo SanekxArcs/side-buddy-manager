@@ -35,12 +35,13 @@ _Screenshots use demonstration data from automated browser scenarios, not a live
 ## Features
 
 - **Nested workspaces and projects.** Organize folders and subfolders with notes, statuses, favorites, and domain/URL routing rules.
-- **Live tabs and saved links, together.** Save and close tabs without losing their place. Saved home addresses and custom names stay with an item as you browse.
+- **Live tabs and saved links, together.** Save and close tabs without losing their place. Saved addresses and custom names stay with an item as you browse.
 - **Customizable pinned grid.** Keep frequently used tabs close, including saved pins that are not currently open.
-- **Fast local search.** Search tabs, links, folders, and projects with keyboard navigation, accent-insensitive matching, and typo tolerance. Native bookmark search is opt-in.
+- **Fast local search.** Search tabs, links, folders, and workspaces with keyboard navigation, accent-insensitive matching, and typo tolerance. Native bookmark search is opt-in.
 - **Chrome integration.** Use optional native tab groups, move live tabs between windows, and follow the active tab in the tree.
-- **Less clutter, fewer accidents.** Review duplicates, archive folders, sleep tabs, and protect important tabs with **Keep open** and **Never sleep**.
-- **Recovery and backups.** Use undo/redo, snapshots, Recently removed, workspace exports, and full JSON backup/restore with a review step.
+- **Less clutter, fewer accidents.** Review duplicates, archive folders, sleep tabs by hand or after idle minutes, save & close stale tabs after days, and protect important tabs with **Keep open** and **Never sleep**.
+- **Recovery and backups.** Use undo/redo, snapshots, automatic 15-minute snapshots, Recently removed, workspace exports, Markdown/HTML/links export, and full JSON backup/restore with a review step.
+- **Keyboard and right-click.** Bind commands for the panel, save & close, sleep, jump to the current tab and workspace switching; file pages and links from the context menu.
 - **Make it yours.** Dark and light themes, a separate accent color, reduced-motion support, and English, Ukrainian, and Polish interfaces.
 - **Optional activity tracking.** Record foreground activity with privacy controls, retention, project attribution, and day exports. Export all retained history as JSON for Claude from the Day recap section, including recorded intervals, tracker settings, rules, and saved AI recaps. The file stays local until you choose to upload it; deleted or expired history cannot be recovered. New installations start paused.
 - **Optional Gemini AI.** Review grouping suggestions, find related links, or prepare a day recap using your own API key. Analysis itself never reorganizes tabs.
@@ -51,7 +52,7 @@ See the [feature guide](docs/FEATURES.md) for workflows and optional integration
 
 ### Build from source
 
-Requirements: **Node.js 22.12+**, npm, and **Chrome 116+**. Local setup and CI use the checked-in lockfile.
+Requirements: **Node.js 22.12+** (see `.nvmrc`), npm, and **Chrome 116+**. Local setup and CI use the checked-in lockfile.
 
 ```sh
 git clone https://github.com/SanekxArcs/tabs-manager.git
@@ -92,13 +93,13 @@ The tab library lives in the extension's local IndexedDB; settings use local Chr
 | `idle`                   | Exclude Chrome-reported idle/locked periods from activity recording.        |
 | `favicon`                | Display site icons through Chrome's favicon API.                            |
 | `activeTab`, `scripting` | Open search on the current page after a user action.                        |
+| `contextMenus`           | "Save page to…" and "Save link to…" in the right-click menu.                |
 | `bookmarks` — optional   | Search native bookmark titles, URLs, and folder paths; no bookmark editing. |
 
 Additional host access is optional:
 
 - **Google Gemini:** `generativelanguage.googleapis.com`, for explicit AI actions using your key. Review selected titles, URLs, or recap evidence before sending.
-- **Work Buddy on this PC:** `http://127.0.0.1:49837`, for an explicitly enabled local connection.
-- **Work Buddy cloud:** `https://*.convex.site`, for your configured deployment. It shares activity/project data, not the saved-tab library.
+- **Work Buddy cloud backup:** `https://*.convex.site`, for your configured deployment. Once a day it uploads activity/project data, not the saved-tab library.
 
 **Backups are unencrypted.** Full backups include library data, retained activity, recaps, and preferences; a Gemini key can be explicitly included. Work Buddy keys are excluded. Never commit backups, connection files, or personal screenshots to GitHub.
 
@@ -127,23 +128,9 @@ npm run test:all-browser
 
 Automated checks do not prove live AI quality, native permission prompts, OS shortcut delivery, docked-panel placement, or real-profile restart behavior. See [verification notes](VERIFICATION.md) for coverage and manual boundaries.
 
-### Stable unpacked installation and packaging
+### Packaging
 
-`npm run build` and `npm run zip` also copy the build into a stable unpacked directory. The destination is resolved in this order:
-
-1. The `NESTED_TABS_INSTALL_DIR` environment variable.
-2. `unpackedDirectory` in a gitignored `.nested-install.json` at the repository root.
-3. A sibling directory named `nested-tab-manager-chrome`.
-
-To keep copies inside this checkout, create `.nested-install.json`:
-
-```json
-{
-  "unpackedDirectory": "./build/unpacked"
-}
-```
-
-Run `npm run build` and load that directory in Chrome. `npm run zip` also creates a distributable ZIP under `.output/`. Reload Chrome after updates and keep the loaded path stable.
+`npm run build` writes the extension to `.output/chrome-mv3`; load that directory in Chrome and click **Reload** after updates. `npm run zip` also creates a distributable ZIP under `.output/`.
 
 ### Project layout
 
@@ -156,7 +143,7 @@ Run `npm run build` and load that directory in Chrome. `npm run zip` also create
 | `lib/`, `shared/` | UI helpers, localization, and shared types/utilities.                            |
 | `public/`         | Extension icons and bundled notices.                                             |
 | `tests/`          | Unit/integration tests and production-extension browser scenarios.               |
-| `scripts/`        | Aggregate browser checks and stable-install copying.                             |
+| `scripts/`        | Aggregate browser checks.                                                        |
 
 ## Limitations
 
@@ -170,6 +157,8 @@ Run `npm run build` and load that directory in Chrome. `npm run zip` also create
 
 Bug reports and focused improvements are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup, validation, and bug-report guidance. Do not attach private backups or credentials to a public issue.
 
+The extension is free. If it saves you time, you can [support the author](https://tunerfest.app/support). **Settings → Advanced → About** inside the extension links to this repository, the issue tracker and the support page.
+
 ## License
 
-A project-wide license has not been selected yet. Public source availability alone is not an open-source license. Third-party shadcn/ui notices are preserved in [SHADCN-LICENSE.md](SHADCN-LICENSE.md); they do not license the whole project.
+[MIT](LICENSE). Download it, build it, study it and change it freely; keep the copyright notice. Third-party shadcn/ui notices are preserved in [SHADCN-LICENSE.md](SHADCN-LICENSE.md).

@@ -67,7 +67,7 @@ function fixture(): FullBackup {
     rules: s.rules,
     liveNodeIds: ['tab'],
   };
-  s.snapshots = [snapshot];
+  s.snapshots = [snapshot, { ...snapshot, id: 'auto', automatic: true }];
   s.history = [{ ...snapshot, id: 'undo' }];
   s.redo = [{ ...snapshot, id: 'redo' }];
   s.trash = [{ id: 'trash', at: Date.now(), node: { ...tab, id: 'deleted' } }];

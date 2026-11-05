@@ -74,7 +74,9 @@ try {
   let state = await read();
   const ws = state.nodes.find((n) => n.title === 'Smoke workspace');
   assert.ok(ws);
-  assert.equal(ws.closePolicy, 'ask');
+  // New workspaces save on close; this flow checks the opt-in "ask" policy.
+  assert.equal(ws.closePolicy, 'save');
+  await command({ type: 'edit', id: ws.id, closePolicy: 'ask' });
   await page.getByRole('combobox', { name: 'Workspace', exact: true }).click();
   await page.getByRole('option', { name: 'Smoke workspace', exact: true }).click();
   await page.getByRole('button', { name: 'Folder', exact: true }).click();
@@ -186,7 +188,7 @@ try {
   state = await command({ type: 'reconcile' });
   const pending = state.nodes.find((n) => n.pending && n.parentId === folder.id);
   assert.ok(pending);
-  await page.getByRole('button', { name: /Pending closures/ }).click();
+  await page.getByRole('button', { name: /Closed tabs to review/ }).click();
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   state = await read();
   assert.equal(state.nodes.find((n) => n.id === pending.id).pending, false);
@@ -202,10 +204,8 @@ try {
     url: 'https://example.com/notes',
     parentId: folder.id,
   });
-  await page
-    .getByRole('button', { name: 'Search all projects · Alt+Shift+K', exact: true })
-    .click();
-  await page.getByLabel('Find project, folder or tab').fill('Browser');
+  await page.getByRole('button', { name: 'Search everything · Alt+Shift+K', exact: true }).click();
+  await page.getByLabel('Find a workspace, folder or tab').fill('Browser');
   await page.getByRole('option').filter({ hasText: 'Browser notes' }).waitFor();
   await page.bringToFront();
   await page.keyboard.press('Escape');
@@ -295,10 +295,8 @@ try {
   );
   assert.ok(state.bindings.find((b) => b.nodeId === pinNodes[0]).pinned);
   // Compact global search includes pinned entries without filtering the pinned strip.
-  await page
-    .getByRole('button', { name: 'Search all projects · Alt+Shift+K', exact: true })
-    .click();
-  await page.getByLabel('Find project, folder or tab').fill('pinned=one');
+  await page.getByRole('button', { name: 'Search everything · Alt+Shift+K', exact: true }).click();
+  await page.getByLabel('Find a workspace, folder or tab').fill('pinned=one');
   await page.getByRole('option').first().waitFor();
   await page.bringToFront();
   await page.keyboard.press('Escape');
@@ -435,7 +433,7 @@ try {
   await page.getByRole('button', { name: 'Close item details', exact: true }).click();
   await page
     .locator(`[data-node-id="${quickCloseId}"]`)
-    .getByRole('button', { name: /^Close saved tab / })
+    .getByRole('button', { name: /^Save and close / })
     .click();
   await page.waitForFunction(async (id) => {
     const r = await chrome.runtime.sendMessage({
@@ -449,7 +447,7 @@ try {
   }, quickCloseId);
   await page
     .locator(`[data-node-id="${quickCloseId}"]`)
-    .getByRole('button', { name: /^Remove saved place / })
+    .getByRole('button', { name: /^Remove saved address / })
     .click();
   assert.equal(
     await worker.evaluate(async (id) => {
@@ -527,11 +525,11 @@ try {
     .filter((n) => n.title === 'Rapid remove A' || n.title === 'Rapid remove B')
     .map((n) => n.id);
   await page
-    .getByRole('button', { name: 'Remove saved place Rapid remove B', exact: true })
+    .getByRole('button', { name: 'Remove saved address Rapid remove B', exact: true })
     .waitFor();
   await page.evaluate((ids) => {
     for (const id of ids)
-      document.querySelector(`[data-node-id="${id}"] button[title="Remove saved place"]`).click();
+      document.querySelector(`[data-node-id="${id}"] button[title="Remove saved address"]`).click();
   }, rapidIds);
   await page.waitForFunction(async (ids) => {
     const r = await chrome.runtime.sendMessage({

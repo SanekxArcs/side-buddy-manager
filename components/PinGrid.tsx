@@ -1,6 +1,6 @@
 import { t } from '../lib/i18n';
 import { useState, type ReactNode } from 'react';
-import { useDroppable } from '@dnd-kit/core';
+import { useDndContext, useDroppable } from '@dnd-kit/core';
 import { Grid2X2 } from 'lucide-react';
 import { pinLayout, gridConfig, type Tile } from '../core/pin-grid';
 import { workspace, type State, type TreeNode } from '../core/model';
@@ -10,13 +10,19 @@ import { Input } from './ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { m } from './motion';
-function Cell({ x, y }: { x: number; y: number }) {
+function Cell({ x, y, visible }: { x: number; y: number; visible: boolean }) {
   const drop = useDroppable({ id: `pin-cell:${x}:${y}` });
   return (
     <div
       ref={drop.setNodeRef}
       data-pin-cell={`${x}:${y}`}
-      className={`aspect-square min-w-0 rounded-lg border border-dashed transition-colors duration-150 ${drop.isOver ? 'border-primary bg-primary/20' : 'border-border/25 bg-muted/10'}`}
+      className={`aspect-square min-w-0 rounded-lg border transition-colors duration-150 ${
+        drop.isOver
+          ? 'border-dashed border-primary bg-primary/20'
+          : visible
+            ? 'border-dashed border-border/40 bg-muted/10'
+            : 'border-transparent'
+      }`}
       style={{ gridColumn: x + 1, gridRow: y + 1 }}
     />
   );
@@ -24,13 +30,21 @@ function Cell({ x, y }: { x: number; y: number }) {
 export function PinGrid({
   state,
   workspaceId,
+  dragging = false,
   children,
 }: {
   state: State;
   workspaceId: string;
+  /** A tile is being dragged natively; dnd-kit drags are read from its context. */
+  dragging?: boolean;
   children: ReactNode;
 }) {
   const layout = pinLayout(state, workspaceId);
+  const { active } = useDndContext();
+  const placing = dragging || !!active;
+  // Empty cells show only while placing a tile; otherwise the grid ends at the last tile.
+  const usedRows = Math.max(1, ...[...layout.tiles.values()].map((tile) => tile.y + tile.h));
+  const rows = placing ? layout.totalRows : usedRows;
   return (
     <m.div
       layoutScroll
@@ -41,8 +55,13 @@ export function PinGrid({
         className="grid gap-1.5"
         style={{ gridTemplateColumns: `repeat(${layout.columns},minmax(0,1fr))` }}
       >
-        {Array.from({ length: layout.columns * layout.totalRows }, (_, i) => (
-          <Cell key={i} x={i % layout.columns} y={Math.floor(i / layout.columns)} />
+        {Array.from({ length: layout.columns * rows }, (_, i) => (
+          <Cell
+            key={i}
+            x={i % layout.columns}
+            y={Math.floor(i / layout.columns)}
+            visible={placing}
+          />
         ))}
         {children}
       </div>
@@ -68,14 +87,14 @@ export function PinGridSettings({
           size="icon-xs"
           aria-label={t('Configure pinned grid')}
           title={t('Configure pinned grid')}
-          className="ml-auto size-5"
+          className="size-6 text-muted-foreground"
         >
-          <Grid2X2 className="size-3" />
+          <Grid2X2 className="size-3.5" />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-56 max-w-[calc(100vw-16px)] space-y-3 p-3 text-xs">
         <p className="font-medium">{t('Pinned grid')}</p>
-        <p className="text-[10px] text-muted-foreground">
+        <p className="text-[11px] text-muted-foreground">
           {t(
             'Drag tiles to any cell. Right-click a tile to change its size or icon. Extra rows appear when needed.',
           )}

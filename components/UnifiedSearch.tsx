@@ -58,6 +58,21 @@ export function UnifiedSearch({
     total: number;
   }>();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // AI search shows up once a Gemini key is saved; until then one link leads to the setup.
+  const [aiReady, setAIReady] = useState(false);
+  useEffect(() => {
+    const read = () =>
+      void chrome.storage.local
+        .get('nestedAI')
+        .then((v) => setAIReady(!!(v.nestedAI as { apiKey?: string } | undefined)?.apiKey))
+        .catch(() => setAIReady(false));
+    read();
+    const listener = (changes: Record<string, unknown>, area: string) => {
+      if (area === 'local' && 'nestedAI' in changes) read();
+    };
+    chrome.storage.onChanged.addListener(listener);
+    return () => chrome.storage.onChanged.removeListener(listener);
+  }, []);
   const input = useRef<HTMLInputElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
   const bm = useBookmarks();
@@ -180,8 +195,8 @@ export function UnifiedSearch({
           aria-expanded="true"
           aria-controls="search-results"
           aria-activedescendant={results[index] ? `search-${key(results[index]!)}` : undefined}
-          aria-label={t('Find project, folder or tab')}
-          placeholder={t('Tabs, projects and bookmarks…')}
+          aria-label={t('Find a workspace, folder or tab')}
+          placeholder={t('Tabs, folders and bookmarks…')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           className="h-8 min-w-0 border-0 bg-transparent text-sm! shadow-none focus-visible:ring-0"
@@ -199,7 +214,7 @@ export function UnifiedSearch({
             ['tabs', 'Tabs'],
             ['saved', 'Saved'],
             ['bookmarks', 'Bookmarks'],
-            ['projects', 'Projects'],
+            ['projects', 'Workspaces'],
           ] as const
         ).map(([id, label]) => (
           <Button
@@ -207,7 +222,7 @@ export function UnifiedSearch({
             size="xs"
             variant="ghost"
             aria-pressed={filter === id}
-            className="relative isolate h-6 px-1.5 text-[10px]"
+            className="relative isolate h-6 px-1.5 text-[11px]"
             onClick={() => setFilter(id)}
           >
             {filter === id && <Pill id="search-filter" />}
@@ -219,47 +234,63 @@ export function UnifiedSearch({
         <Button
           size="xs"
           variant="ghost"
-          className="h-6 px-1 text-[10px]"
+          className="h-6 px-1 text-[11px]"
           onClick={() => void bm.toggle()}
         >
           <Bookmark className="size-3" />
           {bm.enabled ? t('Bookmarks on') : t('Include bookmarks')}
         </Button>
-        <Button
-          size="xs"
-          variant="ghost"
-          className="ml-auto h-6 px-1 text-[10px]"
-          disabled={busy || query.trim().length < 2}
-          onClick={async () => {
-            setBusy(true);
-            setError('');
-            const q = query,
-              f = filter;
-            try {
-              const data = await featureRequest<{
-                items: SearchItem[];
-                considered: number;
-                total: number;
-              }>({ type: 'aiSearch', query: q, filter: f });
-              setAI({ ...data, query: q, filter: f });
-            } catch (e) {
-              setError(String(e));
-            } finally {
-              setBusy(false);
-            }
-          }}
-        >
-          <Sparkles className="size-3" />
-          {busy ? t('Searching…') : t('Ask AI')}
-        </Button>
-        <Button
-          size="icon-xs"
-          variant="ghost"
-          aria-label={t('AI search settings')}
-          onClick={() => setSettingsOpen(true)}
-        >
-          <Settings2 className="size-3" />
-        </Button>
+        {!aiReady && (
+          <Button
+            size="xs"
+            variant="ghost"
+            className="ml-auto h-6 px-1 text-[11px] text-muted-foreground"
+            title={t('Set up AI in Settings → AI to search by meaning.')}
+            onClick={() => setSettingsOpen(true)}
+          >
+            <Sparkles className="size-3" />
+            {t('Set up AI')}
+          </Button>
+        )}
+        {aiReady && (
+          <Button
+            size="xs"
+            variant="ghost"
+            className="ml-auto h-6 px-1 text-[11px]"
+            disabled={busy || query.trim().length < 2}
+            onClick={async () => {
+              setBusy(true);
+              setError('');
+              const q = query,
+                f = filter;
+              try {
+                const data = await featureRequest<{
+                  items: SearchItem[];
+                  considered: number;
+                  total: number;
+                }>({ type: 'aiSearch', query: q, filter: f });
+                setAI({ ...data, query: q, filter: f });
+              } catch (e) {
+                setError(String(e));
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            <Sparkles className="size-3" />
+            {busy ? t('Searching…') : t('Ask AI')}
+          </Button>
+        )}
+        {aiReady && (
+          <Button
+            size="icon-xs"
+            variant="ghost"
+            aria-label={t('AI search settings')}
+            onClick={() => setSettingsOpen(true)}
+          >
+            <Settings2 className="size-3.5" />
+          </Button>
+        )}
       </div>
       {(error || bm.error) && (
         <p role="alert" className="shrink-0 break-words px-3 py-2 text-[11px] text-destructive">
@@ -290,7 +321,7 @@ export function UnifiedSearch({
               <p
                 role="presentation"
                 aria-hidden="true"
-                className="px-2 py-2 text-[10px] text-primary"
+                className="px-2 py-2 text-[11px] text-primary"
               >
                 {t('Suggested by AI')}
               </p>
@@ -320,14 +351,14 @@ export function UnifiedSearch({
                 <span className="block truncate text-xs">
                   <Mark text={n.title} query={query} />
                 </span>
-                <span className="block truncate text-[10px] text-muted-foreground">
+                <span className="block truncate text-[11px] text-muted-foreground">
                   <Mark
                     text={n.path + (n.homeUrl || n.url ? ` · ${n.homeUrl || n.url}` : '')}
                     query={query}
                   />
                 </span>
               </span>
-              <span className="shrink-0 text-[9px] text-muted-foreground">
+              <span className="shrink-0 text-[10px] text-muted-foreground">
                 {n.archived && t('Archived · ')}
                 {n.kind === 'bookmark'
                   ? t('Bookmark')
@@ -339,13 +370,13 @@ export function UnifiedSearch({
                         : t('Tab')
                     : n.kind === 'folder'
                       ? t('Folder')
-                      : t('Project')}
+                      : t('Workspace')}
               </span>
             </button>
           </m.div>
         ))}
       </m.div>
-      <footer className="flex shrink-0 flex-wrap justify-between gap-1 border-t px-3 py-2 text-[9px] text-muted-foreground">
+      <footer className="flex shrink-0 flex-wrap justify-between gap-1 border-t px-3 py-2 text-[10px] text-muted-foreground">
         <span>{t('↑ ↓ navigate · Enter open · Esc close')}</span>
         <span>
           {currentAI

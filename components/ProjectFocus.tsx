@@ -15,8 +15,8 @@ export function ProjectFocus({ state }: { state: State }) {
     folders.map((folder) => [folder.id, projectDuration(state, data?.rows ?? [], folder.id)]),
   );
   return (
-    <section className="min-w-0 space-y-1" aria-label={t('Project timing')}>
-      <label className="flex min-w-0 items-center gap-2 text-[10px]">
+    <section className="min-w-0 space-y-1" aria-label={t('Folder timing')}>
+      <label className="flex min-w-0 items-center gap-2 text-[11px]">
         <span className="shrink-0 text-muted-foreground">{t('Working on')}</span>
         <Select
           value={selected ?? 'automatic'}
@@ -30,7 +30,7 @@ export function ProjectFocus({ state }: { state: State }) {
         >
           <SelectTrigger
             aria-label={t('Working on')}
-            className="compact-select min-w-0 flex-1 text-[10px]"
+            className="compact-select min-w-0 flex-1 text-[11px]"
           >
             <SelectValue />
           </SelectTrigger>
@@ -53,17 +53,17 @@ export function ProjectFocus({ state }: { state: State }) {
         </Select>
       </label>
       {data && (
-        <p className="text-[9px] text-muted-foreground">
+        <p className="text-[11px] text-muted-foreground">
           {!data.settings.enabled
             ? t('Tracking paused')
             : selected
-              ? t('Shared tabs count toward this project until you switch back to Automatic.')
-              : t('Time follows each tab’s project folder.')}{' '}
+              ? t('Shared tabs count toward this folder until you switch back to Automatic.')
+              : t('Time follows each tab’s folder.')}{' '}
           {selected && formatActivity(totals.get(selected) ?? 0)}
         </p>
       )}
       {error && (
-        <p role="alert" className="text-[10px] text-destructive">
+        <p role="alert" className="text-[11px] text-destructive">
           {errorText(error)}
         </p>
       )}

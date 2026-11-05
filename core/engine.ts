@@ -28,6 +28,9 @@ import {
   type FolderRule,
   type Color,
   type State,
+  AUTO_SNAPSHOT_LIMIT,
+  PREFERENCE_KEYS,
+  workspace,
 } from './model';
 import { exportBackup, importBackup } from './backup';
 import { parseCommand } from './commands';
@@ -102,9 +105,10 @@ export type Command =
   | { type: 'move'; id: string; parentId: string; beforeId?: string }
   | { type: 'native'; id: string; enabled: boolean }
   | {
-      type: 'open' | 'close' | 'saveClose' | 'closeRemove' | 'remove' | 'deleteContainer';
+      type: 'open' | 'close' | 'saveClose' | 'closeRemove' | 'remove';
       id: string;
     }
+  | { type: 'deleteContainer'; id: string; withContents?: boolean }
   | { type: 'resolve'; id: string; decision: 'save' | 'remove' }
   | { type: 'replace'; added: number; removed: number }
   | { type: 'pin'; id: string; pinned: boolean }
@@ -124,7 +128,7 @@ export type Command =
         | 'dismissArchiveHint';
       id: string;
     }
-  | { type: 'returnSeparated' }
+  | { type: 'returnSeparated'; id?: string }
   | {
       type: 'bulk';
       ids: string[];
@@ -135,9 +139,12 @@ export type Command =
         | 'open'
         | 'deleteEmptyFolders'
         | 'deleteFolders'
-        | 'removeTabs';
+        | 'removeTabs'
+        | 'sleep';
       parentId?: string;
       beforeId?: string;
+      /** deleteFolders: close the open tabs inside and drop everything else too. */
+      withContents?: boolean;
     }
   | { type: 'ruleUpsert'; rule: FolderRule; expectedRouting?: string }
   | { type: 'ruleDelete' | 'restoreTrash' | 'restoreSnapshot' | 'deleteSnapshot'; id: string }
@@ -162,7 +169,19 @@ export type Command =
       requestId: string;
     }
   | { type: 'sort'; id: string; by: 'title' | 'domain' }
-  | { type: 'preferences'; foldersFirst?: boolean; archiveAfterDays?: number };
+  | {
+      type: 'preferences';
+      foldersFirst?: boolean;
+      archiveAfterDays?: number;
+      sleepAfterMinutes?: number;
+      staleTabDays?: number;
+      switchToExisting?: boolean;
+      nestByOpener?: boolean;
+      groupFromPins?: boolean;
+    }
+  /** Timer-driven housekeeping; each returns without changes when its setting is off. */
+  | { type: 'autoSleep' | 'autoSaveClose' | 'autoSnapshot' }
+  | { type: 'sleepWindow'; windowId: number };
 
 export class Engine {
   private tail: Promise<unknown> = Promise.resolve();
@@ -217,7 +236,16 @@ export class Engine {
     if (!force && !this.savePending && signature === this.savedSignature) return;
     const next = { ...s, revision: (s.revision ?? 0) + 1 };
     this.savePending = true;
-    await this.repo.save(next);
+    try {
+      await this.repo.save(next);
+    } catch (e) {
+      const name = (e as { name?: string } | null)?.name ?? '';
+      if (name === 'QuotaExceededError' || /quota/i.test(name))
+        throw Error(
+          'Browser storage is full. Export a backup, then empty Recently removed or delete old snapshots.',
+        );
+      throw e;
+    }
     s.revision = next.revision;
     this.savedSignature = signature;
     this.savePending = false;
@@ -337,13 +365,15 @@ export class Engine {
     if (s.session !== sessionId) {
       this.fresh = true;
       this.formerlyLive = new Set(s.bindings.map((b) => b.nodeId));
-      this.formerBindings = new Map(s.bindings.map((b) => [b.nodeId, b]));
+      // Persisted so a worker restart inside the recovery window keeps same-site rebinding.
+      s.recoveryBindings = s.bindings.map((b) => ({ ...b }));
       s.recoveryIds = [...this.formerlyLive];
       s.recoveryUntil = Date.now() + 120000;
       s.bindings = [];
       s.mappings = [];
       s.session = sessionId;
     }
+    this.formerBindings = new Map((s.recoveryBindings ?? []).map((b) => [b.nodeId, b]));
     this.state = s;
     return s;
   }
@@ -399,8 +429,13 @@ export class Engine {
     const groups = (await this.api.tabGroups.query({})).filter((g) => liveGroups.has(g.id));
     const tabIds = new Set(tabs.map((t) => t.id!));
     const oldBindings = [...s.bindings];
+    const nodeIds = new Set(s.nodes.map((n) => n.id));
     for (const b of oldBindings)
-      if (!tabIds.has(b.tabId) && s.nodes.some((n) => n.id === b.nodeId)) closeNode(s, b.nodeId);
+      if (!tabIds.has(b.tabId) && nodeIds.has(b.nodeId)) closeNode(s, b.nodeId);
+    if (s.recoveryBindings && !this.fresh && Date.now() >= (s.recoveryUntil ?? 0)) {
+      delete s.recoveryBindings;
+      this.formerBindings.clear();
+    }
     s.mappings = s.mappings.filter((m) =>
       groups.some((g) => g.id === m.groupId && g.windowId === m.windowId),
     );
@@ -445,12 +480,20 @@ export class Engine {
           s.nodes.push(n);
           byId.set(n.id, n);
           const opener = this.openerOf(t, url, tabs, oldBindings, byId);
-          if (opener?.parentId) {
+          const openerPinned = opener && oldBindings.find((b) => b.nodeId === opener.id)?.pinned;
+          if (opener && openerPinned && s.groupFromPins !== false) {
+            // The pin itself is not in the tree, so its tabs gather in a folder named
+            // after it, first in the pin's workspace; later tabs join the same folder.
+            moveNode(s, n.id, this.pinFolder(s, opener).id);
+            n.openedFrom = opener.id;
+            inherited.add(n.id);
+          } else if (opener?.parentId) {
             // A tab opened from a link or duplicated lands beside its opener in Chrome;
             // the tree follows, even for folders without a native group.
             const siblings = children(s, opener.parentId);
             const next = siblings[siblings.findIndex((x) => x.id === opener.id) + 1];
             moveNode(s, n.id, opener.parentId, next?.id);
+            n.openedFrom = opener.id;
             inherited.add(n.id);
           }
         }
@@ -584,22 +627,35 @@ export class Engine {
       const target = ruleDestination(s, n);
       if (target) moveNode(s, id, target);
     }
-    // Only disposable Chrome imports are pruned. Saved/pending tabs, nested
-    // folders, rules and user metadata make a folder worth retaining.
+    // Only disposable Chrome imports and emptied pin folders are pruned. Saved/pending
+    // tabs, nested folders, rules and user metadata make a folder worth retaining.
     const parents = new Set(s.nodes.map((n) => n.parentId));
     const mappedFolders = new Set(s.mappings.map((m) => m.folderId));
     const ruleFolders = new Set(s.rules?.map((r) => r.folderId));
+    const keepsContent = (n: TreeNode) =>
+      parents.has(n.id) ||
+      mappedFolders.has(n.id) ||
+      ruleFolders.has(n.id) ||
+      !!(n.notes || n.status || n.icon || n.favorite || n.essential || n.archived);
     s.nodes = s.nodes.filter(
       (n) =>
-        !n.importedGroup ||
         n.type !== 'folder' ||
-        parents.has(n.id) ||
-        mappedFolders.has(n.id) ||
-        ruleFolders.has(n.id) ||
-        n.parentId !== INBOX ||
-        !!(n.notes || n.status || n.icon || n.favorite || n.essential || n.archived),
+        ((n.importedGroup ? keepsContent(n) || n.parentId !== INBOX : true) &&
+          (n.pinSource ? keepsContent(n) : true)),
     );
     initializePinOrder(s);
+  }
+  /** The folder gathering tabs opened from a pin; created first in the pin's workspace. */
+  private pinFolder(s: State, pin: TreeNode): TreeNode {
+    const existing = s.nodes.find(
+      (n) => n.type === 'folder' && n.pinSource === pin.id && !n.archived,
+    );
+    if (existing) return existing;
+    const ws = workspace(s, pin.id).id;
+    const folder = { ...makeNode('folder', pin.title, ws, 0), pinSource: pin.id };
+    s.nodes.push(folder);
+    moveNode(s, folder.id, ws, children(s, ws).find((n) => n.id !== folder.id)?.id);
+    return folder;
   }
   /** The live tab a new tab came from: its Chrome opener, or the original of a duplicate. */
   private openerOf(
@@ -662,6 +718,20 @@ export class Engine {
       if (home && url) n.url = url;
     } else {
       if (!url || !reopenable(url)) throw new Error('Chrome cannot reopen this address.');
+      // The same address is already open somewhere: go there instead of a second copy.
+      const existing =
+        active && s.switchToExisting !== false && /^https?:/.test(url)
+          ? s.bindings.find((x) => {
+              const other = s.nodes.find((o) => o.id === x.nodeId);
+              return other?.url === url;
+            })
+          : undefined;
+      if (existing) {
+        await this.api.windows.update(existing.windowId, { focused: true });
+        await this.api.tabs.update(existing.tabId, { active: true });
+        n.lastAccessed = Date.now();
+        return;
+      }
       const t = await this.api.tabs.create({
         url,
         windowId:
@@ -768,9 +838,32 @@ export class Engine {
       s.nodes.some((n) => n.id === m.folderId && n.nativeEnabled),
     );
   }
-  private async deleteContainer(s: State, id: string) {
+  private async deleteContainer(s: State, id: string, withContents = false) {
     const n = getNode(s, id);
     if (n.type === 'tab' || n.id === INBOX) throw Error('The Inbox cannot be deleted.');
+    if (withContents) {
+      // Everything inside goes: open tabs close in Chrome, saved links land in the trash,
+      // nested folders with their rules and native mappings disappear. Undo restores it.
+      const inside = subtree(s, id).filter((x) => x.id !== id);
+      const ids = new Set(inside.map((x) => x.id));
+      const tabIds = s.bindings.filter((b) => ids.has(b.nodeId)).map((b) => b.tabId);
+      if (tabIds.length) {
+        await this.keepWindowsOpen(tabIds);
+        for (const tabId of tabIds) await this.api.tabs.remove(tabId).catch(() => {});
+      }
+      s.bindings = s.bindings.filter((b) => !ids.has(b.nodeId));
+      s.trash = [
+        ...inside
+          .filter((x) => x.type === 'tab')
+          .map((x) => ({ id: uid(), at: Date.now(), node: structuredClone(x) })),
+        ...(s.trash ?? []),
+      ].slice(0, 100);
+      ids.add(id);
+      s.nodes = s.nodes.filter((x) => !ids.has(x.id));
+      s.rules = s.rules?.filter((r) => !ids.has(r.folderId));
+      s.mappings = s.mappings.filter((m) => !ids.has(m.folderId));
+      return;
+    }
     // Ungroup surviving tabs before changing the tree. Never close a browser tab.
     for (const m of s.mappings.filter((m) => m.folderId === id)) {
       const ids = s.bindings
@@ -789,9 +882,13 @@ export class Engine {
   }
   private async run(c: Command): Promise<State | string> {
     const s = await this.init();
-    if (c.type === 'read' && this.observedGeneration === this.dirtyGeneration && !this.savePending)
-      return s;
+    const clean = this.observedGeneration === this.dirtyGeneration && !this.savePending;
+    if (c.type === 'read' && clean) return s;
     const observed = this.dirtyGeneration;
+    let recordHistory = false;
+    let before: TreeSnapshot | undefined;
+    // Timer commands that find nothing to do leave the tree untouched and write nothing.
+    let skip = false;
     try {
       if (c.type === 'replace') {
         const url = this.observedUrls.get(c.removed);
@@ -800,7 +897,8 @@ export class Engine {
         const binding = s.bindings.find((b) => b.tabId === c.removed);
         if (binding) binding.tabId = c.added;
       }
-      await this.pull(s);
+      // Revealing the active tab happens on every tab switch; Chrome was just read.
+      if (!(c.type === 'reveal' && clean)) await this.pull(s);
       const cleanup =
         c.type === 'deduplicate'
           ? validateDuplicateCleanup(s, c.mode, c.ids, c.expected, c.workspaceId)
@@ -816,7 +914,7 @@ export class Engine {
         getNode(s, (c as { id: string }).id).type !== 'tab'
       )
         throw Error('Choose a tab.');
-      const recordHistory =
+      recordHistory =
         ![
           'open',
           'returnHome',
@@ -836,12 +934,16 @@ export class Engine {
           'openWindow',
           'returnSeparated',
           'dismissArchiveHint',
+          'autoSleep',
+          'autoSnapshot',
+          'sleepWindow',
         ].includes(c.type) &&
         !(
           c.type === 'edit' &&
           Object.keys(c).every((key) => ['type', 'id', 'expanded'].includes(key))
-        );
-      const before =
+        ) &&
+        !(c.type === 'bulk' && c.action === 'sleep');
+      before =
         recordHistory || c.type === 'undo' || c.type === 'redo'
           ? this.snapshot(s, c.type)
           : undefined;
@@ -1042,7 +1144,7 @@ export class Engine {
         await this.api.tabs.update(tab.id!, { active: true, pinned: tab.pinned });
         await this.pull(s);
         await this.api.windows.update(windowId, { focused: true });
-        s.focusRequest = { id: n.id, token: uid() };
+        s.focusRequest = { id: n.id, token: uid(), at: Date.now() };
       } else if (c.type === 'newTab') {
         const parent = getNode(s, c.parentId);
         if (parent.type === 'tab') throw Error('Choose a folder or workspace.');
@@ -1071,7 +1173,7 @@ export class Engine {
           active: true,
         });
         for (const ancestor of ancestors(s, parent.id)) ancestor.expanded = true;
-        s.focusRequest = { id: n.id, token: uid() };
+        s.focusRequest = { id: n.id, token: uid(), at: Date.now() };
         await this.api.windows.update(tab.windowId, { focused: true });
       } else if (c.type === 'create') {
         const title = c.title.trim().slice(0, 500);
@@ -1228,6 +1330,30 @@ export class Engine {
           index: t.index,
           pinned: false,
         });
+      } else if (c.type === 'bulk' && c.action === 'sleep') {
+        // Unload the open tabs among the selection; viewed, audible and never-sleep tabs stay.
+        const ids = new Set(c.ids.flatMap((id) => subtree(s, id).map((n) => n.id)));
+        const awake = s.bindings.filter(
+          (b) =>
+            ids.has(b.nodeId) &&
+            !b.discarded &&
+            !b.active &&
+            !b.audible &&
+            !getNode(s, b.nodeId).keepAwake,
+        );
+        let failed = 0;
+        for (const b of awake) {
+          try {
+            const tab = await this.api.tabs.discard(b.tabId);
+            if (!tab) throw Error();
+            if (tab.id != null) b.tabId = tab.id;
+            b.discarded = true;
+          } catch {
+            failed++;
+            this.invalidate();
+          }
+        }
+        if (failed) throw Error(`Tabs Chrome could not put to sleep: ${failed}. They stay loaded.`);
       } else if (c.type === 'bulk' && c.action === 'removeTabs') {
         // Selected tabs and saved links go to Recently removed; open ones close first.
         const nodes = [...new Set(c.ids)].map((id) => getNode(s, id));
@@ -1249,7 +1375,9 @@ export class Engine {
         const ids = [...new Set(c.ids)];
         for (const id of ids)
           if (getNode(s, id).type !== 'folder') throw Error('Select only folders.');
-        for (const id of ids) await this.deleteContainer(s, id);
+        // Nested selections: a folder already gone with its parent needs no second pass.
+        for (const id of ids)
+          if (s.nodes.some((n) => n.id === id)) await this.deleteContainer(s, id, c.withContents);
       } else if (c.type === 'bulk' && c.action === 'deleteEmptyFolders') {
         const ids = new Set(c.ids);
         // Prevalidate the entire selection: never close tabs or remove contents,
@@ -1334,10 +1462,13 @@ export class Engine {
           if (target) moveNode(s, n.id, target);
         }
       } else if (c.type === 'snapshot') {
-        s.snapshots = [
-          this.snapshot(s, c.title || getNode(s, c.id).title, c.id),
-          ...(s.snapshots ?? []),
-        ].slice(0, 30);
+        const automatic = (s.snapshots ?? []).filter((x) => x.automatic);
+        const manual = (s.snapshots ?? []).filter((x) => !x.automatic);
+        s.snapshots = [this.snapshot(s, c.title || getNode(s, c.id).title, c.id), ...manual].slice(
+          0,
+          30,
+        );
+        s.snapshots.push(...automatic);
       } else if (c.type === 'deleteSnapshot') {
         s.snapshots = s.snapshots?.filter((x) => x.id !== c.id);
       } else if (c.type === 'restoreSnapshot') {
@@ -1349,7 +1480,8 @@ export class Engine {
           const n = structuredClone(old);
           n.id = map.get(old.id)!;
           n.parentId = map.get(old.parentId ?? '') ?? (n.type === 'workspace' ? null : INBOX);
-          if (old.id === root.id) n.title = n.title.slice(0, 489) + ' · restored';
+          if (old.id === root.id || (snap.automatic && old.type === 'workspace'))
+            n.title = n.title.slice(0, 489) + ' · restored';
           if (n.type === 'tab' && n.url && !n.home)
             n.home = { url: n.url, title: n.title, pinned: false, at: Date.now() };
           s.nodes.push(n);
@@ -1375,7 +1507,7 @@ export class Engine {
         s.trash = [];
       } else if (c.type === 'reveal') {
         for (const n of ancestors(s, c.id)) n.expanded = true;
-        s.focusRequest = { id: c.id, token: uid() };
+        s.focusRequest = { id: c.id, token: uid(), at: Date.now() };
       } else if (c.type === 'sort') {
         const nodes = s.nodes.filter((n) => n.parentId === c.id);
         const key = (n: TreeNode) => {
@@ -1475,8 +1607,11 @@ export class Engine {
         await this.api.windows.update(windowId, { focused: true });
       } else if (c.type === 'returnSeparated') {
         const main = mainWindowId(s);
+        // With an id, only the open tabs inside that folder or workspace come back.
+        const scope = c.id ? new Set(subtree(s, c.id).map((n) => n.id)) : undefined;
         const away = s.bindings
           .filter((b) => main !== undefined && b.windowId !== main)
+          .filter((b) => !scope || scope.has(b.nodeId))
           .sort((a, b) => a.windowId - b.windowId || a.index - b.index);
         if (main === undefined || !away.length)
           throw Error('All open tabs are already in the main window.');
@@ -1491,8 +1626,90 @@ export class Engine {
         await this.pull(s);
         await this.api.windows.update(main, { focused: true });
       } else if (c.type === 'preferences') {
-        if (c.foldersFirst !== undefined) s.foldersFirst = c.foldersFirst;
-        if (c.archiveAfterDays !== undefined) s.archiveAfterDays = c.archiveAfterDays;
+        for (const key of PREFERENCE_KEYS)
+          if (c[key] !== undefined) (s as Record<typeof key, unknown>)[key] = c[key];
+      } else if (c.type === 'autoSleep' || c.type === 'sleepWindow') {
+        // Unload tabs nobody looked at for a while; the tab stays and reloads when opened.
+        const minutes = c.type === 'autoSleep' ? (s.sleepAfterMinutes ?? 0) : 0;
+        if (c.type === 'autoSleep' && !minutes) skip = true;
+        const cutoff = Date.now() - minutes * 60000;
+        const byId = new Map(s.nodes.map((n) => [n.id, n]));
+        const targets = s.bindings.filter((b) => {
+          if (skip) return false;
+          const n = byId.get(b.nodeId);
+          if (!n || b.active || b.discarded || b.audible || n.keepAwake) return false;
+          if (c.type === 'sleepWindow') return b.windowId === c.windowId;
+          return typeof n.lastAccessed === 'number' && n.lastAccessed < cutoff;
+        });
+        let slept = 0;
+        for (const b of targets) {
+          try {
+            const tab = await this.api.tabs.discard(b.tabId);
+            if (!tab) continue;
+            if (tab.id != null) b.tabId = tab.id;
+            b.discarded = true;
+            slept++;
+          } catch {
+            this.invalidate();
+          }
+        }
+        if (c.type === 'sleepWindow' && targets.length && !slept)
+          throw Error('Chrome could not put the tabs in this window to sleep.');
+      } else if (c.type === 'autoSaveClose') {
+        // Tabs untouched for days are saved and closed; Recently removed is not involved,
+        // the saved link stays in place and reopens at its saved address.
+        const days = s.staleTabDays ?? 0;
+        const now = Date.now();
+        if (!days || now - (s.staleCheckedAt ?? 0) < 3600000) skip = true;
+        else s.staleCheckedAt = now;
+        const cutoff = now - days * 86400000;
+        const byId = new Map(s.nodes.map((n) => [n.id, n]));
+        const stale = s.bindings.filter((b) => {
+          const n = byId.get(b.nodeId);
+          return (
+            !!n &&
+            !b.active &&
+            !b.pinned &&
+            !b.audible &&
+            !n.keepOpen &&
+            !!n.url &&
+            reopenable(n.url) &&
+            typeof n.lastAccessed === 'number' &&
+            n.lastAccessed < cutoff
+          );
+        });
+        if (!stale.length) skip = true;
+        for (const b of skip ? [] : stale) {
+          const n = byId.get(b.nodeId)!;
+          if (!n.home) this.savePlace(s, n);
+        }
+        if (!skip) await this.repo.save(s);
+        if (!skip) await this.keepWindowsOpen(stale.map((b) => b.tabId));
+        let count = 0;
+        for (const b of skip ? [] : stale) {
+          try {
+            await this.api.tabs.remove(b.tabId);
+            closeNode(s, b.nodeId, 'save');
+            count++;
+          } catch {
+            this.invalidate();
+          }
+        }
+        if (count) s.lastAutoClose = { at: now, count };
+      } else if (c.type === 'autoSnapshot') {
+        // A timer copy of the whole library, only when something changed since the last one.
+        const automatic = (s.snapshots ?? []).filter((x) => x.automatic);
+        const latest = automatic[0];
+        const unchanged =
+          !!latest &&
+          JSON.stringify(latest.nodes) === JSON.stringify(s.nodes) &&
+          JSON.stringify(latest.rules) === JSON.stringify(s.rules ?? []);
+        if (unchanged) skip = true;
+        else {
+          const copy = { ...this.snapshot(s, 'Automatic'), automatic: true };
+          const manual = (s.snapshots ?? []).filter((x) => !x.automatic);
+          s.snapshots = [copy, ...automatic.slice(0, AUTO_SNAPSHOT_LIMIT - 1), ...manual];
+        }
       } else if (c.type === 'undo' || c.type === 'redo') {
         const source = c.type === 'undo' ? s.history : s.redo;
         const snap = source?.pop();
@@ -1542,22 +1759,29 @@ export class Engine {
         if (c.decision === 'save') this.savePlace(s, getNode(s, c.id));
         closeNode(s, c.id, c.decision);
       } else if (c.type === 'deleteContainer') {
-        await this.deleteContainer(s, c.id);
+        await this.deleteContainer(s, c.id, c.withContents);
       } else if (c.type === 'import') importBackup(s, c.text);
-      if (recordHistory) {
+      if (recordHistory && !skip) {
         s.history = [...(s.history ?? []), before!].slice(-30);
         s.redo = [];
       }
       arrangeFoldersFirst(s);
       await this.project(s);
       if (c.type !== 'read') s.error = undefined;
-      await this.persist(s, !['read', 'reconcile', 'export'].includes(c.type));
+      // A reveal writes only when it expanded a folder; the focus request stays in memory.
+      await this.persist(s, !['read', 'reconcile', 'export', 'reveal'].includes(c.type) && !skip);
       this.observedGeneration = observed;
       return c.type === 'export' ? exportBackup(s, c.id) : s;
     } catch (e) {
       // Keep intentional tree mutations after partial API success. Next reconciliation
       // reads browser truth; no blind retries of destructive operations.
       s.error = e instanceof Error ? e.message : String(e);
+      // A command that failed part-way (bulk close at tab 10 of 50) still changed the tree;
+      // keep its undo entry so the partial result can be reverted.
+      if (recordHistory && before && this.signature(s) !== this.savedSignature) {
+        s.history = [...(s.history ?? []), before].slice(-30);
+        s.redo = [];
+      }
       this.invalidate();
       try {
         await this.persist(s, true);

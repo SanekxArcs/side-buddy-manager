@@ -48,7 +48,7 @@ export function ArchiveHints({
       >
         <Archive className="size-3" />
         {t('Archive suggestions')}
-        <Badge variant="secondary" className="h-4 rounded px-1 text-[9px]">
+        <Badge variant="secondary" className="h-4 rounded px-1 text-[10px]">
           <Ticker value={hints.length} />
         </Badge>
         <ChevronDown
@@ -57,7 +57,7 @@ export function ArchiveHints({
       </button>
       <Collapse open={open}>
         <div className="max-h-56 overflow-y-auto border-t p-1.5">
-          <p className="px-0.5 pb-1 text-[10px] text-muted-foreground">
+          <p className="px-0.5 pb-1 text-[11px] text-muted-foreground">
             {t(
               'No tab in these folders was opened for {0}+ days. Archive them, set a status, or keep them for now.',
               [days],

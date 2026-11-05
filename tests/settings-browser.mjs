@@ -27,7 +27,7 @@ try {
   const dialog = page.getByRole('dialog');
   await dialog.waitFor();
   for (const [name, value] of [
-    ['White', 'light'],
+    ['Light', 'light'],
     ['AMOLED', 'amoled'],
     ['Black', 'black'],
     ['Blue', 'blue'],
@@ -136,14 +136,14 @@ try {
     );
     for (const name of [
       'Appearance',
-      'Search',
-      'Workspaces',
+      'Behaviour',
       'Statuses',
       'Duplicates',
       'Tracker',
       'Work Buddy',
       'AI',
       'Data',
+      'About',
     ]) {
       await page
         .getByRole('navigation', { name: 'Settings sections' })
@@ -165,17 +165,19 @@ try {
   }
   await page
     .getByRole('navigation', { name: 'Settings sections' })
-    .getByRole('button', { name: 'Workspaces', exact: true })
+    .getByRole('button', { name: 'Behaviour', exact: true })
     .click();
-  await page.getByRole('combobox', { name: 'Settings close policy', exact: true }).click();
-  await page.getByRole('option', { name: 'Save', exact: true }).click();
+  await page.getByRole('switch', { name: 'Folders on top' }).click();
   await page.waitForFunction(async () => {
     const s = await chrome.runtime.sendMessage({
       channel: 'nested-tabs',
       command: { type: 'read' },
     });
-    return s.value.nodes.find((n) => n.id === 'inbox')?.closePolicy === 'save';
+    return s.value.foldersFirst === true;
   });
+  await page.getByRole('switch', { name: 'Folders on top' }).click();
+  // Close handling lives in the workspace menu only; new workspaces save on close.
+  assert.equal(await page.getByRole('combobox', { name: 'Settings close policy' }).count(), 0);
   await page
     .getByRole('navigation', { name: 'Settings sections' })
     .getByRole('button', { name: 'AI', exact: true })
@@ -183,7 +185,7 @@ try {
   await page.getByLabel('Gemini API key').waitFor();
   await page
     .getByRole('navigation', { name: 'Settings sections' })
-    .getByRole('button', { name: 'Search', exact: true })
+    .getByRole('button', { name: 'Behaviour', exact: true })
     .click();
   assert.equal(
     await page

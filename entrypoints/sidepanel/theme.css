@@ -37,12 +37,12 @@
   --secondary: oklch(0.25 0.011 165);
   --secondary-foreground: oklch(0.88 0.012 155);
   --muted: oklch(0.245 0.009 165);
-  --muted-foreground: oklch(0.66 0.015 155);
+  --muted-foreground: oklch(0.78 0.015 155);
   --accent: oklch(0.285 0.025 160);
   --accent-foreground: oklch(0.9 0.035 155);
   --destructive: oklch(0.74 0.15 25);
-  --border: oklch(0.31 0.012 165);
-  --input: oklch(0.335 0.012 165);
+  --border: oklch(0.34 0.012 165);
+  --input: oklch(0.37 0.012 165);
   --ring: oklch(0.69 0.09 157);
   --warning: oklch(0.82 0.14 82);
 }
@@ -340,7 +340,7 @@
   --foreground: #073642;
   --card: #fffbef;
   --popover: #fffdf5;
-  --primary: #268bd2;
+  --primary: #1f6fa8;
   --primary-foreground: #fdf6e3;
   --secondary: #eee8d5;
   --secondary-foreground: #073642;
@@ -411,6 +411,15 @@
   .tree-row.dragging {
     @apply opacity-30;
   }
+  /* Row actions stay visible; they brighten when the row is hovered, selected or focused. */
+  .row-actions {
+    @apply opacity-70 transition-opacity duration-100;
+  }
+  .tree-row:hover .row-actions,
+  .row-actions.row-actions-open,
+  .row-actions:focus-within {
+    @apply opacity-100;
+  }
   .drop-before {
     @apply h-0.5 rounded-full;
   }
@@ -421,7 +430,7 @@
     @apply flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden text-left text-xs leading-none outline-none;
   }
   .root-drop {
-    @apply mx-2 mt-1 mb-2 flex h-6 items-center justify-center rounded-md border border-dashed text-[10px] text-muted-foreground/70;
+    @apply mx-2 mt-1 mb-2 flex h-7 items-center justify-center rounded-md border border-dashed text-[11px] text-muted-foreground/70;
   }
   .compact-select {
     @apply h-7! min-h-0! max-w-full gap-1.5 rounded-md px-2 py-0 text-xs! shadow-none;

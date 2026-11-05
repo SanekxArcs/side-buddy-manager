@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { WorkBuddySync, cleanCloudRows, parseWorkBuddyConnection } from '../core/workbuddy-sync';
+import {
+  CLOUD_INTERVAL_MINUTES,
+  CLOUD_RETRY_MINUTES,
+  WorkBuddySync,
+  cleanCloudRows,
+  parseWorkBuddyConnection,
+} from '../core/workbuddy-sync';
 import { DEFAULT_TRACKER, localDay, splitActivity, type ActivityInterval } from '../core/activity';
 import type { ActivityService } from '../core/activity-service';
 const at = Date.now() - 5000;
@@ -443,96 +449,70 @@ describe('Work Buddy sync resilience', () => {
   });
 });
 
-describe('local delivery to Work Buddy on this PC', () => {
-  const localUrl = 'http://127.0.0.1:49837';
-  const key = 'k'.repeat(43);
-  type Seen = { url: string; method: string; headers: Record<string, string>; body: any };
-  const bridge =
-    (seen: Seen[], deviceId = 'pc'): typeof fetch =>
-    async (url, options) => {
-      const u = String(url);
-      const body = options?.body ? JSON.parse(options.body as string) : null;
-      seen.push({
-        url: u,
-        method: options?.method ?? 'GET',
-        headers: (options?.headers ?? {}) as Record<string, string>,
-        body,
-      });
-      if (u === `${localUrl}/activity/pair`)
-        return new Response(JSON.stringify({ deviceId, sourceId: 'desktop' }));
-      if (u === `${localUrl}/activity`)
-        return new Response(
-          JSON.stringify({ day: body.day, records: body.records.length, receivedAt: Date.now() }),
-        );
-      return new Response(
-        JSON.stringify({ sourceId: body.sourceId, day: body.day, syncedAt: Date.now() }),
-      );
-    };
-  it('pairs over the bridge, delivers changed days with the access key and throttles the cloud backup', async () => {
+describe('daily cloud backup cadence', () => {
+  it('uploads once a day, retries failures sooner and never reads activity when nothing is due', async () => {
     const h = setup();
-    const seen: Seen[] = [];
-    const sync = new WorkBuddySync(h.activity, bridge(seen));
-    await expect(sync.configureLocal({ enabled: true, accessKey: 'short' })).rejects.toThrow();
-    const status = await sync.configureLocal({ enabled: true, accessKey: key });
-    expect(status.deviceId).toBe('pc');
-    expect(status.local.enabled).toBe(true);
-    expect(status.local.hasKey).toBe(true);
-    expect(JSON.stringify(status)).not.toContain(key);
+    let reads = 0;
+    const activity = {
+      withBackup: async (fn: (data: unknown) => unknown) => {
+        reads++;
+        return (h.activity as unknown as { withBackup: typeof fn }).withBackup(fn);
+      },
+    } as unknown as ActivityService;
+    const sync = new WorkBuddySync(activity, h.request);
     await sync.sync();
-    const local = () => seen.filter((r) => r.url === `${localUrl}/activity`);
-    expect(local()).toHaveLength(1);
-    expect(local()[0]?.headers['X-Work-Buddy-Key']).toBe(key);
-    expect(local()[0]?.body.deviceId).toBe('pc');
-    expect(local()[0]?.body.kind).toBe('browser');
-    expect(local()[0]?.body.records[0]?.url).toBe('https://docs.test/work');
-    expect(seen.filter((r) => r.url.includes('convex'))).toHaveLength(0);
-    await sync.sync();
-    expect(local()).toHaveLength(1);
-    expect((await sync.status()).local.lastDeliveredAt).not.toBeNull();
+    expect(reads).toBe(0);
     await sync.configure({
       enabled: true,
       siteUrl: 'https://test.convex.site',
       deviceId: 'pc',
       writeKey: 'w'.repeat(32),
     });
-    const cloud = () => seen.filter((r) => r.url.startsWith('https://test.convex.site/work-buddy/activity'));
+    const before = Date.now();
     await sync.sync();
-    expect(cloud()).toHaveLength(1);
+    expect(reads).toBe(1);
+    expect(h.bodies).toHaveLength(1);
+    const status = await sync.status();
+    expect(status.nextCloudAt).toBeGreaterThanOrEqual(before + CLOUD_INTERVAL_MINUTES * 60000);
+    expect(status).not.toHaveProperty('local');
+    expect(status).not.toHaveProperty('cloudIntervalMinutes');
+    await sync.sync();
+    await sync.sync();
+    expect(reads).toBe(1);
     h.setExcluded();
-    await sync.sync();
-    expect(local()).toHaveLength(2);
-    expect(local()[1]?.body.records).toEqual([]);
-    expect(cloud()).toHaveLength(1);
+    h.setOffline(true);
     await sync.sync(true);
-    expect(cloud()).toHaveLength(2);
-    const after = await sync.status();
-    expect(after.cloudIntervalMinutes).toBe(60);
-    expect(after.local.error).toBeNull();
+    expect(reads).toBe(2);
+    const failed = await sync.status();
+    expect(failed.error).toBe('offline');
+    expect(failed.nextCloudAt).toBeLessThan(Date.now() + CLOUD_RETRY_MINUTES * 60000 + 1000);
+    h.setOffline(false);
   });
-  it('refuses a paired PC ID that differs from the cloud connection and reports a closed Work Buddy', async () => {
+  it('drops the retired loopback delivery settings from an older connection record', async () => {
     const h = setup();
-    await h.sync.configure({
-      enabled: true,
-      siteUrl: 'https://test.convex.site',
-      deviceId: 'pc',
-      writeKey: 'w'.repeat(32),
-    });
-    const other = new WorkBuddySync(h.activity, bridge([], 'other-pc'));
-    await expect(other.configureLocal({ enabled: true, accessKey: key })).rejects.toThrow(
-      /paired as other-pc/,
-    );
-    const stored = h.storage.workBuddyActivityConnection as Record<string, unknown>;
     h.storage.workBuddyActivityConnection = {
-      ...stored,
       enabled: false,
-      local: { enabled: true, accessKey: key, digests: {}, lastDeliveredAt: null, error: null },
+      siteUrl: '',
+      deviceId: 'pc',
+      sourceId: 'browser',
+      writeKey: '',
+      digests: {},
+      lastSyncedAt: null,
+      error: null,
+      cloudIntervalMinutes: 15,
+      local: {
+        enabled: true,
+        accessKey: 'k'.repeat(43),
+        digests: {},
+        lastDeliveredAt: null,
+        error: null,
+      },
     };
-    const closed = new WorkBuddySync(h.activity, async (url) => {
-      if (String(url).startsWith(localUrl)) throw Error('ECONNREFUSED');
-      return new Response('{}');
-    });
-    await closed.sync();
-    expect((await closed.status()).local.error).toBe('Work Buddy is not running on this PC');
-    expect((await closed.status()).local.deliveredDays).toBe(0);
+    const status = await h.sync.status();
+    expect(status).not.toHaveProperty('local');
+    expect(status.nextCloudAt).toBeNull();
+    expect(JSON.stringify(status)).not.toContain('k'.repeat(43));
+    await h.sync.sync();
+    expect(h.bodies).toHaveLength(0);
   });
 });

@@ -133,8 +133,10 @@ try {
   const row = (id) => manager.locator(`[data-duplicate-id="${id}"]`);
   await row(liveIds.a).waitFor();
   assert.equal(
-    await page.getByLabel('Duplicate scope', { exact: true }).inputValue(),
-    workspace.id,
+    (
+      await page.getByRole('combobox', { name: 'Duplicate scope', exact: true }).textContent()
+    ).trim(),
+    workspace.title,
   );
   assert.equal(await row(liveIds.keeper).getByRole('checkbox').isDisabled(), true);
   assert.equal(await row(liveIds.pinned).getByRole('checkbox').isDisabled(), true);
@@ -261,7 +263,8 @@ try {
   await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByRole('button', { name: 'General settings', exact: true }).click();
   await page.getByRole('button', { name: 'Appearance', exact: true }).click();
-  await page.getByLabel('Language', { exact: true }).selectOption('uk');
+  await page.getByRole('combobox', { name: 'Language', exact: true }).click();
+  await page.getByRole('option', { name: 'Українська', exact: true }).click();
   await page.getByRole('button', { name: 'Дублікати', exact: true }).click();
   await page.getByRole('button', { name: 'Збережені дублікати', exact: true }).click();
   await page.getByRole('button', { name: 'Шукати дублікати', exact: true }).click();

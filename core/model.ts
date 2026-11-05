@@ -42,6 +42,10 @@ export interface TreeNode {
   /** Parent the user dropped this tab into; with folders on top it may sit between folders there. */
   placedIn?: string;
   lastAccessed?: number;
+  /** The entry this tab was opened from (a link or Chrome's Duplicate); shown as nesting. */
+  openedFrom?: string;
+  /** Folders: created for tabs opened from this pinned entry; the row links back to the pin. */
+  pinSource?: string;
   /** A folder's archive suggestion was kept or answered with a status; restarts its idle clock. */
   reviewedAt?: number;
   pending?: boolean;
@@ -74,6 +78,8 @@ export interface TreeSnapshot {
   nodes: TreeNode[];
   rules: FolderRule[];
   liveNodeIds?: string[];
+  /** Taken by the timer, not the user; kept as a short ring buffer for crash recovery. */
+  automatic?: boolean;
 }
 export interface TrashItem {
   id: string;
@@ -103,6 +109,8 @@ export interface State {
   session: string;
   recoveryIds?: string[];
   recoveryUntil?: number;
+  /** Where each recovering entry sat in Chrome before the restart; cleared with the window. */
+  recoveryBindings?: Binding[];
   error?: string;
   rules?: FolderRule[];
   history?: TreeSnapshot[];
@@ -118,11 +126,37 @@ export interface State {
     pinned: boolean;
     active: boolean;
   }[];
-  focusRequest?: { id: string; token: string };
+  /** `at` orders requests that arrive out of sequence; a reveal does not bump the revision. */
+  focusRequest?: { id: string; token: string; at?: number };
   foldersFirst?: boolean;
   /** Suggest archiving folders unused for this many days; 0 turns it off. Default 30. */
   archiveAfterDays?: number;
+  /** Put open tabs to sleep after this many idle minutes; 0 (default) turns it off. */
+  sleepAfterMinutes?: number;
+  /** Save and close open tabs untouched for this many days; 0 (default) turns it off. */
+  staleTabDays?: number;
+  /** Opening a saved link whose address is already open switches to that tab. Default on. */
+  switchToExisting?: boolean;
+  /** Indent tabs under the tab they were opened from. Default off. */
+  nestByOpener?: boolean;
+  /** Tabs opened from a pinned tab gather in a folder named after the pin. Default on. */
+  groupFromPins?: boolean;
+  /** The last stale-tab sweep: when it closed something and how much. */
+  lastAutoClose?: { at: number; count: number };
+  /** When the stale-tab sweep last ran; it runs at most once an hour. */
+  staleCheckedAt?: number;
 }
+export const PREFERENCE_KEYS = [
+  'foldersFirst',
+  'archiveAfterDays',
+  'sleepAfterMinutes',
+  'staleTabDays',
+  'switchToExisting',
+  'nestByOpener',
+  'groupFromPins',
+] as const;
+/** How many timer snapshots are kept; older ones roll off. */
+export const AUTO_SNAPSHOT_LIMIT = 8;
 /** A saved copy as panels list it; the copied nodes stay in the background. */
 export interface SnapshotSummary {
   id: string;
@@ -130,6 +164,7 @@ export interface SnapshotSummary {
   at: number;
   workspaceId?: string;
   tabs: number;
+  automatic?: boolean;
 }
 /**
  * What panels receive: undo/redo as counts and saved copies as summaries. Every response
@@ -152,6 +187,7 @@ export function panelState(s: State): PanelState {
       at: x.at,
       workspaceId: x.workspaceId,
       tabs: x.nodes.filter((n) => n.type === 'tab').length,
+      ...(x.automatic ? { automatic: true } : {}),
     })),
   };
 }
@@ -186,7 +222,7 @@ export function makeNode(
     expanded: true,
     color: 'blue',
     nativeEnabled: false,
-    closePolicy: 'ask',
+    closePolicy: 'save',
     updatedAt: Date.now(),
   };
 }

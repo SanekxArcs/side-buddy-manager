@@ -2,13 +2,15 @@
 
 [README](../README.md) · [Privacy policy](../PRIVACY.md) · [Changelog](../CHANGELOG.md)
 
-## Workspaces, folders, and saved homes
+## Workspaces, folders, and saved addresses
 
-A workspace is a persistent tree, not a separate Chrome profile. Folders contain live tabs, saved links, and subfolders. Notes, favorites, custom icons, and statuses give projects context.
+A workspace is a persistent tree, not a separate Chrome profile. Folders contain live tabs, saved links, and subfolders. Notes, favorites, custom icons, and statuses give folders context.
 
-**Save home** remembers an item's return address. Navigation does not replace that home, and a custom name survives browsing. **Save & close** saves the link before closing the live tab. Saved links remain until reopened or removed.
+**Save address** remembers an item's return address. Navigation does not replace that address, and a custom name survives browsing. **Save & close** saves the link before closing the live tab. Saved links remain until reopened or removed. New workspaces save a link when a tab closes; each workspace can instead ask every time or remove the entry (workspace menu → **On close**).
 
-Domain/URL rules can route new matching tabs to a folder. Logical folders and native Chrome tab groups are related but different: Chrome groups cannot nest and are scoped to individual windows.
+Each row shows at most three actions (save & close or open all, close or remove, and a **⋯** menu); they brighten when the row is hovered, keyboard-selected or focused. Right-click, Shift+F10 or **⋯** opens the item menu with pin, sleep, notes, rules, snapshots and more. **Ctrl/Cmd+Z** undoes the last tree change and a short confirmation with **Undo** follows moves, deletions, archiving and removals.
+
+Domain/URL rules can route new matching tabs to a folder. A folder's rules section also suggests rules on its own: domains and address parts (path prefixes with ids, id-like query values) that two or more tabs in the folder share and no tab elsewhere uses. Logical folders and native Chrome tab groups are related but different: Chrome groups cannot nest and are scoped to individual windows.
 
 ## Pins, selection, and windows
 
@@ -20,11 +22,19 @@ Moving a live tab between Chrome windows preserves its existing tab identity and
 
 **Keep open** protects a tab from the extension's closing/cleanup actions until disabled. **Never sleep** excludes it from Sleep all and disables Chrome auto-discard for that tab. Sleeping releases memory where Chrome permits; it is not saving and closing.
 
+**Settings → Behaviour** adds two timers, both off by default: **Sleep unused tabs** unloads open tabs nobody looked at for 15 min to 4 h, and **Save & close stale tabs** saves and closes tabs untouched for 3 to 30 days once an hour, leaving the saved link in place. The viewed tab, audible tabs, pinned tabs and tabs marked Keep open or Never sleep are left alone.
+
+The **Windows** button in the header lists every normal window with its tab count and front page; click one to focus it, or bring separated tabs back to the main window. Opening a saved link whose address is already open switches to that tab (**Switch to an open copy**). **Nest by opener** indents a tab under the tab it was opened from.
+
+**Keyboard commands** beyond search are unbound until you pick a key in chrome://extensions/shortcuts: open the side panel, save & close the current tab, sleep the other tabs in the window, show the current tab in the tree, next and previous workspace. The right-click menu offers **Save page to Nested Tabs** (files the current tab into Inbox or a recent folder) and **Save link to Nested Tabs**.
+
+A folder or workspace menu can **Copy links**, **Copy as Markdown** or **Download HTML**. Tabs and saved links take **Notes** like folders do. The whole library is also copied automatically every 15 minutes when something changed; the last 8 copies live under **Snapshots & recovery → Automatic snapshots**.
+
 ## Search and bookmarks
 
 Open search from the panel or use **Alt+Shift+K**. Use arrow keys to navigate, Enter to open, and Escape to dismiss. Restricted pages may block the overlay; use panel search there.
 
-Local search ranks names, current/home URLs, paths, statuses, and notes. It supports multiple words, accent-insensitive matching, and limited typo tolerance. Filters separate tabs, saved links, bookmarks, and projects.
+Local search ranks names, current/saved URLs, paths, statuses, and notes. It supports multiple words, accent-insensitive matching, and limited typo tolerance. Filters separate tabs, saved links, bookmarks, and workspaces. AI search appears once a Gemini key is saved.
 
 **Include bookmarks** requests optional access to native bookmark titles, URLs, and folder paths. Changes refresh the index. The extension does not create, move, rename, or delete native bookmarks.
 
@@ -65,9 +75,12 @@ Observed browser time is not proof of attention or a complete work-time measurem
 
 ## Optional Work Buddy connection
 
-Work Buddy is a separate application, not required for tab management. Both connections start disabled and require setup and optional host permission:
+Work Buddy is a separate application, not required for tab management. The connection starts disabled and requires importing a connection file and granting optional host permission for your own Convex deployment.
 
-- **On this PC:** deliver activity intervals and project labels through `http://127.0.0.1:49837`, without an internet connection.
-- **Cloud:** use your configured Convex deployment for internet delivery/backup, including another PC. This is not full tab-library sync.
+- **Cloud backup:** once a day, retained activity intervals and project labels are copied to your configured Convex deployment, where Work Buddy can read them on any PC. **Sync now** uploads immediately. A failed upload is retried after 30 minutes. This is not full tab-library sync.
 
-Connection keys stay in the extension profile and are excluded from backups and diagnostics. See the privacy policy for shared fields, URL filtering, retained copies, and deletion/retry behavior.
+The write key stays in the extension profile and is excluded from backups and diagnostics. See the privacy policy for shared fields, URL filtering, retained copies, and deletion/retry behavior.
+
+## About and support
+
+**Settings → Advanced → About** shows the installed version and links to the GitHub repository, the issue tracker and the changelog, plus a short note about the author. The project is open source: anyone can download, build and modify it. A **Support the author** button opens [tunerfest.app/support](https://tunerfest.app/support) in a new tab. The section makes no network requests on its own.

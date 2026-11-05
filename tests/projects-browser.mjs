@@ -58,15 +58,17 @@ try {
   await row()
     .getByRole('button', { name: `${n.title}`, exact: true })
     .click({ button: 'right' });
-  await expandSection(panel, 'Saved home');
-  await panel.getByRole('button', { name: 'Save home', exact: true }).click();
+  await expandSection(panel, 'Saved address');
+  await panel.getByRole('button', { name: 'Save address', exact: true }).click();
   await expandSection(panel, 'Name & icon');
   const name = panel.getByLabel('Custom name');
   await name.fill('Client portal');
   await name.press('Enter');
   await panel.getByRole('button', { name: 'Close item details', exact: true }).click();
   await web.goto('https://project.test/elsewhere');
-  await panel.getByRole('button', { name: 'Return home Client portal', exact: true }).waitFor();
+  await panel
+    .getByRole('button', { name: 'Return to saved address Client portal', exact: true })
+    .waitFor();
   await panel.waitForFunction(async (id) => {
     const r = await chrome.runtime.sendMessage({
       channel: 'nested-tabs',
@@ -75,7 +77,9 @@ try {
     return r.value.nodes.find((n) => n.id === id)?.url.endsWith('/elsewhere');
   }, n.id);
   assert.equal(await row().getByRole('button', { name: 'Client portal', exact: true }).count(), 1);
-  await row().getByRole('button', { name: 'Return home Client portal', exact: true }).click();
+  await row()
+    .getByRole('button', { name: 'Return to saved address Client portal', exact: true })
+    .click();
   await web.waitForURL('https://project.test/home');
   console.log('PASS home save, rename, navigation indicator and return');
   await row()
@@ -94,7 +98,7 @@ try {
   const copy = s.nodes.find((x) => x.parentId === folder.id && x.id !== n.id);
   assert.ok(copy);
   assert.equal(copy.home, undefined);
-  await row().getByRole('button', { name: 'Close saved tab Client portal', exact: true }).click();
+  await row().getByRole('button', { name: 'Save and close Client portal', exact: true }).click();
   await panel.waitForFunction(async (id) => {
     const r = await chrome.runtime.sendMessage({
       channel: 'nested-tabs',
@@ -174,7 +178,11 @@ try {
   await expandSection(panel, 'More');
   await panel.getByRole('button', { name: 'Snapshot', exact: true }).click();
   await panel.getByRole('button', { name: 'Close item details', exact: true }).click();
-  await panel.getByRole('button', { name: 'More actions', exact: true }).click();
+  await panel.getByRole('button', { name: 'General settings', exact: true }).click();
+  await panel
+    .getByRole('navigation', { name: 'Settings sections' })
+    .getByRole('button', { name: 'Data', exact: true })
+    .click();
   await panel.getByRole('button', { name: 'Snapshots and recovery', exact: true }).click();
   await panel.getByRole('button', { name: 'Restore copy', exact: true }).click();
   await panel.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
@@ -183,13 +191,13 @@ try {
   const palette = await context.newPage();
   palette.on('pageerror', (e) => errors.push(e.message));
   await palette.goto(`chrome-extension://${id}/palette.html`);
-  await palette.getByLabel('Find project, folder or tab').fill('Client portal');
+  await palette.getByLabel('Find a workspace, folder or tab').fill('Client portal');
   await palette.getByRole('option').first().waitFor();
   assert.match(await palette.getByRole('option').first().getAttribute('id'), /^search-folder:/);
   const englishResults = await palette
     .getByRole('option')
     .evaluateAll((els) => els.map((el) => el.id));
-  await palette.getByLabel('Find project, folder or tab').fill('СДШУТЕ ЗЩКЕФД');
+  await palette.getByLabel('Find a workspace, folder or tab').fill('СДШУТЕ ЗЩКЕФД');
   await palette.waitForFunction(
     (ids) =>
       JSON.stringify(Array.from(document.querySelectorAll('[role=option]'), (el) => el.id)) ===
@@ -205,13 +213,13 @@ try {
       .textContent(),
     'Client',
   );
-  await palette.getByLabel('Find project, folder or tab').fill('Client portal');
+  await palette.getByLabel('Find a workspace, folder or tab').fill('Client portal');
   console.log('PASS folder priority, Ukrainian keyboard layout and matching highlights in search');
   const resultIndex = await palette
     .getByRole('option')
     .evaluateAll((els, id) => els.findIndex((el) => el.id === `search-tab:${id}`), n.id);
   assert.ok(resultIndex >= 0);
-  await palette.getByLabel('Find project, folder or tab').focus();
+  await palette.getByLabel('Find a workspace, folder or tab').focus();
   for (let step = 0; step < resultIndex; step++) await palette.keyboard.press('ArrowDown');
   await palette.keyboard.press('Enter');
   await panel.waitForFunction(async (id) => {
@@ -247,10 +255,10 @@ try {
       }
     }, 100);
   });
-  await frame.getByLabel('Find project, folder or tab').fill('Dashboard');
+  await frame.getByLabel('Find a workspace, folder or tab').fill('Dashboard');
   await frame.getByRole('option').first().waitFor();
   await routed.bringToFront();
-  await frame.getByLabel('Find project, folder or tab').focus();
+  await frame.getByLabel('Find a workspace, folder or tab').focus();
   // Escape removes the focused iframe. Chromium can leave the key-up dispatch
   // pending on the destroyed frame; successful DOM dismissal is the completion signal.
   const dismissed = routed.waitForFunction(
@@ -260,7 +268,7 @@ try {
   await dismissed;
   const revealPage = await context.newPage();
   await revealPage.goto(`chrome-extension://${id}/palette.html`);
-  await revealPage.getByLabel('Find project, folder or tab').fill('Dashboard');
+  await revealPage.getByLabel('Find a workspace, folder or tab').fill('Dashboard');
   await revealPage.locator(`[id="search-folder:${folder.id}"]`).click();
   await panel.waitForFunction(async (id) => {
     const r = await chrome.runtime.sendMessage({
@@ -286,7 +294,7 @@ try {
     { js, url: paletteUrl, origin: `chrome-extension://${id}` },
   );
   const visualFrame = await nextFrame;
-  await visualFrame.getByLabel('Find project, folder or tab').fill('Acme');
+  await visualFrame.getByLabel('Find a workspace, folder or tab').fill('Acme');
   await mkdir(path.join(root, 'screenshots'), { recursive: true });
   await routed.screenshot({ path: path.join(root, 'screenshots/command-palette-dark.png') });
   console.log('PASS command palette search, open, embedded iframe and Escape');

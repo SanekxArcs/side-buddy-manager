@@ -75,11 +75,9 @@ export function previewRules(s: State, draft?: FolderRule) {
     });
 }
 export function ruleDestination(s: State, n: TreeNode): string | undefined {
-  if (n.type !== 'tab' || n.home || n.autoRouteDisabled || !n.url) return;
-  return [...(s.rules ?? [])]
-    .filter(
-      (r) =>
-        s.nodes.some((f) => f.id === r.folderId && f.type === 'folder') && matchesRule(r, n.url!),
-    )
+  if (n.type !== 'tab' || n.home || n.autoRouteDisabled || !n.url || !s.rules?.length) return;
+  const folders = new Set(s.nodes.filter((f) => f.type === 'folder').map((f) => f.id));
+  return [...s.rules]
+    .filter((r) => folders.has(r.folderId) && matchesRule(r, n.url!))
     .sort(compareRules)[0]?.folderId;
 }

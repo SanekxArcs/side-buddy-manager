@@ -1,8 +1,11 @@
 {
   "name": "nested-tab-manager",
-  "version": "0.8.25",
+  "version": "0.8.29",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "dev": "wxt -b chrome",
     "build": "wxt build -b chrome",
@@ -11,9 +14,7 @@
     "test:large-tree": "node tests/large-tree-browser.mjs",
     "test:duplicates": "node tests/duplicates-browser.mjs",
     "check": "npm run typecheck && npm test && npm run build:check && npm run test:all-browser",
-    "postbuild": "node scripts/sync-unpacked.mjs",
     "zip": "wxt zip -b chrome",
-    "postzip": "node scripts/sync-unpacked.mjs",
     "typecheck": "wxt prepare && tsc --noEmit",
     "test": "vitest run",
     "test:browser": "node tests/browser-smoke.mjs",

@@ -159,7 +159,7 @@ try {
     },
     { existing: existing.id, workspace: ws.id },
   );
-  await page.getByRole('button', { name: 'AI group', exact: true }).click();
+  await page.getByRole('button', { name: 'Auto group', exact: true }).click();
   await page.getByRole('button', { name: 'AI settings', exact: true }).click();
   await page.getByLabel('Gemini API key', { exact: true }).fill('test-only-key');
   await page.getByRole('button', { name: 'Load models', exact: true }).click();
@@ -187,7 +187,8 @@ try {
     id: n.id,
     parent: n.parentId,
   }));
-  await page.getByLabel('AI grouping scope', { exact: true }).selectOption('all');
+  await page.getByRole('combobox', { name: 'AI grouping scope', exact: true }).click();
+  await page.getByRole('option', { name: 'All workspaces and windows', exact: true }).click();
   await page.getByRole('button', { name: 'Analyze tabs', exact: true }).click();
   await page.getByRole('button', { name: 'Apply selected groups', exact: true }).waitFor();
   assert.deepEqual(
@@ -385,15 +386,13 @@ try {
   });
   await page.bringToFront();
   await page.keyboard.press('Escape');
-  await page
-    .getByRole('button', { name: 'Search all projects · Alt+Shift+K', exact: true })
-    .click();
+  await page.getByRole('button', { name: 'Search everything · Alt+Shift+K', exact: true }).click();
   const search = page.getByRole('dialog');
 
   await search.getByRole('button', { name: 'Bookmarks', exact: true }).click();
-  await search.getByLabel('Find project, folder or tab').fill('knowldge');
+  await search.getByLabel('Find a workspace, folder or tab').fill('knowldge');
   await search.getByRole('option').filter({ hasText: 'Knowledge library' }).waitFor();
-  await search.getByLabel('Find project, folder or tab').fill('reference manual');
+  await search.getByLabel('Find a workspace, folder or tab').fill('reference manual');
   await search.getByRole('button', { name: 'Ask AI', exact: true }).click();
   await search.getByRole('option').filter({ hasText: 'Knowledge library' }).waitFor();
   await page.screenshot({ path: path.join(root, 'screenshots/ai-bookmark-search-320.png') });
@@ -409,11 +408,12 @@ try {
   console.log(
     'PASS bookmark access, typo-ranked compact global search, AI semantic search, bookmark opening and secret-free backup',
   );
-  await page.getByRole('button', { name: 'AI group', exact: true }).click();
+  await page.getByRole('button', { name: 'Auto group', exact: true }).click();
   await page.getByRole('button', { name: 'AI settings', exact: true }).click();
   await page.getByRole('button', { name: 'Forget key', exact: true }).click();
   await page.getByRole('button', { name: 'Group tabs', exact: true }).click();
-  await page.getByLabel('AI grouping scope', { exact: true }).selectOption('all');
+  await page.getByRole('combobox', { name: 'AI grouping scope', exact: true }).click();
+  await page.getByRole('option', { name: 'All workspaces and windows', exact: true }).click();
   await page.getByRole('button', { name: 'Analyze tabs', exact: true }).click();
   await page.getByRole('alert').filter({ hasText: 'API key' }).waitFor();
   assert.deepEqual(errors, []);

@@ -3,16 +3,27 @@ import type { Command } from '../core/engine';
 import { BUILD_VERSION, PROTOCOL_VERSION } from '../shared/protocol';
 
 let connection: Promise<void> | undefined;
-async function verifyBackground(): Promise<void> {
+/** Waits for one handshake answer; a cold service worker can take seconds to wake. */
+export const HANDSHAKE_TIMEOUTS_MS = [3000, 4000, 5000];
+type Handshake = { ok?: boolean; value?: { version?: string; protocol?: number } } | undefined;
+async function handshake(timeoutMs: number): Promise<Handshake> {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const result = await Promise.race([
+  return Promise.race([
     chrome.runtime
       .sendMessage({ channel: 'nested-tabs', command: { type: 'handshake' } })
-      .catch(() => undefined),
+      .catch(() => undefined) as Promise<Handshake>,
     new Promise<undefined>((resolve) => {
-      timer = setTimeout(() => resolve(undefined), 4000);
+      timer = setTimeout(() => resolve(undefined), timeoutMs);
     }),
   ]).finally(() => clearTimeout(timer));
+}
+async function verifyBackground(): Promise<void> {
+  let result: Handshake;
+  // Retry before concluding the worker is stale: a slow wake looks like silence too.
+  for (const timeoutMs of HANDSHAKE_TIMEOUTS_MS) {
+    result = await handshake(timeoutMs);
+    if (result?.ok) break;
+  }
   if (
     result?.ok &&
     result.value?.version === BUILD_VERSION &&

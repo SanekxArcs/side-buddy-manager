@@ -101,7 +101,7 @@ export function AISettings() {
             ))}
           </SelectContent>
         </Select>
-        <p className="text-[10px] text-muted-foreground">
+        <p className="text-[11px] text-muted-foreground">
           {t(
             'Default: Gemini 3.5 Flash-Lite. Load models to add other choices, then save your selection.',
           )}
@@ -125,7 +125,7 @@ export function AISettings() {
             <SelectItem value="pl">Polski</SelectItem>
           </SelectContent>
         </Select>
-        <p className="text-[10px] text-muted-foreground">
+        <p className="text-[11px] text-muted-foreground">
           {t('Independent of the interface language.')}
         </p>
       </label>
@@ -202,7 +202,7 @@ export function AISettings() {
           {errorText(message)}
         </p>
       )}
-      <p className="text-[10px] text-muted-foreground">
+      <p className="text-[11px] text-muted-foreground">
         {t(
           "The key stays in this extension's local settings and is excluded from project exports. Bookmark Helper remains independent.",
         )}

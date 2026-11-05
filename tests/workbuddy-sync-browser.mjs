@@ -115,8 +115,7 @@ try {
     .getByRole('heading', { name: 'Work Buddy', exact: true })
     .waitFor();
   await page.getByRole('region', { name: 'Work Buddy connection' }).waitFor();
-  await page.getByRole('region', { name: 'Work Buddy on this PC' }).waitFor();
-  await page.getByRole('region', { name: 'Cloud sync' }).waitFor();
+  await page.getByRole('region', { name: 'Cloud backup' }).waitFor();
   const connection = Buffer.from(
     'WORK_BUDDY_SITE_URL=' +
       site +

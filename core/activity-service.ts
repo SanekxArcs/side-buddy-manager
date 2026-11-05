@@ -33,6 +33,8 @@ export class ActivityService {
   private summaries = new Set<string>();
   private lastPruned = '';
   private lastPreviewPruned = 0;
+  /** Recap staleness per read input, so polling the panel does not re-hash every day's rows. */
+  private staleCache = new Map<string, boolean>();
   constructor(
     private engine: Engine,
     readonly db = new ActivityDatabase(),
@@ -148,8 +150,10 @@ export class ActivityService {
       await this.prune(state, now);
     });
   }
+  /** `fromDay` limits the rows read (inclusive); a partial read must not be restored. */
   withBackup<T>(
     fn: (data: ActivityBackup, replace: (next: ActivityBackup) => Promise<void>) => Promise<T>,
+    fromDay?: string,
   ): Promise<T> {
     return this.serial(async () => {
       const state = await this.state();
@@ -163,8 +167,12 @@ export class ActivityService {
         async () => ({
           settings: state.settings,
           rules: state.rules,
-          intervals: await this.db.intervals.toArray(),
-          summaries: await this.db.summaries.toArray(),
+          intervals: fromDay
+            ? await this.db.intervals.where('day').aboveOrEqual(fromDay).toArray()
+            : await this.db.intervals.toArray(),
+          summaries: fromDay
+            ? await this.db.summaries.where('day').aboveOrEqual(fromDay).toArray()
+            : await this.db.summaries.toArray(),
         }),
       );
       return fn(data, (next) => this.replaceBackup(next));
@@ -272,10 +280,10 @@ export class ActivityService {
       throw Error('Unknown tracker command.');
     if (type === 'trackerSummary')
       return this.summary(day!, z.string().uuid().parse(raw.previewId));
-    if (type === 'trackerExportClaude' || type === 'trackerExportTodayClaude')
+    if (type === 'trackerExportClaude' || type === 'trackerExportTodayClaude') {
+      const today = type === 'trackerExportTodayClaude' ? localDay() : undefined;
       return this.withBackup(async (data) => {
         const exportedAt = Date.now();
-        const today = type === 'trackerExportTodayClaude' ? localDay(exportedAt) : undefined;
         return {
           format: 'nested-tabs-activity-claude',
           version: 1,
@@ -295,13 +303,22 @@ export class ActivityService {
             .filter((summary) => !today || summary.day === today)
             .sort((first, second) => first.day.localeCompare(second.day)),
         };
-      });
+      }, today);
+    }
     return this.serial(async () => {
       const now = Date.now(),
         state = await this.state();
-      const current = await this.observed(state.settings);
-      await this.commit(state, current.page, current.status, now);
-      await this.prune(state, now);
+      if (type === 'trackerRead') {
+        // Reads are polled by the panel. Every tab, window and idle change already captures
+        // through its own event, so a read only extends the current visit instead of
+        // querying Chrome again; nothing is written while no visit is open.
+        if (state.cursor && now - state.cursor.since >= 5000)
+          await this.commit(state, state.cursor.page, state.status, now);
+      } else {
+        const current = await this.observed(state.settings);
+        await this.commit(state, current.page, current.status, now);
+        await this.prune(state, now);
+      }
       if (type === 'trackerSummaryPreview') {
         const payload = activitySummaryPayload(
           day!,
@@ -335,15 +352,29 @@ export class ActivityService {
         const language = ai?.recapLanguage ?? 'uk';
         let summaryStale = !!summary;
         if (summary?.inputDigest && rows.length) {
-          try {
-            summaryStale =
-              summary.inputDigest !==
-              (await activityDigest(
-                activitySummaryPayload(day!, rows, state.settings, state.rules),
-                language,
-              ));
-          } catch {
-            /* No remaining visible activity. */
+          const cacheKey = [
+            day,
+            language,
+            state.privacyEpoch ?? 0,
+            summary.inputDigest,
+            rows.length,
+            rows[rows.length - 1]!.end,
+          ].join('|');
+          const cached = this.staleCache.get(cacheKey);
+          if (cached !== undefined) summaryStale = cached;
+          else {
+            try {
+              summaryStale =
+                summary.inputDigest !==
+                (await activityDigest(
+                  activitySummaryPayload(day!, rows, state.settings, state.rules),
+                  language,
+                ));
+            } catch {
+              /* No remaining visible activity. */
+            }
+            if (this.staleCache.size > 64) this.staleCache.clear();
+            this.staleCache.set(cacheKey, summaryStale);
           }
         }
         return {

@@ -24,7 +24,6 @@ playwright-report/
 .env.*
 !.env.example
 !.env.*.example
-.nested-install.json
 *.local
 
 # OS and personal editor files

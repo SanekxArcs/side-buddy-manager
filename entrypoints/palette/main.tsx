@@ -17,7 +17,7 @@ function Palette() {
   return (
     <main
       role="dialog"
-      aria-label={t('Search all projects')}
+      aria-label={t('Search everything')}
       className="flex h-dvh min-h-0 flex-col overflow-hidden rounded-xl border bg-background text-foreground shadow-2xl"
     >
       <UnifiedSearch onClose={close} onOpened={close} />

@@ -2,7 +2,59 @@
 
 Release history, newest first. See the [README](README.md) for setup and current features.
 
-### Unreleased
+### 0.8.29
+
+- **Delete with contents:** the delete dialog for a folder, workspace or a selection of folders now offers a third, red **Delete with contents** button next to **Delete & keep contents**. It closes the open tabs inside, moves saved links to the trash and removes nested folders with their rules and native groups. Undo brings everything back.
+- **Fix: full backup failed with automatic snapshots:** the backup format rejected the `automatic` flag on timer snapshots ("Unrecognized key(s) in object: 'automatic'"). Full export and restore accept it now.
+- **Build no longer copies to a second directory:** the post-build step that mirrored the build into a stable unpacked folder is gone. Load `.output/chrome-mv3` directly.
+- **Tabs opened from a pin get their own folder:** a page opened from a pinned tab used to drop to the bottom of the Inbox with an arrow pointing at nothing, because the pin is not in the tree. Now it lands in a folder named after the pin, first in the pin's workspace, with a pin mark on the row that switches to the pin. Later tabs from the same pin join that folder; tabs opened inside it stay there. The folder goes away once it holds nothing, so saved addresses keep it as a history of what you opened from the pin. Behaviour → **Group tabs opened from pins** turns it off.
+- **Storage used:** **Settings → Data** shows how much space the extension takes in this profile, split into the IndexedDB part (library, activity, snapshots) and settings, plus the space the browser still offers.
+- **Separated tabs visible on folders:** a folder or workspace whose open tabs sit in another window shows the same amber window mark as a tab, with the count, even when collapsed. Clicking it brings only those tabs back to the main window; the folder menu offers **Bring tabs back to main window** too.
+- **New tab inside a folder:** an empty folder shows a **+** button in its row that opens a fresh Chrome tab filed there, and every folder menu starts with **New tab**. No more creating a tab in Inbox and dragging it in.
+- **Auto group:** the footer's **AI group** button is now **Auto group** with two ways to organise: **Rules**, a library-wide list of the same local rule suggestions (grouped by folder, tick what you want, **Add N rules and route now**), **Active rules**, every routing rule in the library grouped by folder with its switch, delete and **Apply rules now**, and **Group tabs**, the existing Gemini grouping. Rules need no key and no network. The dialog fills the whole panel, like Settings.
+- **Rule suggestions without AI:** a folder's **Auto-routing rules** section lists domains and address parts (path prefixes such as `/projects/849226`, id-like query values such as `tracker_id=349277-1074555`) that two or more tabs in that folder share and no tab elsewhere uses. **Add** opens the usual routing preview. The section hint shows how many are waiting.
+- **Pinned section actions:** the PINNED header gains **Sleep all pinned** and **Save & close all pinned** buttons next to the grid settings; each shows only when it has something to do. Bulk selections can also be put to sleep (`bulk` action `sleep`).
+- **Folder counts inside the icon:** a folder's tab count now sits inside a folder-shaped chip in the folder's colour instead of a separate number on the right; folders with a custom icon keep the number beside it. The "mapped Chrome group" stack glyph is gone; the switch in the folder menu still shows the mapping.
+- **Keyboard commands:** besides search, six unbound commands can get a key in chrome://extensions/shortcuts: open the side panel, save & close the current tab, sleep the other tabs in the window, show the current tab in the tree, next workspace and previous workspace. **Settings → Behaviour** links to the shortcuts page.
+- **Sleep unused tabs:** **Settings → Behaviour** can unload open tabs nobody looked at for 15 min to 4 h. The viewed tab, tabs playing sound and tabs set to **Never sleep** stay loaded. Off by default.
+- **Save & close stale tabs:** optionally, open tabs untouched for 3 to 30 days are saved and closed once an hour. The saved link stays where the tab was; pinned, kept-open, audible and viewed tabs are left alone. The panel reports how many tabs a sweep closed. Off by default.
+- **Automatic snapshots:** the whole library is copied every 15 minutes when something changed and the last 8 copies are kept under **Snapshots & recovery → Automatic snapshots**. Restoring adds the copy next to the current workspaces, labelled "· restored".
+- **Copy and export as text:** a folder or workspace menu offers **Copy links**, **Copy as Markdown** and **Download HTML**, so a folder can be pasted into Notion, Obsidian, Slack or a document.
+- **Notes on tabs:** the item menu of a tab or saved link has a **Notes** section; rows with notes show a small note icon and search already matches notes.
+- **Right-click to file:** the page context menu gets **Save page to Nested Tabs** (moves the current tab into Inbox or one of the eight most recently used folders) and links get **Save link to Nested Tabs** (adds a saved link there). Needs the `contextMenus` permission; nothing leaves the browser.
+- **Windows overview:** a window icon in the header lists every normal window with its tab count and front page, focuses a window on click, and brings separated tabs back to the main window. It replaces the separate "bring back" badge.
+- **Switch to an open copy:** opening a saved link whose address is already open switches to that tab instead of opening a second one. Can be turned off in **Settings → Behaviour**.
+- **Nest by opener:** optionally indent a tab under the tab it was opened from, with a small arrow, while both stay in the same folder.
+- **MIT licence:** the project now ships a LICENSE file; the About page and README say so.
+
+### 0.8.28
+
+- **Readable dark theme:** secondary text in the default dark theme now meets WCAG AA (about 4.9:1 instead of 2.4:1), borders are visible, and the Solarized light primary colour is darker so links and buttons pass too. Nothing in the interface is smaller than 10 px any more; most secondary copy moved from 10 px to 11 px.
+- **Save on close by default:** new workspaces save a link when a tab closes instead of asking. "Ask every time" stays available in the workspace menu, where the banner is now called **Closed tabs to review**. Existing workspaces keep their setting.
+- **One footer bar:** the three stacked bottom rows are gone. One 36 px bar holds **Tabs**, **Tracker**, AI tools, search, the theme toggle and settings. The live/saved counts sit next to **Recent folders**, **New folder** sits next to **New tab** under the tree, and the version lives in **Settings → Data** and **About**. The tracker clock appears only once tracking has recorded time.
+- **Calmer rows, bigger targets:** each row shows at most three actions (save & close or open all, close/remove, and a new **⋯** menu button), always visible and brighter when the row is hovered, keyboard-selected or focused. Sleep moved into the item menu. Folder chevrons span the row height, checkboxes have a 24 px click area, and inline buttons are 24 px. The invisible keyboard drag handle left the tab order.
+- **Discoverable menu:** a one-time hint under the header and the empty state explain that right-click or **⋯** opens pin, notes, rules and more. The workspace menu uses a sliders icon so it is no longer confused with Settings.
+- **Undo where it happens:** **Ctrl/Cmd+Z** undoes the last tree change and **Ctrl+Shift+Z** / **Ctrl+Y** redoes it; moves, deletions, archiving, removals and sorting show a short confirmation with an **Undo** button.
+- **One vocabulary:** workspaces are "workspaces" and folders are "folders" across search, the recent list, timing and notes; the saved return address is now called **Saved address** everywhere ("Save address", "Return to saved address", "Save addresses"). Bulk actions read **Open all**, **Save addresses** and **Save & close all**. Icons no longer double up: down means "leaves Chrome into the tree" and up means "back into Chrome". Folders use folder-down (save & close all) and folder-up (open all); live tabs use a custom tab-strip-down (save & close). Losing a tab takes two steps: save & close first, then the X that appears in the same slot on the saved entry removes it. Chrome groups use a stack icon.
+- **Settings regrouped:** **Behaviour** (folders on top, archive suggestions, bookmark search, the shortcut) replaces the Search and Workspaces sections; per-workspace close handling lives only in the workspace menu. Long policy text sits behind **Learn more**. The language, duplicate-scope and AI-scope selects use the themed select control. The light theme is called **Light**.
+- **Pinned grid:** empty cells appear only while a tile is being dragged; otherwise the grid ends at the last tile.
+- **Search:** AI search and its settings button show once a Gemini key is saved; until then a **Set up AI** link leads to the setup.
+
+### 0.8.27
+
+- **Work Buddy connection simplified:** the local bridge to Work Buddy on the same PC (`127.0.0.1:49837`) is gone, together with its host permission and access key. The Convex connection stays as a once-a-day backup of recorded activity; **Sync now** still uploads immediately and a failed upload is retried after 30 minutes. Older connection records drop the retired settings automatically.
+- **Far fewer background writes:** revealing the active tab in the tree no longer saves the whole library on every tab switch, title-only page updates (players, chats, timers) no longer re-capture activity, and the tracker's panel reads extend the open visit instead of querying Chrome and rewriting on every poll. The background now tells open panels when activity changed, so the panel polls every 20 s instead of 5 s, and recap staleness is cached per input.
+- **More resilient start-up:** a failure while opening the activity or backup database no longer disables every command until Chrome restarts; tab management keeps working and the tracker reports a clear storage error. The panel handshake retries three times before reloading the extension, so a slow service-worker wake is not mistaken for a stale one.
+- **Safer partial failures:** a command that fails half-way (for example a bulk close that stops at one tab) now leaves an undo entry for the part that did happen. A full browser storage quota reports a clear message instead of a raw database error.
+- **Restart-safe recovery:** the positions used to re-match tabs on the same site after an update survive a service-worker restart inside the recovery window.
+- **Panel state merging:** focus requests carry a timestamp and the panel keeps the newest one even when a slower read answers later, so revealing a row cannot be undone by an in-flight refresh.
+- **Housekeeping:** faster reconciliation on large libraries (no per-binding scans), a single alarm listener, the unused `searching` row prop removed, `.nvmrc` and an `engines` field for Node 22, and the today export reads only today's rows.
+
+### 0.8.26
+
+- **About section:** **Settings → Advanced → About** shows the version, a short note that the project is open source with links to the GitHub repository, issues and changelog, a few words about the author, and a **Support the author** button that opens tunerfest.app/support. All links open in a new tab; nothing is sent or tracked.
+
+### 0.8.25
 
 - **Today history export for Claude:** a separate JSON export includes only today's recorded activity and saved recap, plus tracker settings and rules. Uses the local date regardless of the selected day and includes the current interval. Full history export remains available.
 

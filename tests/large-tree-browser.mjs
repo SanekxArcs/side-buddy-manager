@@ -107,10 +107,8 @@ try {
     previous,
     'Passive reads must preserve the prior recovery snapshot',
   );
-  await page
-    .getByRole('button', { name: 'Search all projects · Alt+Shift+K', exact: true })
-    .click();
-  const search = page.getByLabel('Find project, folder or tab');
+  await page.getByRole('button', { name: 'Search everything · Alt+Shift+K', exact: true }).click();
+  const search = page.getByLabel('Find a workspace, folder or tab');
   at = performance.now();
   await search.fill('Entry 9999');
   await page.getByRole('option').filter({ hasText: 'Entry 9999' }).first().waitFor();

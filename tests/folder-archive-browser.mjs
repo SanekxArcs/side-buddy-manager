@@ -108,11 +108,9 @@ try {
   assert.equal(await localToggle.getAttribute('aria-expanded'), 'false');
   assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
   // Search opens the correct local archive as well as the global archive, preserving archive state.
-  await page
-    .getByRole('button', { name: 'Search all projects · Alt+Shift+K', exact: true })
-    .click();
+  await page.getByRole('button', { name: 'Search everything · Alt+Shift+K', exact: true }).click();
   const search = page.getByRole('dialog');
-  await search.getByLabel('Find project, folder or tab').fill('Completed client');
+  await search.getByLabel('Find a workspace, folder or tab').fill('Completed client');
   const hit = search.getByRole('option').filter({ hasText: 'Completed client' }).first();
   assert.match(await hit.innerText(), /Archived/);
   await hit.click();
@@ -120,10 +118,8 @@ try {
   await row(folder.id, global).waitFor();
   assert.equal(await localToggle.getAttribute('aria-expanded'), 'true');
   assert.equal((await cmd({ type: 'read' })).nodes.find((n) => n.id === folder.id).archived, true);
-  await page
-    .getByRole('button', { name: 'Search all projects · Alt+Shift+K', exact: true })
-    .click();
-  await search.getByLabel('Find project, folder or tab').fill('Archived project brief');
+  await page.getByRole('button', { name: 'Search everything · Alt+Shift+K', exact: true }).click();
+  await search.getByLabel('Find a workspace, folder or tab').fill('Archived project brief');
   await search.getByRole('option').filter({ hasText: 'Archived project brief' }).click();
   await page.waitForFunction(async (id) => {
     const r = await chrome.runtime.sendMessage({
@@ -143,24 +139,29 @@ try {
     path: path.join(root, 'screenshots/folder-tree-lines.png'),
     animations: 'disabled',
   });
-  assert.equal(
-    await page.getByRole('button', { name: /^Actions for / }).count(),
-    0,
-    'Row ellipsis actions must be removed',
-  );
   const savedRow = row(link.id);
   const home = savedRow.getByRole('button', {
-    name: 'Return home Archived project brief',
+    name: 'Return to saved address Archived project brief',
     exact: true,
   });
-  const close = savedRow.getByRole('button', {
-    name: 'Close saved tab Archived project brief',
+  const menu = savedRow.getByRole('button', {
+    name: 'Menu for Archived project brief',
     exact: true,
   });
+  // Row actions are always visible and brighten on hover.
+  await savedRow.hover();
+  await page.waitForFunction(
+    (id) =>
+      getComputedStyle(document.querySelector(`[data-node-id="${id}"] [data-row-actions]`))
+        .opacity === '1',
+    link.id,
+  );
   const hb = await home.boundingBox(),
-    cb = await close.boundingBox(),
+    mb = await menu.boundingBox(),
     title = await savedRow.locator('.row-title').boundingBox();
-  assert.ok(hb.x > cb.x && cb.x > title.x, 'Home is the last control on the right');
+  assert.ok(mb.x > hb.x && hb.x > title.x, 'The menu button is the last control on the right');
+  await menu.click();
+  await page.getByRole('button', { name: 'Close item details', exact: true }).click();
   assert.equal(await row(folder.id).locator('[data-guide-elbow]').count(), 1);
   assert.equal(await row(nested.id, global).locator('[data-guide-elbow]').count(), 1);
   assert.ok((await page.locator('[data-local-archive] [data-tree-guides]').count()) > 0);

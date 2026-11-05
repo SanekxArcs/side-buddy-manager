@@ -1,4 +1,6 @@
 import { useState, type ReactNode } from 'react';
+import { formatTree, textExtension, type TextFormat } from '../core/export-text';
+import { suggestRules } from '../core/rule-suggestions';
 import {
   AppWindow,
   Archive,
@@ -10,6 +12,9 @@ import {
   Moon,
   Pencil,
   Pin,
+  Plus,
+  ClipboardCopy,
+  Download,
   X,
 } from 'lucide-react';
 import { t } from '../lib/i18n';
@@ -75,7 +80,7 @@ function MenuSection({
           {title}
         </button>
         {hint && !open && (
-          <span className="max-w-[55%] truncate text-[10px] text-muted-foreground">{hint}</span>
+          <span className="max-w-[55%] truncate text-[11px] text-muted-foreground">{hint}</span>
         )}
       </div>
       {open && <div className="space-y-2 pb-2 pl-4 text-[11px]">{children}</div>}
@@ -97,7 +102,7 @@ function HeaderButton({
     <Button
       size="icon-xs"
       variant="ghost"
-      className="size-5 shrink-0 text-muted-foreground"
+      className="shrink-0 text-muted-foreground"
       aria-label={label}
       title={label}
       onClick={onClick}
@@ -112,6 +117,45 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
     <div className="flex min-h-7 items-center justify-between gap-2 text-[11px]">
       <span className="shrink-0 text-muted-foreground">{label}</span>
       {children}
+    </div>
+  );
+}
+
+/** Copy a folder as links or Markdown, or download it as an HTML page, for pasting elsewhere. */
+function ExportActions({ state, id, title }: { state: PanelState; id: string; title: string }) {
+  const [done, setDone] = useState<TextFormat>();
+  const copy = async (format: TextFormat) => {
+    await navigator.clipboard.writeText(formatTree(state, id, format));
+    setDone(format);
+    setTimeout(() => setDone(undefined), 1500);
+  };
+  const download = (format: TextFormat) => {
+    const text = formatTree(state, id, format);
+    const type = format === 'html' ? 'text/html' : 'text/plain';
+    const url = URL.createObjectURL(new Blob([text], { type }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${title.replace(/[\\/:*?"<>|]+/g, '-').slice(0, 80) || 'folder'}.${textExtension[format]}`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  return (
+    <div className="space-y-1">
+      <p className="text-[11px] text-muted-foreground">{t('Share as text')}</p>
+      <div className="flex flex-wrap gap-1">
+        <Button size="xs" variant="outline" onClick={() => void copy('links')}>
+          <ClipboardCopy className="size-3" />
+          {done === 'links' ? t('Copied') : t('Copy links')}
+        </Button>
+        <Button size="xs" variant="outline" onClick={() => void copy('markdown')}>
+          <ClipboardCopy className="size-3" />
+          {done === 'markdown' ? t('Copied') : t('Copy as Markdown')}
+        </Button>
+        <Button size="xs" variant="ghost" onClick={() => download('html')}>
+          <Download className="size-3" />
+          {t('Download HTML')}
+        </Button>
+      </div>
     </div>
   );
 }
@@ -144,7 +188,7 @@ export function ItemDetails({
   error: ReactNode;
   onClose: () => void;
   onManageStatuses: () => void;
-  /** Present when the tab lives outside the main window. */
+  /** Present when the tab, or an open tab inside the folder, lives outside the main window. */
   onMoveBack?: () => void;
   onRename: () => void;
   onNewFolder: () => void;
@@ -200,6 +244,7 @@ export function ItemDetails({
       : 0;
   const tabCount = inside.filter((a) => a.type === 'tab').length;
   const rules = (state.rules ?? []).filter((r) => r.folderId === n.id);
+  const suggested = n.type === 'folder' ? suggestRules(state, n.id).length : 0;
   const switchRow = (
     id: string,
     label: string,
@@ -218,7 +263,7 @@ export function ItemDetails({
       <header className="flex items-start gap-1">
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-xs font-semibold">{n.title}</h2>
-          <p className="mt-0.5 truncate text-[10px] text-muted-foreground">
+          <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
             {tab ? (
               n.url
             ) : (
@@ -234,18 +279,18 @@ export function ItemDetails({
         {!tab && (
           <>
             <HeaderButton label={t('New folder inside')} onClick={onNewFolder}>
-              <FolderPlus className="size-3" />
+              <FolderPlus className="size-3.5" />
             </HeaderButton>
             <HeaderButton label={t('Rename')} onClick={onRename}>
-              <Pencil className="size-3" />
+              <Pencil className="size-3.5" />
             </HeaderButton>
           </>
         )}
         <HeaderButton label={t('Select several')} onClick={onSelect}>
-          <ListChecks className="size-3" />
+          <ListChecks className="size-3.5" />
         </HeaderButton>
         <HeaderButton label={t('Close item details')} onClick={() => onClose()}>
-          <X className="size-3" />
+          <X className="size-3.5" />
         </HeaderButton>
       </header>
 
@@ -311,10 +356,23 @@ export function ItemDetails({
               size="xs"
               variant="secondary"
               disabled={busy}
-              onClick={() => void run({ type: 'openTree', id: n.id })}
+              onClick={async () => {
+                if (await run({ type: 'newTab', parentId: n.id })) onClose();
+              }}
             >
-              {t('Open all')}
+              <Plus className="size-3" />
+              {t('New tab')}
             </Button>
+            {tabCount > 0 && (
+              <Button
+                size="xs"
+                variant="outline"
+                disabled={busy}
+                onClick={() => void run({ type: 'openTree', id: n.id })}
+              >
+                {t('Open all')}
+              </Button>
+            )}
             {liveInside.length > 0 && (
               <Button
                 size="xs"
@@ -326,6 +384,20 @@ export function ItemDetails({
               </Button>
             )}
             {sleep}
+            {onMoveBack && (
+              <Button
+                size="xs"
+                variant="outline"
+                disabled={busy}
+                onClick={() => {
+                  onClose();
+                  onMoveBack();
+                }}
+              >
+                <AppWindow className="size-3" />
+                {t('Bring tabs back to main window')}
+              </Button>
+            )}
             {windowTabs > 0 && (
               <Button
                 size="xs"
@@ -403,10 +475,15 @@ export function ItemDetails({
             </MenuSection>
             <MenuSection
               id="tab-home"
-              title={t('Saved home')}
+              title={t('Saved address')}
               hint={homeState(n, state)}
               defaultOpen={temporaryHome(n.home?.url ?? '')}
             >
+              {n.home && (
+                <p className="text-[11px] text-muted-foreground">
+                  {t('The address this tab returns to after it closes.')}
+                </p>
+              )}
               <HomeFields node={n} run={run} />
             </MenuSection>
             {pinTile && (
@@ -414,6 +491,14 @@ export function ItemDetails({
                 <PinTileSettings node={n} state={state} run={run} />
               </MenuSection>
             )}
+            <MenuSection
+              id="tab-notes"
+              title={t('Notes')}
+              hint={n.notes?.split('\n')[0]}
+              defaultOpen={!!n.notes}
+            >
+              <NotesField node={n} run={run} />
+            </MenuSection>
             <MenuSection id="tab-more" title={t('More')}>
               {switchRow(`route-${n.id}`, t('Automatic routing'), !n.autoRouteDisabled, (v) =>
                 edit({ autoRouteDisabled: !v }),
@@ -450,7 +535,7 @@ export function ItemDetails({
                     n.nativeEnabled,
                     (enabled) => void run({ type: 'native', id: n.id, enabled }),
                   )}
-                  <p className="text-[10px] leading-relaxed text-muted-foreground">
+                  <p className="text-[11px] leading-relaxed text-muted-foreground">
                     {t('Direct live tabs. One group per window.')}
                   </p>
                 </>
@@ -458,7 +543,7 @@ export function ItemDetails({
             </MenuSection>
             <MenuSection
               id="folder-notes"
-              title={t('Project notes')}
+              title={t('Notes')}
               hint={n.notes?.split('\n')[0]}
               defaultOpen={!!n.notes}
             >
@@ -468,7 +553,13 @@ export function ItemDetails({
               <MenuSection
                 id="folder-rules"
                 title={t('Auto-routing rules')}
-                hint={rules.length ? String(rules.length) : undefined}
+                hint={
+                  suggested
+                    ? t('{0} suggested', [suggested])
+                    : rules.length
+                      ? String(rules.length)
+                      : undefined
+                }
               >
                 <RoutingRules node={n} state={state} run={run} />
               </MenuSection>
@@ -498,6 +589,7 @@ export function ItemDetails({
                   {t('By domain')}
                 </Button>
               </div>
+              <ExportActions state={state} id={n.id} title={n.title} />
             </MenuSection>
           </>
         )}
@@ -508,7 +600,7 @@ export function ItemDetails({
       <footer className="flex flex-wrap gap-1 border-t pt-2">
         {tab ? (
           live && n.keepOpen ? (
-            <p className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+            <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
               <Lock className="size-3 shrink-0" />
               {t('Kept open. Turn off Keep open to close it.')}
             </p>

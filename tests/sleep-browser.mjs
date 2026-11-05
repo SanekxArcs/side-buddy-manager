@@ -73,7 +73,8 @@ try {
       await page.waitForTimeout(50);
     }
   };
-  await page.getByRole('button', { name: 'Sleep all tabs Rest', exact: true }).click();
+  await page.getByRole('button', { name: 'Rest', exact: true }).click({ button: 'right' });
+  await page.getByRole('button', { name: /^Sleep all tabs \(/ }).click();
   assert.deepEqual(
     await slept(2),
     [...tabIds].sort((a, b) => a - b),

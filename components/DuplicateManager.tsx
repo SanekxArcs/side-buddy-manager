@@ -10,6 +10,7 @@ import type { Command } from '../core/engine';
 import { featureRequest } from '../shared/features';
 import { t, errorText } from '../lib/i18n';
 import { Button } from './ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 
 const protectionLabel = (item: DuplicateItem) =>
   item.protected === 'active'
@@ -19,7 +20,7 @@ const protectionLabel = (item: DuplicateItem) =>
       : item.protected === 'audible'
         ? t('Playing audio')
         : item.protected === 'away'
-          ? t('Away from home')
+          ? t('Away from saved address')
           : item.protected === 'essential'
             ? t('Essential')
             : item.protected === 'keepOpen'
@@ -48,8 +49,8 @@ function Group({
       aria-label={t('Duplicate address {0}', [group.url])}
       className="min-w-0 space-y-2 rounded border p-2"
     >
-      <p className="break-all text-[10px] text-muted-foreground">{group.url}</p>
-      <p className="text-[10px]">{t('{0} copies', [group.members.length])}</p>
+      <p className="break-all text-[11px] text-muted-foreground">{group.url}</p>
+      <p className="text-[11px]">{t('{0} copies', [group.members.length])}</p>
       {group.members.slice(page * 20, (page + 1) * 20).map((item) => (
         <div
           key={item.node.id}
@@ -74,7 +75,7 @@ function Group({
               {item.node.title}
             </span>
           </label>
-          <p className="break-words text-[10px] text-muted-foreground">
+          <p className="break-words text-[11px] text-muted-foreground">
             {item.path}
             {item.binding ? ` · ${t('Window')} ${item.binding.windowId}` : ''}
           </p>
@@ -91,7 +92,7 @@ function Group({
               {t('Keep this copy')}
             </label>
             {item.protected && <span className="text-primary">{protectionLabel(item)}</span>}
-            {item.node.home && <span>{t('Saved home')}</span>}
+            {item.node.home && <span>{t('Saved address')}</span>}
             {item.node.favorite && <span>{t('Favorite')}</span>}
             {item.archived && <span>{t('Archived copy')}</span>}
           </div>
@@ -210,25 +211,28 @@ export function DuplicateManager({
           'Only identical HTTP(S) addresses match, including query parameters and fragments. Open tabs and saved copies are reviewed separately. Nothing changes during scanning.',
         )}
       </p>
-      <label className="block space-y-1">
-        <span>{t('Duplicate scope')}</span>
-        <select
-          aria-label={t('Duplicate scope')}
-          disabled={busy}
-          value={scope}
-          onChange={(e) => setScope(e.target.value)}
-          className="h-8 w-full rounded border bg-background px-2"
-        >
-          <option value="__all__">{t('All workspaces')}</option>
-          {state.nodes
-            .filter((n) => n.type === 'workspace')
-            .map((n) => (
-              <option key={n.id} value={n.id}>
-                {n.title}
-              </option>
-            ))}
-        </select>
-      </label>
+      <div className="space-y-1">
+        <label htmlFor="duplicate-scope">{t('Duplicate scope')}</label>
+        <Select value={scope} disabled={busy} onValueChange={setScope}>
+          <SelectTrigger
+            id="duplicate-scope"
+            aria-label={t('Duplicate scope')}
+            className="compact-select w-full"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent position="popper" className="max-h-60">
+            <SelectItem value="__all__">{t('All workspaces')}</SelectItem>
+            {state.nodes
+              .filter((n) => n.type === 'workspace')
+              .map((n) => (
+                <SelectItem key={n.id} value={n.id}>
+                  <span className="truncate">{n.title}</span>
+                </SelectItem>
+              ))}
+          </SelectContent>
+        </Select>
+      </div>
       <div role="group" aria-label={t('Duplicate type')} className="flex flex-wrap gap-1">
         <Button
           size="xs"
@@ -288,7 +292,7 @@ export function DuplicateManager({
             </p>
           )}
           {mode === 'open' && (
-            <p className="text-[10px] text-muted-foreground">
+            <p className="text-[11px] text-muted-foreground">
               {t(
                 'Active, pinned, audible, essential and away-from-home tabs are protected. Safe selection also leaves copies with saved metadata untouched.',
               )}

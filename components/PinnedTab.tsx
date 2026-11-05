@@ -87,7 +87,7 @@ export function PinnedTab({
             )}
             aria-current={activeTab ? 'page' : undefined}
             aria-label={`${t(live ? 'Switch to pinned' : 'Open saved pinned')} ${node.title}`}
-            title={`${node.title}\n${live ? t('Pinned · window {0}', [windowId]) : t('Saved pinned · click to reopen')}\n${(!live && node.home ? node.home.url : node.url) ?? ''}`}
+            title={`${node.title} · ${live ? t('Pinned · window {0}', [windowId]) : t('Saved pinned · click to reopen')} · ${(!live && node.home ? node.home.url : node.url) ?? ''}`}
             onClick={(event) => {
               if (event.ctrlKey || event.metaKey || event.shiftKey) {
                 event.preventDefault();

@@ -19,18 +19,25 @@ export default defineConfig({
       'favicon',
       'activeTab',
       'scripting',
+      'contextMenus',
     ],
     optional_permissions: ['bookmarks'],
     optional_host_permissions: [
       'https://generativelanguage.googleapis.com/*',
       'https://*.convex.site/*',
-      'http://127.0.0.1:49837/*',
     ],
+    // Only search ships with a key; bind the rest in chrome://extensions/shortcuts.
     commands: {
       'search-projects': {
         suggested_key: { default: 'Alt+Shift+K' },
-        description: 'Search projects, folders and tabs',
+        description: 'Search workspaces, folders and tabs',
       },
+      'open-panel': { description: 'Open the side panel' },
+      'save-close-tab': { description: 'Save & close the current tab' },
+      'sleep-window': { description: 'Sleep the other tabs in this window' },
+      'jump-to-active': { description: 'Show the current tab in the tree' },
+      'next-workspace': { description: 'Next workspace' },
+      'previous-workspace': { description: 'Previous workspace' },
     },
     web_accessible_resources: [
       {

@@ -36,20 +36,21 @@ import {
 import {
   AppWindow,
   Archive,
-  Check,
   ChevronDown,
   ChevronRight,
   Clock3,
   Folder,
   FolderPlus,
   Layers3,
+  Lightbulb,
+  ListTree,
   Moon,
   Pin,
   Plus,
-  RefreshCw,
   Search,
-  Settings2,
+  SlidersHorizontal,
   Sun,
+  Undo2,
   X,
 } from 'lucide-react';
 import { AITools } from './AITools';
@@ -76,7 +77,6 @@ import {
   type TreeNode,
 } from '../core/model';
 import type { Command } from '../core/engine';
-import { BUILD_VERSION } from '../shared/protocol';
 import { request } from '../lib/panel-request';
 import { useFollowActive } from '../lib/use-follow-active';
 import { IconButton, CompactSelect } from './CompactControls';
@@ -84,8 +84,48 @@ import { Row, RootDrop, RowPointerSensor, TabFavicon } from './TreeRow';
 import { PinnedTab } from './PinnedTab';
 import { ItemDetails } from './ItemDetails';
 import { ArchiveHints } from './ArchiveHints';
+import { WindowsOverview } from './WindowsOverview';
+import { TabDown } from './icons';
 import { DeleteContainersDialog, ItemFormDialog, type ItemForm } from './PanelDialogs';
 import { containerLabel } from './CompactControls';
+
+/** The confirmation shown after a change the tree can undo. */
+function toastFor(command: Command): string | undefined {
+  switch (command.type) {
+    case 'move':
+      return t('Moved.');
+    case 'bulk':
+      return command.action === 'move'
+        ? t('Moved.')
+        : command.action === 'deleteFolders'
+          ? command.withContents
+            ? t('Deleted with contents.')
+            : t('Deleted.')
+          : command.action === 'removeTabs'
+            ? t('Removed.')
+            : undefined;
+    case 'deleteContainer':
+      return command.withContents ? t('Deleted with contents.') : t('Deleted.');
+    case 'edit':
+      return command.archived === undefined
+        ? undefined
+        : command.archived
+          ? t('Archived.')
+          : t('Restored from archive.');
+    case 'closeRemove':
+    case 'remove':
+    case 'forgetPlace':
+      return t('Removed.');
+    case 'sort':
+      return t('Sorted.');
+    case 'undo':
+      return t('Undone.');
+    case 'redo':
+      return t('Redone.');
+    default:
+      return undefined;
+  }
+}
 
 export default function TabPanel() {
   const [theme, setTheme, toggleTheme] = useTheme();
@@ -110,6 +150,7 @@ export default function TabPanel() {
     0,
   );
   const trackedClock = `${Math.floor(trackedMs / 3600000)}:${String(Math.floor(trackedMs / 60000) % 60).padStart(2, '0')}`;
+  const showClock = !!todayActivity && (todayActivity.settings.enabled || trackedMs > 0);
   const [bulkTarget, setBulkTarget] = useState(INBOX);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [dragPin, setDragPin] = useState<string>();
@@ -119,6 +160,19 @@ export default function TabPanel() {
   const [duplicateRequest, setDuplicateRequest] = useState(0);
   const [workBuddyRequest, setWorkBuddyRequest] = useState(0);
   const [incomingFullFile, setIncomingFullFile] = useState<File>();
+  // A short confirmation after a tree change, with Undo while the change can be undone.
+  const [toast, setToast] = useState<{ id: number; message: string; undo: boolean }>();
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(undefined), 6000);
+    return () => clearTimeout(timer);
+  }, [toast?.id]);
+  // Shown until the item menu has been opened once, or dismissed.
+  const [menuHint, setMenuHint] = useState(() => localStorage.getItem('nested-hint-menu') !== '1');
+  const dismissMenuHint = () => {
+    setMenuHint(false);
+    localStorage.setItem('nested-hint-menu', '1');
+  };
   const focusToken = useRef(localStorage.getItem('nested-focus-token') ?? '');
   useEffect(() => {
     localStorage.setItem('nested-workspace', active);
@@ -180,6 +234,9 @@ export default function TabPanel() {
     return () => cancelAnimationFrame(frame);
   }, [keyboardFocus]);
   const [detailsId, setDetailsId] = useState<string>();
+  useEffect(() => {
+    if (detailsId && menuHint) dismissMenuHint();
+  }, [detailsId]);
   const [detailsView, setDetailsView] = useState('main');
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
   const [error, setError] = useState('');
@@ -209,30 +266,68 @@ export default function TabPanel() {
   const actionQueue = useRef<Promise<unknown>>(Promise.resolve());
   const pendingActions = useRef(0);
   const fileRef = useRef<HTMLInputElement>(null);
+  /**
+   * Responses can arrive out of order. The newer revision wins; a reveal does not bump the
+   * revision, so the newest focus request (by its timestamp) is kept whichever state wins.
+   */
+  const applyState = useCallback((value: PanelState) => {
+    setState((old) => {
+      if (!old || old.revision === undefined || old.session !== value.session) return value;
+      const base = old.revision > (value.revision ?? 0) ? old : value;
+      const focus =
+        (value.focusRequest?.at ?? 0) >= (old.focusRequest?.at ?? 0)
+          ? value.focusRequest
+          : old.focusRequest;
+      if (base === old && focus === old.focusRequest) return old;
+      return base.focusRequest === focus ? base : { ...base, focusRequest: focus };
+    });
+  }, []);
   const refresh = useCallback(async () => {
     try {
       const value = (await request({ type: 'read' })) as PanelState;
-      setState((old) =>
-        old?.revision !== undefined &&
-        old.session === value.session &&
-        old.revision >= (value.revision ?? 0)
-          ? old
-          : value,
-      );
+      applyState(value);
       if (value.error) setError(value.error);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
-  }, []);
+  }, [applyState]);
   useEffect(() => {
     void refresh();
-    const listener = (m: { type?: string }) => {
+    const listener = (m: { type?: string; direction?: number }) => {
       if (m.type === 'stateChanged') void refresh();
+      // Keyboard commands "Next/previous workspace" arrive from the background.
+      if (m.type === 'switchWorkspace' && typeof m.direction === 'number')
+        setState((current) => {
+          if (!current) return current;
+          const list = children(current, null);
+          const at = Math.max(
+            0,
+            list.findIndex((n) => n.id === (localStorage.getItem('nested-workspace') || INBOX)),
+          );
+          const next = list[(at + m.direction! + list.length) % list.length];
+          if (next) {
+            setActive(next.id);
+            setSelected(undefined);
+            setDetailsId(undefined);
+          }
+          return current;
+        });
     };
     chrome.runtime.onMessage.addListener(listener);
     return () => chrome.runtime.onMessage.removeListener(listener);
   }, [refresh]);
-  const { focusedWindowId, locateActive } = useFollowActive(setState);
+  // The hourly stale-tab sweep reports what it closed, once per sweep.
+  useEffect(() => {
+    const last = state?.lastAutoClose;
+    if (!last || localStorage.getItem('nested-auto-close-seen') === String(last.at)) return;
+    localStorage.setItem('nested-auto-close-seen', String(last.at));
+    setToast({
+      id: last.at,
+      message: t('{0} unused tabs were saved and closed.', [last.count]),
+      undo: false,
+    });
+  }, [state?.lastAutoClose?.at]);
+  const { focusedWindowId, locateActive } = useFollowActive(applyState);
   const run = async (command: Command) => {
     if ((command.type === 'open' || command.type === 'returnHome') && state) {
       const node = state.nodes.find((n) => n.id === command.id);
@@ -244,7 +339,7 @@ export default function TabPanel() {
       ) {
         setDetailsId(node.id);
         setDetailsView('main');
-        setError('Review this sign-in address in the saved home settings before reopening it.');
+        setError('Review this sign-in address in the saved address settings before reopening it.');
         return false;
       }
     }
@@ -255,11 +350,22 @@ export default function TabPanel() {
       setAnnouncement('');
       try {
         const value = await request(command);
-        if (typeof value !== 'string') setState(value);
+        if (typeof value !== 'string') applyState(value);
         if (!['read', 'reconcile', 'reveal'].includes(command.type))
           setAnnouncement(
             `${t('Action completed.')} ${new Date().toLocaleTimeString(readLanguage())}`,
           );
+        const message = toastFor(command);
+        if (message)
+          setToast({
+            id: Date.now(),
+            message,
+            undo:
+              command.type !== 'undo' &&
+              command.type !== 'redo' &&
+              typeof value !== 'string' &&
+              (value as PanelState).historyCount > 0,
+          });
         return true;
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
@@ -338,6 +444,26 @@ export default function TabPanel() {
   };
   const separated =
     mainWindow === undefined ? 0 : state.bindings.filter((b) => b.windowId !== mainWindow).length;
+  /** Open tabs inside a folder or workspace that sit in another window. */
+  const separatedInside = (id: string) =>
+    mainWindow === undefined
+      ? 0
+      : indexed!
+          .descendants(id)
+          .filter(
+            (n) => n.type === 'tab' && (bindings.get(n.id)?.windowId ?? mainWindow) !== mainWindow,
+          ).length;
+  /** The pin a folder was made for, while that entry is still pinned. */
+  const pinSourceOf = (n: TreeNode) => {
+    if (n.type !== 'folder' || !n.pinSource) return undefined;
+    const pin = indexed!.byId.get(n.pinSource);
+    if (!pin || !(bindings.get(pin.id)?.pinned ?? pin.home?.pinned)) return undefined;
+    return { title: pin.title, onOpen: () => void run({ type: 'open', id: pin.id }) };
+  };
+  const moveBackTree = (id: string) => {
+    if (!separatedInside(id)) return undefined;
+    return () => void run({ type: 'returnSeparated', id });
+  };
   const pending = state.nodes.filter((n) => n.pending);
   const liveCount = scope.filter((n) => bindings.has(n.id)).length;
   const savedCount = scope.filter(
@@ -511,7 +637,7 @@ export default function TabPanel() {
         setDetailsId(undefined);
         setStatusRequest((value) => value + 1);
       }}
-      onMoveBack={moveBack(n.id)}
+      onMoveBack={n.type === 'tab' ? moveBack(n.id) : moveBackTree(n.id)}
       onRename={() => {
         setDetailsId(undefined);
         setForm({ kind: 'edit', id: n.id, title: n.title, url: '' });
@@ -587,6 +713,12 @@ export default function TabPanel() {
         context={context}
         guide={guide}
         depth={depth}
+        nested={
+          !!state.nestByOpener &&
+          !!n.openedFrom &&
+          indexed!.byId.get(n.openedFrom)?.parentId === n.parentId
+        }
+        pinSource={pinSourceOf(n)}
         multi={multi}
         checked={checked.has(n.id)}
         activeTab={!!bindings.get(n.id)?.active && bindings.get(n.id)?.windowId === focusedWindowId}
@@ -619,20 +751,18 @@ export default function TabPanel() {
           })
         }
         onOpenTree={() => void run({ type: 'openTree', id: n.id })}
+        onNewTab={
+          n.type === 'folder' ? () => void run({ type: 'newTab', parentId: n.id }) : undefined
+        }
         liveCount={n.type === 'folder' ? (indexed!.live.get(n.id) ?? 0) : 0}
         live={bindings.has(n.id)}
         windowId={bindings.get(n.id)?.windowId}
-        onMoveBack={n.type === 'tab' ? moveBack(n.id) : undefined}
+        onMoveBack={n.type === 'tab' ? moveBack(n.id) : moveBackTree(n.id)}
+        separated={n.type === 'tab' ? 0 : separatedInside(n.id)}
         sleeping={!!bindings.get(n.id)?.discarded}
-        onSleep={
-          (indexed!.awake.get(n.id) ?? 0) > 0
-            ? () => void run({ type: 'sleep', id: n.id })
-            : undefined
-        }
         selected={selected === n.id}
         detailsOpen={detailsId === n.id && detailsView === view}
         statusTint={n.status ? colors[getStatusColor(state, n.status) ?? n.color] : undefined}
-        searching={false}
         count={n.type === 'folder' ? (indexed!.tabs.get(n.id) ?? 0) : 0}
         onSelect={() => setSelected(n.id)}
         onDetails={(open) => {
@@ -726,6 +856,26 @@ export default function TabPanel() {
         aria-busy={busy}
         className="flex h-dvh min-w-0 flex-col overflow-hidden"
         onKeyDown={(event) => {
+          const target = event.target as HTMLElement;
+          if (
+            (event.ctrlKey || event.metaKey) &&
+            !event.altKey &&
+            !event.defaultPrevented &&
+            !target.closest('input, textarea, select, [contenteditable=true], [role=dialog]')
+          ) {
+            const key = event.key.toLowerCase();
+            if (key === 'z' && !event.shiftKey) {
+              event.preventDefault();
+              if (state.historyCount) void run({ type: 'undo' });
+              else setToast({ id: Date.now(), message: t('Nothing to undo.'), undo: false });
+              return;
+            }
+            if ((key === 'z' && event.shiftKey) || key === 'y') {
+              event.preventDefault();
+              if (state.redoCount) void run({ type: 'redo' });
+              return;
+            }
+          }
           if (
             event.key === 'Escape' &&
             multi &&
@@ -806,9 +956,10 @@ export default function TabPanel() {
                       variant="ghost"
                       size="icon-xs"
                       aria-label={t('Workspace settings')}
+                      title={t('Workspace settings')}
                       className="text-muted-foreground"
                     >
-                      <Settings2 className="size-3.5" />
+                      <SlidersHorizontal className="size-3.5" />
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent
@@ -819,93 +970,105 @@ export default function TabPanel() {
                     {detailsId === current.id ? details(current) : null}
                   </PopoverContent>
                 </Popover>
-                <AnimatePresence initial={false}>
-                  {separated > 0 && (
-                    <m.span
-                      key="separated"
-                      className="flex"
-                      initial={{ scale: 0.6, opacity: 0 }}
-                      animate={{ scale: 1, opacity: 1 }}
-                      exit={{ scale: 0.6, opacity: 0 }}
-                    >
-                      <IconButton
-                        label={t('Bring back {0} tabs from other windows', [separated])}
-                        className="w-auto gap-0.5 px-1 text-warning"
-                        disabled={busy}
-                        onClick={() => void run({ type: 'returnSeparated' })}
-                      >
-                        <AppWindow className="size-3.5" />
-                        <span className="text-[10px] tabular-nums">
-                          <Ticker value={separated} />
-                        </span>
-                      </IconButton>
-                    </m.span>
-                  )}
-                </AnimatePresence>
+                <WindowsOverview
+                  state={state}
+                  busy={busy}
+                  focusedWindowId={focusedWindowId}
+                  run={run}
+                />
                 <IconButton label={t('New workspace')} onClick={() => newItem('workspace')}>
                   <Plus className="size-3.5" />
                 </IconButton>
               </div>
 
-              <Popover open={recentOpen} onOpenChange={setRecentOpen}>
-                <PopoverTrigger asChild>
-                  <Button
-                    size="xs"
-                    variant="ghost"
-                    className="h-5 px-1 text-[10px] text-muted-foreground"
-                  >
-                    {t('Recent projects')}
-                    <ChevronDown className="size-3" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent align="start" className="w-64 max-h-[65vh] overflow-y-auto p-2">
-                  <ProjectFocus state={state} />
-                  <div className="mt-2 space-y-1 border-t pt-2">
-                    {recentOpen &&
-                      scope
-                        .filter((n) => n.type === 'folder' && !isArchived(state, n.id))
-                        .map((folder) => ({
-                          folder,
-                          recent: Math.max(
-                            0,
-                            ...(indexed!.byParent.get(folder.id) ?? [])
-                              .filter((n) => n.type === 'tab')
-                              .map((n) => n.lastAccessed ?? 0),
-                          ),
-                        }))
-                        .filter((item) => item.recent > 0)
-                        .sort((a, b) => b.recent - a.recent)
-                        .slice(0, 6)
-                        .map(({ folder }) => {
-                          const nodes = indexed!
-                            .descendants(folder.id)
-                            .filter((n) => n.type === 'tab');
-                          const live = nodes.filter((n) => bindings.has(n.id)).length;
-                          return (
-                            <Button
-                              key={folder.id}
-                              variant="ghost"
-                              size="xs"
-                              className="h-auto w-full justify-between gap-2 py-1 text-[10px]"
-                              onClick={() => {
-                                setRecentOpen(false);
-                                void run({ type: 'reveal', id: folder.id });
-                              }}
-                            >
-                              <span className="truncate">{folder.title}</span>
-                              <span className="shrink-0 text-muted-foreground">
-                                {t('{0} live', [live])} / {t('{0} saved', [nodes.length - live])}
-                              </span>
-                            </Button>
-                          );
-                        })}
-                    <p className="text-[9px] text-muted-foreground">
-                      {t('Choose a recent project to reveal its existing tabs.')}
-                    </p>
-                  </div>
-                </PopoverContent>
-              </Popover>
+              <div className="flex items-center justify-between gap-2">
+                <Popover open={recentOpen} onOpenChange={setRecentOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      size="xs"
+                      variant="ghost"
+                      className="h-6 px-1.5 text-[11px] text-muted-foreground"
+                    >
+                      {t('Recent folders')}
+                      <ChevronDown className="size-3" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent align="start" className="w-64 max-h-[65vh] overflow-y-auto p-2">
+                    <ProjectFocus state={state} />
+                    <div className="mt-2 space-y-1 border-t pt-2">
+                      {recentOpen &&
+                        scope
+                          .filter((n) => n.type === 'folder' && !isArchived(state, n.id))
+                          .map((folder) => ({
+                            folder,
+                            recent: Math.max(
+                              0,
+                              ...(indexed!.byParent.get(folder.id) ?? [])
+                                .filter((n) => n.type === 'tab')
+                                .map((n) => n.lastAccessed ?? 0),
+                            ),
+                          }))
+                          .filter((item) => item.recent > 0)
+                          .sort((a, b) => b.recent - a.recent)
+                          .slice(0, 6)
+                          .map(({ folder }) => {
+                            const nodes = indexed!
+                              .descendants(folder.id)
+                              .filter((n) => n.type === 'tab');
+                            const live = nodes.filter((n) => bindings.has(n.id)).length;
+                            return (
+                              <Button
+                                key={folder.id}
+                                variant="ghost"
+                                size="xs"
+                                className="h-auto w-full justify-between gap-2 py-1 text-[10px]"
+                                onClick={() => {
+                                  setRecentOpen(false);
+                                  void run({ type: 'reveal', id: folder.id });
+                                }}
+                              >
+                                <span className="truncate">{folder.title}</span>
+                                <span className="shrink-0 text-muted-foreground">
+                                  {t('{0} live', [live])} / {t('{0} saved', [nodes.length - live])}
+                                </span>
+                              </Button>
+                            );
+                          })}
+                      <p className="text-[11px] text-muted-foreground">
+                        {t('Choose a recent folder to reveal its tabs.')}
+                      </p>
+                    </div>
+                  </PopoverContent>
+                </Popover>
+                <span
+                  className="flex shrink-0 items-center gap-1 whitespace-nowrap text-[11px] tabular-nums text-muted-foreground"
+                  aria-live="off"
+                >
+                  <span className="size-1.5 rounded-full bg-primary" />
+                  {t('{0} live', [liveCount])}
+                  <span className="text-border">/</span>
+                  {t('{0} saved', [savedCount])}
+                </span>
+              </div>
             </section>
+
+            <Collapse open={menuHint && rows.length > 0} className="shrink-0">
+              <div className="mx-2 mb-1.5 flex items-start gap-2 rounded-md border border-primary/20 bg-primary/5 px-2 py-1.5 text-[11px] leading-snug">
+                <Lightbulb className="mt-px size-3.5 shrink-0 text-primary" />
+                <span className="min-w-0 flex-1 text-muted-foreground">
+                  {t(
+                    'Right-click any item, or press its ⋯ button, for pin, notes, rules and more.',
+                  )}
+                </span>
+                <button
+                  className="shrink-0 rounded p-0.5 text-muted-foreground hover:text-foreground"
+                  aria-label={t('Dismiss hint')}
+                  onClick={dismissMenuHint}
+                >
+                  <X className="size-3.5" />
+                </button>
+              </div>
+            </Collapse>
 
             <Collapse open={multi && checked.size > 0} className="shrink-0">
               <div className="mx-2 mb-2 space-y-1 rounded-md border bg-muted/40 p-2">
@@ -941,10 +1104,10 @@ export default function TabPanel() {
                       onClick={() => void run({ type: 'bulk', ids: [...checked], action })}
                     >
                       {action === 'close'
-                        ? t('Save & close')
+                        ? t('Save & close all')
                         : action === 'save'
-                          ? t('Save homes')
-                          : t('Open')}
+                          ? t('Save addresses')
+                          : t('Open all')}
                     </Button>
                   ))}
                   {selectedTabs.length > 0 && (
@@ -1012,10 +1175,10 @@ export default function TabPanel() {
                   onClick={() => setPendingOpen(!pendingOpen)}
                 >
                   <Clock3 className="size-3" />
-                  {t('Pending closures')}
+                  {t('Closed tabs to review')}
                   <Badge
                     variant="secondary"
-                    className="h-4 rounded bg-warning/15 px-1 text-[9px] text-warning"
+                    className="h-4 rounded bg-warning/15 px-1 text-[10px] text-warning"
                   >
                     <Ticker value={pending.length} />
                   </Badge>
@@ -1028,8 +1191,8 @@ export default function TabPanel() {
                 </button>
                 <Collapse open={pendingOpen}>
                   <div className="max-h-44 overflow-y-auto border-t border-warning/30 p-1.5">
-                    <p className="px-0.5 pb-1 text-[10px] text-warning/80">
-                      {t('Keep these closed links, or remove them.')}
+                    <p className="px-0.5 pb-1 text-[11px] text-warning/80">
+                      {t('This workspace asks on every close. Keep each link, or remove it.')}
                     </p>
                     <AnimatePresence initial={false}>
                       {pending.map((n) => (
@@ -1122,16 +1285,53 @@ export default function TabPanel() {
               >
                 <Collapse open={pinned.length > 0} className="shrink-0">
                   <section aria-label={t('Pinned tabs')} className="mx-2 mb-2 border-b pb-2">
-                    <div className="flex h-5 items-center gap-1 px-0.5 text-[9px] font-medium tracking-wide text-muted-foreground">
-                      <Pin className="size-2.5" />
+                    <div className="flex h-6 items-center gap-1 px-0.5 text-[10px] font-medium tracking-wide text-muted-foreground">
+                      <Pin className="size-3" />
                       {t('PINNED')}
                       <span className="ml-0.5 font-normal tabular-nums text-muted-foreground/60">
                         <Ticker value={pinned.length} />
                       </span>
-                      <PinGridSettings key={current.id} node={current} run={run} />
+                      <span className="ml-auto flex items-center gap-0.5">
+                        {pinned.some((n) => (indexed!.awake.get(n.id) ?? 0) > 0) && (
+                          <IconButton
+                            label={t('Sleep all pinned')}
+                            disabled={busy}
+                            onClick={() =>
+                              void run({
+                                type: 'bulk',
+                                ids: pinned.map((n) => n.id),
+                                action: 'sleep',
+                              })
+                            }
+                          >
+                            <Moon className="size-3.5" />
+                          </IconButton>
+                        )}
+                        {pinned.some((n) => bindings.has(n.id) && !n.keepOpen) && (
+                          <IconButton
+                            label={t('Save & close all pinned')}
+                            disabled={busy}
+                            onClick={() =>
+                              void run({
+                                type: 'bulk',
+                                ids: pinned.map((n) => n.id),
+                                action: 'close',
+                              })
+                            }
+                          >
+                            <TabDown className="size-3.5" />
+                          </IconButton>
+                        )}
+                        <PinGridSettings key={current.id} node={current} run={run} />
+                      </span>
                     </div>
                     {/* Keyed by workspace: switching swaps the grid instead of popping every tile. */}
-                    <PinGrid key={current.id} state={state} workspaceId={current.id}>
+                    <PinGrid
+                      key={current.id}
+                      state={state}
+                      workspaceId={current.id}
+                      dragging={!!dragPin}
+                    >
                       <AnimatePresence initial={false}>
                         {pinned.map((n) => (
                           <PinnedTab
@@ -1224,8 +1424,13 @@ export default function TabPanel() {
                           >
                             <Folder className="size-7 stroke-1 text-muted-foreground/30" />
                             <h2 className="text-xs font-medium">{t('A fresh workspace')}</h2>
-                            <p className="max-w-48 text-[11px] leading-relaxed text-muted-foreground">
+                            <p className="max-w-52 text-[11px] leading-relaxed text-muted-foreground">
                               {t('Add a folder or a saved link. Your open tabs are in Inbox.')}
+                            </p>
+                            <p className="max-w-52 text-[11px] leading-relaxed text-muted-foreground">
+                              {t(
+                                'Right-click any item, or press its ⋯ button, for pin, notes, rules and more.',
+                              )}
                             </p>
                           </m.div>
                         )}
@@ -1236,6 +1441,7 @@ export default function TabPanel() {
                     id={current.id}
                     busy={busy}
                     onNewTab={() => void run({ type: 'newTab', parentId: current.id })}
+                    onNewFolder={() => newItem('folder')}
                   />
                   {folderLists.roots.length > 0 && (
                     <section aria-label={t('Folder archive')} className="mx-1.5 mt-3 border-t pt-1">
@@ -1331,97 +1537,83 @@ export default function TabPanel() {
           </m.div>
         )}
 
+        <Collapse open={!!toast} className="shrink-0">
+          <div
+            role="status"
+            className="mx-2 mb-1.5 flex items-center gap-2 rounded-md border bg-popover px-2 py-1 text-[11px] shadow-sm"
+          >
+            <span className="min-w-0 flex-1 truncate">{toast?.message}</span>
+            {toast?.undo && (
+              <Button
+                size="xs"
+                variant="outline"
+                className="h-6"
+                disabled={busy}
+                onClick={() => void run({ type: 'undo' })}
+              >
+                <Undo2 className="size-3" />
+                {t('Undo')}
+              </Button>
+            )}
+            <button
+              className="rounded p-0.5 text-muted-foreground hover:text-foreground"
+              aria-label={t('Dismiss')}
+              onClick={() => setToast(undefined)}
+            >
+              <X className="size-3.5" />
+            </button>
+          </div>
+        </Collapse>
         <footer
           aria-label={t('Bottom menu')}
           className="shrink-0 border-t bg-background pb-[env(safe-area-inset-bottom)]"
         >
           {panelView === 'tabs' && (
-            <>
-              <Collapse open={multi}>
-                <div
-                  className="flex flex-wrap items-center gap-1 px-3 pt-1 pb-1"
-                  aria-label={t('Selection controls')}
+            <Collapse open={multi}>
+              <div
+                className="flex flex-wrap items-center gap-1 px-2 pt-1 pb-0.5"
+                aria-label={t('Selection controls')}
+              >
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  className="h-6 px-1.5 text-[11px]"
+                  onClick={() => {
+                    setChecked(new Set());
+                  }}
                 >
-                  <Button
-                    size="xs"
-                    variant="ghost"
-                    className="h-5 px-1.5 text-[10px]"
-                    onClick={() => {
-                      setChecked(new Set());
-                    }}
-                  >
-                    {t('Clear selection')}
-                  </Button>
-                  {multi && (
-                    <>
-                      <Button
-                        size="xs"
-                        variant="ghost"
-                        className="h-5 text-[10px]"
-                        onClick={() =>
-                          setChecked(
-                            new Set([...rows.map((r) => r.n.id), ...pinned.map((n) => n.id)]),
-                          )
-                        }
-                      >
-                        {t('Select visible')}
-                      </Button>
-                      <span className="text-[10px] text-muted-foreground">
-                        {t('{0} selected', [checked.size])}
-                      </span>
-                    </>
-                  )}
-                </div>
-              </Collapse>
-              <div className="flex min-h-7 shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 py-1">
-                <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[10px] text-muted-foreground">
-                  <span className="size-1 rounded-full bg-primary" />
-                  {t('{0} live', [liveCount])}
-                  <span className="text-border">/</span>
-                  {t('{0} saved', [savedCount])}
-                  {busy ? (
-                    <m.span
-                      key="saving"
-                      role="status"
-                      className="ml-1 text-muted-foreground/70"
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
+                  {t('Clear selection')}
+                </Button>
+                {multi && (
+                  <>
+                    <Button
+                      size="xs"
+                      variant="ghost"
+                      className="h-6 text-[11px]"
+                      onClick={() =>
+                        setChecked(
+                          new Set([...rows.map((r) => r.n.id), ...pinned.map((n) => n.id)]),
+                        )
+                      }
                     >
-                      {t('Saving…')}
-                    </m.span>
-                  ) : (
-                    <Check
-                      className="ml-1 size-2.5 text-primary/60 animate-in zoom-in-50 fade-in-0 duration-200"
-                      role="img"
-                      aria-label={t('Saved locally')}
-                    >
-                      <title>{t('Saved locally')}</title>
-                    </Check>
-                  )}
-                </div>
-                <div className="flex items-center gap-0.5">
-                  <Button
-                    variant="ghost"
-                    size="xs"
-                    className="h-5 px-1.5 text-[10px] text-muted-foreground"
-                    disabled={busy}
-                    onClick={() => newItem('folder')}
-                  >
-                    <FolderPlus className="size-3" />
-                    {t('Folder')}
-                  </Button>
-                </div>
+                      {t('Select visible')}
+                    </Button>
+                    <span className="text-[11px] text-muted-foreground">
+                      {t('{0} selected', [checked.size])}
+                    </span>
+                  </>
+                )}
               </div>
-            </>
+            </Collapse>
           )}
           <nav
             aria-label={t('Panel views')}
-            className="flex min-h-8 shrink-0 flex-wrap items-center gap-0.5 px-2 py-1"
+            className="flex h-9 shrink-0 items-center gap-0.5 px-1.5"
           >
             <Button
               size="xs"
               variant="ghost"
-              className="relative isolate h-6 gap-1 px-1.5 text-[10px]"
+              className="relative isolate h-7 gap-1 px-2 text-[11px]"
               aria-pressed={panelView === 'tabs'}
               onClick={() => {
                 setPanelView('tabs');
@@ -1429,152 +1621,89 @@ export default function TabPanel() {
               }}
             >
               {panelView === 'tabs' && <Pill id="panel-view" />}
-              <Layers3 className="size-3" />
+              <ListTree className="size-3.5" />
               {t('Tabs')}
             </Button>
             <Button
               size="xs"
               variant="ghost"
-              className="relative isolate h-6 gap-1 px-1.5 text-[10px]"
+              className="relative isolate h-7 gap-1 px-2 text-[11px]"
               aria-label={t('Tracker')}
               aria-pressed={panelView === 'tracker'}
               aria-describedby="tracker-tracked-today"
               onClick={() => setPanelView('tracker')}
             >
               {panelView === 'tracker' && <Pill id="panel-view" />}
-              <Clock3 className="size-3" />
+              <Clock3 className="size-3.5" />
               {t('Tracker')}
-              <span
-                className="text-[9px] tabular-nums text-muted-foreground"
-                aria-label={t('Tracked today')}
-                title={`${t('Tracked today')}: ${formatActivity(trackedMs)}`}
-              >
-                {trackedClock}
-              </span>
+              {showClock && (
+                <span
+                  className="text-[10px] tabular-nums text-muted-foreground"
+                  aria-label={t('Tracked today')}
+                  title={`${t('Tracked today')}: ${formatActivity(trackedMs)}`}
+                >
+                  {trackedClock}
+                </span>
+              )}
               <span id="tracker-tracked-today" className="sr-only">
                 {`${t('Tracked today')}: ${formatActivity(trackedMs)}`}
               </span>
             </Button>
-            <div className="ml-auto shrink-0">
+            {busy && (
+              <m.span
+                key="saving"
+                role="status"
+                className="ml-1 text-[10px] text-muted-foreground/70"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+              >
+                {t('Saving…')}
+              </m.span>
+            )}
+            <div className="ml-auto flex shrink-0 items-center gap-0.5">
               <AITools state={state} onState={setState} workspaceId={current.id} />
+              <IconButton
+                label={t('Search everything · Alt+Shift+K')}
+                onClick={() => setGlobalSearchOpen(true)}
+              >
+                <Search className="size-3.5" />
+              </IconButton>
+              <IconButton
+                label={isDarkTheme(theme) ? t('Switch to light theme') : t('Switch to dark theme')}
+                onClick={toggleTheme}
+              >
+                <m.span
+                  key={isDarkTheme(theme) ? 'sun' : 'moon'}
+                  className="flex"
+                  initial={{ rotate: -90, scale: 0.5, opacity: 0 }}
+                  animate={{ rotate: 0, scale: 1, opacity: 1 }}
+                  transition={{ duration: 0.25, ease: [0.2, 0, 0, 1] }}
+                >
+                  {isDarkTheme(theme) ? (
+                    <Sun className="size-3.5" />
+                  ) : (
+                    <Moon className="size-3.5" />
+                  )}
+                </m.span>
+              </IconButton>
+              <GeneralSettings
+                backupRequest={backupRequest}
+                duplicateRequest={duplicateRequest}
+                workBuddyRequest={workBuddyRequest}
+                incomingFullFile={incomingFullFile}
+                onIncomingConsumed={() => setIncomingFullFile(undefined)}
+                statusRequest={statusRequest}
+                state={state}
+                run={run}
+                theme={theme}
+                onThemeChange={setTheme}
+                activeWorkspace={current.id}
+                onImport={() => fileRef.current?.click()}
+                onExport={(id) => void exportFile(id)}
+                onRecovery={() => setLibraryOpen(true)}
+              />
             </div>
           </nav>
-          <div
-            role="group"
-            aria-label={t('Panel header')}
-            className="flex h-10 shrink-0 items-center gap-2 border-t px-2"
-          >
-            <span className="flex size-6 items-center justify-center rounded-md bg-primary text-primary-foreground">
-              <Layers3 className="size-3.5" />
-            </span>
-            <h1 className="mr-auto shrink-0 text-xs font-semibold tracking-tight">Nested Tabs</h1>
-            <span
-              className="hidden text-[9px] text-muted-foreground/60 min-[300px]:inline"
-              title={t('Running panel version')}
-            >
-              v{BUILD_VERSION}
-            </span>
-            <Badge
-              variant="secondary"
-              className="ml-auto hidden h-4.5 gap-1 min-[360px]:flex rounded px-1.5 text-[9px] font-normal text-muted-foreground"
-            >
-              <span className="size-1 rounded-full bg-primary" />
-              {t('Local')}
-            </Badge>
-            <IconButton
-              label={t('Search all projects · Alt+Shift+K')}
-              onClick={() => setGlobalSearchOpen(true)}
-            >
-              <Search className="size-3.5" />
-            </IconButton>
-            <IconButton
-              label={isDarkTheme(theme) ? t('Switch to light theme') : t('Switch to dark theme')}
-              onClick={toggleTheme}
-            >
-              <m.span
-                key={isDarkTheme(theme) ? 'sun' : 'moon'}
-                className="flex"
-                initial={{ rotate: -90, scale: 0.5, opacity: 0 }}
-                animate={{ rotate: 0, scale: 1, opacity: 1 }}
-                transition={{ duration: 0.25, ease: [0.2, 0, 0, 1] }}
-              >
-                {isDarkTheme(theme) ? <Sun className="size-3.5" /> : <Moon className="size-3.5" />}
-              </m.span>
-            </IconButton>
-            <GeneralSettings
-              backupRequest={backupRequest}
-              duplicateRequest={duplicateRequest}
-              workBuddyRequest={workBuddyRequest}
-              incomingFullFile={incomingFullFile}
-              onIncomingConsumed={() => setIncomingFullFile(undefined)}
-              statusRequest={statusRequest}
-              state={state}
-              run={run}
-              theme={theme}
-              onThemeChange={setTheme}
-              activeWorkspace={current.id}
-              onImport={() => fileRef.current?.click()}
-              onExport={(id) => void exportFile(id)}
-              onRecovery={() => setLibraryOpen(true)}
-            />
-
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button variant="ghost" size="icon-xs" aria-label={t('More actions')}>
-                  <ChevronDown className="size-3.5" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent
-                side="top"
-                align="end"
-                className="w-64 max-h-[65vh] overflow-y-auto p-2"
-              >
-                <div className="space-y-2">
-                  <div className="flex items-center gap-0.5">
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      className="h-5 px-1.5 text-[10px] text-muted-foreground"
-                      disabled={busy}
-                      onClick={() => fileRef.current?.click()}
-                    >
-                      {t('Import')}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      className="h-5 px-1.5 text-[10px] text-muted-foreground"
-                      disabled={busy}
-                      onClick={() => setBackupRequest((n) => n + 1)}
-                    >
-                      {t('Export')}
-                    </Button>
-                    <IconButton
-                      label={t('Snapshots and recovery')}
-                      onClick={() => setLibraryOpen(true)}
-                    >
-                      <Clock3 className="size-3" />
-                    </IconButton>
-                    <IconButton
-                      label={t('Refresh tabs')}
-                      disabled={busy}
-                      onClick={() => void run({ type: 'reconcile' })}
-                    >
-                      <RefreshCw className={cn('size-3', busy && 'animate-spin')} />
-                    </IconButton>
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      className="h-5 px-1.5 text-[10px]"
-                      onClick={() => setDuplicateRequest((n) => n + 1)}
-                    >
-                      {t('Duplicates')}
-                    </Button>
-                  </div>
-                </div>
-              </PopoverContent>
-            </Popover>
-          </div>
         </footer>
         <Popover
           open={!!emptyMenu}
@@ -1619,7 +1748,7 @@ export default function TabPanel() {
             <DialogHeader className="sr-only">
               <DialogTitle>{t('Search everything')}</DialogTitle>
               <DialogDescription>
-                {t('Ranked local search and optional AI across tabs, projects and bookmarks.')}
+                {t('Ranked local search and optional AI across tabs, folders and bookmarks.')}
               </DialogDescription>
             </DialogHeader>
             <UnifiedSearch
@@ -1632,7 +1761,7 @@ export default function TabPanel() {
           <DialogContent className="compact-dialog max-h-[85vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>{t('Snapshots & recovery')}</DialogTitle>
-              <DialogDescription>{t('Local project history and saved copies.')}</DialogDescription>
+              <DialogDescription>{t('Local history and saved copies.')}</DialogDescription>
             </DialogHeader>
             <Library state={state} run={run} />
           </DialogContent>
@@ -1682,16 +1811,23 @@ export default function TabPanel() {
             setDeleteId(undefined);
             setDeleteFolderIds(undefined);
           }}
-          onConfirm={async () => {
+          onConfirm={async (withContents) => {
             if (deleteFolderIds) {
-              if (await run({ type: 'bulk', ids: deleteFolderIds, action: 'deleteFolders' })) {
+              if (
+                await run({
+                  type: 'bulk',
+                  ids: deleteFolderIds,
+                  action: 'deleteFolders',
+                  withContents,
+                })
+              ) {
                 setDeleteFolderIds(undefined);
                 setChecked(new Set());
                 setSelected(undefined);
               }
               return;
             }
-            if (deleteId && (await run({ type: 'deleteContainer', id: deleteId }))) {
+            if (deleteId && (await run({ type: 'deleteContainer', id: deleteId, withContents }))) {
               setDeleteId(undefined);
               setSelected(undefined);
             }

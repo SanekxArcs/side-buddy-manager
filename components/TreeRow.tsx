@@ -11,23 +11,26 @@ import {
 import { PointerSensor, useDraggable, useDndContext, useDroppable } from '@dnd-kit/core';
 import {
   AppWindow,
-  Archive,
-  Play,
   ChevronRight,
   Clock3,
   FileText,
   Folder,
+  CornerDownRight,
+  FolderPlus,
   Home,
-  Layers3,
   Lock,
-  Moon,
+  StickyNote,
+  MoreHorizontal,
   Plus,
+  Pin,
+  FolderUp,
   X,
 } from 'lucide-react';
 import { Button } from './ui/button';
+import { FolderDownFilled, TabDown } from './icons';
 import { Popover, PopoverContent, PopoverTrigger, PopoverAnchor } from './ui/popover';
 import { cn } from '../lib/utils';
-import { Ticker, m, useIsPresent } from './motion';
+import { m, useIsPresent } from './motion';
 import { COLOR_HEX as colors, type TreeNode } from '../core/model';
 
 export class RowPointerSensor extends PointerSensor {
@@ -63,6 +66,10 @@ type RowProps = {
   context?: boolean;
   node: TreeNode;
   depth: number;
+  /** Shown indented under the tab it was opened from (Behaviour → Nest by opener). */
+  nested?: boolean;
+  /** Folders created for a pin: the pin's title and a way to switch to it. */
+  pinSource?: { title: string; onOpen: () => void };
   live: boolean;
   windowId?: number;
   selected: boolean;
@@ -73,9 +80,10 @@ type RowProps = {
   onClose: () => void;
   onSaveClose: () => void;
   onOpenTree: () => void;
+  /** Opens a fresh Chrome tab filed in this folder. */
+  onNewTab?: () => void;
   liveCount: number;
   onToggle: () => void;
-  searching: boolean;
   details: ReactNode;
   count: number;
   onHome: () => void;
@@ -88,10 +96,10 @@ type RowProps = {
   statusTint?: string;
   /** Live in a window other than the main one; the mark moves it back. */
   onMoveBack?: () => void;
+  /** Folders: how many open tabs inside sit in other windows. */
+  separated?: number;
   /** Chrome unloaded this open tab; it reloads when you switch to it. */
   sleeping?: boolean;
-  /** Present when the tab, or some tab in the folder, can be put to sleep. */
-  onSleep?: () => void;
 };
 export function TabFavicon({
   node,
@@ -123,6 +131,34 @@ export function TabFavicon({
     />
   );
 }
+/**
+ * The folder glyph with the tab count inside: a folder-shaped chip in the folder's colour
+ * that widens with the number. An empty folder shows the plain outline.
+ */
+function FolderBadge({ color, count }: { color: string; count: number }) {
+  if (!count)
+    return (
+      <Folder className="size-3.5 shrink-0" style={{ color, fill: color, fillOpacity: 0.25 }} />
+    );
+  return (
+    <span
+      className="relative mt-px flex h-3 min-w-4 shrink-0 items-center justify-center rounded-[3px] rounded-tl-none px-[3px] text-[8px] leading-none font-bold text-foreground tabular-nums"
+      style={{
+        backgroundColor: `${color}66`,
+        boxShadow: `inset 0 0 0 1px ${color}`,
+      }}
+      title={t('{0} tabs', [count])}
+      aria-hidden="true"
+    >
+      <span
+        aria-hidden="true"
+        className="absolute -top-[2px] left-0 h-[3px] w-[7px] rounded-t-[2px]"
+        style={{ backgroundColor: color }}
+      />
+      {count > 999 ? '999+' : count}
+    </span>
+  );
+}
 export function Row({
   tabIndex,
   onNavigate,
@@ -131,6 +167,8 @@ export function Row({
   context = false,
   node: n,
   depth,
+  nested = false,
+  pinSource,
   live,
   windowId,
   selected,
@@ -141,9 +179,9 @@ export function Row({
   onClose,
   onSaveClose,
   onOpenTree,
+  onNewTab,
   liveCount,
   onToggle,
-  searching,
   details,
   count,
   onHome,
@@ -155,8 +193,8 @@ export function Row({
   activeTab,
   statusTint,
   onMoveBack,
+  separated = 0,
   sleeping,
-  onSleep,
 }: RowProps) {
   const rowElement = useRef<HTMLDivElement>(null);
   // A row on its way out (pinned, moved away) hands its menu over to wherever the item went.
@@ -207,13 +245,13 @@ export function Row({
             className={cn(
               'tree-row group select-none',
               context && 'text-muted-foreground',
-              n.type === 'folder' && (n.expanded || searching) && 'open-folder',
+              n.type === 'folder' && n.expanded && 'open-folder',
               (selected || checked) && 'selected',
               activeTab && 'bg-primary/10',
               inside.isOver && 'drop-in',
               drag.isDragging && 'dragging',
             )}
-            style={{ paddingLeft: rowIndent(depth) }}
+            style={{ paddingLeft: rowIndent(depth) + (nested ? 14 : 0) }}
             onClickCapture={(e) => {
               if (
                 (e.ctrlKey || e.metaKey || e.shiftKey) &&
@@ -276,35 +314,40 @@ export function Row({
               className="native-drop-indicator pointer-events-none absolute -bottom-px right-0 left-0 z-20 h-0.5 rounded bg-primary"
             />
             {multi && (
-              <input
-                type="checkbox"
-                aria-label={t('Select {0}', [n.title])}
-                checked={checked}
-                onChange={onCheck}
-                className="mx-1 size-3 accent-primary"
-                tabIndex={tabIndex}
-              />
+              <label className="flex h-7 w-6 shrink-0 items-center justify-center">
+                <input
+                  type="checkbox"
+                  aria-label={t('Select {0}', [n.title])}
+                  checked={checked}
+                  onChange={onCheck}
+                  className="size-3.5 accent-primary"
+                  tabIndex={tabIndex}
+                />
+              </label>
             )}
-            {/* The whole row drags with the pointer; this stays only for keyboard dragging. */}
+            {/*
+              The whole row drags with the pointer; this stays only for keyboard dragging and
+              is left out of the tab order so sighted keyboard users never land on nothing.
+            */}
             <button
               className="drag-handle sr-only"
               ref={drag.setActivatorNodeRef}
               {...drag.attributes}
               onKeyDown={(event) => drag.listeners?.onKeyDown?.(event)}
               aria-label={t('Drag {0}', [n.title])}
-              tabIndex={tabIndex}
+              tabIndex={-1}
             />
             {n.type === 'folder' ? (
               <button
-                className="flex h-4 w-3 shrink-0 items-center justify-center text-muted-foreground"
+                className="-ml-0.5 flex h-7 w-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-foreground"
                 aria-label={n.expanded ? t('Collapse folder') : t('Expand folder')}
                 onClick={onToggle}
                 tabIndex={tabIndex}
               >
                 <ChevronRight
                   className={cn(
-                    'size-3 transition-transform duration-200',
-                    (n.expanded || searching) && 'rotate-90',
+                    'size-3.5 transition-transform duration-200',
+                    n.expanded && 'rotate-90',
                   )}
                 />
               </button>
@@ -312,15 +355,23 @@ export function Row({
               <span
                 className="relative flex size-4 shrink-0 items-center justify-center"
                 title={
-                  live
-                    ? sleeping
-                      ? t('Sleeping · window {0} · reloads when opened', [windowId])
-                      : t('Live · window {0}', [windowId])
-                    : n.pending
-                      ? t('Pending closure')
-                      : t('Saved')
+                  nested
+                    ? t('Opened from the tab above')
+                    : live
+                      ? sleeping
+                        ? t('Sleeping · window {0} · reloads when opened', [windowId])
+                        : t('Live · window {0}', [windowId])
+                      : n.pending
+                        ? t('Pending closure')
+                        : t('Saved')
                 }
               >
+                {nested && (
+                  <CornerDownRight
+                    aria-hidden="true"
+                    className="absolute -left-3.5 size-3 text-muted-foreground/60"
+                  />
+                )}
                 <TabFavicon
                   node={!live && n.home ? { ...n, url: n.home.url } : n}
                   className={sleeping ? 'opacity-40 grayscale' : undefined}
@@ -347,7 +398,7 @@ export function Row({
               tabIndex={tabIndex}
             >
               {n.type === 'folder' && (
-                <span className="flex size-4 shrink-0 items-center justify-center">
+                <span className="flex h-4 min-w-4 shrink-0 items-center justify-center">
                   {n.icon ? (
                     n.icon.startsWith('data:') ? (
                       <img
@@ -360,10 +411,7 @@ export function Row({
                       <span>{n.icon}</span>
                     )
                   ) : (
-                    <Folder
-                      className="size-3.5 shrink-0"
-                      style={{ color: colors[n.color], fill: colors[n.color], fillOpacity: 0.25 }}
-                    />
+                    <FolderBadge color={colors[n.color]} count={count} />
                   )}
                 </span>
               )}
@@ -372,7 +420,7 @@ export function Row({
             {n.status && (
               <PopoverTrigger asChild>
                 <button
-                  className="flex max-w-20 shrink-0 items-center gap-1 rounded border px-1 text-[9px] text-foreground"
+                  className="flex max-w-20 shrink-0 items-center gap-1 rounded border px-1 text-[10px] text-foreground"
                   style={{
                     backgroundColor: statusTint ? `${statusTint}20` : undefined,
                     borderColor: statusTint ? `${statusTint}50` : undefined,
@@ -392,13 +440,26 @@ export function Row({
             )}
             {onMoveBack && (
               <button
-                className="flex size-4 shrink-0 items-center justify-center rounded text-warning/80 hover:text-primary"
-                aria-label={t('Move back to main window {0}', [n.title])}
-                title={t('Open in another window · click to move back to the main window')}
+                className="flex h-4 min-w-4 shrink-0 items-center justify-center gap-0.5 rounded text-warning/80 hover:text-primary"
+                aria-label={
+                  n.type === 'tab'
+                    ? t('Move back to main window {0}', [n.title])
+                    : t('Bring back {0} tabs from other windows in {1}', [separated, n.title])
+                }
+                title={
+                  n.type === 'tab'
+                    ? t('Open in another window · click to move back to the main window')
+                    : t('{0} tabs inside are open in another window · click to bring them back', [
+                        separated,
+                      ])
+                }
                 onClick={onMoveBack}
                 tabIndex={tabIndex}
               >
                 <AppWindow className="size-3" />
+                {n.type !== 'tab' && (
+                  <span className="text-[10px] font-medium tabular-nums">{separated}</span>
+                )}
               </button>
             )}
             {n.favorite && (
@@ -406,36 +467,30 @@ export function Row({
                 ★
               </span>
             )}
-            {n.nativeEnabled && (
-              <Layers3
-                className="size-3 shrink-0 text-primary/60"
-                aria-label={t('Mapped Chrome group')}
-              />
+            {n.type === 'tab' && n.notes && (
+              <StickyNote
+                className="size-3 shrink-0 text-muted-foreground/70"
+                aria-label={t('Has notes')}
+              >
+                <title>{n.notes.split('\n')[0]}</title>
+              </StickyNote>
             )}
             {n.pending && (
               <Clock3 className="size-3 shrink-0 text-warning" aria-label={t('Pending closure')} />
             )}
-            {n.type === 'folder' && (
-              <span className="min-w-3 text-right text-[10px] tabular-nums text-muted-foreground/70">
-                <Ticker value={count} />
-              </span>
+            {n.type === 'folder' && !!n.icon && count > 0 && (
+              <span className="text-[10px] tabular-nums text-muted-foreground/70">{count}</span>
             )}
-            {onSleep && (
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                className="size-5 shrink-0 text-muted-foreground/70 opacity-0 group-hover:opacity-100 hover:text-primary focus-visible:opacity-100"
-                aria-label={`${t(n.type === 'tab' ? 'Sleep' : 'Sleep all tabs')} ${n.title}`}
-                title={
-                  n.type === 'tab'
-                    ? t('Sleep · free memory, keep the tab open')
-                    : t('Sleep all open tabs · free memory, keep them open')
-                }
-                onClick={onSleep}
+            {pinSource && (
+              <button
+                className="flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground/70 hover:text-primary"
+                aria-label={t('Opened from pin {0}', [pinSource.title])}
+                title={t('Tabs opened from the pin {0} · click to switch to it', [pinSource.title])}
+                onClick={pinSource.onOpen}
                 tabIndex={tabIndex}
               >
-                <Moon className="size-3" />
-              </Button>
+                <Pin className="size-3" />
+              </button>
             )}
             {n.type === 'tab' && live && n.keepOpen && (
               <span
@@ -447,58 +502,16 @@ export function Row({
                 <Lock className="size-3" />
               </span>
             )}
-            {((n.type === 'tab' && live && !n.keepOpen) || (n.type === 'folder' && count > 0)) && (
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                className="size-5 shrink-0 text-muted-foreground/70 hover:text-primary"
-                aria-label={`${t(n.type === 'tab' ? 'Save and close' : liveCount > 0 ? 'Save and close group' : 'Open group')} ${n.title}`}
-                title={
-                  n.type === 'tab'
-                    ? t('Save & close · keep in extension')
-                    : liveCount > 0
-                      ? t('Save & close all {0} open tabs · keep group', [liveCount])
-                      : t('Open all {0} saved tabs', [count])
-                }
-                onClick={n.type === 'tab' || liveCount > 0 ? onSaveClose : onOpenTree}
-                tabIndex={tabIndex}
-              >
-                {n.type === 'folder' && liveCount === 0 ? (
-                  <Play className="size-3" />
-                ) : (
-                  <Archive className="size-3" />
-                )}
-              </Button>
-            )}
-            {n.type === 'tab' && !(live && n.keepOpen) && (
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                className="size-5 shrink-0 text-muted-foreground/70"
-                aria-label={`${t(n.home ? (live ? 'Close saved tab' : 'Remove saved place') : live ? 'Close and remove' : 'Remove')} ${n.title}`}
-                title={
-                  n.home
-                    ? live
-                      ? t('Close · saved home stays')
-                      : t('Remove saved place')
-                    : t('Close and remove tab')
-                }
-                onClick={onClose}
-                tabIndex={tabIndex}
-              >
-                <X className="size-3" />
-              </Button>
-            )}
             {n.home && (
               <button
-                aria-label={t('Return home {0}', [n.title])}
+                aria-label={t('Return to saved address {0}', [n.title])}
                 title={
                   live && n.url !== n.home.url
-                    ? t('Away from home · return to saved address')
-                    : t('Saved home')
+                    ? t('Moved away · return to saved address')
+                    : t('Saved address')
                 }
                 className={cn(
-                  'flex size-5 shrink-0 items-center justify-center rounded hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+                  'flex size-6 shrink-0 items-center justify-center rounded hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
                   live && n.url !== n.home.url ? 'text-warning' : 'text-primary/80',
                 )}
                 onClick={onHome}
@@ -507,6 +520,94 @@ export function Row({
                 <Home className="size-3.5" />
               </button>
             )}
+            {/*
+              At most three actions per row: the primary one, close/remove and the menu. They
+              are always visible and brighten when the row is hovered, keyboard-selected or one
+              of them has focus; everything else (sleep, pin, notes, rules…) lives in the menu.
+            */}
+            <span
+              data-row-actions
+              className={cn(
+                'row-actions ml-0.5 flex shrink-0 items-center',
+                selected && 'row-actions-open',
+              )}
+            >
+              {/* An empty folder offers a new tab right here, instead of creating one and dragging it in. */}
+              {n.type === 'folder' && count === 0 && onNewTab && (
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  className="text-muted-foreground hover:text-primary"
+                  aria-label={t('New tab in {0}', [n.title])}
+                  title={t('New tab in this folder')}
+                  onClick={onNewTab}
+                  tabIndex={tabIndex}
+                >
+                  <Plus className="size-3.5" />
+                </Button>
+              )}
+              {/* Down = leaves Chrome into the tree; folder-up = everything back into Chrome. */}
+              {((n.type === 'tab' && live && !n.keepOpen) ||
+                (n.type === 'folder' && count > 0)) && (
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  className="text-muted-foreground hover:text-primary"
+                  aria-label={`${t(n.type === 'tab' ? 'Save and close' : liveCount > 0 ? 'Save and close group' : 'Open group')} ${n.title}`}
+                  title={
+                    n.type === 'tab'
+                      ? t('Save & close · keep in extension')
+                      : liveCount > 0
+                        ? t('Save & close all {0} open tabs · keep group', [liveCount])
+                        : t('Open all {0} saved tabs', [count])
+                  }
+                  onClick={n.type === 'tab' || liveCount > 0 ? onSaveClose : onOpenTree}
+                  tabIndex={tabIndex}
+                >
+                  {n.type === 'tab' ? (
+                    <TabDown className="size-3.5" />
+                  ) : liveCount > 0 ? (
+                    <FolderDownFilled className="size-3.5" />
+                  ) : (
+                    <FolderUp className="size-3.5" />
+                  )}
+                </Button>
+              )}
+              {/* Two steps to lose a tab: save & close first, then the X on the saved entry. */}
+              {n.type === 'tab' && !live && (
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  className="text-muted-foreground hover:text-destructive"
+                  aria-label={`${t(n.home ? (live ? 'Close saved tab' : 'Remove saved address') : live ? 'Close and remove' : 'Remove')} ${n.title}`}
+                  title={
+                    n.home
+                      ? live
+                        ? t('Close · saved address stays')
+                        : t('Remove saved address')
+                      : t('Close and remove tab')
+                  }
+                  onClick={onClose}
+                  tabIndex={tabIndex}
+                >
+                  <X className="size-3.5" />
+                </Button>
+              )}
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                className="text-muted-foreground hover:text-foreground"
+                aria-label={t('Menu for {0}', [n.title])}
+                title={t('Menu for {0}', [n.title])}
+                onClick={() => {
+                  onSelect();
+                  onDetails(!detailsOpen);
+                }}
+                tabIndex={tabIndex}
+              >
+                <MoreHorizontal className="size-3.5" />
+              </Button>
+            </span>
           </div>
         </PopoverAnchor>
         {present && (
@@ -535,11 +636,13 @@ export function RootDrop({
   id,
   busy,
   onNewTab,
+  onNewFolder,
   dragging,
 }: {
   id: string;
   busy: boolean;
   onNewTab: () => void;
+  onNewFolder: () => void;
   dragging: boolean;
 }) {
   const drop = useDroppable({ id: `inside:${id}` });
@@ -554,17 +657,30 @@ export function RootDrop({
       {active ? (
         t('Move to workspace root')
       ) : (
-        <Button
-          variant="ghost"
-          size="xs"
-          className="h-full w-full justify-center gap-1 text-[10px]"
-          aria-label={t('New tab')}
-          disabled={busy}
-          onClick={onNewTab}
-        >
-          <Plus className="size-3" />
-          {t('New tab')}
-        </Button>
+        <div className="flex h-full w-full items-stretch">
+          <Button
+            variant="ghost"
+            size="xs"
+            className="h-full flex-1 justify-center gap-1 text-[11px]"
+            aria-label={t('New tab')}
+            disabled={busy}
+            onClick={onNewTab}
+          >
+            <Plus className="size-3.5" />
+            {t('New tab')}
+          </Button>
+          <Button
+            variant="ghost"
+            size="xs"
+            className="h-full flex-1 justify-center gap-1 text-[11px]"
+            aria-label={t('Folder')}
+            disabled={busy}
+            onClick={onNewFolder}
+          >
+            <FolderPlus className="size-3.5" />
+            {t('New folder')}
+          </Button>
+        </div>
       )}
     </div>
   );

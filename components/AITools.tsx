@@ -4,12 +4,198 @@ import { treeIndex } from '../core/tree-index';
 import { Sparkles } from 'lucide-react';
 import { Button } from './ui/button';
 import { Switch } from './ui/switch';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from './ui/dialog';
 import { AISettings } from './AISettings';
 import { groupingInput, type AIPlan } from '../core/ai';
 import { duplicateExtras } from '../core/duplicates';
-import { displayPath, type PanelState, type State } from '../core/model';
+import { displayPath, uid, type FolderRule, type PanelState, type State } from '../core/model';
 import { featureRequest } from '../shared/features';
+import { suggestRules, type RuleSuggestion } from '../core/rule-suggestions';
+
+/** Every routing rule in the library, grouped by folder, with its switch and a delete. */
+function ActiveRules({ state, onState }: { state: State; onState: (s: PanelState) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const rules = (state.rules ?? []).filter((r) => state.nodes.some((n) => n.id === r.folderId));
+  const byFolder = new Map<string, FolderRule[]>();
+  for (const r of rules) byFolder.set(r.folderId, [...(byFolder.get(r.folderId) ?? []), r]);
+  const send = async (command: Record<string, unknown>) => {
+    setBusy(true);
+    setMessage('');
+    try {
+      onState(await featureRequest<PanelState>(command));
+    } catch (e) {
+      setMessage(errorText(e instanceof Error ? e.message : String(e)));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const active = rules.filter((r) => r.enabled).length;
+  return (
+    <div className="min-w-0 space-y-3 text-xs">
+      <p className="text-[11px] text-muted-foreground">
+        {t('{0} active of {1} rules. Lower priority number wins, then the longest pattern.', [
+          active,
+          rules.length,
+        ])}
+      </p>
+      {!rules.length && (
+        <p className="text-muted-foreground">
+          {t('No rules yet. Add them from the Rules tab or from a folder menu.')}
+        </p>
+      )}
+      {[...byFolder].map(([folderId, items]) => (
+        <section key={folderId} aria-label={displayPath(state, folderId)} className="space-y-1">
+          <p className="truncate font-medium" title={displayPath(state, folderId)}>
+            {displayPath(state, folderId)}
+          </p>
+          {items.map((r) => (
+            <div key={r.id} className="flex items-center gap-2">
+              <Switch
+                aria-label={t('Enable {0}', [r.pattern])}
+                size="sm"
+                disabled={busy}
+                checked={r.enabled}
+                onCheckedChange={(enabled) =>
+                  void send({ type: 'ruleUpsert', rule: { ...r, enabled } })
+                }
+              />
+              <span
+                className={`min-w-0 flex-1 truncate ${r.enabled ? '' : 'text-muted-foreground'}`}
+                title={r.pattern}
+              >
+                {t(r.kind === 'domain' ? 'Domain' : 'URL contains')}: {r.pattern}
+              </span>
+              <Button
+                size="icon-xs"
+                variant="ghost"
+                className="text-muted-foreground hover:text-destructive"
+                aria-label={t('Delete rule {0}', [r.pattern])}
+                disabled={busy}
+                onClick={() => void send({ type: 'ruleDelete', id: r.id })}
+              >
+                ×
+              </Button>
+            </div>
+          ))}
+        </section>
+      ))}
+      {rules.some((r) => r.enabled) && (
+        <Button
+          size="xs"
+          variant="outline"
+          disabled={busy}
+          onClick={() => void send({ type: 'applyRules' })}
+        >
+          {t('Apply rules now')}
+        </Button>
+      )}
+      {message && (
+        <p role="alert" className="text-[11px] text-destructive">
+          {message}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Rules the library implies, across every folder: a domain or address part that two or more
+ * tabs of one folder share and no tab elsewhere uses. Local, instant, no key needed.
+ */
+function RuleSuggestions({ state, onState }: { state: State; onState: (s: PanelState) => void }) {
+  const suggestions = useMemo(() => suggestRules(state), [state]);
+  const key = (x: RuleSuggestion) => `${x.folderId}|${x.kind}|${x.pattern}`;
+  const [skipped, setSkipped] = useState<Set<string>>(new Set());
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const chosen = suggestions.filter((x) => !skipped.has(key(x)));
+  const byFolder = new Map<string, RuleSuggestion[]>();
+  for (const x of suggestions) byFolder.set(x.folderId, [...(byFolder.get(x.folderId) ?? []), x]);
+  const apply = async () => {
+    setBusy(true);
+    setMessage('');
+    try {
+      let last: PanelState | undefined;
+      for (const x of chosen)
+        last = await featureRequest<PanelState>({
+          type: 'ruleUpsert',
+          rule: {
+            id: uid(),
+            folderId: x.folderId,
+            kind: x.kind,
+            pattern: x.pattern,
+            enabled: true,
+            priority: 0,
+          },
+        });
+      if (last) onState(last);
+      setMessage(t('Added {0} rules.', [chosen.length]));
+    } catch (e) {
+      setMessage(errorText(e instanceof Error ? e.message : String(e)));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="min-w-0 space-y-3 text-xs">
+      <p className="text-[11px] text-muted-foreground">
+        {t(
+          'Patterns that two or more tabs of one folder share and no tab elsewhere uses. Adding a rule routes matching tabs now and in the future; saved addresses and manually moved tabs stay put.',
+        )}
+      </p>
+      {!suggestions.length && (
+        <p className="text-muted-foreground">
+          {t(
+            'No suggestions right now. They appear when two or more tabs in one folder share a domain or address part no other folder uses.',
+          )}
+        </p>
+      )}
+      {[...byFolder].map(([folderId, items]) => (
+        <section key={folderId} aria-label={displayPath(state, folderId)} className="space-y-1">
+          <p className="truncate font-medium" title={displayPath(state, folderId)}>
+            {displayPath(state, folderId)}
+          </p>
+          {items.map((x) => (
+            <label key={key(x)} className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                className="size-3.5 accent-primary"
+                checked={!skipped.has(key(x))}
+                disabled={busy}
+                onChange={(e) =>
+                  setSkipped((old) => {
+                    const next = new Set(old);
+                    if (e.target.checked) next.delete(key(x));
+                    else next.add(key(x));
+                    return next;
+                  })
+                }
+              />
+              <span className="min-w-0 flex-1 truncate" title={x.pattern}>
+                {t(x.kind === 'domain' ? 'Domain' : 'URL contains')}: {x.pattern}
+              </span>
+              <span className="shrink-0 text-[11px] text-muted-foreground">
+                {t('{0} tabs', [x.covers])}
+              </span>
+            </label>
+          ))}
+        </section>
+      ))}
+      {suggestions.length > 0 && (
+        <Button size="xs" disabled={busy || !chosen.length} onClick={() => void apply()}>
+          {t('Add {0} rules and route now', [chosen.length])}
+        </Button>
+      )}
+      {message && (
+        <p role="status" className="text-[11px] text-muted-foreground">
+          {message}
+        </p>
+      )}
+    </div>
+  );
+}
 export function AITools({
   state,
   onState,
@@ -20,7 +206,8 @@ export function AITools({
   workspaceId?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<'group' | 'settings'>('group');
+  const [tab, setTab] = useState<'group' | 'rules' | 'active' | 'settings'>('group');
+  const suggestionCount = useMemo(() => (open ? suggestRules(state).length : 0), [open, state]);
   const [rules, setRules] = useState(false);
   const [native, setNative] = useState(true);
   const [plan, setPlan] = useState<AIPlan>();
@@ -79,18 +266,43 @@ export function AITools({
         onClick={() => setOpen(true)}
       >
         <Sparkles className="size-3" />
-        {t('AI group')}
+        {t('Auto group')}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="compact-dialog flex max-h-[90vh] flex-col overflow-hidden">
-          <DialogHeader className="shrink-0">
-            <DialogTitle className="text-sm">{t('AI grouping')}</DialogTitle>
+        {/* Fills the whole panel, like Settings, so lists and previews get every pixel. */}
+        <DialogContent className="top-0 left-0 flex h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 p-0 shadow-none data-[state=closed]:zoom-out-100 data-[state=closed]:slide-out-to-right-4 data-[state=open]:zoom-in-100 data-[state=open]:slide-in-from-right-4 sm:max-w-none">
+          <DialogHeader className="shrink-0 gap-0.5 border-b px-3 py-2.5 text-left">
+            <DialogTitle className="text-sm">{t('Auto grouping')}</DialogTitle>
             <DialogDescription className="text-[11px]">
-              {t('Organize open tabs and saved links in your workspaces.')}
+              {t('Organize tabs with rules from your folders, or with AI.')}
             </DialogDescription>
           </DialogHeader>
-          <div className="flex min-h-0 min-w-0 flex-col gap-3 overflow-x-hidden overflow-y-auto">
-            <div className="flex shrink-0 gap-1">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto px-3 py-3">
+            <div className="flex shrink-0 flex-wrap gap-1">
+              <Button
+                size="xs"
+                variant={tab === 'rules' ? 'secondary' : 'ghost'}
+                onClick={() => setTab('rules')}
+              >
+                {t('Rules')}
+                {suggestionCount > 0 && (
+                  <span className="rounded bg-primary/15 px-1 text-[10px] text-primary">
+                    {suggestionCount}
+                  </span>
+                )}
+              </Button>
+              <Button
+                size="xs"
+                variant={tab === 'active' ? 'secondary' : 'ghost'}
+                onClick={() => setTab('active')}
+              >
+                {t('Active rules')}
+                {(state.rules?.length ?? 0) > 0 && (
+                  <span className="rounded bg-muted px-1 text-[10px] text-muted-foreground">
+                    {state.rules!.filter((r) => r.enabled).length}
+                  </span>
+                )}
+              </Button>
               <Button
                 size="xs"
                 variant={tab === 'group' ? 'secondary' : 'ghost'}
@@ -106,38 +318,45 @@ export function AITools({
                 {t('AI settings')}
               </Button>
             </div>
-            {tab === 'settings' ? (
+            {tab === 'rules' ? (
+              <RuleSuggestions state={state} onState={onState} />
+            ) : tab === 'active' ? (
+              <ActiveRules state={state} onState={onState} />
+            ) : tab === 'settings' ? (
               <AISettings />
             ) : (
               <div className="min-w-0 space-y-3 text-xs">
-                <label className="block space-y-1">
-                  <span>{t('Tabs to send to Gemini')}</span>
-                  <select
-                    aria-label={t('AI grouping scope')}
-                    className="h-8 w-full rounded border bg-background px-2"
-                    value={scope}
-                    disabled={busy}
-                    onChange={(e) => changeScope(e.target.value)}
-                  >
-                    <option value="all">{t('All workspaces and windows')}</option>
-                    {state.nodes
-                      .filter((n) => n.type === 'workspace')
-                      .map((n) => (
-                        <option key={n.id} value={n.id}>
-                          {n.title}
-                        </option>
+                <div className="space-y-1">
+                  <label htmlFor="ai-grouping-scope">{t('Tabs to send to Gemini')}</label>
+                  <Select value={scope} disabled={busy} onValueChange={changeScope}>
+                    <SelectTrigger
+                      id="ai-grouping-scope"
+                      aria-label={t('AI grouping scope')}
+                      className="compact-select w-full"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent position="popper" className="max-h-60">
+                      <SelectItem value="all">{t('All workspaces and windows')}</SelectItem>
+                      {state.nodes
+                        .filter((n) => n.type === 'workspace')
+                        .map((n) => (
+                          <SelectItem key={n.id} value={n.id}>
+                            <span className="truncate">{n.title}</span>
+                          </SelectItem>
+                        ))}
+                      {[
+                        ...new Set(
+                          inputTabs.flatMap((t) => (t.windowId === null ? [] : [t.windowId])),
+                        ),
+                      ].map((id) => (
+                        <SelectItem key={id} value={`window:${id}`}>
+                          {t('Window {0}', [id])}
+                        </SelectItem>
                       ))}
-                    {[
-                      ...new Set(
-                        inputTabs.flatMap((t) => (t.windowId === null ? [] : [t.windowId])),
-                      ),
-                    ].map((id) => (
-                      <option key={id} value={`window:${id}`}>
-                        {t('Window {0}', [id])}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    </SelectContent>
+                  </Select>
+                </div>
                 <label className="flex items-center justify-between gap-2">
                   {t('Include saved links')}
                   <Switch
@@ -206,7 +425,7 @@ export function AITools({
                     onCheckedChange={setNative}
                   />
                 </label>
-                <p className="text-[10px] text-muted-foreground">
+                <p className="text-[11px] text-muted-foreground">
                   {t(
                     'Chrome groups are created separately per window. Pinned tabs keep their pin and only move in the logical tree. Saved home addresses stay intact.',
                   )}
@@ -246,7 +465,7 @@ export function AITools({
                 </Button>
                 {plan && (
                   <div className="min-w-0 space-y-2">
-                    <p className="text-[10px] text-muted-foreground">
+                    <p className="text-[11px] text-muted-foreground">
                       {plan.omitted
                         ? t(
                             '{0} analyzed · {1} proposed groups · {2} left unchanged. Closed, navigated or manually moved tabs are skipped when applying.',
@@ -286,7 +505,7 @@ export function AITools({
                                 >
                                   {g.folderId ? dest?.title : g.title}
                                 </span>
-                                <span className="shrink-0 text-[9px] text-primary">
+                                <span className="shrink-0 text-[10px] text-primary">
                                   {g.folderId ? t('Existing') : t('New')}
                                 </span>
                               </span>
@@ -300,7 +519,7 @@ export function AITools({
                               </span>
                             </span>
                           </label>
-                          <p className="text-[10px] leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
+                          <p className="text-[11px] leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
                             {g.reason}
                           </p>
                           <details className="min-w-0 max-w-full">
@@ -345,7 +564,7 @@ export function AITools({
                             </div>
                           </details>
                           {rules && g.rules.length > 0 && (
-                            <p className="break-all text-[10px] text-muted-foreground">
+                            <p className="break-all text-[11px] text-muted-foreground">
                               {t('Rules: {0}', [
                                 g.rules.map((r) => `${r.kind}: ${r.pattern}`).join(', '),
                               ])}
@@ -367,7 +586,7 @@ export function AITools({
                             onCheckedChange={setCloseDuplicates}
                           />
                         </div>
-                        <p className="text-[10px] leading-relaxed text-muted-foreground">
+                        <p className="text-[11px] leading-relaxed text-muted-foreground">
                           {t(
                             'These open tabs and saved links repeat an address that another copy keeps. Removed copies go to Recently removed; open ones are closed. Active, pinned, playing and annotated copies are kept.',
                           )}
@@ -443,7 +662,7 @@ export function AITools({
                     >
                       {t('Apply selected groups')}
                     </Button>
-                    <p className="text-[10px] text-muted-foreground">
+                    <p className="text-[11px] text-muted-foreground">
                       {t('Organization can be undone from Snapshots & recovery.')}
                     </p>
                   </div>

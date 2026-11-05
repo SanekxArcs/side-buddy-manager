@@ -231,7 +231,7 @@ try {
   await panel.locator('summary').filter({ hasText: 'Client work' }).waitFor();
   assert.equal(await panel.locator('details[open]').count(), 0, 'Rule groups start collapsed');
   await panel.getByRole('combobox', { name: 'Group activity by' }).click();
-  await panel.getByRole('option', { name: 'Group by project / folder', exact: true }).click();
+  await panel.getByRole('option', { name: 'Group by folder', exact: true }).click();
   await panel.locator('summary').filter({ hasText: 'Acme / Research' }).waitFor();
   assert.equal(await panel.locator('details[open]').count(), 0, 'Project groups start collapsed');
   await panel.getByRole('button', { name: 'Timeline', exact: true }).click();
