@@ -162,38 +162,6 @@ export function FullBackupControls({
           'All workspaces, tabs, folders, notes, icons, rules, snapshots, trash, undo history, tracker history, AI recaps and settings in one file.',
         )}
       </p>
-      <Button
-        variant="outline"
-        size="xs"
-        className="h-7 w-full"
-        disabled={busy}
-        onClick={async () => {
-          setBusy(true);
-          setError('');
-          try {
-            const data = await featureRequest({ type: 'fullBackupDiagnostics' });
-            const url = URL.createObjectURL(
-              new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
-            );
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = 'nested-tabs-diagnostics.json';
-            link.click();
-            setTimeout(() => URL.revokeObjectURL(url), 60000);
-            setProgress(
-              t(
-                'Diagnostics downloaded. Contains counts only, without credentials or browsing content.',
-              ),
-            );
-          } catch (e) {
-            setError(e instanceof Error ? e.message : String(e));
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        {t('Share diagnostics')}
-      </Button>
       <label className="flex items-center gap-2">
         <input
           type="checkbox"
@@ -313,6 +281,40 @@ export function FullBackupControls({
           'Chrome cookies, passwords, page contents and native bookmarks are outside this backup. Chrome permissions must be granted again on a new browser.',
         )}
       </p>
+      <div className="border-t border-border/60 pt-3">
+        <Button
+          variant="outline"
+          size="xs"
+          className="h-7 w-full"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            setError('');
+            try {
+              const data = await featureRequest({ type: 'fullBackupDiagnostics' });
+              const url = URL.createObjectURL(
+                new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
+              );
+              const link = document.createElement('a');
+              link.href = url;
+              link.download = 'nested-tabs-diagnostics.json';
+              link.click();
+              setTimeout(() => URL.revokeObjectURL(url), 60000);
+              setProgress(
+                t(
+                  'Diagnostics downloaded. Contains counts only, without credentials or browsing content.',
+                ),
+              );
+            } catch (e) {
+              setError(e instanceof Error ? e.message : String(e));
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          {t('Share diagnostics')}
+        </Button>
+      </div>
     </section>
   );
 }

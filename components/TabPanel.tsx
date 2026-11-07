@@ -51,6 +51,7 @@ import {
   Search,
   SlidersHorizontal,
   Sun,
+  Trash2,
   Undo2,
   X,
 } from 'lucide-react';
@@ -1146,6 +1147,7 @@ export default function TabPanel() {
                         }
                       }}
                     >
+                      <Trash2 className="size-3.5" />
                       {confirmRemove
                         ? t('Remove {0}? Click again', [selectedTabs.length])
                         : t('Remove tabs ({0})', [selectedTabs.length])}
@@ -1175,6 +1177,7 @@ export default function TabPanel() {
                         }
                       }}
                     >
+                      <Trash2 className="size-3.5" />
                       {t('Delete folders ({0})', [selectedFolders.length])}
                     </Button>
                   )}
@@ -1367,7 +1370,7 @@ export default function TabPanel() {
                                       return next;
                                     })
                                   }
-                                  className="absolute top-0 left-0 z-10 size-3 accent-primary"
+                                  className="absolute top-[3px] left-[3px] z-10 size-3 accent-primary"
                                 />
                               ) : undefined
                             }
