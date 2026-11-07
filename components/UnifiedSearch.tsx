@@ -187,7 +187,7 @@ export function UnifiedSearch({
         }
       }}
     >
-      <div className="flex shrink-0 items-center gap-2 border-b p-2 focus-within:ring-1 focus-within:ring-ring/50 focus-within:ring-inset">
+      <div className="flex shrink-0 items-center gap-2 border-b border-border/60 p-2">
         <Search className="ml-1 size-4 shrink-0 text-primary" />
         <Input
           ref={input}
@@ -222,10 +222,10 @@ export function UnifiedSearch({
             size="xs"
             variant="ghost"
             aria-pressed={filter === id}
-            className="relative isolate h-6 px-1.5 text-[11px]"
+            className="relative isolate h-6 rounded-full px-2 text-[11px] aria-pressed:text-foreground"
             onClick={() => setFilter(id)}
           >
-            {filter === id && <Pill id="search-filter" />}
+            {filter === id && <Pill id="search-filter" className="rounded-full" />}
             {t(label)}
           </Button>
         ))}

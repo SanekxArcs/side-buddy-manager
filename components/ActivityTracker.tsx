@@ -13,6 +13,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { Button } from './ui/button';
+import { Pill } from './motion';
 import { Input } from './ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Switch } from './ui/switch';
@@ -493,7 +494,7 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
             onChange={(e) => {
               if (validDay(e.target.value)) setDay(e.target.value);
             }}
-            className="h-7 min-w-0 flex-1 px-1 text-xs!"
+            className="h-7 min-w-0 flex-1 px-2 text-xs! [&::-webkit-calendar-picker-indicator]:hidden"
           />
           <Button
             variant="ghost"
@@ -560,31 +561,42 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
             {t('{0} links · {1} visits', [unique, new Set(rows.map((r) => r.visitId)).size])}
           </span>
         </div>
-        <div className="flex flex-wrap gap-1">
+        <div className="flex flex-wrap gap-0.5 rounded-full bg-muted p-0.5">
           <Button
             size="xs"
-            variant={view === 'links' ? 'secondary' : 'ghost'}
+            variant="ghost"
+            className="pill-tab"
+            aria-pressed={view === 'links'}
             onClick={() => setView('links')}
           >
+            {view === 'links' && <Pill id="tracker-view" className="pill-tab-fill" />}
             {t('Links')}
           </Button>
           <Button
             size="xs"
-            variant={view === 'timeline' ? 'secondary' : 'ghost'}
+            variant="ghost"
+            className="pill-tab"
+            aria-pressed={view === 'timeline'}
             onClick={() => setView('timeline')}
           >
+            {view === 'timeline' && <Pill id="tracker-view" className="pill-tab-fill" />}
             {t('Timeline')}
           </Button>
           <Button
             size="xs"
-            variant={view === 'compact' ? 'secondary' : 'ghost'}
+            variant="ghost"
+            className="pill-tab"
+            aria-pressed={view === 'compact'}
             onClick={() => setView('compact')}
           >
+            {view === 'compact' && <Pill id="tracker-view" className="pill-tab-fill" />}
             {t('Compact')}
           </Button>
           <Button
             size="xs"
-            variant={rulesOpen ? 'secondary' : 'ghost'}
+            variant="ghost"
+            className="pill-tab"
+            aria-pressed={rulesOpen}
             aria-expanded={rulesOpen}
             onClick={() => {
               setRulesOpen(!rulesOpen);
@@ -595,7 +607,9 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
           </Button>
           <Button
             size="xs"
-            variant={options ? 'secondary' : 'ghost'}
+            variant="ghost"
+            className="pill-tab"
+            aria-pressed={options}
             aria-expanded={options}
             onClick={() => {
               setOptions(!options);
@@ -830,15 +844,13 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                   {t('Show more activity')}
                 </Button>
               )}
-              <section
-                aria-label={t('AI activity summary')}
-                className="space-y-2 rounded-lg border p-3"
-              >
+              <section aria-label={t('AI activity summary')} className="tracker-card space-y-2">
                 <h3 className="text-xs font-medium">{t('Day recap')}</h3>
-                <div className="flex flex-wrap gap-2">
+                <div className="grid gap-1.5">
                   <Button
                     variant="outline"
                     size="xs"
+                    className="h-7"
                     disabled={busy}
                     onClick={async () => {
                       const history = await act({ type: 'trackerExportTodayClaude' });
@@ -855,6 +867,7 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                   <Button
                     variant="outline"
                     size="xs"
+                    className="h-7"
                     disabled={busy}
                     onClick={async () => {
                       const history = await act({ type: 'trackerExportClaude' });

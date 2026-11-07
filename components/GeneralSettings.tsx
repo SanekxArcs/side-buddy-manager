@@ -4,7 +4,7 @@ import { DuplicateManager } from './DuplicateManager';
 import { FullBackupControls } from './FullBackupControls';
 import { TrackerPreferences } from './ActivityTracker';
 import { WorkBuddyConnection } from './WorkBuddyConnection';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Settings2 } from 'lucide-react';
 import { Button } from './ui/button';
 import { m, Pill } from './motion';
@@ -28,6 +28,7 @@ import { type State } from '../core/model';
 import { ARCHIVE_AFTER_DAYS } from '../core/folder-archive';
 import type { Command } from '../core/engine';
 import { BUILD_VERSION } from '../shared/protocol';
+import { cn } from '../lib/utils';
 type Props = {
   backupRequest?: number;
   incomingFullFile?: File;
@@ -53,32 +54,38 @@ const groups = [
 ] as const;
 type Section = (typeof groups)[number]['sections'][number];
 
-/** A one-line setting with a short explanation; longer policy text folds under "Learn more". */
-function Setting({
+/**
+ * One row of a settings card: label left, control right, a short explanation beneath and
+ * longer policy text folded under "Learn more".
+ */
+export function Setting({
   id,
   label,
   control,
   summary,
   more,
+  children,
 }: {
   id: string;
   label: string;
   control: React.ReactNode;
-  summary: string;
+  summary?: string;
   more?: string;
+  children?: React.ReactNode;
 }) {
   return (
-    <div className="space-y-1">
+    <div className="settings-row space-y-1">
       <div className="flex items-center justify-between gap-3">
-        <label htmlFor={id} className="font-medium">
+        <label htmlFor={id} className="min-w-0 text-xs leading-tight font-medium">
           {label}
         </label>
-        {control}
+        <div className="flex shrink-0 items-center">{control}</div>
       </div>
-      <p className="text-[11px] text-muted-foreground">{summary}</p>
+      {summary && <p className="text-[11px] leading-snug text-muted-foreground">{summary}</p>}
+      {children}
       {more && (
-        <details className="text-[11px] text-muted-foreground">
-          <summary className="cursor-pointer select-none text-primary">{t('Learn more')}</summary>
+        <details className="settings-more text-[11px] text-muted-foreground">
+          <summary className="transition-colors hover:text-foreground">{t('Learn more')}</summary>
           <p className="pt-1 leading-relaxed">{more}</p>
         </details>
       )}
@@ -108,28 +115,35 @@ function StorageUsage() {
         ? `${(bytes / 1048576).toFixed(1)} MB`
         : `${Math.ceil(bytes / 1024)} KB`;
   return (
-    <div className="space-y-1 rounded-lg border p-3 text-[11px]">
-      <div className="flex items-center justify-between gap-2">
-        <span className="font-medium text-foreground">{t('Storage used')}</span>
-        <Button size="xs" variant="ghost" className="h-6" onClick={() => void load()}>
-          {t('Refresh')}
-        </Button>
+    <div className="settings-card">
+      <div className="settings-row space-y-1">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-medium">{t('Storage used')}</span>
+          <Button
+            size="xs"
+            variant="ghost"
+            className="text-muted-foreground hover:text-foreground"
+            onClick={() => void load()}
+          >
+            {t('Refresh')}
+          </Button>
+        </div>
+        {usage ? (
+          <>
+            <p className="text-[13px] font-semibold tabular-nums">
+              {mb(usage.indexed + usage.settings)}
+            </p>
+            <p className="text-[11px] leading-snug text-muted-foreground">
+              {t(
+                '{0} library, activity and snapshots · {1} settings · {2} available in this profile',
+                [mb(usage.indexed), mb(usage.settings), mb(usage.quota)],
+              )}
+            </p>
+          </>
+        ) : (
+          <p className="text-[11px] text-muted-foreground">{error || t('Measuring…')}</p>
+        )}
       </div>
-      {usage ? (
-        <>
-          <p className="text-lg font-semibold tabular-nums text-foreground">
-            {mb(usage.indexed + usage.settings)}
-          </p>
-          <p className="text-muted-foreground">
-            {t(
-              '{0} library, activity and snapshots · {1} settings · {2} available in this profile',
-              [mb(usage.indexed), mb(usage.settings), mb(usage.quota)],
-            )}
-          </p>
-        </>
-      ) : (
-        <p className="text-muted-foreground">{error || t('Measuring…')}</p>
-      )}
     </div>
   );
 }
@@ -138,6 +152,7 @@ export function GeneralSettings(props: Props) {
   const [language, changeLanguage] = useLanguage();
   const [open, setOpen] = useState(false);
   const [section, setSection] = useState<Section>('Appearance');
+  const tabs = useRef<HTMLElement>(null);
   useEffect(() => {
     if (props.duplicateRequest) {
       setSection('Duplicates');
@@ -162,6 +177,13 @@ export function GeneralSettings(props: Props) {
       setOpen(true);
     }
   }, [props.statusRequest]);
+  // Keep the active chip in view when a section is opened from elsewhere in the panel.
+  useEffect(() => {
+    if (!open) return;
+    tabs.current
+      ?.querySelector<HTMLElement>('[aria-pressed="true"]')
+      ?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+  }, [open, section]);
   const [saving, setSaving] = useState(false);
   const bookmarks = useBookmarks();
   const leave = (action: () => void) => {
@@ -194,95 +216,108 @@ export function GeneralSettings(props: Props) {
         className="top-0 left-0 flex h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 p-0 shadow-none data-[state=closed]:zoom-out-100 data-[state=closed]:slide-out-to-right-4 data-[state=open]:zoom-in-100 data-[state=open]:slide-in-from-right-4 sm:max-w-none"
         aria-describedby="general-settings-description"
       >
-        <DialogHeader className="shrink-0 gap-0.5 border-b px-3 py-2.5 text-left">
-          <DialogTitle className="text-sm">{t('Settings')}</DialogTitle>
+        <DialogHeader className="shrink-0 gap-0.5 px-3 pt-3 pb-1 text-left">
+          <DialogTitle className="text-[13px] leading-tight font-semibold">
+            {t('Settings')}
+          </DialogTitle>
           <DialogDescription id="general-settings-description" className="text-[11px]">
             {t('Make Nested Tabs feel like yours.')}
           </DialogDescription>
         </DialogHeader>
-        <div className="flex min-h-0 flex-1 flex-col min-[520px]:flex-row">
-          <nav
-            aria-label={t('Settings sections')}
-            className="flex shrink-0 flex-wrap gap-1 border-b px-2 py-1.5 min-[520px]:w-44 min-[520px]:flex-col min-[520px]:flex-nowrap min-[520px]:gap-0.5 min-[520px]:overflow-y-auto min-[520px]:border-r min-[520px]:border-b-0 min-[520px]:py-2"
+        <nav
+          ref={tabs}
+          aria-label={t('Settings sections')}
+          className="settings-tabs flex shrink-0 items-center gap-1 overflow-x-auto py-1.5 pr-8 pl-4"
+        >
+          {groups.map((group) => (
+            <div key={group.name} className="contents">
+              <span className="sr-only">{t(group.name)}</span>
+              {group.sections.map((name) => (
+                <Button
+                  key={name}
+                  variant="ghost"
+                  size="xs"
+                  aria-pressed={name === section}
+                  className={cn(
+                    'relative isolate h-7 shrink-0 rounded-full px-2.5 text-xs font-medium transition-colors duration-150',
+                    name === section
+                      ? 'text-foreground hover:bg-transparent'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
+                  onClick={() => setSection(name)}
+                >
+                  {name === section && <Pill id="settings-section" className="settings-pill" />}
+                  {t(name)}
+                </Button>
+              ))}
+            </div>
+          ))}
+        </nav>
+        <div className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-3 pt-2 pb-4 text-xs [overflow-wrap:anywhere]">
+          <m.div
+            key={section}
+            className="mx-auto max-w-xl space-y-3"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
           >
-            {groups.map((group) => (
-              <div key={group.name} className="contents min-[520px]:block min-[520px]:pb-2">
-                <p className="hidden px-2 pb-0.5 text-[11px] font-medium text-muted-foreground uppercase min-[520px]:block">
-                  {t(group.name)}
-                </p>
-                {group.sections.map((name) => (
-                  <Button
-                    key={name}
-                    variant="ghost"
-                    size="xs"
-                    aria-pressed={name === section}
-                    className="relative isolate h-7 px-2 text-[11px] min-[520px]:w-full min-[520px]:justify-start min-[520px]:text-xs"
-                    onClick={() => setSection(name)}
-                  >
-                    {name === section && <Pill id="settings-section" />}
-                    {t(name)}
-                  </Button>
-                ))}
-              </div>
-            ))}
-          </nav>
-          <div className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-3 py-3 text-xs [overflow-wrap:anywhere]">
-            <m.div
-              key={section}
-              className="mx-auto max-w-xl space-y-3"
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-            >
-              <h2 className="text-sm font-semibold">{t(section)}</h2>
-              {section === 'Statuses' && <StatusSettings state={props.state} run={props.run} />}
-              {section === 'Tracker' && (
+            <h2 className="sr-only">{t(section)}</h2>
+            {section === 'Statuses' && <StatusSettings state={props.state} run={props.run} />}
+            {section === 'Tracker' && (
+              <div className="settings-tracker">
                 <TrackerPreferences onWorkBuddy={() => setSection('Work Buddy')} />
-              )}
-              {section === 'Work Buddy' && <WorkBuddyConnection />}
-              {section === 'Duplicates' && (
-                <DuplicateManager
-                  state={props.state}
-                  run={props.run}
-                  activeWorkspace={props.activeWorkspace}
-                />
-              )}
-              {section === 'Appearance' && (
-                <section aria-label={t('Appearance settings')} className="space-y-3">
-                  <div className="space-y-1">
-                    <label htmlFor="settings-language">{t('Language')}</label>
-                    <Select
-                      value={language}
-                      onValueChange={(value) => changeLanguage(value as Language)}
-                    >
-                      <SelectTrigger
-                        id="settings-language"
-                        aria-label={t('Language')}
-                        className="compact-select w-full"
+              </div>
+            )}
+            {section === 'Work Buddy' && <WorkBuddyConnection />}
+            {section === 'Duplicates' && (
+              <DuplicateManager
+                state={props.state}
+                run={props.run}
+                activeWorkspace={props.activeWorkspace}
+              />
+            )}
+            {section === 'Appearance' && (
+              <section aria-label={t('Appearance settings')} className="space-y-3">
+                <div className="settings-card">
+                  <Setting
+                    id="settings-language"
+                    label={t('Language')}
+                    control={
+                      <Select
+                        value={language}
+                        onValueChange={(value) => changeLanguage(value as Language)}
                       >
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="en">English</SelectItem>
-                        <SelectItem value="uk">Українська</SelectItem>
-                        <SelectItem value="pl">Polski</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <AppearanceSettings theme={props.theme} onThemeChange={props.onThemeChange} />
-                </section>
-              )}
-              {section === 'AI' && (
-                <section aria-label={t('AI settings')} className="space-y-3">
-                  <p className="text-[11px] text-muted-foreground">
-                    {t(
-                      'Choose your model and manage the local API key. AI grouping and AI search run only when you request them.',
-                    )}
-                  </p>
-                  <AISettings />
-                </section>
-              )}
-              {section === 'Behaviour' && (
-                <section aria-label={t('Behaviour settings')} className="space-y-4">
+                        <SelectTrigger
+                          id="settings-language"
+                          aria-label={t('Language')}
+                          className="compact-select w-32"
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="en">English</SelectItem>
+                          <SelectItem value="uk">Українська</SelectItem>
+                          <SelectItem value="pl">Polski</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    }
+                  />
+                </div>
+                <AppearanceSettings theme={props.theme} onThemeChange={props.onThemeChange} />
+              </section>
+            )}
+            {section === 'AI' && (
+              <section aria-label={t('AI settings')} className="space-y-3">
+                <p className="text-[11px] leading-snug text-muted-foreground">
+                  {t(
+                    'Choose your model and manage the local API key. AI grouping and AI search run only when you request them.',
+                  )}
+                </p>
+                <AISettings />
+              </section>
+            )}
+            {section === 'Behaviour' && (
+              <section aria-label={t('Behaviour settings')} className="space-y-3">
+                <div className="settings-card">
                   <Setting
                     id="settings-folders-first"
                     label={t('Folders on top')}
@@ -301,6 +336,63 @@ export function GeneralSettings(props: Props) {
                       />
                     }
                   />
+                  <Setting
+                    id="settings-nest-opener"
+                    label={t('Nest by opener')}
+                    summary={t('Indent a tab under the tab it was opened from.')}
+                    more={t(
+                      'The tree already places a new tab next to the tab it came from. With this on, the row is also indented with a small arrow while both stay in the same folder.',
+                    )}
+                    control={
+                      <Switch
+                        id="settings-nest-opener"
+                        checked={!!props.state.nestByOpener}
+                        disabled={saving}
+                        onCheckedChange={(value) =>
+                          void preference({ type: 'preferences', nestByOpener: value })
+                        }
+                      />
+                    }
+                  />
+                  <Setting
+                    id="settings-group-pins"
+                    label={t('Group tabs opened from pins')}
+                    summary={t(
+                      'A tab opened from a pinned tab goes into a folder named after the pin.',
+                    )}
+                    more={t(
+                      "The folder appears first in the pin's workspace and carries a pin mark that switches to the pin. Later tabs from the same pin join it. It disappears once it holds nothing; saved addresses keep it.",
+                    )}
+                    control={
+                      <Switch
+                        id="settings-group-pins"
+                        checked={props.state.groupFromPins !== false}
+                        disabled={saving}
+                        onCheckedChange={(value) =>
+                          void preference({ type: 'preferences', groupFromPins: value })
+                        }
+                      />
+                    }
+                  />
+                  <Setting
+                    id="settings-switch-existing"
+                    label={t('Switch to an open copy')}
+                    summary={t(
+                      'Opening a saved link whose address is already open switches to that tab instead of opening a second one.',
+                    )}
+                    control={
+                      <Switch
+                        id="settings-switch-existing"
+                        checked={props.state.switchToExisting !== false}
+                        disabled={saving}
+                        onCheckedChange={(value) =>
+                          void preference({ type: 'preferences', switchToExisting: value })
+                        }
+                      />
+                    }
+                  />
+                </div>
+                <div className="settings-card">
                   <Setting
                     id="settings-archive-days"
                     label={t('Archive suggestions')}
@@ -333,35 +425,6 @@ export function GeneralSettings(props: Props) {
                       </Select>
                     }
                   />
-                  <Setting
-                    id="settings-bookmarks"
-                    label={t('Search Chrome bookmarks')}
-                    summary={t(
-                      'Include bookmarks alongside tabs, folders and workspaces. Access is optional; your bookmarks are never edited.',
-                    )}
-                    control={
-                      <Switch
-                        id="settings-bookmarks"
-                        checked={bookmarks.enabled}
-                        onCheckedChange={() => void bookmarks.toggle()}
-                      />
-                    }
-                  />
-                  <p className="text-[11px] text-muted-foreground">
-                    {bookmarks.enabled
-                      ? t('{0} bookmarks available', [bookmarks.items.length])
-                      : t('Bookmark access is off')}
-                  </p>
-                  {bookmarks.error && (
-                    <p role="alert" className="text-destructive">
-                      {errorText(bookmarks.error)}
-                    </p>
-                  )}
-                  <p className="text-[11px] text-muted-foreground">
-                    {t(
-                      'How closing a tab is handled is set per workspace, in the workspace menu next to its name.',
-                    )}
-                  </p>
                   <Setting
                     id="settings-sleep-after"
                     label={t('Sleep unused tabs')}
@@ -434,61 +497,38 @@ export function GeneralSettings(props: Props) {
                       </Select>
                     }
                   />
+                </div>
+                <p className="px-1 text-[11px] leading-snug text-muted-foreground">
+                  {t(
+                    'How closing a tab is handled is set per workspace, in the workspace menu next to its name.',
+                  )}
+                </p>
+                <div className="settings-card">
                   <Setting
-                    id="settings-switch-existing"
-                    label={t('Switch to an open copy')}
+                    id="settings-bookmarks"
+                    label={t('Search Chrome bookmarks')}
                     summary={t(
-                      'Opening a saved link whose address is already open switches to that tab instead of opening a second one.',
+                      'Include bookmarks alongside tabs, folders and workspaces. Access is optional; your bookmarks are never edited.',
                     )}
                     control={
                       <Switch
-                        id="settings-switch-existing"
-                        checked={props.state.switchToExisting !== false}
-                        disabled={saving}
-                        onCheckedChange={(value) =>
-                          void preference({ type: 'preferences', switchToExisting: value })
-                        }
+                        id="settings-bookmarks"
+                        checked={bookmarks.enabled}
+                        onCheckedChange={() => void bookmarks.toggle()}
                       />
                     }
-                  />
-                  <Setting
-                    id="settings-nest-opener"
-                    label={t('Nest by opener')}
-                    summary={t('Indent a tab under the tab it was opened from.')}
-                    more={t(
-                      'The tree already places a new tab next to the tab it came from. With this on, the row is also indented with a small arrow while both stay in the same folder.',
+                  >
+                    <p className="text-[11px] text-muted-foreground">
+                      {bookmarks.enabled
+                        ? t('{0} bookmarks available', [bookmarks.items.length])
+                        : t('Bookmark access is off')}
+                    </p>
+                    {bookmarks.error && (
+                      <p role="alert" className="text-[11px] text-destructive">
+                        {errorText(bookmarks.error)}
+                      </p>
                     )}
-                    control={
-                      <Switch
-                        id="settings-nest-opener"
-                        checked={!!props.state.nestByOpener}
-                        disabled={saving}
-                        onCheckedChange={(value) =>
-                          void preference({ type: 'preferences', nestByOpener: value })
-                        }
-                      />
-                    }
-                  />
-                  <Setting
-                    id="settings-group-pins"
-                    label={t('Group tabs opened from pins')}
-                    summary={t(
-                      'A tab opened from a pinned tab goes into a folder named after the pin.',
-                    )}
-                    more={t(
-                      "The folder appears first in the pin's workspace and carries a pin mark that switches to the pin. Later tabs from the same pin join it. It disappears once it holds nothing; saved addresses keep it.",
-                    )}
-                    control={
-                      <Switch
-                        id="settings-group-pins"
-                        checked={props.state.groupFromPins !== false}
-                        disabled={saving}
-                        onCheckedChange={(value) =>
-                          void preference({ type: 'preferences', groupFromPins: value })
-                        }
-                      />
-                    }
-                  />
+                  </Setting>
                   <Setting
                     id="settings-media-controls"
                     label={t('Media controls')}
@@ -506,7 +546,9 @@ export function GeneralSettings(props: Props) {
                       />
                     }
                   />
-                  <div className="space-y-1 rounded-lg border p-3 text-[11px] text-muted-foreground">
+                </div>
+                <div className="settings-card">
+                  <div className="settings-row space-y-1.5 text-[11px] leading-snug text-muted-foreground">
                     <p>
                       {t(
                         'Open quick search with {0}. Change extension shortcuts in Chrome → Extensions → Keyboard shortcuts.',
@@ -518,55 +560,72 @@ export function GeneralSettings(props: Props) {
                         'Unbound commands you can give a key there: open the side panel, save & close the current tab, sleep the other tabs in the window, show the current tab in the tree, next and previous workspace.',
                       )}
                     </p>
-                    <Button
-                      size="xs"
-                      variant="outline"
-                      className="mt-1"
-                      onClick={() =>
-                        void chrome.tabs.create({ url: 'chrome://extensions/shortcuts' })
-                      }
-                    >
-                      {t('Open keyboard shortcuts')}
-                    </Button>
+                    <div className="flex justify-end pt-0.5">
+                      <Button
+                        size="xs"
+                        variant="outline"
+                        onClick={() =>
+                          void chrome.tabs.create({ url: 'chrome://extensions/shortcuts' })
+                        }
+                      >
+                        {t('Open keyboard shortcuts')}
+                      </Button>
+                    </div>
                   </div>
-                  <p className="text-[11px] text-muted-foreground">
-                    {t(
-                      'Folder colors, icons, statuses, routing rules and Chrome group mapping are in each folder’s menu.',
-                    )}
-                  </p>
-                </section>
-              )}
-              {section === 'About' && <AboutSettings />}
-              {section === 'Data' && (
-                <section aria-label={t('Data settings')} className="space-y-3">
-                  <FullBackupControls
-                    incomingFile={props.incomingFullFile}
-                    onConsumed={props.onIncomingConsumed}
-                  />
-                  <p className="text-[11px] text-muted-foreground">
-                    {t(
-                      'Workspace exports below contain only the library. Importing them merges saved links and disables imported routing rules.',
-                    )}
-                  </p>
-                  <div className="grid grid-cols-2 gap-2">
-                    <Button variant="outline" size="xs" onClick={() => leave(props.onImport)}>
-                      {t('Import JSON')}
-                    </Button>
-                    <Button variant="outline" size="xs" onClick={() => props.onExport()}>
-                      {t('Export JSON')}
-                    </Button>
+                </div>
+                <p className="px-1 text-[11px] leading-snug text-muted-foreground">
+                  {t(
+                    'Folder colors, icons, statuses, routing rules and Chrome group mapping are in each folder’s menu.',
+                  )}
+                </p>
+              </section>
+            )}
+            {section === 'About' && <AboutSettings />}
+            {section === 'Data' && (
+              <section aria-label={t('Data settings')} className="space-y-3">
+                <FullBackupControls
+                  incomingFile={props.incomingFullFile}
+                  onConsumed={props.onIncomingConsumed}
+                />
+                <div className="settings-card">
+                  <div className="settings-row space-y-2">
+                    <p className="text-[11px] leading-snug text-muted-foreground">
+                      {t(
+                        'Workspace exports below contain only the library. Importing them merges saved links and disables imported routing rules.',
+                      )}
+                    </p>
+                    <div className="grid grid-cols-1 gap-2 min-[300px]:grid-cols-2">
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        className="h-7"
+                        onClick={() => leave(props.onImport)}
+                      >
+                        {t('Import JSON')}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        className="h-7"
+                        onClick={() => props.onExport()}
+                      >
+                        {t('Export JSON')}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        className="h-7 min-[300px]:col-span-2"
+                        onClick={() => props.onExport(props.activeWorkspace)}
+                      >
+                        {t('Export current workspace')}
+                      </Button>
+                    </div>
+                  </div>
+                  <div className="settings-row grid grid-cols-1 gap-2 min-[340px]:grid-cols-2">
                     <Button
                       variant="outline"
                       size="xs"
-                      className="col-span-2"
-                      onClick={() => props.onExport(props.activeWorkspace)}
-                    >
-                      {t('Export current workspace')}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="xs"
-                      className="col-span-2"
+                      className="h-7"
                       onClick={() => leave(props.onRecovery)}
                     >
                       {t('Snapshots and recovery')}
@@ -574,7 +633,7 @@ export function GeneralSettings(props: Props) {
                     <Button
                       variant="outline"
                       size="xs"
-                      className="col-span-2"
+                      className="h-7"
                       disabled={saving}
                       onClick={async () => {
                         setSaving(true);
@@ -588,14 +647,14 @@ export function GeneralSettings(props: Props) {
                       {t('Refresh open tabs')}
                     </Button>
                   </div>
-                  <StorageUsage />
-                  <p className="text-[11px] text-muted-foreground">
-                    Nested Tabs v{BUILD_VERSION} {t('· Stored locally')}
-                  </p>
-                </section>
-              )}
-            </m.div>
-          </div>
+                </div>
+                <StorageUsage />
+                <p className="px-1 text-[11px] text-muted-foreground">
+                  Nested Tabs v{BUILD_VERSION} {t('· Stored locally')}
+                </p>
+              </section>
+            )}
+          </m.div>
         </div>
       </DialogContent>
     </Dialog>

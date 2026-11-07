@@ -1,20 +1,30 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import { formatTree, textExtension, type TextFormat } from '../core/export-text';
 import { suggestRules } from '../core/rule-suggestions';
 import {
   AppWindow,
   Archive,
+  ArrowDownAZ,
+  ArrowUpRight,
+  BookmarkCheck,
+  Camera,
   ChevronRight,
+  ClipboardCopy,
   Copy,
+  Download,
+  ExternalLink,
+  FolderOpen,
   FolderPlus,
+  Globe,
   ListChecks,
   Lock,
   Moon,
   Pencil,
   Pin,
+  PinOff,
   Plus,
-  ClipboardCopy,
-  Download,
+  Trash2,
+  Undo2,
   X,
 } from 'lucide-react';
 import { t } from '../lib/i18n';
@@ -61,12 +71,12 @@ function MenuSection({
     return defaultOpen;
   });
   return (
-    <div className="border-t">
+    <div className="menu-section">
       <div className="flex items-center gap-2">
         <button
           type="button"
           aria-expanded={open}
-          className="flex h-7 min-w-0 flex-1 items-center gap-1 text-left text-[11px] font-medium"
+          className="menu-section-toggle"
           onClick={() => {
             setOpen(!open);
             try {
@@ -74,16 +84,14 @@ function MenuSection({
             } catch {}
           }}
         >
-          <ChevronRight
-            className={cn('size-3 shrink-0 text-muted-foreground', open && 'rotate-90')}
-          />
+          <ChevronRight />
           {title}
         </button>
         {hint && !open && (
           <span className="max-w-[55%] truncate text-[11px] text-muted-foreground">{hint}</span>
         )}
       </div>
-      {open && <div className="space-y-2 pb-2 pl-4 text-[11px]">{children}</div>}
+      {open && <div className="menu-section-body">{children}</div>}
     </div>
   );
 }
@@ -102,7 +110,7 @@ function HeaderButton({
     <Button
       size="icon-xs"
       variant="ghost"
-      className="shrink-0 text-muted-foreground"
+      className="shrink-0 text-muted-foreground hover:text-foreground"
       aria-label={label}
       title={label}
       onClick={onClick}
@@ -112,10 +120,40 @@ function HeaderButton({
   );
 }
 
+/** One row of the menu: an icon on the left, a label, nothing else. */
+function MenuAction({
+  icon,
+  label,
+  tone,
+  className,
+  ...props
+}: Omit<ComponentProps<'button'>, 'children'> & {
+  icon: ReactNode;
+  label: string;
+  tone?: 'primary' | 'quiet' | 'destructive';
+}) {
+  return (
+    <button
+      type="button"
+      className={cn(
+        'menu-action',
+        tone === 'primary' && 'menu-action-primary',
+        tone === 'quiet' && 'menu-action-quiet',
+        tone === 'destructive' && 'menu-action-destructive',
+        className,
+      )}
+      {...props}
+    >
+      {icon}
+      <span>{label}</span>
+    </button>
+  );
+}
+
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex min-h-7 items-center justify-between gap-2 text-[11px]">
-      <span className="shrink-0 text-muted-foreground">{label}</span>
+    <div className="menu-row">
+      <span className="menu-row-label">{label}</span>
       {children}
     </div>
   );
@@ -140,22 +178,19 @@ function ExportActions({ state, id, title }: { state: PanelState; id: string; ti
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   return (
-    <div className="space-y-1">
-      <p className="text-[11px] text-muted-foreground">{t('Share as text')}</p>
-      <div className="flex flex-wrap gap-1">
-        <Button size="xs" variant="outline" onClick={() => void copy('links')}>
-          <ClipboardCopy className="size-3" />
-          {done === 'links' ? t('Copied') : t('Copy links')}
-        </Button>
-        <Button size="xs" variant="outline" onClick={() => void copy('markdown')}>
-          <ClipboardCopy className="size-3" />
-          {done === 'markdown' ? t('Copied') : t('Copy as Markdown')}
-        </Button>
-        <Button size="xs" variant="ghost" onClick={() => download('html')}>
-          <Download className="size-3" />
-          {t('Download HTML')}
-        </Button>
-      </div>
+    <div className="space-y-0.5">
+      <p className="menu-label">{t('Share as text')}</p>
+      <MenuAction
+        icon={<ClipboardCopy />}
+        label={done === 'links' ? t('Copied') : t('Copy links')}
+        onClick={() => void copy('links')}
+      />
+      <MenuAction
+        icon={<ClipboardCopy />}
+        label={done === 'markdown' ? t('Copied') : t('Copy as Markdown')}
+        onClick={() => void copy('markdown')}
+      />
+      <MenuAction icon={<Download />} label={t('Download HTML')} onClick={() => download('html')} />
     </div>
   );
 }
@@ -213,20 +248,17 @@ export function ItemDetails({
     void run({ type: 'edit', id: n.id, ...value });
   const sleep =
     awake > 0 ? (
-      <Button
-        size="xs"
-        variant="outline"
+      <MenuAction
+        icon={<Moon />}
         disabled={busy}
         title={t(
           'Chrome unloads the page to free memory. The tab stays open and reloads when you switch to it.',
         )}
+        label={tab ? t('Sleep') : t('Sleep all tabs ({0})', [awake])}
         onClick={async () => {
           if (await run({ type: 'sleep', id: n.id })) onClose();
         }}
-      >
-        <Moon className="size-3" />
-        {tab ? t('Sleep') : t('Sleep all tabs ({0})', [awake])}
-      </Button>
+      />
     ) : null;
   // The tabs Open in new window takes along, as the background chooses them.
   const windowTabs =
@@ -251,27 +283,28 @@ export function ItemDetails({
     checked: boolean,
     onChange: (v: boolean) => void,
   ) => (
-    <div className="flex min-h-7 items-center justify-between gap-2 text-[11px]">
-      <label htmlFor={id} className="text-muted-foreground">
-        {label}
-      </label>
+    <div className="menu-row">
+      <label htmlFor={id}>{label}</label>
       <Switch id={id} size="sm" disabled={busy} checked={checked} onCheckedChange={onChange} />
     </div>
   );
   return (
     <section aria-label={t('Selected item')} className="space-y-2">
-      <header className="flex items-start gap-1">
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate text-xs font-semibold">{n.title}</h2>
-          <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+      <header className="flex items-start gap-0.5">
+        <div className="min-w-0 flex-1 pt-0.5">
+          <h2 className="truncate text-[13px] leading-tight font-semibold">{n.title}</h2>
+          <p className="mt-0.5 flex min-w-0 items-center gap-1.5 truncate text-[11px] text-muted-foreground">
             {tab ? (
               n.url
             ) : (
               <>
-                {n.type === 'workspace' ? t('Workspace') : t('Folder')}
-                {' · '}
-                {t('Tabs: {0} · open: {1}', [tabCount, liveInside.length])}
-                {n.type === 'folder' && <ProjectTime state={state} folderId={n.id} />}
+                <span className="shrink-0">
+                  {n.type === 'workspace' ? t('Workspace') : t('Folder')}
+                </span>
+                <span className="truncate tabular-nums">
+                  {t('Tabs: {0} · open: {1}', [tabCount, liveInside.length])}
+                  {n.type === 'folder' && <ProjectTime state={state} folderId={n.id} />}
+                </span>
               </>
             )}
           </p>
@@ -279,37 +312,36 @@ export function ItemDetails({
         {!tab && (
           <>
             <HeaderButton label={t('New folder inside')} onClick={onNewFolder}>
-              <FolderPlus className="size-3.5" />
+              <FolderPlus className="size-4" />
             </HeaderButton>
             <HeaderButton label={t('Rename')} onClick={onRename}>
-              <Pencil className="size-3.5" />
+              <Pencil className="size-4" />
             </HeaderButton>
           </>
         )}
         <HeaderButton label={t('Select several')} onClick={onSelect}>
-          <ListChecks className="size-3.5" />
+          <ListChecks className="size-4" />
         </HeaderButton>
         <HeaderButton label={t('Close item details')} onClick={() => onClose()}>
-          <X className="size-3.5" />
+          <X className="size-4" />
         </HeaderButton>
       </header>
 
-      <div className="flex flex-wrap gap-1">
+      <div className="space-y-px">
         {tab ? (
           <>
-            <Button
-              size="xs"
-              variant="secondary"
+            <MenuAction
+              icon={live ? <ArrowUpRight /> : <ExternalLink />}
+              tone="primary"
               disabled={busy}
+              label={live ? t('Switch to tab ↗') : t('Open link ↗')}
               onClick={() => void run({ type: 'open', id: n.id })}
-            >
-              {live ? t('Switch to tab ↗') : t('Open link ↗')}
-            </Button>
+            />
             {live && (
-              <Button
-                size="xs"
-                variant="outline"
+              <MenuAction
+                icon={<AppWindow />}
                 disabled={busy}
+                label={t('Move to new window')}
                 onClick={async () => {
                   if (
                     await run({
@@ -320,103 +352,82 @@ export function ItemDetails({
                   )
                     onClose();
                 }}
-              >
-                <AppWindow className="size-3" />
-                {t('Move to new window')}
-              </Button>
+              />
             )}
-            <Button
-              size="xs"
-              variant="outline"
+            <MenuAction
+              icon={pinned ? <PinOff /> : <Pin />}
               disabled={busy}
+              label={pinned ? t('Unpin') : t('Pin')}
               onClick={() => void run({ type: 'pin', id: n.id, pinned: !pinned })}
-            >
-              <Pin className="size-3" />
-              {pinned ? t('Unpin') : t('Pin')}
-            </Button>
+            />
             {sleep}
             {onMoveBack && (
-              <Button
-                size="xs"
-                variant="outline"
+              <MenuAction
+                icon={<Undo2 />}
                 disabled={busy}
+                label={t('Move back to main window')}
                 onClick={() => {
                   onClose();
                   onMoveBack();
                 }}
-              >
-                <AppWindow className="size-3" />
-                {t('Move back to main window')}
-              </Button>
+              />
             )}
           </>
         ) : (
           <>
-            <Button
-              size="xs"
-              variant="secondary"
+            <MenuAction
+              icon={<Plus />}
+              tone="primary"
               disabled={busy}
+              label={t('New tab')}
               onClick={async () => {
                 if (await run({ type: 'newTab', parentId: n.id })) onClose();
               }}
-            >
-              <Plus className="size-3" />
-              {t('New tab')}
-            </Button>
+            />
             {tabCount > 0 && (
-              <Button
-                size="xs"
-                variant="outline"
+              <MenuAction
+                icon={<FolderOpen />}
                 disabled={busy}
+                label={t('Open all')}
                 onClick={() => void run({ type: 'openTree', id: n.id })}
-              >
-                {t('Open all')}
-              </Button>
+              />
             )}
             {liveInside.length > 0 && (
-              <Button
-                size="xs"
-                variant="outline"
+              <MenuAction
+                icon={<BookmarkCheck />}
                 disabled={busy}
+                label={t('Save & close all')}
                 onClick={() => void run({ type: 'saveCloseTree', id: n.id })}
-              >
-                {t('Save & close all')}
-              </Button>
+              />
             )}
             {sleep}
             {onMoveBack && (
-              <Button
-                size="xs"
-                variant="outline"
+              <MenuAction
+                icon={<Undo2 />}
                 disabled={busy}
+                label={t('Bring tabs back to main window')}
                 onClick={() => {
                   onClose();
                   onMoveBack();
                 }}
-              >
-                <AppWindow className="size-3" />
-                {t('Bring tabs back to main window')}
-              </Button>
+              />
             )}
             {windowTabs > 0 && (
-              <Button
-                size="xs"
-                variant="outline"
+              <MenuAction
+                icon={<AppWindow />}
                 disabled={busy}
                 title={t('Open tabs move into a new window; saved links open there.')}
+                label={t('Open in new window ({0})', [windowTabs])}
                 onClick={async () => {
                   if (await run({ type: 'openWindow', id: n.id })) onClose();
                 }}
-              >
-                <AppWindow className="size-3" />
-                {t('Open in new window ({0})', [windowTabs])}
-              </Button>
+              />
             )}
           </>
         )}
       </div>
 
-      <div className="space-y-0.5">
+      <div className="space-y-0.5 border-t border-border/60 pt-1.5">
         {!tab && (
           <FolderStatusPicker node={n} state={state} run={run} onManage={onManageStatuses} />
         )}
@@ -480,9 +491,7 @@ export function ItemDetails({
               defaultOpen={temporaryHome(n.home?.url ?? '')}
             >
               {n.home && (
-                <p className="text-[11px] text-muted-foreground">
-                  {t('The address this tab returns to after it closes.')}
-                </p>
+                <p className="menu-note">{t('The address this tab returns to after it closes.')}</p>
               )}
               <HomeFields node={n} run={run} />
             </MenuSection>
@@ -503,15 +512,14 @@ export function ItemDetails({
               {switchRow(`route-${n.id}`, t('Automatic routing'), !n.autoRouteDisabled, (v) =>
                 edit({ autoRouteDisabled: !v }),
               )}
-              <Button
-                size="xs"
-                variant="outline"
-                disabled={busy}
-                onClick={() => void run({ type: 'duplicate', id: n.id })}
-              >
-                <Copy className="size-3" />
-                {t('Duplicate')}
-              </Button>
+              <div>
+                <MenuAction
+                  icon={<Copy />}
+                  disabled={busy}
+                  label={t('Duplicate')}
+                  onClick={() => void run({ type: 'duplicate', id: n.id })}
+                />
+              </div>
             </MenuSection>
           </>
         ) : (
@@ -535,9 +543,7 @@ export function ItemDetails({
                     n.nativeEnabled,
                     (enabled) => void run({ type: 'native', id: n.id, enabled }),
                   )}
-                  <p className="text-[11px] leading-relaxed text-muted-foreground">
-                    {t('Direct live tabs. One group per window.')}
-                  </p>
+                  <p className="menu-note">{t('Direct live tabs. One group per window.')}</p>
                 </>
               )}
             </MenuSection>
@@ -565,31 +571,27 @@ export function ItemDetails({
               </MenuSection>
             )}
             <MenuSection id="folder-more" title={t('More')}>
-              <div className="flex flex-wrap gap-1">
-                <Button
-                  size="xs"
-                  variant="outline"
+              <div className="space-y-px">
+                <MenuAction
+                  icon={<Camera />}
                   title={t('Save a copy of this folder to restore later.')}
+                  label={t('Snapshot')}
                   onClick={() => void run({ type: 'snapshot', id: n.id })}
-                >
-                  {t('Snapshot')}
-                </Button>
-                <Button
-                  size="xs"
-                  variant="ghost"
+                />
+                <MenuAction
+                  icon={<ArrowDownAZ />}
+                  label={t('Sort A–Z')}
                   onClick={() => void run({ type: 'sort', id: n.id, by: 'title' })}
-                >
-                  {t('Sort A–Z')}
-                </Button>
-                <Button
-                  size="xs"
-                  variant="ghost"
+                />
+                <MenuAction
+                  icon={<Globe />}
+                  label={t('By domain')}
                   onClick={() => void run({ type: 'sort', id: n.id, by: 'domain' })}
-                >
-                  {t('By domain')}
-                </Button>
+                />
               </div>
-              <ExportActions state={state} id={n.id} title={n.title} />
+              <div>
+                <ExportActions state={state} id={n.id} title={n.title} />
+              </div>
             </MenuSection>
           </>
         )}
@@ -597,69 +599,58 @@ export function ItemDetails({
 
       {error}
 
-      <footer className="flex flex-wrap gap-1 border-t pt-2">
+      <footer className="space-y-px border-t border-border/60 pt-1.5">
         {tab ? (
           live && n.keepOpen ? (
-            <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+            <p className="flex items-center gap-1.5 px-1.5 text-[11px] text-muted-foreground">
               <Lock className="size-3 shrink-0" />
               {t('Kept open. Turn off Keep open to close it.')}
             </p>
           ) : live ? (
             <>
-              <Button
-                size="xs"
-                variant="outline"
+              <MenuAction
+                icon={<BookmarkCheck />}
                 disabled={busy}
+                label={t('Save & close')}
                 onClick={() => void run({ type: 'saveClose', id: n.id })}
-              >
-                {t('Save & close')}
-              </Button>
-              <Button
-                size="xs"
-                variant="ghost"
-                className="text-muted-foreground hover:text-destructive"
+              />
+              <MenuAction
+                icon={<X />}
+                tone="destructive"
                 disabled={busy}
+                label={t('Close')}
                 onClick={() => void run({ type: 'close', id: n.id })}
-              >
-                {t('Close')}
-              </Button>
+              />
             </>
           ) : (
-            <Button
-              size="xs"
-              variant="ghost"
-              className="text-muted-foreground hover:text-destructive"
+            <MenuAction
+              icon={<Trash2 />}
+              tone="destructive"
               disabled={busy}
+              label={t('Remove')}
               onClick={() => void run({ type: n.home ? 'forgetPlace' : 'remove', id: n.id })}
-            >
-              {t('Remove')}
-            </Button>
+            />
           )
         ) : (
           <>
             {n.type === 'folder' && (
-              <Button
-                size="xs"
-                variant="outline"
+              <MenuAction
+                icon={<Archive />}
                 disabled={busy}
+                label={n.archived ? t('Restore folder') : t('Archive folder')}
                 onClick={async () => {
                   if (await run({ type: 'edit', id: n.id, archived: !n.archived })) onClose();
                 }}
-              >
-                <Archive className="size-3" />
-                {n.archived ? t('Restore folder') : t('Archive folder')}
-              </Button>
+              />
             )}
             {n.id !== INBOX && (
-              <Button
-                size="xs"
-                variant="ghost"
-                className="text-muted-foreground hover:text-destructive"
+              <MenuAction
+                icon={<Trash2 />}
+                tone="destructive"
                 disabled={busy}
+                label={t('Delete')}
                 onClick={onDelete}
-              >
-                {t('Delete')}
-              </Button>
+              />
             )}
           </>
         )}

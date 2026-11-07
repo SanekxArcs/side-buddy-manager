@@ -20,20 +20,21 @@ function GitHubMark(props: { className?: string }) {
   );
 }
 
+/** One link in a card list: icon, label, where it goes, and the external-link mark. */
 function LinkRow(props: { href: string; icon: React.ReactNode; label: string; hint: string }) {
   return (
     <a
       href={props.href}
       target="_blank"
       rel="noreferrer"
-      className="flex items-center gap-2.5 rounded-lg border px-3 py-2 transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+      className="settings-row flex items-center gap-2.5 transition-colors duration-150 hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
     >
-      <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+      <span className="flex size-6 shrink-0 items-center justify-center text-muted-foreground">
         {props.icon}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block font-medium">{props.label}</span>
-        <span className="block text-[10px] text-muted-foreground">{props.hint}</span>
+        <span className="block text-xs font-medium">{props.label}</span>
+        <span className="block truncate text-[11px] text-muted-foreground">{props.hint}</span>
       </span>
       <ExternalLink className="size-3 shrink-0 text-muted-foreground" />
     </a>
@@ -42,8 +43,8 @@ function LinkRow(props: { href: string; icon: React.ReactNode; label: string; hi
 
 export function AboutSettings() {
   return (
-    <section aria-label={t('About Nested Tab Manager')} className="space-y-4">
-      <div className="flex items-center gap-3">
+    <section aria-label={t('About Nested Tab Manager')} className="space-y-3">
+      <div className="flex items-center gap-3 px-1">
         <img
           src="/icons/icon-48.png"
           alt=""
@@ -52,55 +53,57 @@ export function AboutSettings() {
           className="size-10 shrink-0 rounded-xl"
         />
         <div className="min-w-0">
-          <p className="text-sm font-semibold">Nested Tab Manager</p>
+          <p className="text-[13px] leading-tight font-semibold">Nested Tab Manager</p>
           <p className="text-[11px] text-muted-foreground">
             {t('Version {0}', [BUILD_VERSION])} {t('· Stored locally')}
           </p>
         </div>
       </div>
 
-      <p className="text-[11px] leading-relaxed text-muted-foreground">
+      <p className="px-1 text-[11px] leading-relaxed text-muted-foreground">
         {t(
           'A local home for your tabs, projects and saved links. No account, no server, no tracking: everything stays in this browser profile.',
         )}
       </p>
 
-      <div className="space-y-2">
-        <h3 className="text-xs font-semibold">{t('Open source')}</h3>
-        <p className="text-[11px] leading-relaxed text-muted-foreground">
-          {t(
-            'The full source code is public on GitHub under the MIT licence. Anyone can download it, build it, study it and modify it for free. Bug reports and focused pull requests are welcome.',
-          )}
-        </p>
-        <div className="space-y-1.5">
-          <LinkRow
-            href={ABOUT_LINKS.repository}
-            icon={<GitHubMark className="size-3.5" />}
-            label={t('Source code on GitHub')}
-            hint="github.com/SanekxArcs/tabs-manager"
-          />
-          <LinkRow
-            href={ABOUT_LINKS.issues}
-            icon={<Bug className="size-3.5" />}
-            label={t('Report a bug or request a feature')}
-            hint={t('GitHub issues')}
-          />
-          <LinkRow
-            href={ABOUT_LINKS.changelog}
-            icon={<BookOpen className="size-3.5" />}
-            label={t('What changed in each version')}
-            hint={t('Changelog')}
-          />
+      <div className="settings-card overflow-hidden">
+        <div className="settings-row space-y-1">
+          <h3 className="text-xs font-medium">{t('Open source')}</h3>
+          <p className="text-[11px] leading-relaxed text-muted-foreground">
+            {t(
+              'The full source code is public on GitHub under the MIT licence. Anyone can download it, build it, study it and modify it for free. Bug reports and focused pull requests are welcome.',
+            )}
+          </p>
         </div>
+        <LinkRow
+          href={ABOUT_LINKS.repository}
+          icon={<GitHubMark className="size-3.5" />}
+          label={t('Source code on GitHub')}
+          hint="github.com/SanekxArcs/tabs-manager"
+        />
+        <LinkRow
+          href={ABOUT_LINKS.issues}
+          icon={<Bug className="size-3.5" />}
+          label={t('Report a bug or request a feature')}
+          hint={t('GitHub issues')}
+        />
+        <LinkRow
+          href={ABOUT_LINKS.changelog}
+          icon={<BookOpen className="size-3.5" />}
+          label={t('What changed in each version')}
+          hint={t('Changelog')}
+        />
       </div>
 
-      <div className="space-y-2">
-        <h3 className="text-xs font-semibold">{t('About the author')}</h3>
-        <p className="text-[11px] leading-relaxed text-muted-foreground">
-          {t(
-            'Made by Oleksandr Dzisiak (SanekxArcs), a front-end developer from Ukraine who builds small tools that make everyday work calmer. This extension started as a personal fix for tab overload and grew into a project shared with everyone.',
-          )}
-        </p>
+      <div className="settings-card overflow-hidden">
+        <div className="settings-row space-y-1">
+          <h3 className="text-xs font-medium">{t('About the author')}</h3>
+          <p className="text-[11px] leading-relaxed text-muted-foreground">
+            {t(
+              'Made by Oleksandr Dzisiak (SanekxArcs), a front-end developer from Ukraine who builds small tools that make everyday work calmer. This extension started as a personal fix for tab overload and grew into a project shared with everyone.',
+            )}
+          </p>
+        </div>
         <LinkRow
           href={ABOUT_LINKS.author}
           icon={<GitHubMark className="size-3.5" />}
@@ -109,23 +112,29 @@ export function AboutSettings() {
         />
       </div>
 
-      <div className="space-y-2 rounded-lg border border-primary/30 bg-primary/5 p-3">
-        <h3 className="flex items-center gap-1.5 text-xs font-semibold">
-          <Heart className="size-3.5 text-primary" />
-          {t('Support the project')}
-        </h3>
-        <p className="text-[11px] leading-relaxed text-muted-foreground">
-          {t(
-            'The extension is free and will stay free. If it saves you time, you can support further development with a small contribution. Thank you!',
-          )}
-        </p>
-        <Button asChild size="sm" className="w-full">
-          <a href={ABOUT_LINKS.support} target="_blank" rel="noreferrer">
-            <Heart className="size-3.5" />
-            {t('Support the author')}
-          </a>
-        </Button>
-        <p className="text-center text-[11px] text-muted-foreground">tunerfest.app/support</p>
+      <div className="settings-card">
+        <div className="settings-row space-y-2">
+          <h3 className="flex items-center gap-1.5 text-xs font-medium">
+            <Heart className="size-3.5 text-primary" />
+            {t('Support the project')}
+          </h3>
+          <p className="text-[11px] leading-relaxed text-muted-foreground">
+            {t(
+              'The extension is free and will stay free. If it saves you time, you can support further development with a small contribution. Thank you!',
+            )}
+          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="truncate text-[11px] text-muted-foreground">
+              tunerfest.app/support
+            </span>
+            <Button asChild size="xs">
+              <a href={ABOUT_LINKS.support} target="_blank" rel="noreferrer">
+                <Heart className="size-3" />
+                {t('Support the author')}
+              </a>
+            </Button>
+          </div>
+        </div>
       </div>
     </section>
   );

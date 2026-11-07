@@ -35,7 +35,7 @@ try {
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(`chrome-extension://${id}/sidepanel.html`);
   console.log('Side panel loaded; testing UI…');
-  await page.getByRole('heading', { name: 'Nested Tabs', exact: true }).waitFor();
+  // The loading screen can be gone before the first check, so wait for the tree itself.
   await page.getByLabel('Workspace folders and tabs').waitFor();
   assert.equal(
     await page.evaluate(() => document.documentElement.classList.contains('dark')),

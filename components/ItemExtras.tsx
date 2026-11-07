@@ -1,7 +1,7 @@
 import { t, errorText, readLanguage } from '../lib/i18n';
 import { HomeEditor } from './HomeEditor';
 import { useMemo, useState } from 'react';
-import { Home, BookmarkCheck, RotateCcw } from 'lucide-react';
+import { Home, BookmarkCheck, RotateCcw, X } from 'lucide-react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Switch } from './ui/switch';
@@ -22,7 +22,7 @@ export function IconFields({ node: n, run }: { node: TreeNode; run: Run }) {
   return (
     <>
       <div className="space-y-1">
-        <label htmlFor={`icon-${n.id}`} className="block text-muted-foreground">
+        <label htmlFor={`icon-${n.id}`} className="menu-label block">
           {t('Icon or emoji')}
         </label>
         <div className="flex items-center gap-1">
@@ -32,26 +32,26 @@ export function IconFields({ node: n, run }: { node: TreeNode; run: Run }) {
             key={`icon-${n.id}`}
             defaultValue={n.icon?.startsWith('data:') ? '' : (n.icon ?? '')}
             maxLength={16}
-            className="h-7 min-w-0 flex-1 text-xs!"
+            className="menu-input min-w-0 flex-1"
             placeholder={n.type === 'tab' ? '⭐' : '📁'}
             onBlur={(e) => {
               if (e.target.value || !n.icon?.startsWith('data:')) edit({ icon: e.target.value });
             }}
           />
           {n.icon && (
-            <Button variant="ghost" size="xs" onClick={() => edit({ icon: '' })}>
+            <button type="button" className="menu-chip menu-chip-quiet" onClick={() => edit({ icon: '' })}>
               {t('Reset icon')}
-            </Button>
+            </button>
           )}
         </div>
       </div>
-      <label className="block cursor-pointer text-primary">
+      <label className="block cursor-pointer text-xs text-primary">
         {t('Upload icon')}
         <input
           aria-label={t('Upload custom icon')}
           type="file"
           accept="image/png,image/jpeg,image/webp"
-          className="mt-1 block w-full text-[10px] text-muted-foreground"
+          className="mt-1 block w-full text-[11px] text-muted-foreground file:mr-2 file:rounded-md file:border-0 file:bg-card file:px-2 file:py-1 file:text-[11px] file:font-medium file:text-foreground"
           onChange={async (e) => {
             const file = e.target.files?.[0];
             if (!file) return;
@@ -80,7 +80,7 @@ export function IconFields({ node: n, run }: { node: TreeNode; run: Run }) {
         />
       </label>
       {error && (
-        <p role="alert" className="text-destructive">
+        <p role="alert" className="text-[11px] text-destructive">
           {errorText(error)}
         </p>
       )}
@@ -91,12 +91,12 @@ export function IconFields({ node: n, run }: { node: TreeNode; run: Run }) {
 export function TabName({ node: n, run }: { node: TreeNode; run: Run }) {
   const edit = editor(n, run);
   return (
-    <label className="block text-muted-foreground">
+    <label className="menu-label block">
       {t('Custom name')}
       <Input
         key={n.id}
         defaultValue={n.customTitle ?? n.title}
-        className="mt-1 h-7 text-xs!"
+        className="menu-input mt-1"
         maxLength={500}
         onBlur={(e) => {
           const value = e.target.value.trim();
@@ -124,7 +124,7 @@ export function homeState(n: TreeNode, state: State) {
 export function HomeFields({ node: n, run }: { node: TreeNode; run: Run }) {
   return (
     <>
-      <p className="text-[11px] text-muted-foreground">
+      <p className="menu-note">
         {n.home ? (
           <span className="break-all">{n.home.url}</span>
         ) : (
@@ -134,33 +134,32 @@ export function HomeFields({ node: n, run }: { node: TreeNode; run: Run }) {
         )}
       </p>
       <div className="flex flex-wrap gap-1">
-        <Button
-          size="xs"
-          variant="outline"
+        <button
+          type="button"
+          className="menu-chip"
           onClick={() => void run({ type: 'savePlace', id: n.id })}
         >
-          <BookmarkCheck className="size-3" />
+          <BookmarkCheck />
           {n.home ? t('Update address') : t('Save address')}
-        </Button>
+        </button>
         {n.home && (
-          <Button
-            size="xs"
-            variant="secondary"
+          <button
+            type="button"
+            className="menu-chip"
             onClick={() => void run({ type: 'returnHome', id: n.id })}
           >
-            <Home className="size-3" />
+            <Home />
             {t('Go to saved address')}
-          </Button>
+          </button>
         )}
         {n.home && (
-          <Button
-            size="xs"
-            variant="ghost"
-            className="text-muted-foreground hover:text-destructive"
+          <button
+            type="button"
+            className="menu-chip menu-chip-destructive"
             onClick={() => void run({ type: 'forgetPlace', id: n.id })}
           >
             {t('Forget saved address')}
-          </Button>
+          </button>
         )}
       </div>
       <HomeEditor key={`${n.id}:${n.home?.at}`} node={n} run={run} />
@@ -179,7 +178,7 @@ export function NotesField({ node: n, run }: { node: TreeNode; run: Run }) {
       onBlur={(e) => {
         if (e.target.value !== (n.notes ?? '')) edit({ notes: e.target.value });
       }}
-      className="min-h-14 w-full rounded border bg-background p-2 text-foreground"
+      className="menu-textarea"
     />
   );
 }
@@ -212,19 +211,19 @@ export function RoutingRules({ node: n, state, run }: { node: TreeNode; state: S
   };
   return (
     <>
-      <p className="text-[11px] text-muted-foreground">
+      <p className="menu-note">
         {t(
           'New tabs and changed URLs, across windows. Saved homes and manually moved tabs stay put.',
         )}
       </p>
       {suggestions.length > 0 && (
-        <section aria-label={t('Suggested rules')} className="space-y-1 rounded border p-2">
+        <section aria-label={t('Suggested rules')} className="menu-card">
           <p className="font-medium">{t('Suggested rules')}</p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="menu-note">
             {t('Shared by tabs in this folder and by no tab elsewhere. Adding opens a preview.')}
           </p>
           {suggestions.map((x) => (
-            <div key={`${x.kind}:${x.pattern}`} className="flex items-center gap-1">
+            <div key={`${x.kind}:${x.pattern}`} className="flex min-h-7 items-center gap-1">
               <span className="min-w-0 flex-1 truncate" title={x.pattern}>
                 {t(x.kind === 'domain' ? 'Domain' : 'URL contains')}: {x.pattern}
                 <span className="text-muted-foreground"> · {t('{0} tabs', [x.covers])}</span>
@@ -252,7 +251,7 @@ export function RoutingRules({ node: n, state, run }: { node: TreeNode; state: S
       {(state.rules ?? [])
         .filter((r) => r.folderId === n.id)
         .map((r) => (
-          <div key={r.id} className="flex items-center gap-1">
+          <div key={r.id} className="flex min-h-7 items-center gap-2">
             <Switch
               aria-label={t('Enable {0}', [r.pattern])}
               size="sm"
@@ -263,16 +262,20 @@ export function RoutingRules({ node: n, state, run }: { node: TreeNode; state: S
                   : void run({ type: 'ruleUpsert', rule: { ...r, enabled: false } })
               }
             />
-            <span className="min-w-0 flex-1 truncate" title={r.pattern}>
+            <span
+              className={`min-w-0 flex-1 truncate ${r.enabled ? '' : 'text-muted-foreground'}`}
+              title={r.pattern}
+            >
               {t(r.kind === 'domain' ? 'Domain' : 'URL contains')}: {r.pattern}
             </span>
             <Button
               size="icon-xs"
               variant="ghost"
+              className="text-muted-foreground hover:text-destructive"
               aria-label={t('Delete rule {0}', [r.pattern])}
               onClick={() => void run({ type: 'ruleDelete', id: r.id })}
             >
-              ×
+              <X className="size-3.5" />
             </Button>
           </div>
         ))}
@@ -287,14 +290,14 @@ export function RoutingRules({ node: n, state, run }: { node: TreeNode; state: S
           aria-label={t('Rule match type')}
           value={kind}
           onChange={(e) => setKind(e.target.value as typeof kind)}
-          className="h-7 w-full rounded border bg-background px-2"
+          className="menu-select"
         >
           <option value="domain">{t('Domain + subdomains')}</option>
           <option value="url">{t('URL contains')}</option>
         </select>
         <Input
           aria-label={t('Routing pattern')}
-          className="h-7 text-xs!"
+          className="menu-input"
           placeholder={kind === 'domain' ? 'youtube.com' : '/projects/client-a/'}
           value={pattern}
           onChange={(e) => setPattern(e.target.value)}
@@ -311,24 +314,24 @@ export function RoutingRules({ node: n, state, run }: { node: TreeNode; state: S
         </div>
       </form>
       {preview && (
-        <section aria-label={t('Routing preview')} className="space-y-2 rounded border p-2">
+        <section aria-label={t('Routing preview')} className="menu-card">
           <h4 className="font-medium">{t('Routing preview')}</h4>
-          <p>
+          <p className="tabular-nums">
             {t('{0} moves · {1} conflicts', [
               preview.rows.filter((r) => r.moves).length,
               preview.rows.filter((r) => r.matches.length > 1).length,
             ])}
           </p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="menu-note">
             {t(
               'Lower priority number wins, then the longest pattern, then rule ID. Saved homes and manual routing overrides stay put.',
             )}
           </p>
           <div className="max-h-48 space-y-2 overflow-y-auto">
             {preview.rows.slice(0, 100).map((r) => (
-              <div key={r.node.id} className="break-words text-[10px]">
-                <p className="font-medium">{r.node.title}</p>
-                <p>
+              <div key={r.node.id} className="break-words text-[11px]">
+                <p className="font-medium text-foreground">{r.node.title}</p>
+                <p className="text-muted-foreground">
                   {r.protected
                     ? t('Protected — unchanged')
                     : r.moves
@@ -341,12 +344,12 @@ export function RoutingRules({ node: n, state, run }: { node: TreeNode; state: S
                     )?.title
                   }
                 </p>
-                <p>
+                <p className="text-muted-foreground">
                   {t('Winning rule: ')}
                   {r.winner.pattern} ({r.winner.priority})
                 </p>
                 {r.matches.length > 1 && (
-                  <p>
+                  <p className="text-muted-foreground">
                     {t('Other matches: ')}
                     {r.matches
                       .slice(1)
@@ -360,7 +363,9 @@ export function RoutingRules({ node: n, state, run }: { node: TreeNode; state: S
             {!preview.rows.length && <p>{t('No matching tabs.')}</p>}
           </div>
           {preview.fingerprint !== currentRouting && (
-            <p role="alert">{t('Routing changed. Preview again before applying.')}</p>
+            <p role="alert" className="text-warning">
+              {t('Routing changed. Preview again before applying.')}
+            </p>
           )}
           <div className="flex flex-wrap gap-1">
             <Button
@@ -392,7 +397,7 @@ export function RoutingRules({ node: n, state, run }: { node: TreeNode; state: S
         </section>
       )}
       {error && (
-        <p role="alert" className="text-destructive">
+        <p role="alert" className="text-[11px] text-destructive">
           {errorText(error)}
         </p>
       )}
@@ -407,6 +412,15 @@ export function Library({
   state: PanelState;
   run: (c: Command) => Promise<boolean>;
 }) {
+  const row = (title: string, meta: string, actions: React.ReactNode) => (
+    <div className="flex min-h-9 items-center gap-2 px-2.5 py-1">
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-xs">{title}</p>
+        <p className="truncate text-[11px] tabular-nums text-muted-foreground">{meta}</p>
+      </div>
+      {actions}
+    </div>
+  );
   return (
     <div className="space-y-4 text-xs">
       <div className="flex gap-1">
@@ -427,86 +441,103 @@ export function Library({
           {t('Redo')}
         </Button>
       </div>
-      <p className="text-[11px] text-muted-foreground">
+      <p className="menu-note">
         {t('Undo restores organization. It does not close or reopen Chrome tabs.')}
       </p>
-      <h3 className="font-medium">{t('Snapshots')}</h3>
-      <p className="text-[11px] text-muted-foreground">
-        {t('Restore creates a saved copy. Current folders stay intact.')}
-      </p>
-      {!state.savedCopies.some((x) => !x.automatic) && (
-        <p className="text-muted-foreground">
-          {t('Save a snapshot from a folder or workspace menu.')}
+      <section className="space-y-1.5">
+        <h3 className="text-[13px] font-semibold">{t('Snapshots')}</h3>
+        <p className="menu-note">
+          {t('Restore creates a saved copy. Current folders stay intact.')}
         </p>
-      )}
-      {state.savedCopies
-        .filter((x) => !x.automatic)
-        .map((x) => (
-          <div key={x.id} className="flex items-center gap-2">
-            <div className="min-w-0 flex-1">
-              <p className="truncate">{x.title}</p>
-              <p className="text-[11px] text-muted-foreground">
-                {new Date(x.at).toLocaleString(readLanguage())} · {x.tabs} {t('tabs')}
-              </p>
-            </div>
-            <Button
-              size="xs"
-              variant="outline"
-              onClick={() => void run({ type: 'restoreSnapshot', id: x.id })}
-            >
-              {t('Restore copy')}
-            </Button>
-            <Button
-              size="icon-xs"
-              variant="ghost"
-              aria-label={t('Delete snapshot {0}', [x.title])}
-              onClick={() => void run({ type: 'deleteSnapshot', id: x.id })}
-            >
-              ×
-            </Button>
-          </div>
-        ))}
-      <h3 className="font-medium">{t('Automatic snapshots')}</h3>
-      <p className="text-[11px] text-muted-foreground">
-        {t(
-          'The whole library is copied every 15 minutes when something changed; the last 8 copies are kept. Restoring adds the copy next to your current workspaces.',
+        {!state.savedCopies.some((x) => !x.automatic) && (
+          <p className="text-muted-foreground">
+            {t('Save a snapshot from a folder or workspace menu.')}
+          </p>
         )}
-      </p>
-      {!state.savedCopies.some((x) => x.automatic) && (
-        <p className="text-muted-foreground">{t('No automatic snapshot yet.')}</p>
-      )}
-      {state.savedCopies
-        .filter((x) => x.automatic)
-        .map((x) => (
-          <div key={x.id} className="flex items-center gap-2">
-            <div className="min-w-0 flex-1">
-              <p className="truncate">
-                {new Date(x.at).toLocaleString(readLanguage())} · {x.tabs} {t('tabs')}
-              </p>
-            </div>
-            <Button
-              size="xs"
-              variant="outline"
-              onClick={() => void run({ type: 'restoreSnapshot', id: x.id })}
-            >
-              {t('Restore copy')}
-            </Button>
+        {state.savedCopies.some((x) => !x.automatic) && (
+          <div className="pref-group">
+            {state.savedCopies
+              .filter((x) => !x.automatic)
+              .map((x) => (
+                <div key={x.id}>
+                  {row(
+                    x.title,
+                    `${new Date(x.at).toLocaleString(readLanguage())} · ${x.tabs} ${t('tabs')}`,
+                    <>
+                      <Button
+                        size="xs"
+                        variant="outline"
+                        onClick={() => void run({ type: 'restoreSnapshot', id: x.id })}
+                      >
+                        {t('Restore copy')}
+                      </Button>
+                      <Button
+                        size="icon-xs"
+                        variant="ghost"
+                        className="text-muted-foreground hover:text-destructive"
+                        aria-label={t('Delete snapshot {0}', [x.title])}
+                        onClick={() => void run({ type: 'deleteSnapshot', id: x.id })}
+                      >
+                        <X className="size-3.5" />
+                      </Button>
+                    </>,
+                  )}
+                </div>
+              ))}
           </div>
-        ))}
-      <h3 className="font-medium">{t('Recently removed · 30 days')}</h3>
-      {!state.trash?.length && <p className="text-muted-foreground">{t('Nothing removed.')}</p>}
-      {state.trash?.map((x) => (
-        <div key={x.id} className="flex items-center gap-2">
-          <span className="min-w-0 flex-1 truncate">{x.node.title}</span>
-          <Button
-            size="xs"
-            variant="outline"
-            onClick={() => void run({ type: 'restoreTrash', id: x.id })}
-          >
-            {t('Restore')}
-          </Button>
-        </div>
-      ))}
+        )}
+      </section>
+      <section className="space-y-1.5">
+        <h3 className="text-[13px] font-semibold">{t('Automatic snapshots')}</h3>
+        <p className="menu-note">
+          {t(
+            'The whole library is copied every 15 minutes when something changed; the last 8 copies are kept. Restoring adds the copy next to your current workspaces.',
+          )}
+        </p>
+        {!state.savedCopies.some((x) => x.automatic) && (
+          <p className="text-muted-foreground">{t('No automatic snapshot yet.')}</p>
+        )}
+        {state.savedCopies.some((x) => x.automatic) && (
+          <div className="pref-group">
+            {state.savedCopies
+              .filter((x) => x.automatic)
+              .map((x) => (
+                <div key={x.id} className="flex min-h-9 items-center gap-2 px-2.5 py-1">
+                  <p className="min-w-0 flex-1 truncate text-xs tabular-nums">
+                    {new Date(x.at).toLocaleString(readLanguage())} · {x.tabs} {t('tabs')}
+                  </p>
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    onClick={() => void run({ type: 'restoreSnapshot', id: x.id })}
+                  >
+                    {t('Restore copy')}
+                  </Button>
+                </div>
+              ))}
+          </div>
+        )}
+      </section>
+      <section className="space-y-1.5">
+        <h3 className="text-[13px] font-semibold">{t('Recently removed · 30 days')}</h3>
+        {!state.trash?.length && <p className="text-muted-foreground">{t('Nothing removed.')}</p>}
+        {!!state.trash?.length && (
+          <div className="pref-group">
+            {state.trash.map((x) => (
+              <div key={x.id} className="flex min-h-9 items-center gap-2 px-2.5 py-1">
+                <span className="min-w-0 flex-1 truncate text-xs">{x.node.title}</span>
+                <Button
+                  size="xs"
+                  variant="outline"
+                  onClick={() => void run({ type: 'restoreTrash', id: x.id })}
+                >
+                  {t('Restore')}
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }
