@@ -28,9 +28,9 @@ export function FolderStatusPicker({
 }) {
   const [busy, setBusy] = useState(false);
   return (
-    <section aria-label={t('Folder status controls')} className="text-[11px]">
+    <section aria-label={t('Folder status controls')} className="text-xs">
       <div className="flex min-h-7 items-center justify-between gap-2">
-        <label htmlFor={'folder-status-' + node.id} className="shrink-0 text-muted-foreground">
+        <label htmlFor={'folder-status-' + node.id} className="shrink-0 text-foreground">
           {t('Status')}
         </label>
         <div className="flex min-w-0 items-center gap-0.5">

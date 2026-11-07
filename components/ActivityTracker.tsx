@@ -850,7 +850,7 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                   <Button
                     variant="outline"
                     size="xs"
-                    className="h-7 justify-start font-normal"
+                    className="h-7"
                     disabled={busy}
                     onClick={async () => {
                       const history = await act({ type: 'trackerExportTodayClaude' });
@@ -867,7 +867,7 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                   <Button
                     variant="outline"
                     size="xs"
-                    className="h-7 justify-start font-normal"
+                    className="h-7"
                     disabled={busy}
                     onClick={async () => {
                       const history = await act({ type: 'trackerExportClaude' });

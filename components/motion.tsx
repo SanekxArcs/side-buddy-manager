@@ -110,7 +110,7 @@ export function Pill({ id, className }: { id: string; className?: string }) {
     <m.span
       layoutId={id}
       aria-hidden="true"
-      className={cn('absolute inset-0 -z-10 rounded-md bg-secondary', className)}
+      className={cn('active-fill absolute inset-0 -z-10 rounded-md', className)}
       transition={settle}
     />
   );

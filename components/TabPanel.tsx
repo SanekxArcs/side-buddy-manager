@@ -41,6 +41,8 @@ import {
   Clock3,
   Folder,
   FolderPlus,
+  FolderUp,
+  Home,
   Layers3,
   Lightbulb,
   ListTree,
@@ -1108,8 +1110,16 @@ export default function TabPanel() {
                       key={action}
                       size="xs"
                       variant="ghost"
+                      className="h-7 justify-start gap-1.5 px-2"
                       onClick={() => void run({ type: 'bulk', ids: [...checked], action })}
                     >
+                      {action === 'close' ? (
+                        <TabDown className="size-3.5 text-muted-foreground" />
+                      ) : action === 'save' ? (
+                        <Home className="size-3.5 text-muted-foreground" />
+                      ) : (
+                        <FolderUp className="size-3.5 text-muted-foreground" />
+                      )}
                       {action === 'close'
                         ? t('Save & close all')
                         : action === 'save'
@@ -1121,7 +1131,7 @@ export default function TabPanel() {
                     <Button
                       size="xs"
                       variant={confirmRemove ? 'destructive' : 'ghost'}
-                      className={confirmRemove ? undefined : 'text-destructive'}
+                      className={cn('h-7 justify-start px-2', !confirmRemove && 'text-destructive')}
                       disabled={busy}
                       title={t(
                         'Open tabs close; tabs and saved links go to Recently removed. Kept-open tabs stay.',
@@ -1145,7 +1155,7 @@ export default function TabPanel() {
                     <Button
                       size="xs"
                       variant="ghost"
-                      className="text-destructive"
+                      className="h-7 justify-start px-2 text-destructive"
                       disabled={busy}
                       title={t('Delete selected folders; keep their tabs and links.')}
                       onClick={async () => {
@@ -1357,7 +1367,7 @@ export default function TabPanel() {
                                       return next;
                                     })
                                   }
-                                  className="absolute top-0.5 left-0.5 z-10 size-3 accent-primary"
+                                  className="absolute top-0 left-0 z-10 size-3 accent-primary"
                                 />
                               ) : undefined
                             }
@@ -1624,7 +1634,7 @@ export default function TabPanel() {
                   void locateActive(true).catch(() => {});
                 }}
               >
-                {panelView === 'tabs' && <Pill id="panel-view" className="bg-accent" />}
+                {panelView === 'tabs' && <Pill id="panel-view" />}
                 <ListTree className="size-3.5" />
                 {t('Tabs')}
               </Button>
@@ -1637,7 +1647,7 @@ export default function TabPanel() {
                 aria-describedby="tracker-tracked-today"
                 onClick={() => setPanelView('tracker')}
               >
-                {panelView === 'tracker' && <Pill id="panel-view" className="bg-accent" />}
+                {panelView === 'tracker' && <Pill id="panel-view" />}
                 <Clock3 className="size-3.5" />
                 {t('Tracker')}
                 {showClock && (

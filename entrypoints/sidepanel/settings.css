@@ -25,7 +25,7 @@
 
 /* The active tab or segment sits on the popover surface and lifts off the row. */
 .settings-pill {
-  background: var(--accent);
+  background-color: color-mix(in oklch, var(--primary) 18%, var(--background));
   border-radius: 9999px;
   box-shadow: var(
     --shadow-popover,

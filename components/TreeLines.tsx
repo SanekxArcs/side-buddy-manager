@@ -1,3 +1,4 @@
+import { cn } from '../lib/utils';
 /**
  * Indent per tree level: the chevron column (20px) plus its gap, so a child's icon starts
  * under the parent's label. Tab rows reserve the same column, so siblings line up.
@@ -24,7 +25,7 @@ export function treeGuides(rows: GuideRow[]) {
   }
   return result;
 }
-export function TreeLines({ guide }: { guide?: Guide }) {
+export function TreeLines({ guide, long = false }: { guide?: Guide; long?: boolean }) {
   if (!guide) return null;
   return (
     <span
@@ -46,7 +47,10 @@ export function TreeLines({ guide }: { guide?: Guide }) {
             {branch && (
               <span
                 data-guide-elbow
-                className="absolute top-1/2 w-2.5 border-t border-current"
+                className={cn(
+                  'absolute top-1/2 border-t border-current',
+                  long ? 'w-[30px]' : 'w-3',
+                )}
                 style={{ left: guideX(i) }}
               />
             )}

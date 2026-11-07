@@ -488,6 +488,10 @@
   .panel-card {
     @apply rounded-lg bg-card text-xs ring-1 ring-foreground/[0.06];
   }
+  /* The one "active segment" fill: footer views, settings tabs, search scopes, tracker views. */
+  .active-fill {
+    background-color: color-mix(in oklch, var(--primary) 18%, var(--background));
+  }
   .section-label {
     @apply text-2xs font-medium text-muted-foreground;
   }

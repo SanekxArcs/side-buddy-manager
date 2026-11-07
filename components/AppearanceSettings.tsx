@@ -49,8 +49,8 @@ export function AppearanceSettings({
                   >
                     <span
                       className={cn(
-                        'flex h-10 items-end justify-between rounded-md px-2 pb-1.5 ring-offset-2 ring-offset-background',
-                        theme === item.id && 'ring-2 ring-primary',
+                        'flex h-10 items-end justify-between rounded-md px-2 pb-1.5',
+                        theme === item.id && 'outline-2 outline-offset-2 outline-primary',
                       )}
                       style={{
                         backgroundColor: item.background,

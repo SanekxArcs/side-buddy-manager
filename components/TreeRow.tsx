@@ -279,7 +279,7 @@ export function Row({
               }
             }}
           >
-            <TreeLines guide={guide} />
+            <TreeLines guide={guide} long={n.type !== 'folder'} />
             {activeTab && (
               // One bar per view that glides from the previous active tab to this one.
               <m.span

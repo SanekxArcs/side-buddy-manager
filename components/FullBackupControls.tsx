@@ -157,9 +157,15 @@ export function FullBackupControls({
   return (
     <section className="space-y-3 rounded-lg border p-3" aria-label={t('Full backup')}>
       <h3 className="font-medium">{t('Full backup')}</h3>
+      <p className="text-[11px] text-muted-foreground">
+        {t(
+          'All workspaces, tabs, folders, notes, icons, rules, snapshots, trash, undo history, tracker history, AI recaps and settings in one file.',
+        )}
+      </p>
       <Button
         variant="outline"
         size="xs"
+        className="h-7 w-full"
         disabled={busy}
         onClick={async () => {
           setBusy(true);
@@ -188,11 +194,6 @@ export function FullBackupControls({
       >
         {t('Share diagnostics')}
       </Button>
-      <p className="text-[11px] text-muted-foreground">
-        {t(
-          'All workspaces, tabs, folders, notes, icons, rules, snapshots, trash, undo history, tracker history, AI recaps and settings in one file.',
-        )}
-      </p>
       <label className="flex items-center gap-2">
         <input
           type="checkbox"
