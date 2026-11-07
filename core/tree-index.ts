@@ -18,7 +18,8 @@ export function treeIndex(s: State, withPaths = false) {
     paths = new Map<string, string>();
   const tabs = new Map<string, number>(),
     live = new Map<string, number>(),
-    awake = new Map<string, number>();
+    awake = new Map<string, number>(),
+    audible = new Map<string, number>();
   const order: TreeNode[] = [],
     stack = [...(byParent.get(null) ?? [])].reverse();
   while (stack.length) {
@@ -51,10 +52,12 @@ export function treeIndex(s: State, withPaths = false) {
       (awake.get(n.id) ?? 0) +
         Number(!!b && !b.discarded && !b.active && !b.audible && !n.keepAwake),
     );
+    audible.set(n.id, (audible.get(n.id) ?? 0) + Number(!!b?.audible));
     if (n.parentId) {
       tabs.set(n.parentId, (tabs.get(n.parentId) ?? 0) + tabs.get(n.id)!);
       live.set(n.parentId, (live.get(n.parentId) ?? 0) + live.get(n.id)!);
       awake.set(n.parentId, (awake.get(n.parentId) ?? 0) + awake.get(n.id)!);
+      audible.set(n.parentId, (audible.get(n.parentId) ?? 0) + audible.get(n.id)!);
     }
   }
   function descendants(id: string) {
@@ -79,6 +82,8 @@ export function treeIndex(s: State, withPaths = false) {
     tabs,
     live,
     awake,
+    /** Open tabs playing sound, counted per item including everything inside a folder. */
+    audible,
     descendants,
   };
 }

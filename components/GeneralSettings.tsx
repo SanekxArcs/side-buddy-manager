@@ -18,6 +18,7 @@ import {
 } from './ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Switch } from './ui/switch';
+import { setMediaControls, useMediaControls } from '../lib/media';
 import { AISettings } from './AISettings';
 import { useBookmarks } from '../lib/use-bookmarks';
 import { type Theme } from '../lib/theme';
@@ -189,6 +190,7 @@ export function GeneralSettings(props: Props) {
     setOpen(false);
     action();
   };
+  const mediaControls = useMediaControls();
   const preference = async (patch: Extract<Command, { type: 'preferences' }>) => {
     setSaving(true);
     try {
@@ -527,6 +529,23 @@ export function GeneralSettings(props: Props) {
                       </p>
                     )}
                   </Setting>
+                  <Setting
+                    id="settings-media-controls"
+                    label={t('Media controls')}
+                    summary={t(
+                      'Play/pause, previous and next on tabs playing sound, and a volume bar when you hover the speaker.',
+                    )}
+                    more={t(
+                      'Chrome asks once for access to sites, because the buttons press play, next and volume inside the page. Next and previous work on YouTube, YouTube Music, Spotify, SoundCloud and players with labelled buttons. A paused player keeps its buttons until the tab closes or leaves the site. Turning this off removes the buttons; the speaker and mute stay.',
+                    )}
+                    control={
+                      <Switch
+                        id="settings-media-controls"
+                        checked={mediaControls}
+                        onCheckedChange={(value) => void setMediaControls(value).catch(() => {})}
+                      />
+                    }
+                  />
                 </div>
                 <div className="settings-card">
                   <div className="settings-row space-y-1.5 text-[11px] leading-snug text-muted-foreground">

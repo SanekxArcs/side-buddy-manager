@@ -8,8 +8,11 @@ import { featureCommand, isFeature } from '../core/features';
 import { mountPalette } from '../core/page-palette';
 import { FullBackupService, isFullBackupCommand } from '../core/full-backup-service';
 import { ancestors, INBOX } from '../core/model';
+import { trackMediaTabs } from '../lib/media';
 
 export default defineBackground(() => {
+  // Registered first so a paused player keeps its controls in the panel.
+  trackMediaTabs();
   const repository = new Database();
   const engine = new Engine(chrome, repository);
   const activity = new ActivityService(engine);

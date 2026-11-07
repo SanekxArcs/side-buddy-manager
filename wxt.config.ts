@@ -22,9 +22,12 @@ export default defineConfig({
       'contextMenus',
     ],
     optional_permissions: ['bookmarks'],
+    // Sites stay off-limits until Media controls is turned on and Chrome asks the user.
     optional_host_permissions: [
       'https://generativelanguage.googleapis.com/*',
       'https://*.convex.site/*',
+      'http://*/*',
+      'https://*/*',
     ],
     // Only search ships with a key; bind the rest in chrome://extensions/shortcuts.
     commands: {

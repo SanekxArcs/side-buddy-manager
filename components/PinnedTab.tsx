@@ -5,6 +5,7 @@ import { useDraggable } from '@dnd-kit/core';
 import { Button } from './ui/button';
 import { Popover, PopoverContent, PopoverAnchor } from './ui/popover';
 import { cn } from '../lib/utils';
+import { Volume2 } from 'lucide-react';
 import { type TreeNode } from '../core/model';
 import { TabFavicon } from './TreeRow';
 import { m, settle, useIsPresent } from './motion';
@@ -22,6 +23,7 @@ export function PinnedTab({
   details,
   selection,
   onCheck,
+  audible,
 }: {
   node: TreeNode;
   tile: Tile;
@@ -35,6 +37,8 @@ export function PinnedTab({
   onDetails: (open: boolean) => void;
   onOpen: () => void;
   details: ReactNode;
+  /** Playing sound: a pulsing speaker sits in the tile's corner. */
+  audible?: boolean;
 }) {
   const drag = useDraggable({ id: node.id });
   const big = tile.w > 1 && tile.h > 1;
@@ -147,6 +151,15 @@ export function PinnedTab({
                 </span>
               )}
             </span>
+            {audible && (
+              <span
+                className="absolute top-0.5 right-0.5 flex rounded-full bg-background/90 p-px text-primary shadow-sm animate-in fade-in-0 zoom-in-50 duration-300"
+                title={t('Playing sound · right-click for controls')}
+                aria-label={t('Playing sound')}
+              >
+                <Volume2 className={cn('sound-wave', big ? 'size-3.5' : 'size-2.5')} />
+              </span>
+            )}
             {!live && (
               <span
                 className="absolute top-1.5 right-1.5 size-1 rounded-full bg-muted-foreground"

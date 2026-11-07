@@ -1,5 +1,31 @@
 // English keys remain stable across languages. Names, URLs and user-defined statuses are data.
 const rows = `
+Media controls for {0}|Керування медіа для {0}|Sterowanie multimediami dla {0}
+Playing sound · right-click for controls|Відтворює звук · правий клік для керування|Odtwarza dźwięk · kliknij prawym przyciskiem, aby sterować
+Media controls|Керування медіа|Sterowanie multimediami
+Play/pause, previous and next on tabs playing sound, and a volume bar when you hover the speaker.|Відтворення/пауза, попередній і наступний на вкладках зі звуком, а також повзунок гучності при наведенні на динамік.|Odtwarzanie/pauza, poprzedni i następny na kartach z dźwiękiem oraz suwak głośności po najechaniu na głośnik.
+Chrome asks once for access to sites, because the buttons press play, next and volume inside the page. Next and previous work on YouTube, YouTube Music, Spotify, SoundCloud and players with labelled buttons. A paused player keeps its buttons until the tab closes or leaves the site. Turning this off removes the buttons; the speaker and mute stay.|Chrome один раз попросить доступ до сайтів, бо кнопки натискають відтворення, наступний і гучність усередині сторінки. Наступний і попередній працюють на YouTube, YouTube Music, Spotify, SoundCloud і в плеєрах з підписаними кнопками. Плеєр на паузі зберігає кнопки, доки вкладку не закрито або вона не перейде на інший сайт. Якщо вимкнути, кнопки зникнуть; динамік і вимкнення звуку залишаться.|Chrome raz poprosi o dostęp do stron, bo przyciski naciskają odtwarzanie, następny i głośność wewnątrz strony. Następny i poprzedni działają w YouTube, YouTube Music, Spotify, SoundCloud i odtwarzaczach z opisanymi przyciskami. Wstrzymany odtwarzacz zachowuje przyciski, dopóki karta nie zostanie zamknięta lub nie opuści strony. Po wyłączeniu przyciski znikną; głośnik i wyciszanie zostaną.
+Previous|Попередній|Poprzedni
+Next|Наступний|Następny
+Play|Відтворити|Odtwórz
+Pause|Пауза|Pauza
+Paused players|Плеєри на паузі|Wstrzymane odtwarzacze
+Mute tab|Вимкнути звук вкладки|Wycisz kartę
+Unmute tab|Увімкнути звук вкладки|Wyłącz wyciszenie karty
+Volume for {0}|Гучність для {0}|Głośność dla {0}
+No volume control on this page.|На цій сторінці немає керування гучністю.|Na tej stronie nie ma sterowania głośnością.
+Turn on Media controls in Settings for a volume bar.|Увімкніть «Керування медіа» в налаштуваннях, щоб отримати повзунок гучності.|Włącz „Sterowanie multimediami” w ustawieniach, aby mieć suwak głośności.
+No player found on this page.|На цій сторінці не знайдено плеєра.|Nie znaleziono odtwarzacza na tej stronie.
+This player has no next button.|У цього плеєра немає кнопки «Наступний».|Ten odtwarzacz nie ma przycisku „Następny”.
+This player cannot do that.|Цей плеєр так не вміє.|Ten odtwarzacz tego nie potrafi.
+This page does not allow extensions to control it.|Ця сторінка не дозволяє розширенням керувати нею.|Ta strona nie pozwala rozszerzeniom na sterowanie.
+Playing sound|Відтворює звук|Odtwarza dźwięk
+Playing sound: {0}|Відтворює звук: {0}|Odtwarza dźwięk: {0}
+{0} tabs are playing sound|Вкладок зі звуком: {0}|Kart odtwarzających dźwięk: {0}
+Show tabs playing sound|Показати вкладки зі звуком|Pokaż karty odtwarzające dźwięk
+Playing sound · switch to this tab|Відтворює звук · перейти до цієї вкладки|Odtwarza dźwięk · przejdź do tej karty
+Playing sound · switch to {0}|Відтворює звук · перейти до {0}|Odtwarza dźwięk · przejdź do {0}
+{0} tabs inside are playing sound|Вкладок зі звуком усередині: {0}|Kart w środku odtwarzających dźwięk: {0}
 Delete with contents|Видалити разом із вмістом|Usuń wraz z zawartością
 Deleted with contents.|Видалено разом із вмістом.|Usunięto wraz z zawartością.
 Delete with contents also closes the open tabs inside and removes saved links, nested folders and rules. Undo brings everything back.|«Видалити разом із вмістом» також закриває відкриті вкладки всередині та прибирає збережені посилання, вкладені теки й правила. Скасування повертає все назад.|„Usuń wraz z zawartością” zamyka też otwarte karty w środku i usuwa zapisane linki, zagnieżdżone foldery i reguły. Cofnij przywraca wszystko.

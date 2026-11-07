@@ -18,6 +18,10 @@
   .tree-row.selected {
     --row-bg: var(--accent);
   }
+  /* Badges (speaker, status, kept open…) sit left of the action strip instead of under it. */
+  .tree-row.has-badges {
+    @apply pr-[84px];
+  }
   /* The active Chrome tab carries a 2px primary bar on the left edge; it steps aside while dragging. */
   .tree-row.active-tab:not(.dragging)::before {
     content: '';

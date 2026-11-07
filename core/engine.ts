@@ -15,6 +15,8 @@ import {
   shareUnchanged,
   type PanelState,
   reopenable,
+  throwaway,
+  blankPage,
   uid,
   normalizeState,
   subtree,
@@ -1425,6 +1427,7 @@ export class Engine {
           }
         } else {
           const tabs = nodes.filter((n) => n.type === 'tab' && !(action === 'close' && n.keepOpen));
+          const isLive = (n: TreeNode) => s.bindings.some((b) => b.nodeId === n.id);
           if (action === 'close')
             await this.keepWindowsOpen(
               tabs.flatMap((n) => s.bindings.filter((b) => b.nodeId === n.id).map((b) => b.tabId)),
@@ -1432,7 +1435,12 @@ export class Engine {
           if (action === 'save' || action === 'close') {
             const trial = structuredClone(s);
             for (const n of tabs)
-              if (action === 'save' || !n.home) this.savePlace(trial, getNode(trial, n.id));
+              if (action === 'save' || !n.home) {
+                // Closing skips open new tabs and blank pages; they are removed below. Other
+                // unsavable pages still stop the batch, so nothing is lost without asking.
+                if (action === 'close' && isLive(n) && blankPage(n)) continue;
+                this.savePlace(trial, getNode(trial, n.id));
+              }
             s.nodes = trial.nodes;
             await this.repo.save(s);
           }
@@ -1441,7 +1449,7 @@ export class Engine {
             if (action === 'close') {
               const b = s.bindings.find((b) => b.nodeId === n.id);
               if (b) await this.api.tabs.remove(b.tabId);
-              closeNode(s, n.id, 'save');
+              closeNode(s, n.id, b && blankPage(n) ? 'remove' : 'save');
             }
           }
         }
@@ -1737,7 +1745,9 @@ export class Engine {
           throw new Error('Close the live tab before removing its saved entry.');
         if (live && n.keepOpen)
           throw new Error('This tab is kept open. Turn off Keep open in its menu first.');
-        if (c.type === 'saveClose') {
+        // A new tab or blank page has nothing to save; it is simply closed.
+        const discard = c.type === 'saveClose' && !!live && throwaway(n);
+        if (c.type === 'saveClose' && !discard) {
           if (!n.home) this.savePlace(s, n);
           await this.repo.save(s);
         }
@@ -1748,9 +1758,9 @@ export class Engine {
         closeNode(
           s,
           n.id,
-          c.type === 'saveClose'
+          c.type === 'saveClose' && !discard
             ? 'save'
-            : c.type === 'remove' || c.type === 'closeRemove'
+            : c.type === 'remove' || c.type === 'closeRemove' || discard
               ? 'remove'
               : undefined,
         );

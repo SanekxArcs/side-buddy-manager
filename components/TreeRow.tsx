@@ -20,6 +20,7 @@ import {
   Home,
   Lock,
   StickyNote,
+  Volume2,
   MoreHorizontal,
   Plus,
   Pin,
@@ -28,10 +29,11 @@ import {
 } from 'lucide-react';
 import { Button } from './ui/button';
 import { FolderDownFilled, TabDown } from './icons';
+import { MediaButtons, SoundButton } from './MediaControls';
 import { Popover, PopoverContent, PopoverTrigger, PopoverAnchor } from './ui/popover';
 import { cn } from '../lib/utils';
 import { m, useIsPresent } from './motion';
-import { COLOR_HEX as colors, type TreeNode } from '../core/model';
+import { COLOR_HEX as colors, throwaway, type TreeNode } from '../core/model';
 
 export class RowPointerSensor extends PointerSensor {
   static override activators = [
@@ -78,7 +80,7 @@ type RowProps = {
   onDetails: (open: boolean) => void;
   onOpen: () => void;
   onClose: () => void;
-  onSaveClose: () => void;
+  onSaveClose: () => Promise<boolean>;
   onOpenTree: () => void;
   /** Opens a fresh Chrome tab filed in this folder. */
   onNewTab?: () => void;
@@ -100,6 +102,14 @@ type RowProps = {
   separated?: number;
   /** Chrome unloaded this open tab; it reloads when you switch to it. */
   sleeping?: boolean;
+  /** Open tabs playing sound: this tab (0/1), or everything inside a folder. */
+  audible?: number;
+  /** Open tabs: Chrome's tab ID, for the speaker's mute and volume. */
+  tabId?: number;
+  /** Show play/pause and previous/next: Media controls is on and this tab played sound. */
+  mediaButtons?: boolean;
+  mediaControls?: boolean;
+  onMediaError?: (message: string) => void;
 };
 export function TabFavicon({
   node,
@@ -180,8 +190,15 @@ export function Row({
   onMoveBack,
   separated = 0,
   sleeping,
+  audible = 0,
+  tabId,
+  mediaButtons,
+  mediaControls = false,
+  onMediaError,
 }: RowProps) {
   const rowElement = useRef<HTMLDivElement>(null);
+  // New tabs and pages that cannot be saved get a plain close button instead of Save & close.
+  const closeOnly = live && throwaway(n);
   // A row on its way out (pinned, moved away) hands its menu over to wherever the item went.
   const present = useIsPresent();
   const keyboardMenu = useRef(false);
@@ -233,6 +250,17 @@ export function Row({
               n.type === 'folder' && n.expanded && 'open-folder',
               (selected || checked) && 'selected',
               activeTab && 'active-tab',
+              // Rows with inline badges keep the action strip's width free, so the badges stay clickable.
+              (audible > 0 ||
+                (mediaButtons && tabId !== undefined && n.type === 'tab') ||
+                !!n.status ||
+                !!onMoveBack ||
+                !!n.favorite ||
+                (n.type === 'tab' && !!n.notes) ||
+                !!n.pending ||
+                !!pinSource ||
+                (n.type === 'tab' && live && !!n.keepOpen)) &&
+                'has-badges',
               inside.isOver && 'drop-in',
               drag.isDragging && 'dragging',
             )}
@@ -413,6 +441,37 @@ export function Row({
               )}
               <span className="truncate">{n.title}</span>
             </button>
+            {mediaButtons && tabId !== undefined && n.type === 'tab' && (
+              <MediaButtons
+                tabId={tabId}
+                playing={audible > 0}
+                tabIndex={tabIndex}
+                onError={onMediaError}
+              />
+            )}
+            {audible > 0 &&
+              (n.type === 'tab' ? (
+                tabId !== undefined && (
+                  <SoundButton
+                    tabId={tabId}
+                    title={n.title}
+                    controls={mediaControls}
+                    tabIndex={tabIndex}
+                    onOpen={() => {
+                      onSelect();
+                      onOpen();
+                    }}
+                  />
+                )
+              ) : (
+                <span
+                  className="flex shrink-0 items-center gap-0.5 text-[10px] tabular-nums text-primary"
+                  title={t('{0} tabs inside are playing sound', [audible])}
+                >
+                  <Volume2 className="sound-wave size-3.5" />
+                  {audible > 1 && audible}
+                </span>
+              ))}
             {n.status && (
               <PopoverTrigger asChild>
                 <button
@@ -556,18 +615,26 @@ export function Row({
                   variant="ghost"
                   size="icon-xs"
                   className="text-muted-foreground hover:text-primary"
-                  aria-label={`${t(n.type === 'tab' ? 'Save and close' : liveCount > 0 ? 'Save and close group' : 'Open group')} ${n.title}`}
+                  aria-label={`${t(closeOnly ? 'Close and remove' : n.type === 'tab' ? 'Save and close' : liveCount > 0 ? 'Save and close group' : 'Open group')} ${n.title}`}
                   title={
-                    n.type === 'tab'
-                      ? t('Save & close · keep in extension')
-                      : liveCount > 0
-                        ? t('Save & close all {0} open tabs · keep group', [liveCount])
-                        : t('Open all {0} saved tabs', [count])
+                    closeOnly
+                      ? t('Close and remove tab')
+                      : n.type === 'tab'
+                        ? t('Save & close · keep in extension')
+                        : liveCount > 0
+                          ? t('Save & close all {0} open tabs · keep group', [liveCount])
+                          : t('Open all {0} saved tabs', [count])
                   }
-                  onClick={n.type === 'tab' || liveCount > 0 ? onSaveClose : onOpenTree}
+                  onClick={async () => {
+                    if (closeOnly) onClose();
+                    else if (n.type === 'tab' || liveCount > 0) await onSaveClose();
+                    else onOpenTree();
+                  }}
                   tabIndex={tabIndex}
                 >
-                  {n.type === 'tab' ? (
+                  {closeOnly ? (
+                    <X className="size-3.5" />
+                  ) : n.type === 'tab' ? (
                     <TabDown className="size-3.5" />
                   ) : liveCount > 0 ? (
                     <FolderDownFilled className="size-3.5" />
@@ -672,6 +739,7 @@ export function RootDrop({
             <Plus className="size-3.5" />
             {t('New tab')}
           </Button>
+          <span aria-hidden className="my-1.5 w-px bg-border" />
           <Button
             variant="ghost"
             size="xs"
