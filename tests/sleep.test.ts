@@ -66,3 +66,14 @@ describe('sleep', () => {
     expect(s.bindings.find((b) => b.tabId === 2)?.discarded).toBe(false);
   });
 });
+
+describe('sound', () => {
+  it('counts tabs playing sound on the tab and every folder above it', async () => {
+    const { s, folder, node } = await setup();
+    const index = treeIndex(s);
+    expect(index.audible.get(node(4))).toBe(1);
+    expect(index.audible.get(node(1))).toBe(0);
+    expect(index.audible.get(folder.id)).toBe(1);
+    expect(index.audible.get(INBOX)).toBe(1);
+  });
+});

@@ -15,6 +15,34 @@ async function setup(urls: string[]) {
 }
 
 describe('closing the last tabs of a window', () => {
+  it.each(['chrome://newtab/', 'about:blank', 'chrome://version/'])(
+    'save & close just closes %s without leaving a saved link',
+    async (url) => {
+      const { h, e, node } = await setup([url, 'https://keep.test/']);
+      const nodeId = node(1);
+      const state = (await e.execute({ type: 'saveClose', id: nodeId })) as State;
+      expect(h.tabs.map((tab) => tab.url)).toEqual(['https://keep.test/']);
+      expect(state.nodes.some((item) => item.id === nodeId)).toBe(false);
+      expect(state.bindings.some((binding) => binding.nodeId === nodeId)).toBe(false);
+      // Undo can still bring the entry back from the trash.
+      expect(state.trash?.[0]?.node.id).toBe(nodeId);
+    },
+  );
+
+  it('save & close of a folder saves real pages and drops new tabs', async () => {
+    const { h, e, node } = await setup([
+      'chrome://newtab/',
+      'https://keep.test/',
+      'https://other.test/',
+    ]);
+    const blank = node(1),
+      page = node(2);
+    const state = (await e.execute({ type: 'saveCloseTree', id: INBOX })) as State;
+    expect(state.nodes.some((n) => n.id === blank)).toBe(false);
+    expect(state.nodes.find((n) => n.id === page)?.home?.url).toBe('https://keep.test/');
+    expect(h.tabs.some((tab) => tab.url === 'chrome://newtab/' && tab.id === 1)).toBe(false);
+  });
+
   it('opens a new active tab first, so save & close all never closes Chrome', async () => {
     const { h, e } = await setup(['https://a.test/', 'https://b.test/']);
     const s = (await e.execute({ type: 'saveCloseTree', id: INBOX })) as State;

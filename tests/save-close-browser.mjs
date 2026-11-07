@@ -30,6 +30,27 @@ try {
     assert.equal(r.ok, true, r.error);
     return r.value;
   };
+  const unsavableTab = await worker.evaluate(() =>
+    chrome.tabs.create({ url: 'chrome://version/', active: false }),
+  );
+  const unsavableState = await cmd({ type: 'reconcile' });
+  const unsavableNode = unsavableState.bindings.find(
+    (binding) => binding.tabId === unsavableTab.id,
+  ).nodeId;
+  await cmd({ type: 'edit', id: unsavableNode, title: 'Unsavable tab' });
+  // Pages that cannot be saved offer a plain close button instead of Save & close.
+  assert.equal(
+    await page.getByRole('button', { name: 'Save and close Unsavable tab', exact: true }).count(),
+    0,
+  );
+  await page.getByRole('button', { name: 'Close and remove Unsavable tab', exact: true }).click();
+  await page.waitForFunction(async (nodeId) => {
+    const response = await chrome.runtime.sendMessage({
+      channel: 'nested-tabs',
+      command: { type: 'read' },
+    });
+    return !response.value.nodes.some((node) => node.id === nodeId);
+  }, unsavableNode);
   let s = await cmd({ type: 'create', kind: 'folder', title: 'Daily project' });
   const folder = s.nodes.find((n) => n.title === 'Daily project');
   s = await cmd({ type: 'create', kind: 'folder', title: 'Nested research', parentId: folder.id });

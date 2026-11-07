@@ -452,6 +452,27 @@ export function reopenable(url: string): boolean {
   }
 }
 
+/** Empty pages that are not worth keeping as saved links. */
+const BLANK_PAGES = new Set([
+  'chrome://newtab/',
+  'chrome://new-tab-page/',
+  'chrome-search://local-ntp/local-ntp.html',
+  'about:blank',
+  'about:newtab',
+  'edge://newtab/',
+]);
+/** A new tab or blank page with nothing on it. */
+export function blankPage(n: Pick<TreeNode, 'type' | 'url' | 'home'>): boolean {
+  return n.type === 'tab' && !n.home && (!n.url || BLANK_PAGES.has(n.url));
+}
+/**
+ * A tab with nothing to save: a new tab or blank page, or an address Chrome cannot reopen.
+ * Save & close just closes it instead of leaving a saved link behind.
+ */
+export function throwaway(n: Pick<TreeNode, 'type' | 'url' | 'home'>): boolean {
+  return n.type === 'tab' && !n.home && (!n.url || BLANK_PAGES.has(n.url) || !reopenable(n.url));
+}
+
 /** The window holding the most live tabs (oldest on a tie); separated tabs return there. */
 export function mainWindowId(s: State): number | undefined {
   const counts = new Map<number, number>();

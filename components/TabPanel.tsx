@@ -36,6 +36,7 @@ import {
 import {
   AppWindow,
   Archive,
+  Volume2,
   ChevronDown,
   ChevronRight,
   Clock3,
@@ -81,6 +82,8 @@ import { request } from '../lib/panel-request';
 import { useFollowActive } from '../lib/use-follow-active';
 import { IconButton, CompactSelect } from './CompactControls';
 import { Row, RootDrop, RowPointerSensor, TabFavicon } from './TreeRow';
+import { MediaButtons, MediaMenu } from './MediaControls';
+import { useMediaControls, useMediaTabs } from '../lib/media';
 import { PinnedTab } from './PinnedTab';
 import { ItemDetails } from './ItemDetails';
 import { ArchiveHints } from './ArchiveHints';
@@ -263,6 +266,10 @@ export default function TabPanel() {
   const [pendingOpen, setPendingOpen] = useState(false);
   const [emptyMenu, setEmptyMenu] = useState<{ x: number; y: number }>();
   const [recentOpen, setRecentOpen] = useState(false);
+  const [soundOpen, setSoundOpen] = useState(false);
+  const mediaControls = useMediaControls();
+  const mediaTabs = useMediaTabs();
+  const mediaError = (message: string) => setToast({ id: Date.now(), message, undo: false });
   const actionQueue = useRef<Promise<unknown>>(Promise.resolve());
   const pendingActions = useRef(0);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -464,6 +471,22 @@ export default function TabPanel() {
     if (!separatedInside(id)) return undefined;
     return () => void run({ type: 'returnSeparated', id });
   };
+  /** Open tabs playing sound in any workspace, so a hidden player is one click away. */
+  const playing = state.bindings
+    .filter((b) => b.audible)
+    .map((b) => indexed!.byId.get(b.nodeId))
+    .filter((n): n is TreeNode => !!n);
+  /** Playing tabs plus paused players, listed in the header with their controls. */
+  const players = state.bindings
+    .filter((b) => b.audible || (mediaControls && mediaTabs.has(b.tabId)))
+    .map((b) => ({ n: indexed!.byId.get(b.nodeId), b }))
+    .filter((p): p is { n: TreeNode; b: (typeof state.bindings)[number] } => !!p.n);
+  /** The player the header controls: the one playing, else the last one paused. */
+  const lead = players.find((p) => p.b.audible) ?? players.at(-1);
+  const goToSound = (id: string) => {
+    setSoundOpen(false);
+    void run({ type: 'reveal', id }).then(() => run({ type: 'open', id }));
+  };
   const pending = state.nodes.filter((n) => n.pending);
   const liveCount = scope.filter((n) => bindings.has(n.id)).length;
   const savedCount = scope.filter(
@@ -624,6 +647,27 @@ export default function TabPanel() {
       </button>
     </div>
   );
+  /** Tabs playing sound, or paused players with Media controls on. */
+  const isPlayer = (n: TreeNode) => {
+    const b = bindings.get(n.id);
+    return !!b && (!!b.audible || (mediaControls && mediaTabs.has(b.tabId)));
+  };
+  /** The item menu opens with media controls for a player, on rows and pinned tiles alike. */
+  const menu = (n: TreeNode) => (
+    <>
+      {isPlayer(n) && (
+        <MediaMenu
+          key={bindings.get(n.id)!.tabId}
+          tabId={bindings.get(n.id)!.tabId}
+          title={n.title}
+          playing={!!bindings.get(n.id)!.audible}
+          controls={mediaControls}
+          onError={mediaError}
+        />
+      )}
+      {details(n)}
+    </>
+  );
   const details = (n: TreeNode) => (
     <ItemDetails
       node={n}
@@ -745,7 +789,7 @@ export default function TabPanel() {
         onHome={() => void run({ type: 'returnHome', id: n.id })}
         onDuplicate={() => void run({ type: 'duplicate', id: n.id })}
         onSaveClose={() =>
-          void run({
+          run({
             type: n.type === 'tab' ? 'saveClose' : 'saveCloseTree',
             id: n.id,
           })
@@ -760,6 +804,15 @@ export default function TabPanel() {
         onMoveBack={n.type === 'tab' ? moveBack(n.id) : moveBackTree(n.id)}
         separated={n.type === 'tab' ? 0 : separatedInside(n.id)}
         sleeping={!!bindings.get(n.id)?.discarded}
+        audible={indexed!.audible.get(n.id) ?? 0}
+        tabId={bindings.get(n.id)?.tabId}
+        mediaControls={mediaControls}
+        mediaButtons={
+          mediaControls &&
+          !!bindings.get(n.id) &&
+          (!!bindings.get(n.id)!.audible || mediaTabs.has(bindings.get(n.id)!.tabId))
+        }
+        onMediaError={mediaError}
         selected={selected === n.id}
         detailsOpen={detailsId === n.id && detailsView === view}
         statusTint={n.status ? colors[getStatusColor(state, n.status) ?? n.color] : undefined}
@@ -780,7 +833,7 @@ export default function TabPanel() {
             id: n.id,
           })
         }
-        details={detailsId === n.id && detailsView === view ? details(n) : null}
+        details={detailsId === n.id && detailsView === view ? menu(n) : null}
       />
     );
   };
@@ -1040,6 +1093,78 @@ export default function TabPanel() {
                     </div>
                   </PopoverContent>
                 </Popover>
+                {players.length > 0 && (
+                  <span className="media-host flex shrink-0 items-center">
+                    {mediaControls && lead && (
+                      <MediaButtons
+                        key={lead.b.tabId}
+                        tabId={lead.b.tabId}
+                        playing={!!lead.b.audible}
+                        onError={mediaError}
+                      />
+                    )}
+                    <Popover open={soundOpen} onOpenChange={setSoundOpen}>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          className={cn(
+                            'shrink-0 gap-1 px-1.5',
+                            playing.length ? 'text-primary' : 'text-muted-foreground',
+                          )}
+                          title={
+                            playing.length === 1
+                              ? t('Playing sound: {0}', [playing[0]!.title])
+                              : playing.length
+                                ? t('{0} tabs are playing sound', [playing.length])
+                                : t('Paused players')
+                          }
+                          aria-label={t('Show tabs playing sound')}
+                          onClick={(e) => {
+                            // Without controls to show, a single source is one click away.
+                            if (mediaControls || playing.length !== 1 || players.length !== 1)
+                              return;
+                            e.preventDefault();
+                            goToSound(playing[0]!.id);
+                          }}
+                        >
+                          <Volume2 className={cn('size-3.5', playing.length > 0 && 'sound-wave')} />
+                          {players.length > 1 && (
+                            <span className="text-[11px] tabular-nums">{players.length}</span>
+                          )}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent align="end" className="w-72 space-y-1 p-2">
+                        <p className="text-[11px] font-medium">{t('Playing sound')}</p>
+                        {players.map(({ n, b }) => (
+                          <div key={n.id} className="flex items-center gap-1">
+                            <Button
+                              variant="ghost"
+                              size="xs"
+                              className="h-auto min-w-0 flex-1 justify-start gap-2 py-1 text-[11px]"
+                              onClick={() => goToSound(n.id)}
+                            >
+                              <TabFavicon node={n} />
+                              <span className="min-w-0 flex-1 truncate text-left">{n.title}</span>
+                              <span className="shrink-0 text-[10px] text-muted-foreground">
+                                {workspace(state, n.id).title}
+                              </span>
+                            </Button>
+                            {mediaControls && (
+                              <span className="media-always">
+                                <MediaButtons
+                                  tabId={b.tabId}
+                                  playing={!!b.audible}
+                                  onError={mediaError}
+                                />
+                              </span>
+                            )}
+                          </div>
+                        ))}
+                      </PopoverContent>
+                    </Popover>
+                  </span>
+                )}
                 <span
                   className="flex shrink-0 items-center gap-1 whitespace-nowrap text-[11px] tabular-nums text-muted-foreground"
                   aria-live="off"
@@ -1378,7 +1503,8 @@ export default function TabPanel() {
                               }
                             }}
                             onOpen={() => void run({ type: 'open', id: n.id })}
-                            details={detailsId === n.id ? details(n) : null}
+                            details={detailsId === n.id ? menu(n) : null}
+                            audible={!!bindings.get(n.id)?.audible}
                           />
                         ))}
                       </AnimatePresence>
@@ -1436,13 +1562,6 @@ export default function TabPanel() {
                         )}
                     </KeyboardTree>
                   </m.div>
-                  <RootDrop
-                    dragging={!!dragPin || !!dragRow}
-                    id={current.id}
-                    busy={busy}
-                    onNewTab={() => void run({ type: 'newTab', parentId: current.id })}
-                    onNewFolder={() => newItem('folder')}
-                  />
                   {folderLists.roots.length > 0 && (
                     <section aria-label={t('Folder archive')} className="mx-1.5 mt-3 border-t pt-1">
                       <button
@@ -1486,6 +1605,16 @@ export default function TabPanel() {
                     </section>
                   )}
                 </m.div>
+                {/* Kept outside the scroll area so New tab / New folder stay reachable at the bottom. */}
+                <div className="shrink-0 bg-background">
+                  <RootDrop
+                    dragging={!!dragPin || !!dragRow}
+                    id={current.id}
+                    busy={busy}
+                    onNewTab={() => void run({ type: 'newTab', parentId: current.id })}
+                    onNewFolder={() => newItem('folder')}
+                  />
+                </div>
                 <DragOverlay dropAnimation={null}>
                   {dragPin &&
                     (() => {

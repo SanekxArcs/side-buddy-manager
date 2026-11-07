@@ -432,6 +432,10 @@
   .root-drop {
     @apply mx-2 mt-1 mb-2 flex h-7 items-center justify-center rounded-md border border-dashed text-[11px] text-muted-foreground/70;
   }
+  /* At rest the bar is just two quiet buttons; the dashed box only appears while dragging. */
+  .root-drop.root-drop-idle {
+    @apply mt-0.5 mb-1 border-transparent;
+  }
   .compact-select {
     @apply h-7! min-h-0! max-w-full gap-1.5 rounded-md px-2 py-0 text-xs! shadow-none;
   }
@@ -474,6 +478,50 @@ details::details-content {
 }
 details[open]::details-content {
   block-size: auto;
+}
+/* A soft pulse on the speaker marks where sound is coming from. */
+.sound-wave {
+  animation: sound-wave 1.6s ease-in-out infinite;
+}
+/*
+ * Previous/next slide open to the left of play/pause on hover, so play/pause stays put.
+ * Hidden (not just narrow) while closed, so they cannot be clicked or tabbed to unseen.
+ */
+.media-skips {
+  display: flex;
+  max-width: 0;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(6px);
+  transition:
+    max-width 0.2s cubic-bezier(0.2, 0, 0, 1),
+    opacity 0.15s ease,
+    transform 0.2s cubic-bezier(0.2, 0, 0, 1),
+    visibility 0s linear 0.2s;
+}
+.tree-row:hover .media-skips,
+.media-host:hover .media-skips,
+.media-buttons:focus-within .media-skips,
+.media-always .media-skips {
+  max-width: 2.5rem;
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition:
+    max-width 0.2s cubic-bezier(0.2, 0, 0, 1),
+    opacity 0.15s ease 0.05s,
+    transform 0.2s cubic-bezier(0.2, 0, 0, 1),
+    visibility 0s;
+}
+.volume-range {
+  accent-color: var(--primary);
+  height: 1rem;
+}
+@keyframes sound-wave {
+  50% {
+    opacity: 0.45;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   *,
