@@ -187,7 +187,7 @@ export function UnifiedSearch({
         }
       }}
     >
-      <div className="flex shrink-0 items-center gap-2 border-b p-2 focus-within:ring-1 focus-within:ring-ring/50 focus-within:ring-inset">
+      <div className="flex shrink-0 items-center gap-2 border-b border-border/60 p-2">
         <Search className="ml-1 size-4 shrink-0 text-primary" />
         <Input
           ref={input}

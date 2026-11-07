@@ -1356,7 +1356,7 @@ export default function TabPanel() {
                                       return next;
                                     })
                                   }
-                                  className="absolute -top-1 -left-1 z-10 size-3 accent-primary"
+                                  className="absolute top-1 left-1 z-10 size-3.5 accent-primary"
                                 />
                               ) : undefined
                             }

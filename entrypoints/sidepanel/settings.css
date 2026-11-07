@@ -3,8 +3,21 @@
 /* One row of pill tabs: scrolls sideways, no scrollbar, fades out at the right edge. */
 .settings-tabs {
   scrollbar-width: none;
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
-  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  scroll-padding-inline: 16px;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 12px,
+    #000 calc(100% - 28px),
+    transparent
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 12px,
+    #000 calc(100% - 28px),
+    transparent
+  );
 }
 .settings-tabs::-webkit-scrollbar {
   display: none;
@@ -12,7 +25,7 @@
 
 /* The active tab or segment sits on the popover surface and lifts off the row. */
 .settings-pill {
-  background: var(--popover);
+  background: var(--accent);
   border-radius: 9999px;
   box-shadow: var(
     --shadow-popover,

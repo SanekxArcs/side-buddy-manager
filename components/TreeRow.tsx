@@ -232,7 +232,7 @@ export function Row({
               context && 'text-muted-foreground',
               n.type === 'folder' && n.expanded && 'open-folder',
               (selected || checked) && 'selected',
-              activeTab && !selected && 'bg-primary/10',
+              activeTab && 'active-tab',
               inside.isOver && 'drop-in',
               drag.isDragging && 'dragging',
             )}
@@ -471,7 +471,7 @@ export function Row({
             )}
             {n.type === 'folder' && count > 0 && (
               <span
-                className="shrink-0 px-0.5 text-[11px] leading-none tabular-nums text-muted-foreground"
+                className="ml-auto shrink-0 pl-1 text-[11px] leading-none tabular-nums text-muted-foreground"
                 title={t('{0} tabs', [count])}
               >
                 {count > 999 ? '999+' : count}
@@ -498,39 +498,39 @@ export function Row({
                 <Lock className="size-3.5" />
               </span>
             )}
-            {n.home && (
-              <button
-                aria-label={t('Return to saved address {0}', [n.title])}
-                title={
-                  live && n.url !== n.home.url
-                    ? t('Moved away · return to saved address')
-                    : t('Saved address')
-                }
-                className={cn(
-                  'row-quiet flex size-6 shrink-0 items-center justify-center rounded-md transition-[opacity,background-color,color] duration-150 hover:bg-accent',
-                  live && n.url !== n.home.url
-                    ? 'row-quiet-alert text-warning'
-                    : 'text-muted-foreground hover:text-primary',
-                )}
-                onClick={onHome}
-                tabIndex={tabIndex}
-              >
-                <Home className="size-3.5" />
-              </button>
-            )}
             {/*
-              At most three actions per row: the primary one, close/remove and the menu. They
-              stay in the DOM and the tab order but only show when the row is hovered, selected
-              or one of them has focus; everything else (sleep, pin, notes, rules…) lives in the
-              menu.
+              The saved-address button plus at most three actions: the primary one, close/remove
+              and the menu. They sit on the row's background at its right edge, stay in the DOM
+              and the tab order, and only show when the row is hovered, selected or one of them
+              has focus; everything else (sleep, pin, notes, rules…) lives in the menu.
             */}
             <span
               data-row-actions
               className={cn(
                 'row-actions ml-0.5 flex shrink-0 items-center',
-                selected && 'row-actions-open',
+                (selected || (n.home && live && n.url !== n.home.url)) && 'row-actions-open',
               )}
             >
+              {n.home && (
+                <button
+                  aria-label={t('Return to saved address {0}', [n.title])}
+                  title={
+                    live && n.url !== n.home.url
+                      ? t('Moved away · return to saved address')
+                      : t('Saved address')
+                  }
+                  className={cn(
+                    'flex size-6 shrink-0 items-center justify-center rounded-md transition-[background-color,color] duration-150 hover:bg-accent',
+                    live && n.url !== n.home.url
+                      ? 'text-warning'
+                      : 'text-muted-foreground hover:text-primary',
+                  )}
+                  onClick={onHome}
+                  tabIndex={tabIndex}
+                >
+                  <Home className="size-3.5" />
+                </button>
+              )}
               {/* An empty folder offers a new tab right here, instead of creating one and dragging it in. */}
               {n.type === 'folder' && count === 0 && onNewTab && (
                 <Button
@@ -620,9 +620,9 @@ export function Row({
             }}
             align="end"
             sideOffset={3}
-            collisionPadding={8}
+            collisionPadding={{ top: 8, right: 8, bottom: 12, left: 8 }}
             className="w-64 overflow-y-auto p-3"
-            style={{ maxHeight: 'min(460px, var(--radix-popover-content-available-height))' }}
+            style={{ maxHeight: 'min(440px, var(--radix-popover-content-available-height))' }}
           >
             {details}
           </PopoverContent>
@@ -656,11 +656,11 @@ export function RootDrop({
       {active ? (
         t('Move to workspace root')
       ) : (
-        <div className="flex h-full w-full items-stretch gap-1">
+        <div className="flex h-full w-full items-stretch justify-center gap-2">
           <Button
             variant="ghost"
             size="xs"
-            className="h-full flex-1 justify-center gap-1.5 text-[11px] text-muted-foreground hover:text-foreground"
+            className="h-full justify-center gap-1.5 px-3 text-[11px] text-muted-foreground hover:text-foreground"
             aria-label={t('New tab')}
             disabled={busy}
             onClick={onNewTab}
@@ -671,7 +671,7 @@ export function RootDrop({
           <Button
             variant="ghost"
             size="xs"
-            className="h-full flex-1 justify-center gap-1.5 text-[11px] text-muted-foreground hover:text-foreground"
+            className="h-full justify-center gap-1.5 px-3 text-[11px] text-muted-foreground hover:text-foreground"
             aria-label={t('Folder')}
             disabled={busy}
             onClick={onNewFolder}

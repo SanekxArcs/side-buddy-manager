@@ -94,9 +94,7 @@
   --ring: oklch(0.69 0.09 157);
   --warning: oklch(0.82 0.14 82);
   /* Dark surfaces lift with a 1px inner highlight; the drop shadow only softens the edge. */
-  --shadow-popover:
-    inset 0 0 0 1px color-mix(in oklch, var(--foreground) 9%, transparent),
-    0 8px 24px -8px color-mix(in oklch, var(--background) 30%, black);
+  --shadow-popover: 0 8px 24px -8px color-mix(in oklch, var(--background) 30%, black);
   --shadow-dialog:
     inset 0 0 0 1px color-mix(in oklch, var(--foreground) 10%, transparent),
     0 24px 56px -16px color-mix(in oklch, var(--background) 20%, black);
@@ -453,7 +451,7 @@
   body {
     @apply m-0 bg-background font-sans text-xs text-foreground antialiased;
     min-width: 240px;
-    font-feature-settings: 'cv11', 'ss01';
+    font-feature-settings: 'cv11';
     text-rendering: optimizeLegibility;
   }
   button:not(:disabled),
@@ -488,7 +486,7 @@
   }
   /* The calm card: a lifted surface without a border, used by hints, toasts and panels. */
   .panel-card {
-    @apply rounded-lg bg-card text-xs shadow-popover;
+    @apply rounded-lg bg-card text-xs ring-1 ring-foreground/[0.06];
   }
   .section-label {
     @apply text-2xs font-medium text-muted-foreground;

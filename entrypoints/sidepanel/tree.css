@@ -5,13 +5,21 @@
     the same box; the border only shows while something hovers over it as a drop target.
   */
   .tree-row {
-    @apply relative flex h-7 items-center gap-1 rounded-md border border-transparent pr-1 text-xs transition-[background-color,border-color,opacity] duration-150 hover:bg-card;
+    --row-bg: transparent;
+    background-color: var(--row-bg);
+    @apply relative flex h-7 items-center gap-1 rounded-md border border-transparent pr-2 text-xs transition-[background-color,border-color,opacity] duration-150;
+  }
+  .tree-row:hover {
+    --row-bg: var(--card);
+  }
+  .tree-row.active-tab {
+    --row-bg: color-mix(in oklch, var(--primary) 10%, transparent);
   }
   .tree-row.selected {
-    @apply bg-accent;
+    --row-bg: var(--accent);
   }
-  /* Selected rows carry a 2px primary bar on the left edge; it steps aside while dragging. */
-  .tree-row.selected:not(.dragging)::before {
+  /* The active Chrome tab carries a 2px primary bar on the left edge; it steps aside while dragging. */
+  .tree-row.active-tab:not(.dragging)::before {
     content: '';
     @apply pointer-events-none absolute top-1 bottom-1 -left-px w-0.5 rounded-full bg-primary;
   }
@@ -27,7 +35,13 @@
     holds keyboard focus, is selected or has its menu open.
   */
   .row-actions {
-    @apply opacity-0 transition-opacity duration-150;
+    background-color: var(--row-bg);
+    @apply absolute inset-y-0 right-1 opacity-0 transition-opacity duration-150;
+  }
+  .row-actions::before {
+    content: '';
+    background: linear-gradient(to left, var(--row-bg), transparent);
+    @apply pointer-events-none absolute inset-y-0 right-full w-4;
   }
   .tree-row:hover .row-actions,
   .tree-row.selected .row-actions,
@@ -67,16 +81,4 @@
 [data-native-drop='pin-cell'] {
   outline: 1px solid var(--primary);
   background-color: color-mix(in srgb, var(--primary) 15%, transparent);
-}
-
-/* Quiet affordances (the saved-address button) show with the row actions; an alert stays visible. */
-.row-quiet {
-  opacity: 0;
-}
-.tree-row:hover .row-quiet,
-.tree-row.selected .row-quiet,
-.tree-row:focus-within .row-quiet,
-.row-quiet:focus-visible,
-.row-quiet.row-quiet-alert {
-  opacity: 1;
 }

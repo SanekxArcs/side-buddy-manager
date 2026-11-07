@@ -52,8 +52,8 @@ export function PinGrid({
       aria-label={t('Pinned grid')}
     >
       <div
-        className="grid gap-1.5"
-        style={{ gridTemplateColumns: `repeat(${layout.columns},minmax(0,1fr))` }}
+        className="grid justify-start gap-1.5"
+        style={{ gridTemplateColumns: `repeat(${layout.columns},minmax(0,48px))` }}
       >
         {Array.from({ length: layout.columns * rows }, (_, i) => (
           <Cell

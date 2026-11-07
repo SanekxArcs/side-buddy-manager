@@ -225,7 +225,7 @@ export function GeneralSettings(props: Props) {
         <nav
           ref={tabs}
           aria-label={t('Settings sections')}
-          className="settings-tabs flex shrink-0 items-center gap-1 overflow-x-auto py-1.5 pr-8 pl-3"
+          className="settings-tabs flex shrink-0 items-center gap-1 overflow-x-auto py-1.5 pr-8 pl-4"
         >
           {groups.map((group) => (
             <div key={group.name} className="contents">
@@ -258,7 +258,7 @@ export function GeneralSettings(props: Props) {
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
           >
-            <h2 className="text-[13px] leading-tight font-semibold">{t(section)}</h2>
+            <h2 className="sr-only">{t(section)}</h2>
             {section === 'Statuses' && <StatusSettings state={props.state} run={props.run} />}
             {section === 'Tracker' && (
               <div className="settings-tracker">
@@ -575,29 +575,46 @@ export function GeneralSettings(props: Props) {
                         'Workspace exports below contain only the library. Importing them merges saved links and disables imported routing rules.',
                       )}
                     </p>
-                    <div className="flex flex-wrap justify-end gap-1.5">
-                      <Button variant="outline" size="xs" onClick={() => leave(props.onImport)}>
+                    <div className="grid grid-cols-1 gap-2 min-[300px]:grid-cols-2">
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        className="h-7"
+                        onClick={() => leave(props.onImport)}
+                      >
                         {t('Import JSON')}
                       </Button>
-                      <Button variant="outline" size="xs" onClick={() => props.onExport()}>
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        className="h-7"
+                        onClick={() => props.onExport()}
+                      >
                         {t('Export JSON')}
                       </Button>
                       <Button
                         variant="outline"
                         size="xs"
+                        className="h-7 min-[300px]:col-span-2"
                         onClick={() => props.onExport(props.activeWorkspace)}
                       >
                         {t('Export current workspace')}
                       </Button>
                     </div>
                   </div>
-                  <div className="settings-row flex flex-wrap justify-end gap-1.5">
-                    <Button variant="outline" size="xs" onClick={() => leave(props.onRecovery)}>
+                  <div className="settings-row grid grid-cols-1 gap-2 min-[340px]:grid-cols-2">
+                    <Button
+                      variant="outline"
+                      size="xs"
+                      className="h-7"
+                      onClick={() => leave(props.onRecovery)}
+                    >
                       {t('Snapshots and recovery')}
                     </Button>
                     <Button
                       variant="outline"
                       size="xs"
+                      className="h-7"
                       disabled={saving}
                       onClick={async () => {
                         setSaving(true);
