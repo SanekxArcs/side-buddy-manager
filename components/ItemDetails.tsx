@@ -327,7 +327,7 @@ export function ItemDetails({
         </HeaderButton>
       </header>
 
-      <div className="-mx-1 space-y-px">
+      <div className="space-y-px">
         {tab ? (
           <>
             <MenuAction
@@ -512,7 +512,7 @@ export function ItemDetails({
               {switchRow(`route-${n.id}`, t('Automatic routing'), !n.autoRouteDisabled, (v) =>
                 edit({ autoRouteDisabled: !v }),
               )}
-              <div className="-mx-1">
+              <div>
                 <MenuAction
                   icon={<Copy />}
                   disabled={busy}
@@ -571,7 +571,7 @@ export function ItemDetails({
               </MenuSection>
             )}
             <MenuSection id="folder-more" title={t('More')}>
-              <div className="-mx-1 space-y-px">
+              <div className="space-y-px">
                 <MenuAction
                   icon={<Camera />}
                   title={t('Save a copy of this folder to restore later.')}
@@ -589,7 +589,7 @@ export function ItemDetails({
                   onClick={() => void run({ type: 'sort', id: n.id, by: 'domain' })}
                 />
               </div>
-              <div className="-mx-1">
+              <div>
                 <ExportActions state={state} id={n.id} title={n.title} />
               </div>
             </MenuSection>
@@ -599,7 +599,7 @@ export function ItemDetails({
 
       {error}
 
-      <footer className="-mx-1 space-y-px border-t border-border/60 pt-1.5">
+      <footer className="space-y-px border-t border-border/60 pt-1.5">
         {tab ? (
           live && n.keepOpen ? (
             <p className="flex items-center gap-1.5 px-1.5 text-[11px] text-muted-foreground">

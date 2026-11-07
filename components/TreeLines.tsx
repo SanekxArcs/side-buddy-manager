@@ -1,9 +1,12 @@
-/** Indent per tree level: a folder's chevron plus the gap before its icon, so children line up under that icon. */
-export const INDENT = 16;
+/**
+ * Indent per tree level: the chevron column (20px) plus its gap, so a child's icon starts
+ * under the parent's label. Tab rows reserve the same column, so siblings line up.
+ */
+export const INDENT = 22;
 /** Left padding of a tree row's content (inside its 1px border). */
 export const rowIndent = (depth: number) => 4 + Math.min(depth, 6) * INDENT;
 /** Guide x for a level: the centre of that level's chevron. */
-const guideX = (level: number) => 10 + level * INDENT;
+const guideX = (level: number) => 12 + level * INDENT;
 export type GuideRow = { id: string; depth: number };
 export type Guide = { depth: number; continued: boolean[]; children: boolean };
 export function treeGuides(rows: GuideRow[]) {

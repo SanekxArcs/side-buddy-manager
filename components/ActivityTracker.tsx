@@ -494,7 +494,7 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
             onChange={(e) => {
               if (validDay(e.target.value)) setDay(e.target.value);
             }}
-            className="h-7 min-w-0 flex-1 px-1 text-xs!"
+            className="h-7 min-w-0 flex-1 px-2 text-xs! [&::-webkit-calendar-picker-indicator]:hidden"
           />
           <Button
             variant="ghost"

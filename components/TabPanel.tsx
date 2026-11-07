@@ -1089,6 +1089,7 @@ export default function TabPanel() {
                   />
                   <Button
                     size="xs"
+                    className="h-7"
                     onClick={() =>
                       void run({
                         type: 'bulk',
@@ -1101,7 +1102,7 @@ export default function TabPanel() {
                     {t('Move')}
                   </Button>
                 </div>
-                <div className="flex flex-wrap gap-1">
+                <div className="grid grid-cols-2 gap-1">
                   {(['save', 'open', 'close'] as const).map((action) => (
                     <Button
                       key={action}
@@ -1356,7 +1357,7 @@ export default function TabPanel() {
                                       return next;
                                     })
                                   }
-                                  className="absolute top-1 left-1 z-10 size-3.5 accent-primary"
+                                  className="absolute top-0.5 left-0.5 z-10 size-3 accent-primary"
                                 />
                               ) : undefined
                             }
@@ -1623,9 +1624,7 @@ export default function TabPanel() {
                   void locateActive(true).catch(() => {});
                 }}
               >
-                {panelView === 'tabs' && (
-                  <Pill id="panel-view" className="bg-popover shadow-popover" />
-                )}
+                {panelView === 'tabs' && <Pill id="panel-view" className="bg-accent" />}
                 <ListTree className="size-3.5" />
                 {t('Tabs')}
               </Button>
@@ -1638,9 +1637,7 @@ export default function TabPanel() {
                 aria-describedby="tracker-tracked-today"
                 onClick={() => setPanelView('tracker')}
               >
-                {panelView === 'tracker' && (
-                  <Pill id="panel-view" className="bg-popover shadow-popover" />
-                )}
+                {panelView === 'tracker' && <Pill id="panel-view" className="bg-accent" />}
                 <Clock3 className="size-3.5" />
                 {t('Tracker')}
                 {showClock && (
@@ -1750,7 +1747,7 @@ export default function TabPanel() {
           </PopoverContent>
         </Popover>
         <Dialog open={globalSearchOpen} onOpenChange={setGlobalSearchOpen}>
-          <DialogContent className="compact-dialog flex h-[min(600px,85vh)] flex-col gap-0 p-0 [&>button]:hidden">
+          <DialogContent className="compact-dialog flex max-h-[min(600px,85vh)] flex-col gap-0 p-0 [&>button]:hidden">
             <DialogHeader className="sr-only">
               <DialogTitle>{t('Search everything')}</DialogTitle>
               <DialogDescription>

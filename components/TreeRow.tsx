@@ -337,39 +337,43 @@ export function Row({
                 />
               </button>
             ) : (
-              <span
-                className="relative flex size-4 shrink-0 items-center justify-center"
-                title={
-                  nested
-                    ? t('Opened from the tab above')
-                    : live
-                      ? sleeping
-                        ? t('Sleeping · window {0} · reloads when opened', [windowId])
-                        : t('Live · window {0}', [windowId])
-                      : n.pending
-                        ? t('Pending closure')
-                        : t('Saved')
-                }
-              >
-                {nested && (
-                  <CornerDownRight
-                    aria-hidden="true"
-                    className="absolute -left-3.5 size-3 text-muted-foreground/60"
+              <>
+                {/* The chevron column, kept empty so tab titles line up with folder labels. */}
+                <span aria-hidden="true" className="-ml-0.5 w-5 shrink-0" />
+                <span
+                  className="relative mr-0.5 flex size-4 shrink-0 items-center justify-center"
+                  title={
+                    nested
+                      ? t('Opened from the tab above')
+                      : live
+                        ? sleeping
+                          ? t('Sleeping · window {0} · reloads when opened', [windowId])
+                          : t('Live · window {0}', [windowId])
+                        : n.pending
+                          ? t('Pending closure')
+                          : t('Saved')
+                  }
+                >
+                  {nested && (
+                    <CornerDownRight
+                      aria-hidden="true"
+                      className="absolute -left-3.5 size-3 text-muted-foreground/60"
+                    />
+                  )}
+                  <TabFavicon
+                    node={!live && n.home ? { ...n, url: n.home.url } : n}
+                    className={sleeping ? 'opacity-50 grayscale' : !live ? 'opacity-60' : undefined}
                   />
-                )}
-                <TabFavicon
-                  node={!live && n.home ? { ...n, url: n.home.url } : n}
-                  className={sleeping ? 'opacity-50 grayscale' : !live ? 'opacity-60' : undefined}
-                />
-                {live && (
-                  <span
-                    className={cn(
-                      'absolute -right-0.5 -bottom-0.5 size-1.5 rounded-full border border-background',
-                      sleeping ? 'bg-muted-foreground/60' : 'bg-primary',
-                    )}
-                  />
-                )}
-              </span>
+                  {live && (
+                    <span
+                      className={cn(
+                        'absolute -right-0.5 -bottom-0.5 size-1.5 rounded-full border border-background',
+                        sleeping ? 'bg-muted-foreground/60' : 'bg-primary',
+                      )}
+                    />
+                  )}
+                </span>
+              </>
             )}
             <button
               className={cn(

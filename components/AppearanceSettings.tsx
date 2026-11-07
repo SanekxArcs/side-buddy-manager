@@ -44,12 +44,14 @@ export function AppearanceSettings({
                     aria-pressed={theme === item.id}
                     onClick={() => onThemeChange(item.id)}
                     className={cn(
-                      'group min-w-0 rounded-lg p-1 text-left ring-offset-2 ring-offset-background transition-[background-color,box-shadow] duration-150 hover:bg-card',
-                      theme === item.id && 'ring-2 ring-primary',
+                      'group min-w-0 rounded-lg p-1 text-left transition-[background-color] duration-150 hover:bg-card',
                     )}
                   >
                     <span
-                      className="flex h-10 items-end justify-between rounded-md px-2 pb-1.5"
+                      className={cn(
+                        'flex h-10 items-end justify-between rounded-md px-2 pb-1.5 ring-offset-2 ring-offset-background',
+                        theme === item.id && 'ring-2 ring-primary',
+                      )}
                       style={{
                         backgroundColor: item.background,
                         color: item.foreground,

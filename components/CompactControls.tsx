@@ -63,7 +63,11 @@ export function CompactSelect({
         {prefix}
         <SelectValue />
       </SelectTrigger>
-      <SelectContent position="popper" align="end" className="max-h-60 min-w-36">
+      <SelectContent
+        position="popper"
+        align="end"
+        className="max-h-60 min-w-36 min-w-(--radix-select-trigger-width)"
+      >
         <div className="max-w-64">
           {items.map((item) => (
             <SelectItem
