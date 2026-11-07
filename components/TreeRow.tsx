@@ -299,7 +299,7 @@ export function Row({
               className="native-drop-indicator pointer-events-none absolute -bottom-px right-0 left-0 z-20 h-0.5 rounded bg-primary"
             />
             {multi && (
-              <label className="flex h-7 w-6 shrink-0 items-center justify-center">
+              <label className="-ml-0.5 flex h-7 w-5 shrink-0 items-center justify-center">
                 <input
                   type="checkbox"
                   aria-label={t('Select {0}', [n.title])}
@@ -339,7 +339,7 @@ export function Row({
             ) : (
               <>
                 {/* The chevron column, kept empty so tab titles line up with folder labels. */}
-                <span aria-hidden="true" className="-ml-0.5 w-5 shrink-0" />
+                {!multi && <span aria-hidden="true" className="-ml-0.5 w-5 shrink-0" />}
                 <span
                   className="relative mr-0.5 flex size-4 shrink-0 items-center justify-center"
                   title={
