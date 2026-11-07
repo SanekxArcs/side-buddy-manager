@@ -46,6 +46,7 @@ export function CompactSelect({
   items,
   disabled,
   className,
+  prefix,
 }: {
   label: string;
   value: string;
@@ -53,10 +54,13 @@ export function CompactSelect({
   items: { id: string; label: string }[];
   disabled?: boolean;
   className?: string;
+  /** Drawn before the value, such as a workspace colour dot. */
+  prefix?: ReactNode;
 }) {
   return (
     <Select value={value} onValueChange={onChange} disabled={disabled}>
       <SelectTrigger aria-label={label} className={cn('compact-select min-w-0', className)}>
+        {prefix}
         <SelectValue />
       </SelectTrigger>
       <SelectContent position="popper" align="end" className="max-h-60 min-w-36">
@@ -66,7 +70,7 @@ export function CompactSelect({
               key={item.id}
               value={item.id}
               data-value={item.id}
-              className="min-h-7 py-1 text-xs"
+              className="min-h-7 rounded-md py-1 text-xs"
             >
               <span className="truncate">{item.label}</span>
             </SelectItem>

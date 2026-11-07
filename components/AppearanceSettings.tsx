@@ -1,4 +1,4 @@
-import { Check, Pipette } from 'lucide-react';
+import { Pipette } from 'lucide-react';
 import { t } from '../lib/i18n';
 import { cn } from '../lib/utils';
 import { accents, isDarkTheme, themes, useAccent, type Theme } from '../lib/theme';
@@ -17,70 +17,74 @@ export function AppearanceSettings({
     dark = isDarkTheme(theme),
     custom = accent.startsWith('#'),
     own = themes.find((item) => item.id === theme)!.accent,
-    // Swatches are light on dark themes and deep on light ones.
+    // The pipette is light on a deep custom colour and dark on a pale one.
     mark = dark ? 'text-black/70' : 'text-white';
   return (
     <>
-      <div>
-        <h3 className="font-medium">{t('Theme')}</h3>
-        <p className="mt-1 text-[11px] text-muted-foreground">
+      <div className="space-y-0.5 px-1">
+        <h3 className="text-xs font-medium">{t('Theme')}</h3>
+        <p className="text-[11px] leading-snug text-muted-foreground">
           {t('Applied instantly to the panel and search. Saved on this browser.')}
         </p>
       </div>
       {([true, false] as const).map((group) => (
         <div key={String(group)} className="space-y-1.5">
-          <h4 className="text-[10px] font-medium text-muted-foreground uppercase">
+          <h4 className="px-1 text-[11px] font-medium text-muted-foreground">
             {t(group ? 'Dark themes' : 'Light themes')}
           </h4>
-          <div className="grid grid-cols-2 gap-2 min-[360px]:grid-cols-3">
+          <div className="grid grid-cols-2 gap-2 min-[300px]:grid-cols-3">
             {themes
               .filter((item) => item.dark === group)
-              .map((item) => (
-                <button
-                  key={item.id}
-                  aria-label={t('Theme {0}', [t(item.name)])}
-                  aria-pressed={theme === item.id}
-                  onClick={() => onThemeChange(item.id)}
-                  className={cn(
-                    'min-w-0 rounded-lg border p-1.5 text-left transition-colors hover:bg-muted/50',
-                    theme === item.id && 'border-primary bg-accent',
-                  )}
-                >
-                  <span
-                    className="mb-1.5 flex h-8 items-center gap-1 rounded border px-2"
-                    style={{ backgroundColor: item.background }}
+              .map((item) => {
+                const dot = hex ? accentColor(hex, item.dark) : item.accent;
+                return (
+                  <button
+                    key={item.id}
+                    aria-label={t('Theme {0}', [t(item.name)])}
+                    aria-pressed={theme === item.id}
+                    onClick={() => onThemeChange(item.id)}
+                    className={cn(
+                      'group min-w-0 rounded-lg p-1 text-left ring-offset-2 ring-offset-background transition-[background-color,box-shadow] duration-150 hover:bg-card',
+                      theme === item.id && 'ring-2 ring-primary',
+                    )}
                   >
                     <span
-                      className="size-2 rounded-full"
-                      style={{ backgroundColor: hex ? accentColor(hex, item.dark) : item.accent }}
-                    />
-                    <span
-                      className="h-1 w-6 rounded"
+                      className="flex h-10 items-end justify-between rounded-md px-2 pb-1.5"
                       style={{
-                        backgroundColor: hex ? accentColor(hex, item.dark) : item.accent,
-                        opacity: 0.65,
+                        backgroundColor: item.background,
+                        color: item.foreground,
+                        boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${item.foreground} 14%, transparent)`,
                       }}
-                    />
-                  </span>
-                  <span className="flex items-center justify-between gap-1 text-[11px]">
-                    <span className="truncate">{t(item.name)}</span>
-                    {theme === item.id && <Check className="size-3 shrink-0 text-primary" />}
-                  </span>
-                </button>
-              ))}
+                    >
+                      <span aria-hidden="true" className="text-xs leading-none font-medium">
+                        Aa
+                      </span>
+                      <span className="size-2 rounded-full" style={{ backgroundColor: dot }} />
+                    </span>
+                    <span
+                      className={cn(
+                        'mt-1 block truncate px-0.5 text-[11px] leading-tight',
+                        theme === item.id ? 'text-foreground' : 'text-muted-foreground',
+                      )}
+                    >
+                      {t(item.name)}
+                    </span>
+                  </button>
+                );
+              })}
           </div>
         </div>
       ))}
-      <div>
-        <h3 className="font-medium">{t('Accent color')}</h3>
-        <p className="mt-1 text-[11px] text-muted-foreground">
+      <div className="space-y-0.5 px-1">
+        <h3 className="text-xs font-medium">{t('Accent color')}</h3>
+        <p className="text-[11px] leading-snug text-muted-foreground">
           {t('Buttons, highlights and the active tab. Kept when you switch themes.')}
         </p>
       </div>
       <div
         role="group"
         aria-label={t('Accent color')}
-        className="flex flex-wrap items-center gap-1.5"
+        className="flex flex-wrap items-center gap-2 px-1 py-0.5"
       >
         <button
           aria-label={t('Theme default')}
@@ -88,11 +92,11 @@ export function AppearanceSettings({
           aria-pressed={accent === 'theme'}
           onClick={() => setAccent('theme')}
           className={cn(
-            'flex h-6 items-center gap-1 rounded-full border px-2 text-[10px] transition-colors hover:bg-muted/50',
-            accent === 'theme' && 'border-primary bg-accent',
+            'flex h-6 items-center gap-1.5 rounded-full bg-card pr-2.5 pl-1 text-[11px] ring-offset-2 ring-offset-background transition-[color,box-shadow] duration-150 hover:text-foreground',
+            accent === 'theme' ? 'text-foreground ring-2 ring-primary' : 'text-muted-foreground',
           )}
         >
-          <span className="size-2.5 rounded-full" style={{ backgroundColor: own }} />
+          <span className="size-4 rounded-full" style={{ backgroundColor: own }} />
           {t('Theme default')}
         </button>
         {accents.map((item) => (
@@ -103,30 +107,23 @@ export function AppearanceSettings({
             aria-pressed={accent === item.id}
             onClick={() => setAccent(item.id)}
             className={cn(
-              'flex size-6 items-center justify-center rounded-full ring-offset-2 ring-offset-background transition-transform hover:scale-110',
-              accent === item.id && 'ring-2 ring-foreground/70',
+              'size-6 rounded-full ring-offset-2 ring-offset-background transition-[transform,box-shadow] duration-150 hover:scale-110',
+              accent === item.id && 'ring-2 ring-primary',
             )}
             style={{ backgroundColor: accentColor(item.color, dark) }}
-          >
-            {accent === item.id && <Check className={cn('size-3', mark)} />}
-          </button>
+          />
         ))}
         <label
           title={t('Custom accent color')}
           className={cn(
-            'relative flex size-6 cursor-pointer items-center justify-center rounded-full border ring-offset-2 ring-offset-background transition-transform hover:scale-110',
-            custom && 'ring-2 ring-foreground/70',
-          )}
-          style={
+            'relative flex size-6 cursor-pointer items-center justify-center rounded-full ring-offset-2 ring-offset-background transition-[transform,box-shadow] duration-150 hover:scale-110',
             custom
-              ? { backgroundColor: accentColor(accent, dark) }
-              : {
-                  background:
-                    'conic-gradient(#ef4444, #f59e0b, #84cc16, #14b8a6, #3b82f6, #8b5cf6, #ec4899, #ef4444)',
-                }
-          }
+              ? 'ring-2 ring-primary'
+              : 'bg-card text-muted-foreground ring-1 ring-border ring-offset-0',
+          )}
+          style={custom ? { backgroundColor: accentColor(accent, dark) } : undefined}
         >
-          <Pipette className={cn('size-3', custom ? mark : 'text-white drop-shadow')} />
+          <Pipette className={cn('size-3', custom && mark)} />
           <input
             type="color"
             aria-label={t('Custom accent color')}

@@ -262,11 +262,11 @@ export function AITools({
       <Button
         size="xs"
         variant="ghost"
-        className="h-5 px-1.5 text-[10px] text-primary"
+        className="h-7 gap-1 px-2 text-2xs text-muted-foreground hover:text-foreground"
         onClick={() => setOpen(true)}
       >
-        <Sparkles className="size-3" />
-        {t('Auto group')}
+        <Sparkles className="size-3.5" />
+        <span className="max-[359px]:sr-only">{t('Auto group')}</span>
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         {/* Fills the whole panel, like Settings, so lists and previews get every pixel. */}

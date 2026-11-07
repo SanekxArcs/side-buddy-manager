@@ -45,7 +45,6 @@ import {
   Lightbulb,
   ListTree,
   Moon,
-  Pin,
   Plus,
   Search,
   SlidersHorizontal,
@@ -929,13 +928,19 @@ export default function TabPanel() {
             initial={{ opacity: 0, x: -12 }}
             animate={{ opacity: 1, x: 0 }}
           >
-            <section className="shrink-0 space-y-2 px-2.5 pt-2.5 pb-2">
-              <div className="flex items-center gap-1">
-                <Layers3 className="mx-1 size-3.5 shrink-0 text-muted-foreground" />
+            <section className="shrink-0 space-y-1 px-2 pt-2 pb-1.5">
+              <div className="flex items-center gap-0.5">
                 <CompactSelect
                   label={t('Workspace')}
                   value={current.id}
-                  className="flex-1 border-transparent bg-muted/60 font-medium"
+                  className="h-8! min-w-0 flex-1 border-transparent bg-transparent pl-2 text-sm! font-medium hover:bg-card"
+                  prefix={
+                    <span
+                      aria-hidden="true"
+                      className="size-2 shrink-0 rounded-full"
+                      style={{ backgroundColor: colors[current.color] }}
+                    />
+                  }
                   items={children(state, null).map((n) => ({ id: n.id, label: n.title }))}
                   onChange={(id) => {
                     setActive(id);
@@ -965,7 +970,10 @@ export default function TabPanel() {
                   <PopoverContent
                     align="end"
                     collisionPadding={8}
-                    className="w-64 max-h-[75vh] overflow-y-auto p-3"
+                    className="w-64 overflow-y-auto p-3"
+                    style={{
+                      maxHeight: 'min(75vh, var(--radix-popover-content-available-height))',
+                    }}
                   >
                     {detailsId === current.id ? details(current) : null}
                   </PopoverContent>
@@ -981,13 +989,20 @@ export default function TabPanel() {
                 </IconButton>
               </div>
 
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center justify-between gap-2 pl-2">
+                <span
+                  className="flex min-w-0 shrink items-center gap-1.5 truncate text-2xs tabular-nums text-muted-foreground"
+                  aria-live="off"
+                >
+                  <span className="size-1.5 shrink-0 rounded-full bg-primary" />
+                  {t('{0} live', [liveCount])}, {t('{0} saved', [savedCount])}
+                </span>
                 <Popover open={recentOpen} onOpenChange={setRecentOpen}>
                   <PopoverTrigger asChild>
                     <Button
                       size="xs"
                       variant="ghost"
-                      className="h-6 px-1.5 text-[11px] text-muted-foreground"
+                      className="h-6 shrink-0 px-1.5 text-2xs text-muted-foreground hover:text-foreground"
                     >
                       {t('Recent folders')}
                       <ChevronDown className="size-3" />
@@ -1040,20 +1055,11 @@ export default function TabPanel() {
                     </div>
                   </PopoverContent>
                 </Popover>
-                <span
-                  className="flex shrink-0 items-center gap-1 whitespace-nowrap text-[11px] tabular-nums text-muted-foreground"
-                  aria-live="off"
-                >
-                  <span className="size-1.5 rounded-full bg-primary" />
-                  {t('{0} live', [liveCount])}
-                  <span className="text-border">/</span>
-                  {t('{0} saved', [savedCount])}
-                </span>
               </div>
             </section>
 
             <Collapse open={menuHint && rows.length > 0} className="shrink-0">
-              <div className="mx-2 mb-1.5 flex items-start gap-2 rounded-md border border-primary/20 bg-primary/5 px-2 py-1.5 text-[11px] leading-snug">
+              <div className="panel-card mx-2 mb-1.5 flex items-start gap-2 px-2.5 py-2 text-2xs leading-snug">
                 <Lightbulb className="mt-px size-3.5 shrink-0 text-primary" />
                 <span className="min-w-0 flex-1 text-muted-foreground">
                   {t(
@@ -1071,7 +1077,7 @@ export default function TabPanel() {
             </Collapse>
 
             <Collapse open={multi && checked.size > 0} className="shrink-0">
-              <div className="mx-2 mb-2 space-y-1 rounded-md border bg-muted/40 p-2">
+              <div className="panel-card mx-2 mb-2 space-y-1 p-2">
                 <div className="flex gap-1">
                   <CompactSelect
                     label={t('Move selected items to')}
@@ -1284,14 +1290,13 @@ export default function TabPanel() {
                 }}
               >
                 <Collapse open={pinned.length > 0} className="shrink-0">
-                  <section aria-label={t('Pinned tabs')} className="mx-2 mb-2 border-b pb-2">
-                    <div className="flex h-6 items-center gap-1 px-0.5 text-[10px] font-medium tracking-wide text-muted-foreground">
-                      <Pin className="size-3" />
-                      {t('PINNED')}
-                      <span className="ml-0.5 font-normal tabular-nums text-muted-foreground/60">
+                  <section aria-label={t('Pinned tabs')} className="group/pinned mx-2 mb-1 pb-1">
+                    <div className="flex h-6 items-center gap-1 px-1 text-2xs font-medium text-muted-foreground">
+                      {t('Pinned tabs')}
+                      <span className="ml-0.5 font-normal tabular-nums text-muted-foreground/70">
                         <Ticker value={pinned.length} />
                       </span>
-                      <span className="ml-auto flex items-center gap-0.5">
+                      <span className="ml-auto flex items-center gap-0.5 opacity-0 transition-opacity duration-150 group-focus-within/pinned:opacity-100 group-hover/pinned:opacity-100 has-[[data-state=open]]:opacity-100">
                         {pinned.some((n) => (indexed!.awake.get(n.id) ?? 0) > 0) && (
                           <IconButton
                             label={t('Sleep all pinned')}
@@ -1540,7 +1545,7 @@ export default function TabPanel() {
         <Collapse open={!!toast} className="shrink-0">
           <div
             role="status"
-            className="mx-2 mb-1.5 flex items-center gap-2 rounded-md border bg-popover px-2 py-1 text-[11px] shadow-sm"
+            className="panel-card mx-2 mb-1.5 flex items-center gap-2 px-2.5 py-1.5 text-2xs"
           >
             <span className="min-w-0 flex-1 truncate">{toast?.message}</span>
             {toast?.undo && (
@@ -1606,49 +1611,52 @@ export default function TabPanel() {
               </div>
             </Collapse>
           )}
-          <nav
-            aria-label={t('Panel views')}
-            className="flex h-9 shrink-0 items-center gap-0.5 px-1.5"
-          >
-            <Button
-              size="xs"
-              variant="ghost"
-              className="relative isolate h-7 gap-1 px-2 text-[11px]"
-              aria-pressed={panelView === 'tabs'}
-              onClick={() => {
-                setPanelView('tabs');
-                void locateActive(true).catch(() => {});
-              }}
-            >
-              {panelView === 'tabs' && <Pill id="panel-view" />}
-              <ListTree className="size-3.5" />
-              {t('Tabs')}
-            </Button>
-            <Button
-              size="xs"
-              variant="ghost"
-              className="relative isolate h-7 gap-1 px-2 text-[11px]"
-              aria-label={t('Tracker')}
-              aria-pressed={panelView === 'tracker'}
-              aria-describedby="tracker-tracked-today"
-              onClick={() => setPanelView('tracker')}
-            >
-              {panelView === 'tracker' && <Pill id="panel-view" />}
-              <Clock3 className="size-3.5" />
-              {t('Tracker')}
-              {showClock && (
-                <span
-                  className="text-[10px] tabular-nums text-muted-foreground"
-                  aria-label={t('Tracked today')}
-                  title={`${t('Tracked today')}: ${formatActivity(trackedMs)}`}
-                >
-                  {trackedClock}
+          <nav aria-label={t('Panel views')} className="flex h-10 shrink-0 items-center gap-1 px-2">
+            <div className="flex items-center gap-0.5 rounded-lg bg-muted p-0.5">
+              <Button
+                size="xs"
+                variant="ghost"
+                className="relative isolate h-7 gap-1.5 rounded-md px-2 text-xs hover:bg-transparent aria-pressed:text-foreground"
+                aria-pressed={panelView === 'tabs'}
+                onClick={() => {
+                  setPanelView('tabs');
+                  void locateActive(true).catch(() => {});
+                }}
+              >
+                {panelView === 'tabs' && (
+                  <Pill id="panel-view" className="bg-popover shadow-popover" />
+                )}
+                <ListTree className="size-3.5" />
+                {t('Tabs')}
+              </Button>
+              <Button
+                size="xs"
+                variant="ghost"
+                className="relative isolate h-7 gap-1.5 rounded-md px-2 text-xs hover:bg-transparent aria-pressed:text-foreground"
+                aria-label={t('Tracker')}
+                aria-pressed={panelView === 'tracker'}
+                aria-describedby="tracker-tracked-today"
+                onClick={() => setPanelView('tracker')}
+              >
+                {panelView === 'tracker' && (
+                  <Pill id="panel-view" className="bg-popover shadow-popover" />
+                )}
+                <Clock3 className="size-3.5" />
+                {t('Tracker')}
+                {showClock && (
+                  <span
+                    className="text-[10px] tabular-nums text-muted-foreground"
+                    aria-label={t('Tracked today')}
+                    title={`${t('Tracked today')}: ${formatActivity(trackedMs)}`}
+                  >
+                    {trackedClock}
+                  </span>
+                )}
+                <span id="tracker-tracked-today" className="sr-only">
+                  {`${t('Tracked today')}: ${formatActivity(trackedMs)}`}
                 </span>
-              )}
-              <span id="tracker-tracked-today" className="sr-only">
-                {`${t('Tracked today')}: ${formatActivity(trackedMs)}`}
-              </span>
-            </Button>
+              </Button>
+            </div>
             {busy && (
               <m.span
                 key="saving"
@@ -1664,12 +1672,14 @@ export default function TabPanel() {
               <AITools state={state} onState={setState} workspaceId={current.id} />
               <IconButton
                 label={t('Search everything · Alt+Shift+K')}
+                className="size-7"
                 onClick={() => setGlobalSearchOpen(true)}
               >
-                <Search className="size-3.5" />
+                <Search className="size-4" />
               </IconButton>
               <IconButton
                 label={isDarkTheme(theme) ? t('Switch to light theme') : t('Switch to dark theme')}
+                className="size-7"
                 onClick={toggleTheme}
               >
                 <m.span
@@ -1679,11 +1689,7 @@ export default function TabPanel() {
                   animate={{ rotate: 0, scale: 1, opacity: 1 }}
                   transition={{ duration: 0.25, ease: [0.2, 0, 0, 1] }}
                 >
-                  {isDarkTheme(theme) ? (
-                    <Sun className="size-3.5" />
-                  ) : (
-                    <Moon className="size-3.5" />
-                  )}
+                  {isDarkTheme(theme) ? <Sun className="size-4" /> : <Moon className="size-4" />}
                 </m.span>
               </IconButton>
               <GeneralSettings

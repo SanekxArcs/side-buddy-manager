@@ -1,0 +1,66 @@
+/* Settings dialog styles (owned by the settings area). */
+
+/* One row of pill tabs: scrolls sideways, no scrollbar, fades out at the right edge. */
+.settings-tabs {
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}
+.settings-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+/* The active tab or segment sits on the popover surface and lifts off the row. */
+.settings-pill {
+  background: var(--popover);
+  border-radius: 9999px;
+  box-shadow: var(
+    --shadow-popover,
+    0 1px 2px rgb(0 0 0 / 0.08),
+    0 0 0 1px color-mix(in oklab, var(--border) 80%, transparent)
+  );
+}
+.dark .settings-pill {
+  box-shadow: var(
+    --shadow-popover,
+    0 0 0 1px color-mix(in oklab, var(--foreground) 12%, transparent)
+  );
+}
+
+@layer components {
+  /* Related settings share one card; rows inside it are separated by hairlines. */
+  .settings-card {
+    background: var(--card);
+    border-radius: 0.75rem;
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--border) 65%, transparent);
+  }
+  .settings-card > * + * {
+    border-top: 1px solid color-mix(in oklab, var(--border) 70%, transparent);
+  }
+  .settings-row {
+    padding: 0.5rem 0.75rem;
+  }
+  /* "Learn more" stays quiet until it is opened. */
+  .settings-more > summary {
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+  }
+  .settings-more > summary::-webkit-details-marker {
+    display: none;
+  }
+  .settings-more > summary::before {
+    content: '';
+    display: inline-block;
+    width: 0.4em;
+    height: 0.4em;
+    margin-right: 0.4em;
+    border-right: 1px solid currentColor;
+    border-bottom: 1px solid currentColor;
+    transform: translateY(-0.15em) rotate(-45deg);
+    transition: transform 120ms ease;
+  }
+  .settings-more[open] > summary::before {
+    transform: translateY(-0.25em) rotate(45deg);
+  }
+}

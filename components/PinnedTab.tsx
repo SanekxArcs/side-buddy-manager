@@ -40,7 +40,7 @@ export function PinnedTab({
   const big = tile.w > 1 && tile.h > 1;
   // The icon takes the room left after the padding and the label, up to a cap,
   // so it grows with the tile but never reaches its edges.
-  const iconSize = big ? 'size-16 max-h-full max-w-full' : 'size-6 max-h-full max-w-full';
+  const iconSize = big ? 'size-16 max-h-full max-w-full' : 'size-5 max-h-full max-w-full';
   // A tile on its way out (unpinned, moved) hands its menu over to wherever the item went.
   const present = useIsPresent();
   return (
@@ -51,7 +51,7 @@ export function PinnedTab({
         animate={{ scale: 1, opacity: drag.isDragging ? 0.3 : 1 }}
         exit={{ scale: 0.6, opacity: 0 }}
         transition={{ layout: settle }}
-        className="group relative z-10 min-h-0 min-w-0 rounded-lg"
+        className="group relative z-10 min-h-0 min-w-0 rounded-xl"
         style={{
           gridColumn: `${tile.x + 1} / span ${tile.w}`,
           gridRow: `${tile.y + 1} / span ${tile.h}`,
@@ -80,10 +80,11 @@ export function PinnedTab({
             ref={drag.setActivatorNodeRef}
             {...drag.attributes}
             onKeyDown={(event) => drag.listeners?.onKeyDown?.(event)}
-            variant="outline"
+            variant="ghost"
             className={cn(
-              'relative block size-full min-h-0 min-w-0 overflow-hidden cursor-grab rounded-lg border-border/80 bg-muted/40 p-0 shadow-none hover:-translate-y-px hover:border-primary/40 hover:bg-accent hover:shadow-sm active:translate-y-0 active:scale-95 active:cursor-grabbing',
-              activeTab && 'border-primary bg-accent ring-1 ring-primary/50',
+              'relative block size-full min-h-0 min-w-0 cursor-grab overflow-hidden rounded-xl border border-transparent bg-card p-0 shadow-none ring-1 ring-foreground/[0.06] transition-[border-color,background-color,transform,box-shadow] duration-150 hover:border-border hover:bg-card hover:ring-transparent active:scale-95 active:cursor-grabbing',
+              !live && 'opacity-70 hover:opacity-100',
+              activeTab && 'ring-2 ring-primary hover:border-transparent',
             )}
             aria-current={activeTab ? 'page' : undefined}
             aria-label={`${t(live ? 'Switch to pinned' : 'Open saved pinned')} ${node.title}`}
@@ -141,14 +142,14 @@ export function PinnedTab({
                 )}
               </span>
               {big && (
-                <span className="w-full shrink-0 truncate px-0.5 text-[10px] leading-none font-medium pb-0.5">
+                <span className="w-full shrink-0 truncate px-0.5 pb-0.5 text-[11px] leading-none font-medium text-foreground">
                   {node.customTitle ?? node.title}
                 </span>
               )}
             </span>
             {!live && (
               <span
-                className="absolute top-1 right-1 size-1 rounded-full bg-muted-foreground/70"
+                className="absolute top-1.5 right-1.5 size-1 rounded-full bg-muted-foreground"
                 aria-label={t('Saved pinned tab')}
               />
             )}
@@ -159,7 +160,8 @@ export function PinnedTab({
         <PopoverContent
           align="start"
           collisionPadding={8}
-          className="w-64 max-h-[75vh] overflow-y-auto p-3"
+          className="w-64 overflow-y-auto p-3"
+          style={{ maxHeight: 'min(75vh, var(--radix-popover-content-available-height))' }}
         >
           {details}
         </PopoverContent>

@@ -1,0 +1,190 @@
+/* Item menu, dialogs, search and tracker styles (owned by the details area). */
+@layer components {
+  /* ---- Item menu (the ⋯ popover for tabs, folders and workspaces) ---- */
+
+  /* One action per row: 28px tall, a 16px icon on the left, a 12px label. */
+  .menu-action {
+    @apply flex h-7 w-full min-w-0 items-center gap-2 rounded-md px-1.5 text-left text-xs text-foreground transition-[background-color,color] duration-150 outline-none hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50;
+  }
+  .menu-action > svg {
+    @apply size-4 shrink-0 text-muted-foreground transition-colors duration-150;
+  }
+  .menu-action:hover > svg {
+    @apply text-accent-foreground;
+  }
+  .menu-action > span {
+    @apply min-w-0 flex-1 truncate;
+  }
+  /* The first thing to do with the item: a touch heavier, icon in the accent colour. */
+  .menu-action-primary {
+    @apply font-medium;
+  }
+  .menu-action-primary > svg {
+    @apply text-primary;
+  }
+  .menu-action-quiet {
+    @apply text-muted-foreground;
+  }
+  /* Closing actions stay muted until the pointer reaches them. */
+  .menu-action-destructive {
+    @apply text-muted-foreground hover:bg-destructive/10 hover:text-destructive;
+  }
+  .menu-action-destructive:hover > svg {
+    @apply text-destructive;
+  }
+
+  /* A setting row: label left, switch or select right. */
+  .menu-row {
+    @apply flex min-h-7 items-center justify-between gap-2 text-xs;
+  }
+  .menu-row > label,
+  .menu-row > .menu-row-label {
+    @apply min-w-0 truncate text-foreground;
+  }
+
+  /* Section labels are sentence case, 11px, weight 500, muted. */
+  .menu-label {
+    @apply text-[11px] font-medium text-muted-foreground;
+  }
+  .menu-note {
+    @apply text-[11px] leading-relaxed text-muted-foreground;
+  }
+  .menu-section {
+    @apply border-t border-border/60;
+  }
+  .menu-section-toggle {
+    @apply flex h-7 min-w-0 flex-1 items-center gap-1 rounded-md text-left text-[11px] font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground;
+  }
+  .menu-section-toggle > svg {
+    @apply size-3 shrink-0 transition-transform duration-150;
+  }
+  .menu-section-toggle[aria-expanded='true'] > svg {
+    @apply rotate-90;
+  }
+  .menu-section-body {
+    @apply space-y-2 pb-2 text-xs;
+  }
+  .menu-input {
+    @apply h-7 rounded-md text-xs! shadow-none;
+  }
+  .menu-select {
+    @apply h-7 w-full rounded-md border border-input bg-transparent px-2 text-xs text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40;
+  }
+  .menu-textarea {
+    @apply min-h-14 w-full rounded-md border border-input bg-transparent p-2 text-xs text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40;
+  }
+  /* A grouped sub-panel inside the menu (suggested rules, routing preview, home editor). */
+  .menu-card {
+    @apply space-y-2 rounded-lg bg-card p-2 text-xs;
+  }
+  /* A compact text button for secondary things (copy links, reset icon). */
+  .menu-chip {
+    @apply inline-flex h-6 shrink-0 items-center gap-1 rounded-md px-1.5 text-[11px] font-medium text-foreground transition-colors duration-150 hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50;
+  }
+  .menu-chip > svg {
+    @apply size-3 shrink-0;
+  }
+  .menu-chip-quiet {
+    @apply text-muted-foreground;
+  }
+  .menu-chip-destructive {
+    @apply text-muted-foreground hover:bg-destructive/10 hover:text-destructive;
+  }
+
+  /* ---- Dialogs ---- */
+  .dialog-title {
+    @apply text-[13px] leading-tight font-semibold;
+  }
+  .dialog-description {
+    @apply text-[11px] leading-relaxed text-muted-foreground;
+  }
+  .dialog-label {
+    @apply block space-y-1 text-xs font-medium text-foreground;
+  }
+  .dialog-input {
+    @apply mt-1 h-7 rounded-md text-xs! shadow-none;
+  }
+  /* The destructive choice stays calm until the pointer or keyboard reaches it. */
+  .dialog-destructive {
+    @apply border-transparent bg-transparent text-muted-foreground shadow-none hover:bg-destructive/10 hover:text-destructive focus-visible:bg-destructive/10 focus-visible:text-destructive;
+  }
+
+  /* ---- Pill tabs (search filters, AI tool tabs, tracker views) ---- */
+  .pill-tab {
+    @apply relative isolate inline-flex h-6 shrink-0 items-center gap-1 rounded-full px-2.5 text-[11px] font-medium whitespace-nowrap text-muted-foreground transition-colors duration-150 outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 aria-pressed:text-foreground;
+  }
+  .pill-tab > svg {
+    @apply size-3 shrink-0;
+  }
+  .pill-tab-fill {
+    @apply rounded-full bg-card;
+    box-shadow: var(--shadow-popover, 0 1px 2px rgb(0 0 0 / 0.12));
+  }
+  .pill-count {
+    @apply rounded-full bg-primary/10 px-1.5 text-[10px] tabular-nums text-primary;
+  }
+
+  /* ---- Search ---- */
+  .search-result {
+    @apply relative isolate flex h-9 w-full min-w-0 items-center gap-2 rounded-md px-2 text-left text-xs outline-none;
+  }
+  .search-result:not([aria-selected='true']):hover {
+    @apply bg-card;
+  }
+  .search-kind {
+    @apply shrink-0 rounded-full bg-primary/10 px-1.5 py-px text-[10px] font-medium whitespace-nowrap text-primary;
+  }
+  .search-kind-muted {
+    @apply bg-muted text-muted-foreground;
+  }
+  .search-favicon {
+    @apply size-4 shrink-0 rounded-sm;
+  }
+
+  /* ---- Activity tracker ---- */
+  .tracker-group {
+    @apply min-w-0 overflow-hidden rounded-lg bg-card;
+  }
+  .tracker-summary {
+    @apply flex h-8 cursor-pointer items-center justify-between gap-2 px-2 text-xs select-none;
+  }
+  .tracker-summary::-webkit-details-marker {
+    display: none;
+  }
+  .tracker-bar {
+    @apply mx-2 h-1 overflow-hidden rounded-full bg-background;
+  }
+  .tracker-bar > div {
+    @apply h-full rounded-full bg-primary/70;
+  }
+  .tracker-card {
+    @apply min-w-0 rounded-lg bg-card p-2.5;
+  }
+  .tracker-link {
+    @apply block text-[11px] break-all text-primary hover:underline;
+  }
+
+  /* ---- Settings-style rows (tracker preferences, AI tools) ---- */
+  .pref-group {
+    @apply divide-y divide-border/60 rounded-xl bg-card;
+  }
+  .pref-row {
+    @apply flex min-h-9 items-center justify-between gap-3 px-2.5 py-1.5 text-xs;
+  }
+  .pref-row > label,
+  .pref-row > .pref-label {
+    @apply min-w-0 font-medium text-foreground;
+  }
+  .pref-stack {
+    @apply space-y-1.5 px-2.5 py-2 text-xs;
+  }
+  .pref-stack > label,
+  .pref-stack > .pref-label {
+    @apply block text-xs font-medium text-foreground;
+  }
+
+  /* ---- Command palette shell ---- */
+  .palette-shell {
+    box-shadow: var(--shadow-dialog, 0 16px 40px rgb(0 0 0 / 0.28), 0 2px 8px rgb(0 0 0 / 0.14));
+  }
+}

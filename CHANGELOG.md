@@ -2,6 +2,10 @@
 
 Release history, newest first. See the [README](README.md) for setup and current features.
 
+### 0.8.31
+
+- **UI/UX polish overhaul:** the panel is set in bundled Inter with four type sizes (13, 12, 11 and 10 px), three surface steps instead of borders, softer popover and dialog shadows, and one 2 px keyboard focus ring. The header is a workspace button with its colour dot and a plain "6 live, 38 saved" line; the footer is one bar with a segmented **Tabs | Tracker** control and 28 px icon buttons. Tree rows read state from colour and weight (folders medium with a tinted glyph and a right-aligned count, live tabs bright, saved and sleeping rows muted), and the save & close, remove, ⋯ and saved-address buttons appear on hover, focus or selection instead of all the time. The selected row gets a 2 px accent bar; the pinned header is sentence case and its actions show on hover. Pin tiles sit on the card surface with a ring only for the active tab. Settings uses pill tabs in one scrolling row, grouped setting cards with hairline dividers, theme cards with an "Aa" sample in each theme's real colours and accent swatches as circles. The item menu, search, dialogs and tracker share the same row, label and card language.
+
 ### 0.8.29
 
 - **Delete with contents:** the delete dialog for a folder, workspace or a selection of folders now offers a third, red **Delete with contents** button next to **Delete & keep contents**. It closes the open tabs inside, moves saved links to the trash and removes nested folders with their rules and native groups. Undo brings everything back.

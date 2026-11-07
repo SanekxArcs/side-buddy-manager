@@ -132,31 +132,16 @@ export function TabFavicon({
   );
 }
 /**
- * The folder glyph with the tab count inside: a folder-shaped chip in the folder's colour
- * that widens with the number. An empty folder shows the plain outline.
+ * The folder glyph in the folder's colour: a filled tint for folders with tabs, a plain
+ * outline for empty ones. The tab count sits at the right edge of the row.
  */
-function FolderBadge({ color, count }: { color: string; count: number }) {
-  if (!count)
-    return (
-      <Folder className="size-3.5 shrink-0" style={{ color, fill: color, fillOpacity: 0.25 }} />
-    );
+function FolderGlyph({ color, count }: { color: string; count: number }) {
   return (
-    <span
-      className="relative mt-px flex h-3 min-w-4 shrink-0 items-center justify-center rounded-[3px] rounded-tl-none px-[3px] text-[8px] leading-none font-bold text-foreground tabular-nums"
-      style={{
-        backgroundColor: `${color}66`,
-        boxShadow: `inset 0 0 0 1px ${color}`,
-      }}
-      title={t('{0} tabs', [count])}
+    <Folder
       aria-hidden="true"
-    >
-      <span
-        aria-hidden="true"
-        className="absolute -top-[2px] left-0 h-[3px] w-[7px] rounded-t-[2px]"
-        style={{ backgroundColor: color }}
-      />
-      {count > 999 ? '999+' : count}
-    </span>
+      className="size-3.5 shrink-0"
+      style={{ color, fill: color, fillOpacity: count ? 0.3 : 0.12 }}
+    />
   );
 }
 export function Row({
@@ -216,7 +201,7 @@ export function Row({
       ref={rowElement}
       tabIndex={tabIndex}
       aria-label={n.title}
-      className="rounded outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset"
+      className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
       onKeyDown={(e) => {
         if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) keyboardMenu.current = true;
         onNavigate(e);
@@ -247,7 +232,7 @@ export function Row({
               context && 'text-muted-foreground',
               n.type === 'folder' && n.expanded && 'open-folder',
               (selected || checked) && 'selected',
-              activeTab && 'bg-primary/10',
+              activeTab && !selected && 'bg-primary/10',
               inside.isOver && 'drop-in',
               drag.isDragging && 'dragging',
             )}
@@ -339,14 +324,14 @@ export function Row({
             />
             {n.type === 'folder' ? (
               <button
-                className="-ml-0.5 flex h-7 w-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-foreground"
+                className="-ml-0.5 flex h-7 w-5 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 hover:text-foreground"
                 aria-label={n.expanded ? t('Collapse folder') : t('Expand folder')}
                 onClick={onToggle}
                 tabIndex={tabIndex}
               >
                 <ChevronRight
                   className={cn(
-                    'size-3.5 transition-transform duration-200',
+                    'size-3 transition-transform duration-150',
                     n.expanded && 'rotate-90',
                   )}
                 />
@@ -374,7 +359,7 @@ export function Row({
                 )}
                 <TabFavicon
                   node={!live && n.home ? { ...n, url: n.home.url } : n}
-                  className={sleeping ? 'opacity-40 grayscale' : undefined}
+                  className={sleeping ? 'opacity-50 grayscale' : !live ? 'opacity-60' : undefined}
                 />
                 {live && (
                   <span
@@ -387,7 +372,14 @@ export function Row({
               </span>
             )}
             <button
-              className="row-title"
+              className={cn(
+                'row-title',
+                n.type === 'folder'
+                  ? 'font-medium text-foreground'
+                  : live && !sleeping
+                    ? 'text-foreground'
+                    : 'text-muted-foreground',
+              )}
               onClick={() => {
                 onSelect();
                 onDetails(false);
@@ -411,19 +403,18 @@ export function Row({
                       <span>{n.icon}</span>
                     )
                   ) : (
-                    <FolderBadge color={colors[n.color]} count={count} />
+                    <FolderGlyph color={colors[n.color]} count={count} />
                   )}
                 </span>
               )}
-              <span className={cn('truncate', sleeping && 'text-muted-foreground')}>{n.title}</span>
+              <span className="truncate">{n.title}</span>
             </button>
             {n.status && (
               <PopoverTrigger asChild>
                 <button
-                  className="flex max-w-20 shrink-0 items-center gap-1 rounded border px-1 text-[10px] text-foreground"
+                  className="flex h-4 max-w-20 shrink-0 items-center gap-1 rounded-full bg-muted px-1.5 text-[10px] leading-none font-medium text-foreground transition-colors duration-150 hover:bg-accent"
                   style={{
-                    backgroundColor: statusTint ? `${statusTint}20` : undefined,
-                    borderColor: statusTint ? `${statusTint}50` : undefined,
+                    backgroundColor: statusTint ? `${statusTint}26` : undefined,
                   }}
                   title={n.status}
                   aria-label={t('Change status for {0}', [n.title])}
@@ -440,7 +431,7 @@ export function Row({
             )}
             {onMoveBack && (
               <button
-                className="flex h-4 min-w-4 shrink-0 items-center justify-center gap-0.5 rounded text-warning/80 hover:text-primary"
+                className="flex h-6 min-w-6 shrink-0 items-center justify-center gap-0.5 rounded-md text-warning transition-colors duration-150 hover:bg-accent hover:text-primary"
                 aria-label={
                   n.type === 'tab'
                     ? t('Move back to main window {0}', [n.title])
@@ -456,7 +447,7 @@ export function Row({
                 onClick={onMoveBack}
                 tabIndex={tabIndex}
               >
-                <AppWindow className="size-3" />
+                <AppWindow className="size-3.5" />
                 {n.type !== 'tab' && (
                   <span className="text-[10px] font-medium tabular-nums">{separated}</span>
                 )}
@@ -469,7 +460,7 @@ export function Row({
             )}
             {n.type === 'tab' && n.notes && (
               <StickyNote
-                className="size-3 shrink-0 text-muted-foreground/70"
+                className="size-3 shrink-0 text-muted-foreground"
                 aria-label={t('Has notes')}
               >
                 <title>{n.notes.split('\n')[0]}</title>
@@ -478,28 +469,33 @@ export function Row({
             {n.pending && (
               <Clock3 className="size-3 shrink-0 text-warning" aria-label={t('Pending closure')} />
             )}
-            {n.type === 'folder' && !!n.icon && count > 0 && (
-              <span className="text-[10px] tabular-nums text-muted-foreground/70">{count}</span>
+            {n.type === 'folder' && count > 0 && (
+              <span
+                className="shrink-0 px-0.5 text-[11px] leading-none tabular-nums text-muted-foreground"
+                title={t('{0} tabs', [count])}
+              >
+                {count > 999 ? '999+' : count}
+              </span>
             )}
             {pinSource && (
               <button
-                className="flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground/70 hover:text-primary"
+                className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-primary"
                 aria-label={t('Opened from pin {0}', [pinSource.title])}
                 title={t('Tabs opened from the pin {0} · click to switch to it', [pinSource.title])}
                 onClick={pinSource.onOpen}
                 tabIndex={tabIndex}
               >
-                <Pin className="size-3" />
+                <Pin className="size-3.5" />
               </button>
             )}
             {n.type === 'tab' && live && n.keepOpen && (
               <span
-                className="flex size-5 shrink-0 items-center justify-center text-muted-foreground/70"
+                className="flex size-6 shrink-0 items-center justify-center text-muted-foreground"
                 role="img"
                 aria-label={t('Kept open {0}', [n.title])}
                 title={t('Kept open · close actions skip this tab. Turn off in its menu.')}
               >
-                <Lock className="size-3" />
+                <Lock className="size-3.5" />
               </span>
             )}
             {n.home && (
@@ -511,8 +507,10 @@ export function Row({
                     : t('Saved address')
                 }
                 className={cn(
-                  'flex size-6 shrink-0 items-center justify-center rounded hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
-                  live && n.url !== n.home.url ? 'text-warning' : 'text-primary/80',
+                  'row-quiet flex size-6 shrink-0 items-center justify-center rounded-md transition-[opacity,background-color,color] duration-150 hover:bg-accent',
+                  live && n.url !== n.home.url
+                    ? 'row-quiet-alert text-warning'
+                    : 'text-muted-foreground hover:text-primary',
                 )}
                 onClick={onHome}
                 tabIndex={tabIndex}
@@ -522,8 +520,9 @@ export function Row({
             )}
             {/*
               At most three actions per row: the primary one, close/remove and the menu. They
-              are always visible and brighten when the row is hovered, keyboard-selected or one
-              of them has focus; everything else (sleep, pin, notes, rules…) lives in the menu.
+              stay in the DOM and the tab order but only show when the row is hovered, selected
+              or one of them has focus; everything else (sleep, pin, notes, rules…) lives in the
+              menu.
             */}
             <span
               data-row-actions
@@ -652,16 +651,16 @@ export function RootDrop({
     <div
       ref={drop.setNodeRef}
       data-root-drop={id}
-      className={cn('root-drop', !active && 'border-solid', drop.isOver && 'drop-in')}
+      className={cn('root-drop', active && 'root-drop-active', drop.isOver && 'drop-in')}
     >
       {active ? (
         t('Move to workspace root')
       ) : (
-        <div className="flex h-full w-full items-stretch">
+        <div className="flex h-full w-full items-stretch gap-1">
           <Button
             variant="ghost"
             size="xs"
-            className="h-full flex-1 justify-center gap-1 text-[11px]"
+            className="h-full flex-1 justify-center gap-1.5 text-[11px] text-muted-foreground hover:text-foreground"
             aria-label={t('New tab')}
             disabled={busy}
             onClick={onNewTab}
@@ -672,7 +671,7 @@ export function RootDrop({
           <Button
             variant="ghost"
             size="xs"
-            className="h-full flex-1 justify-center gap-1 text-[11px]"
+            className="h-full flex-1 justify-center gap-1.5 text-[11px] text-muted-foreground hover:text-foreground"
             aria-label={t('Folder')}
             disabled={busy}
             onClick={onNewFolder}

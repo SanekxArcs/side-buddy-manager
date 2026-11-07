@@ -16,11 +16,11 @@ function Cell({ x, y, visible }: { x: number; y: number; visible: boolean }) {
     <div
       ref={drop.setNodeRef}
       data-pin-cell={`${x}:${y}`}
-      className={`aspect-square min-w-0 rounded-lg border transition-colors duration-150 ${
+      className={`aspect-square min-w-0 rounded-xl border transition-colors duration-150 ${
         drop.isOver
-          ? 'border-dashed border-primary bg-primary/20'
+          ? 'border-dashed border-primary bg-primary/15'
           : visible
-            ? 'border-dashed border-border/40 bg-muted/10'
+            ? 'border-dashed border-border/60'
             : 'border-transparent'
       }`}
       style={{ gridColumn: x + 1, gridRow: y + 1 }}
@@ -87,7 +87,7 @@ export function PinGridSettings({
           size="icon-xs"
           aria-label={t('Configure pinned grid')}
           title={t('Configure pinned grid')}
-          className="size-6 text-muted-foreground"
+          className="size-6 text-muted-foreground hover:text-foreground"
         >
           <Grid2X2 className="size-3.5" />
         </Button>
