@@ -169,6 +169,8 @@ const shapes = {
     switchToExisting: z.boolean().optional(),
     nestByOpener: z.boolean().optional(),
     groupFromPins: z.boolean().optional(),
+    showWorkspacePicker: z.boolean().optional(),
+    showCloseButton: z.boolean().optional(),
   },
   autoSleep: empty,
   autoSaveClose: empty,

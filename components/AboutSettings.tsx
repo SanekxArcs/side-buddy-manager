@@ -1,3 +1,4 @@
+import { SideBuddyLogo } from './SideBuddyLogo';
 import { BookOpen, Bug, ExternalLink, Heart } from 'lucide-react';
 import { t } from '../lib/i18n';
 import { Button } from './ui/button';
@@ -43,17 +44,11 @@ function LinkRow(props: { href: string; icon: React.ReactNode; label: string; hi
 
 export function AboutSettings() {
   return (
-    <section aria-label={t('About Nested Tab Manager')} className="space-y-3">
+    <section aria-label={t('About Side Buddy Manager')} className="space-y-3">
       <div className="flex items-center gap-3 px-1">
-        <img
-          src="/icons/icon-48.png"
-          alt=""
-          width={40}
-          height={40}
-          className="size-10 shrink-0 rounded-xl"
-        />
+        <SideBuddyLogo className="size-12" />
         <div className="min-w-0">
-          <p className="text-[13px] leading-tight font-semibold">Nested Tab Manager</p>
+          <p className="text-[13px] leading-tight font-semibold">Side Buddy Manager</p>
           <p className="text-[11px] text-muted-foreground">
             {t('Version {0}', [BUILD_VERSION])} {t('· Stored locally')}
           </p>

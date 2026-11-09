@@ -182,6 +182,7 @@ export type Command =
       nestByOpener?: boolean;
       groupFromPins?: boolean;
       showWorkspacePicker?: boolean;
+      showCloseButton?: boolean;
     }
   /** Timer-driven housekeeping; each returns without changes when its setting is off. */
   | { type: 'autoSleep' | 'autoSaveClose' | 'autoSnapshot' }
@@ -1762,9 +1763,11 @@ export class Engine {
           n.id,
           c.type === 'saveClose' && !discard
             ? 'save'
-            : c.type === 'remove' || c.type === 'closeRemove' || discard
-              ? 'remove'
-              : undefined,
+            : c.type === 'closeRemove'
+              ? 'removeSaved'
+              : c.type === 'remove' || discard
+                ? 'remove'
+                : undefined,
         );
       } else if (c.type === 'resolve') {
         if (!getNode(s, c.id).pending) throw new Error('This closure has already been resolved.');

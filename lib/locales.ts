@@ -1,5 +1,19 @@
 // English keys remain stable across languages. Names, URLs and user-defined statuses are data.
 const rows = `
+Map controls|Керування картою|Sterowanie mapą
+Zoom in|Збільшити масштаб|Przybliż
+Zoom out|Зменшити масштаб|Oddal
+Reset map view|Початковий вигляд карти|Przywróć widok mapy
+Copy to clipboard|Копіювати в буфер обміну|Kopiuj do schowka
+No activity recorded today.|За сьогодні ще немає записаної активності.|Brak zapisanej aktywności z dzisiaj.
+Today’s activity copied.|Активність за сьогодні скопійовано.|Skopiowano dzisiejszą aktywność.
+Could not copy. Please try again.|Не вдалося скопіювати. Спробуйте ще раз.|Nie udało się skopiować. Spróbuj ponownie.
+Copies today’s sites and visit time ranges as plain text for Claude. Includes the current visit. No page titles, full URLs, settings or AI recaps.|Копіює сайти й часові проміжки відвідувань за сьогодні як текст для Claude, включно з поточним відвідуванням. Без назв сторінок, повних URL, налаштувань та AI-підсумків.|Kopiuje dzisiejsze witryny i przedziały czasowe wizyt jako tekst dla Claude, w tym bieżącą wizytę. Bez tytułów stron, pełnych adresów URL, ustawień i podsumowań AI.
+Always show Close button|Завжди показувати кнопку закриття|Zawsze pokazuj przycisk zamykania
+Show Close beside Save & Close. When off, hold Save & Close for 1.5 seconds to close without saving.|Показувати Close поруч зі Save & Close. Коли вимкнено, утримуйте Save & Close 1,5 секунди, щоб закрити без збереження.|Pokaż Zamknij obok Zapisz i zamknij. Gdy wyłączone, przytrzymaj Zapisz i zamknij przez 1,5 sekundy, aby zamknąć bez zapisywania.
+Close without saving {0}|Закрити без збереження {0}|Zamknij bez zapisywania {0}
+Close without saving|Закрити без збереження|Zamknij bez zapisywania
+Save & close · hold 1.5 seconds to close without saving|Зберегти й закрити · утримуйте 1,5 секунди, щоб закрити без збереження|Zapisz i zamknij · przytrzymaj 1,5 sekundy, aby zamknąć bez zapisywania
 Selected bookmarks|Вибрані закладки|Wybrane zakładki
 All bookmarks|Усі закладки|Wszystkie zakładki
 AI sort {0}|Упорядкувати {0} за допомогою ШІ|Uporządkuj {0} z AI
@@ -143,6 +157,8 @@ Folder sorted|Папку відсортовано|Folder posortowany
 AI sort this folder|AI-сортування цієї папки|Sortuj ten folder przez AI
 Collapse|Згорнути|Zwiń
 Expand|Розгорнути|Rozwiń
+Collapse all folders|Згорнути всі папки|Zwiń wszystkie foldery
+Expand all folders|Розгорнути всі папки|Rozwiń wszystkie foldery
 Edit|Редагувати|Edytuj
 Delete folder|Видалити папку|Usuń folder
 Edit bookmark|Редагувати закладку|Edytuj zakładkę
@@ -358,7 +374,7 @@ Next backup|Наступна резервна копія|Następna kopia
 Syncing…|Синхронізація…|Synchronizacja…
 Browser storage is full. Export a backup, then empty Recently removed or delete old snapshots.|Сховище браузера заповнене. Експортуйте резервну копію, потім очистьте «Нещодавно видалені» або видаліть старі знімки.|Pamięć przeglądarki jest pełna. Wyeksportuj kopię zapasową, a potem opróżnij „Ostatnio usunięte” lub usuń stare migawki.
 About|Про розширення|O rozszerzeniu
-About Nested Tab Manager|Про Nested Tab Manager|O Nested Tab Manager
+About Side Buddy Manager|Про Side Buddy Manager|O Side Buddy Manager
 Version {0}|Версія {0}|Wersja {0}
 A local home for your tabs, projects and saved links. No account, no server, no tracking: everything stays in this browser profile.|Локальний дім для ваших вкладок, проєктів і збережених посилань. Без облікового запису, сервера чи стеження: усе залишається в цьому профілі браузера.|Lokalny dom dla Twoich kart, projektów i zapisanych linków. Bez konta, serwera i śledzenia: wszystko zostaje w tym profilu przeglądarki.
 Open source|Відкритий код|Otwarte źródło
@@ -625,7 +641,7 @@ Local|Локально|Lokalnie
 Local history and saved copies.|Локальна історія та збережені копії.|Lokalna historia i zapisane kopie.
 Locate active|Знайти активну|Znajdź aktywną
 Lower priority number wins, then the longest pattern, then rule ID. Saved homes and manual routing overrides stay put.|Перемагає менше число пріоритету, далі довший шаблон, потім ID правила. Домашні адреси та ручні винятки не переміщуються.|Wygrywa niższy numer priorytetu, potem dłuższy wzorzec, następnie ID reguły. Adresy domowe i ręczne wyjątki nie są przenoszone.
-Make Nested Tabs feel like yours.|Налаштуйте Nested Tabs під себе.|Dostosuj Nested Tabs do siebie.
+Make Side Buddy Manager feel like yours.|Налаштуйте Side Buddy Manager під себе.|Dostosuj Side Buddy Manager do siebie.
 Manage statuses|Керувати статусами|Zarządzaj statusami
 Mapped Chrome group|Пов’язана група Chrome|Powiązana grupa Chrome
 Matching bookmarks|Знайдені закладки|Pasujące zakładki
@@ -936,7 +952,7 @@ Backup contains a cycle.|Резервна копія містить цикліч
 Import would exceed 200 statuses.|Імпорт перевищить ліміт у 200 статусів.|Import przekroczyłby limit 200 statusów.
 Background service unavailable.|Фоновий процес недоступний.|Proces w tle jest niedostępny.
 Background service unavailable. Reload the extension and try again.|Фоновий процес недоступний. Перезавантажте розширення й повторіть.|Proces w tle jest niedostępny. Przeładuj rozszerzenie i spróbuj ponownie.
-Reload Nested Tabs in chrome://extensions to update the background service.|Перезавантажте Nested Tabs на chrome://extensions для оновлення фонового процесу.|Przeładuj Nested Tabs na chrome://extensions, aby zaktualizować proces w tle.
+Reload Side Buddy Manager in chrome://extensions to update the background service.|Перезавантажте Side Buddy Manager на chrome://extensions для оновлення фонового процесу.|Przeładuj Side Buddy Manager na chrome://extensions, aby zaktualizować proces w tle.
 Choose a valid workspace scope for the selected tabs.|Виберіть коректні простори для вибраних вкладок.|Wybierz poprawne obszary dla wybranych kart.
 Could not save the status. Try again.|Не вдалося зберегти статус. Повторіть спробу.|Nie udało się zapisać statusu. Spróbuj ponownie.
 Could not change the status order.|Не вдалося змінити порядок статусів.|Nie udało się zmienić kolejności statusów.

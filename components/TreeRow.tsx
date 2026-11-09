@@ -28,6 +28,7 @@ import {
   X,
 } from 'lucide-react';
 import { Button } from './ui/button';
+import { HoldToCloseButton } from './HoldToCloseButton';
 import { FolderDownFilled, TabDown } from './icons';
 import { MediaButtons, SoundButton } from './MediaControls';
 import { Popover, PopoverContent, PopoverTrigger, PopoverAnchor } from './ui/popover';
@@ -67,6 +68,7 @@ type RowProps = {
   view?: string;
   context?: boolean;
   node: TreeNode;
+  showCloseButton?: boolean;
   depth: number;
   /** Shown indented under the tab it was opened from (Behaviour → Nest by opener). */
   nested?: boolean;
@@ -189,6 +191,7 @@ export function FolderGlyph({
   );
 }
 export function Row({
+  showCloseButton = false,
   tabIndex,
   onNavigate,
   guide,
@@ -284,17 +287,6 @@ export function Row({
               n.type === 'folder' && n.expanded && 'open-folder',
               (selected || checked) && 'selected',
               activeTab && 'active-tab',
-              // Rows with inline badges keep the action strip's width free, so the badges stay clickable.
-              (audible > 0 ||
-                (mediaButtons && tabId !== undefined && n.type === 'tab') ||
-                !!n.status ||
-                !!onMoveBack ||
-                !!n.favorite ||
-                (n.type === 'tab' && !!n.notes) ||
-                !!n.pending ||
-                !!pinSource ||
-                (n.type === 'tab' && live && !!n.keepOpen)) &&
-                'has-badges',
               inside.isOver && 'drop-in',
               drag.isDragging && 'dragging',
             )}
@@ -528,7 +520,7 @@ export function Row({
             )}
             {onMoveBack && (
               <button
-                className="flex h-6 min-w-6 shrink-0 items-center justify-center gap-0.5 rounded-md text-warning transition-colors duration-150 hover:bg-accent hover:text-primary"
+                className="row-control flex h-6 min-w-6 shrink-0 items-center justify-center gap-0.5 rounded-md text-warning transition-colors duration-150 hover:bg-accent hover:text-primary"
                 aria-label={
                   n.type === 'tab'
                     ? t('Move back to main window {0}', [n.title])
@@ -576,7 +568,7 @@ export function Row({
             )}
             {pinSource && (
               <button
-                className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-primary"
+                className="row-control flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-primary"
                 aria-label={t('Opened from pin {0}', [pinSource.title])}
                 title={t('Tabs opened from the pin {0} · click to switch to it', [pinSource.title])}
                 onClick={pinSource.onOpen}
@@ -587,7 +579,7 @@ export function Row({
             )}
             {n.type === 'tab' && live && n.keepOpen && (
               <span
-                className="flex size-6 shrink-0 items-center justify-center text-muted-foreground"
+                className="row-control flex size-6 shrink-0 items-center justify-center text-muted-foreground"
                 role="img"
                 aria-label={t('Kept open {0}', [n.title])}
                 title={t('Kept open · close actions skip this tab. Turn off in its menu.')}
@@ -604,8 +596,11 @@ export function Row({
             <span
               data-row-actions
               className={cn(
-                'row-actions ml-0.5 flex shrink-0 items-center',
-                (selected || (n.home && live && n.url !== n.home.url)) && 'row-actions-open',
+                'row-actions flex shrink-0 items-center',
+                (selected ||
+                  (showCloseButton && n.type === 'tab' && live && !n.keepOpen) ||
+                  (n.home && live && n.url !== n.home.url)) &&
+                  'row-actions-open',
               )}
             >
               {n.home && (
@@ -645,7 +640,8 @@ export function Row({
               {/* Down = leaves Chrome into the tree; folder-up = everything back into Chrome. */}
               {((n.type === 'tab' && live && !n.keepOpen) ||
                 (n.type === 'folder' && count > 0)) && (
-                <Button
+                <HoldToCloseButton
+                  onHold={n.type === 'tab' && !closeOnly && !showCloseButton ? onClose : undefined}
                   variant="ghost"
                   size="icon-xs"
                   className="text-muted-foreground hover:text-primary"
@@ -654,7 +650,11 @@ export function Row({
                     closeOnly
                       ? t('Close and remove tab')
                       : n.type === 'tab'
-                        ? t('Save & close · keep in extension')
+                        ? t(
+                            showCloseButton
+                              ? 'Save & close · keep in extension'
+                              : 'Save & close · hold 1.5 seconds to close without saving',
+                          )
                         : liveCount > 0
                           ? t('Save & close all {0} open tabs · keep group', [liveCount])
                           : t('Open all {0} saved tabs', [count])
@@ -675,6 +675,19 @@ export function Row({
                   ) : (
                     <FolderUp className="size-3.5" />
                   )}
+                </HoldToCloseButton>
+              )}
+              {showCloseButton && n.type === 'tab' && live && !n.keepOpen && !closeOnly && (
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  className="text-muted-foreground hover:text-destructive"
+                  aria-label={t('Close without saving {0}', [n.title])}
+                  title={t('Close without saving')}
+                  onClick={onClose}
+                  tabIndex={tabIndex}
+                >
+                  <X className="size-3.5" />
                 </Button>
               )}
               {/* Two steps to lose a tab: save & close first, then the X on the saved entry. */}

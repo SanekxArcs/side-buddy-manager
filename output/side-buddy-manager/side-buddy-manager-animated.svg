@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc"><title id="title">Side Buddy Manager</title><desc id="desc">Three mint and white cards with a smiling face, gently moving and blinking.</desc><style>
+.back-motion{transform-origin:336px 355px;animation:back 6s ease-in-out infinite}
+.middle-motion{transform-origin:265px 406px;animation:middle 6s ease-in-out infinite}
+.front-motion{animation:float 6s ease-in-out infinite}
+.eye{transform-box:fill-box;transform-origin:center;animation:blink 6s linear infinite}
+@keyframes back{0%,12%,65%,100%{transform:rotate(0deg) translateY(0)}32%,45%{transform:rotate(4deg) translateY(-7px)}}
+@keyframes middle{0%,15%,68%,100%{transform:rotate(0deg) translateY(0)}35%,48%{transform:rotate(2deg) translateY(-4px)}}
+@keyframes float{0%,15%,68%,100%{transform:translateY(0)}35%,48%{transform:translateY(-5px)}}
+@keyframes blink{0%,24%,28%,76%,80%,100%{transform:scaleY(1)}26%,78%{transform:scaleY(.08)}}
+@media(prefers-reduced-motion:reduce){.back-motion,.middle-motion,.front-motion,.eye{animation:none!important}}
+</style><g fill="none" stroke="#172326" stroke-width="24" stroke-linecap="round" stroke-linejoin="round">
+  <g class="back-motion"><rect x="227" y="65" width="218" height="292" rx="46" fill="#55BFA3" transform="rotate(15 336 211)"/></g>
+  <g class="middle-motion"><rect x="143" y="112" width="244" height="294" rx="46" fill="#55BFA3" transform="rotate(9 265 259)"/></g>
+  <g class="front-motion">
+    <rect x="52" y="190" width="284" height="266" rx="48" fill="#FFFFFF"/>
+    <g fill="#172326" stroke="none"><rect class="eye eye-left" x="137" y="245" width="25" height="36" rx="12.5"/><rect class="eye eye-right" x="226" y="245" width="25" height="36" rx="12.5"/></g>
+    <path d="M176 302 Q194 319 213 302" stroke-width="19"/>
+    <path d="M116 355 H272 M135 400 H253" stroke="#26977F" stroke-width="23"/>
+  </g>
+</g></svg>

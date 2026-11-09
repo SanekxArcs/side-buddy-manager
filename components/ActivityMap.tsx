@@ -1,12 +1,37 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Expand, Headphones, Minimize2, Pause, Play, Plus, RotateCcw, X } from 'lucide-react';
+import {
+  Expand,
+  Headphones,
+  Minimize2,
+  Pause,
+  Play,
+  Plus,
+  Minus,
+  LocateFixed,
+  RotateCcw,
+  X,
+} from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';
 import { t, readLanguage } from '../lib/i18n';
 import { useFullTab } from '../lib/full-tab';
 import { cn } from '../lib/utils';
 import { Button } from './ui/button';
-import { formatActivity, type ActivityHop, type ActivityInterval, type AmbientInterval, type HopKind } from '../core/activity';
-import { HUB, backgroundOnly, buildMap, layoutMap, pathRuns, type MapEdge, type MapNode } from '../lib/activity-map';
+import {
+  formatActivity,
+  type ActivityHop,
+  type ActivityInterval,
+  type AmbientInterval,
+  type HopKind,
+} from '../core/activity';
+import {
+  HUB,
+  backgroundOnly,
+  buildMap,
+  layoutMap,
+  pathRuns,
+  type MapEdge,
+  type MapNode,
+} from '../lib/activity-map';
 
 const KIND_LABEL: Record<HopKind, string> = {
   link: 'Followed a link',
@@ -23,7 +48,8 @@ const favicon = (url: string, domain: string) => {
 };
 const clock = (at: number) =>
   new Date(at).toLocaleTimeString(readLanguage(), { hour: '2-digit', minute: '2-digit' });
-const label = (id: string) => (id === HUB ? t('New tab') : id.length > 18 ? id.slice(0, 17) + '…' : id);
+const label = (id: string) =>
+  id === HUB ? t('New tab') : id.length > 18 ? id.slice(0, 17) + '…' : id;
 
 /** A curve from a to b, bent to one side so both directions between two sites stay apart. */
 function curve(a: { x: number; y: number; r: number }, b: { x: number; y: number; r: number }) {
@@ -85,7 +111,12 @@ export function ActivityMap({
   const fullTab = useFullTab('tracker-map');
   const height = Math.round(Math.min(720, Math.max(320, width * (width > 600 ? 0.62 : 1.08))));
   const full = useMemo(() => buildMap(rows, recorded, ambient), [rows, recorded, ambient]);
-  const placed = useMemo(() => layoutMap(full, width, height), [full, width, height]);
+  const placed = useMemo(() => {
+    // Keep the initial overview clear of the floating zoom controls.
+    const positions = layoutMap(full, width, height - 44);
+    for (const point of positions.values()) point.y += 44;
+    return positions;
+  }, [full, width, height]);
   const [selected, setSelected] = useState<string>();
   const [step, setStep] = useState<number>();
   const [playing, setPlaying] = useState(false);
@@ -127,15 +158,44 @@ export function ActivityMap({
   const linked = (e: MapEdge) => !selected || e.from === selected || e.to === selected;
   const runs = useMemo(() => pathRuns(hops).slice(0, 30), [hops]);
   const background = useMemo(() => backgroundOnly(rows, ambient), [rows, ambient]);
-  const totalAudio = ambient.filter((a) => a.reason === 'audio').reduce((s, a) => s + a.end - a.start, 0);
-  const wheel = (e: React.WheelEvent<SVGSVGElement>) => {
-    const box = e.currentTarget.getBoundingClientRect();
-    const px = ((e.clientX - box.left) / box.width) * width,
-      py = ((e.clientY - box.top) / box.height) * height;
+  const totalAudio = ambient
+    .filter((a) => a.reason === 'audio')
+    .reduce((s, a) => s + a.end - a.start, 0);
+  const zoomAt = (factor: number, px: number, py: number) => {
     setView((v) => {
-      const k = Math.min(4, Math.max(0.5, v.k * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
+      const k = Math.min(8, Math.max(0.35, v.k * factor));
       return { k, x: px - ((px - v.x) * k) / v.k, y: py - ((py - v.y) * k) / v.k };
     });
+  };
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    // React wheel listeners are passive: a native listener is required to stop page scroll.
+    const wheel = (event: WheelEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const box = element.getBoundingClientRect();
+      const delta =
+        event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? height : 1);
+      zoomAt(
+        Math.exp(-Math.max(-120, Math.min(120, delta)) * 0.002),
+        ((event.clientX - box.left) / box.width) * width,
+        ((event.clientY - box.top) / box.height) * height,
+      );
+    };
+    element.addEventListener('wheel', wheel, { passive: false });
+    return () => element.removeEventListener('wheel', wheel);
+  }, [width, height]);
+  const project = (id: string) => {
+    const p = placed.get(id);
+    if (!p) return undefined;
+    const n =
+      shown.nodes.find((node) => node.id === id) ?? full.nodes.find((node) => node.id === id);
+    return {
+      x: p.x * view.k + view.x,
+      y: p.y * view.k + view.y,
+      r: id === HUB ? p.r : 7 + Math.sqrt((n?.ms ?? 0) / max) * 15,
+    };
   };
   return (
     <div className="space-y-2" aria-label={t('Map of the day')}>
@@ -201,13 +261,16 @@ export function ActivityMap({
       <div ref={ref} className="relative overflow-hidden rounded-lg border bg-muted/20">
         <svg
           role="group"
-          aria-label={t('{0} sites, {1} moves', [full.nodes.filter((n) => n.id !== HUB).length, hops.length])}
+          aria-label={t('{0} sites, {1} moves', [
+            full.nodes.filter((n) => n.id !== HUB).length,
+            hops.length,
+          ])}
           viewBox={`0 0 ${width} ${height}`}
           width="100%"
           height={height}
           className="block touch-none select-none"
-          onWheel={wheel}
           onPointerDown={(e) => {
+            if (e.button !== 0) return;
             drag.current = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y, moved: false };
           }}
           onPointerMove={(e) => {
@@ -216,17 +279,28 @@ export function ActivityMap({
             const box = e.currentTarget.getBoundingClientRect();
             const sx = width / box.width;
             if (Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) > 4) d.moved = true;
-            if (d.moved) setView((v) => ({ ...v, x: d.vx + (e.clientX - d.x) * sx, y: d.vy + (e.clientY - d.y) * sx }));
+            if (d.moved)
+              setView((v) => ({
+                ...v,
+                x: d.vx + (e.clientX - d.x) * sx,
+                y: d.vy + (e.clientY - d.y) * sx,
+              }));
+          }}
+          onPointerCancel={() => {
+            drag.current = undefined;
+          }}
+          onPointerLeave={() => {
+            drag.current = undefined;
           }}
           onPointerUp={() => {
             if (drag.current && !drag.current.moved) setSelected(undefined);
             drag.current = undefined;
           }}
         >
-          <g transform={`translate(${view.x},${view.y}) scale(${view.k})`}>
+          <g data-map-viewport>
             {full.edges.map((e) => {
-              const a = placed.get(e.from),
-                b = placed.get(e.to);
+              const a = project(e.from),
+                b = project(e.to);
               if (!a || !b) return null;
               const live = shown.edges.find((s) => s.id === e.id);
               const { d, mx, my, angle } = curve(a, b);
@@ -247,7 +321,13 @@ export function ActivityMap({
                   <path
                     d={d}
                     fill="none"
-                    stroke={hot ? 'var(--primary)' : e.kind === 'switch' || fresh ? 'var(--muted-foreground)' : 'var(--primary)'}
+                    stroke={
+                      hot
+                        ? 'var(--primary)'
+                        : e.kind === 'switch' || fresh
+                          ? 'var(--muted-foreground)'
+                          : 'var(--primary)'
+                    }
                     strokeOpacity={hot ? 1 : e.kind === 'switch' || fresh ? 0.45 : 0.6}
                     strokeWidth={(hot ? 1.5 : 0.8) + Math.log2((live?.count ?? e.count) + 1) * 0.9}
                     strokeDasharray={e.kind === 'switch' ? '4 3' : fresh ? '1.5 3' : undefined}
@@ -256,14 +336,18 @@ export function ActivityMap({
                   <path
                     d="M-3.5,-3 L3,0 L-3.5,3 Z"
                     transform={`translate(${mx},${my}) rotate(${angle})`}
-                    fill={hot || (e.kind !== 'switch' && !fresh) ? 'var(--primary)' : 'var(--muted-foreground)'}
+                    fill={
+                      hot || (e.kind !== 'switch' && !fresh)
+                        ? 'var(--primary)'
+                        : 'var(--muted-foreground)'
+                    }
                     opacity={0.8}
                   />
                 </g>
               );
             })}
             {full.nodes.map((n) => {
-              const p = placed.get(n.id);
+              const p = project(n.id);
               if (!p) return null;
               const on = visible.has(n.id);
               const live = shown.nodes.find((s) => s.id === n.id) ?? n;
@@ -271,12 +355,17 @@ export function ActivityMap({
               const near =
                 !selected ||
                 selected === n.id ||
-                full.edges.some((e) => (e.from === selected && e.to === n.id) || (e.to === selected && e.from === n.id));
+                full.edges.some(
+                  (e) =>
+                    (e.from === selected && e.to === n.id) ||
+                    (e.to === selected && e.from === n.id),
+                );
               const target = current?.to.domain.replace(/^www\./, '') === n.id;
               const r = isHub ? p.r : 7 + Math.sqrt(live.ms / max) * 15;
               return (
                 <g
                   key={n.id}
+                  data-map-node={n.id}
                   role="button"
                   tabIndex={0}
                   aria-label={
@@ -309,14 +398,28 @@ export function ActivityMap({
                       stroke="var(--warning)"
                       strokeWidth={2}
                       strokeDasharray="2 2.5"
-                      opacity={0.5 + Math.min(0.5, live.audioMs / Math.max(1, live.ms + live.audioMs))}
+                      opacity={
+                        0.5 + Math.min(0.5, live.audioMs / Math.max(1, live.ms + live.audioMs))
+                      }
                     />
                   )}
                   {live.visibleMs > 0 && !live.audioMs && (
-                    <circle r={r + 4} fill="none" stroke="var(--muted-foreground)" strokeWidth={1} strokeDasharray="1 2" />
+                    <circle
+                      r={r + 4}
+                      fill="none"
+                      stroke="var(--muted-foreground)"
+                      strokeWidth={1}
+                      strokeDasharray="1 2"
+                    />
                   )}
                   {target && (
-                    <circle r={r + 7} fill="none" stroke="var(--primary)" strokeWidth={1.5} className="map-pulse" />
+                    <circle
+                      r={r + 7}
+                      fill="none"
+                      stroke="var(--primary)"
+                      strokeWidth={1.5}
+                      className="map-pulse"
+                    />
                   )}
                   <circle
                     className="ring transition-[r] duration-300"
@@ -350,6 +453,46 @@ export function ActivityMap({
             })}
           </g>
         </svg>
+        <div
+          className="absolute top-2 right-2 flex items-center gap-0.5 rounded-md border bg-background p-0.5"
+          aria-label={t('Map controls')}
+        >
+          <Button
+            size="icon-xs"
+            variant="ghost"
+            aria-label={t('Zoom out')}
+            title={t('Zoom out')}
+            disabled={view.k <= 0.35}
+            onClick={() => zoomAt(1 / 1.3, width / 2, height / 2)}
+          >
+            <Minus className="size-3.5" />
+          </Button>
+          <span className="min-w-9 text-center text-[10px] tabular-nums text-muted-foreground">
+            {Math.round(view.k * 100)}%
+          </span>
+          <Button
+            size="icon-xs"
+            variant="ghost"
+            aria-label={t('Zoom in')}
+            title={t('Zoom in')}
+            disabled={view.k >= 8}
+            onClick={() => zoomAt(1.3, width / 2, height / 2)}
+          >
+            <Plus className="size-3.5" />
+          </Button>
+          <Button
+            size="icon-xs"
+            variant="ghost"
+            aria-label={t('Reset map view')}
+            title={t('Reset map view')}
+            onClick={() => {
+              drag.current = undefined;
+              setView({ x: 0, y: 0, k: 1 });
+            }}
+          >
+            <LocateFixed className="size-3.5" />
+          </Button>
+        </div>
         <AnimatePresence>
           {current && (
             <m.p
@@ -360,8 +503,10 @@ export function ActivityMap({
               className="pointer-events-none absolute inset-x-2 bottom-2 truncate rounded-md bg-background/90 px-2 py-1 text-[10px] shadow-sm"
             >
               {clock(current.at)} · {t(KIND_LABEL[current.kind])}:{' '}
-              <strong>{current.from ? label(current.from.domain.replace(/^www\./, '')) : t('New tab')}</strong> →{' '}
-              <strong>{label(current.to.domain.replace(/^www\./, ''))}</strong>
+              <strong>
+                {current.from ? label(current.from.domain.replace(/^www\./, '')) : t('New tab')}
+              </strong>{' '}
+              → <strong>{label(current.to.domain.replace(/^www\./, ''))}</strong>
             </m.p>
           )}
         </AnimatePresence>
@@ -376,7 +521,12 @@ export function ActivityMap({
             exit={{ opacity: 0, height: 0 }}
             className="overflow-hidden"
           >
-            <NodeCard node={node} edges={shown.edges} onClose={() => setSelected(undefined)} onPick={setSelected} />
+            <NodeCard
+              node={node}
+              edges={shown.edges}
+              onClose={() => setSelected(undefined)}
+              onPick={setSelected}
+            />
           </m.section>
         )}
       </AnimatePresence>
@@ -414,14 +564,19 @@ export function ActivityMap({
               type="button"
               className={cn(
                 'flex w-full min-w-0 items-start gap-2 rounded-md border px-2 py-1.5 text-left text-[10px] hover:bg-accent/50',
-                step !== undefined && step >= run.first && step <= run.last && 'border-primary/50 bg-primary/5',
+                step !== undefined &&
+                  step >= run.first &&
+                  step <= run.last &&
+                  'border-primary/50 bg-primary/5',
               )}
               onClick={() => {
                 setPlaying(false);
                 setStep(run.last);
               }}
             >
-              <span className="shrink-0 whitespace-nowrap tabular-nums text-muted-foreground">{clock(run.start)}</span>
+              <span className="shrink-0 whitespace-nowrap tabular-nums text-muted-foreground">
+                {clock(run.start)}
+              </span>
               <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                 {run.sites.map((s, i) => (
                   <span key={i}>
@@ -438,7 +593,15 @@ export function ActivityMap({
   );
 }
 
-function Legend({ derived, recordPaths, onOptions }: { derived: boolean; recordPaths: boolean; onOptions: () => void }) {
+function Legend({
+  derived,
+  recordPaths,
+  onOptions,
+}: {
+  derived: boolean;
+  recordPaths: boolean;
+  onOptions: () => void;
+}) {
   return (
     <div className="space-y-1 text-[10px] text-muted-foreground">
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -450,18 +613,36 @@ function Legend({ derived, recordPaths, onOptions }: { derived: boolean; recordP
         </span>
         <span className="flex items-center gap-1">
           <svg width="18" height="6" aria-hidden>
-            <line x1="1" y1="3" x2="17" y2="3" stroke="var(--muted-foreground)" strokeWidth="1.5" strokeDasharray="4 3" />
+            <line
+              x1="1"
+              y1="3"
+              x2="17"
+              y2="3"
+              stroke="var(--muted-foreground)"
+              strokeWidth="1.5"
+              strokeDasharray="4 3"
+            />
           </svg>
           {t('tab switch')}
         </span>
         <span className="flex items-center gap-1">
           <svg width="12" height="12" aria-hidden>
-            <circle cx="6" cy="6" r="4.5" fill="none" stroke="var(--warning)" strokeWidth="1.5" strokeDasharray="2 2" />
+            <circle
+              cx="6"
+              cy="6"
+              r="4.5"
+              fill="none"
+              stroke="var(--warning)"
+              strokeWidth="1.5"
+              strokeDasharray="2 2"
+            />
           </svg>
           {t('played sound')}
         </span>
       </p>
-      <p>{t('Circle size is focused time. Drag to move, scroll to zoom, click a site for details.')}</p>
+      <p>
+        {t('Circle size is focused time. Drag to move, scroll to zoom, click a site for details.')}
+      </p>
       {(derived || !recordPaths) && (
         <p className="rounded-md bg-muted/60 px-2 py-1">
           {derived
@@ -575,7 +756,9 @@ function NodeCard({
               onClick={() => void chrome.tabs.create({ url: p.url })}
             >
               <span className="min-w-0 flex-1 truncate">{p.title || p.url}</span>
-              <span className="shrink-0 tabular-nums text-muted-foreground">{formatActivity(p.ms)}</span>
+              <span className="shrink-0 tabular-nums text-muted-foreground">
+                {formatActivity(p.ms)}
+              </span>
             </button>
           ))}
         </div>

@@ -1,0 +1,48 @@
+/* One greeting per hover/focus; no idle animation or timers. */
+.side-buddy-logo {
+  display: inline-block;
+  flex-shrink: 0;
+  overflow: visible;
+}
+.buddy-back,
+.buddy-middle {
+  transform-origin: 0 0;
+}
+@keyframes buddy-back-hide {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  38%,
+  54% {
+    transform: translate(-42px, 165px) scale(0.7);
+  }
+}
+@keyframes buddy-middle-hide {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  34%,
+  50% {
+    transform: translate(0, 125px) scale(0.7);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .buddy-trigger:focus-visible .buddy-back {
+    animation: buddy-back-hide 900ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+  .buddy-trigger:focus-visible .buddy-middle {
+    animation: buddy-middle-hide 900ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .side-buddy-logo:hover .buddy-back,
+  .buddy-trigger:hover .buddy-back {
+    animation: buddy-back-hide 900ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+  .side-buddy-logo:hover .buddy-middle,
+  .buddy-trigger:hover .buddy-middle {
+    animation: buddy-middle-hide 900ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+}

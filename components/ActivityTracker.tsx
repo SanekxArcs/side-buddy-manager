@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Clock3,
   Download,
+  ClipboardCopy,
   Pause,
   Play,
   Plus,
@@ -27,20 +28,13 @@ import {
   validDay,
   type ActivitySummaryPreview,
   type ActivityRule,
+  type ActivityInterval,
 } from '../core/activity';
 import { cn } from '../lib/utils';
 import { compactActivity } from '../core/activity-review';
 import { ActivityMap } from './ActivityMap';
+import { activityClipboard } from '../core/activity-clipboard';
 type Action = (command: Record<string, unknown>) => Promise<unknown>;
-function downloadActivity(payload: unknown, filename: string) {
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 /** The optional webNavigation permission tells typed, searched, bookmarked and back moves apart. */
 function DetailedPaths() {
   const query = { permissions: ['webNavigation'] as chrome.runtime.ManifestPermission[] };
@@ -53,8 +47,12 @@ function DetailedPaths() {
     <div className="flex items-start justify-between gap-3 rounded-md bg-muted/50 p-2 text-[11px]">
       <p className="text-muted-foreground">
         {granted
-          ? t('Detailed paths are on: typed addresses, searches, bookmarks and Back are told apart.')
-          : t('Allow navigation details to tell typed addresses, searches, bookmarks and Back apart from links.')}
+          ? t(
+              'Detailed paths are on: typed addresses, searches, bookmarks and Back are told apart.',
+            )
+          : t(
+              'Allow navigation details to tell typed addresses, searches, bookmarks and Back apart from links.',
+            )}
       </p>
       <Switch
         aria-label={t('Detailed paths')}
@@ -495,6 +493,8 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
     [rulesOpen, setRulesOpen] = useState(false),
     [limit, setLimit] = useState(100),
     [confirmDelete, setConfirmDelete] = useState(false);
+  const [copyStatus, setCopyStatus] = useState('');
+  const [copying, setCopying] = useState(false);
   const [recapPreview, setRecapPreview] = useState<ActivitySummaryPreview>();
   useEffect(() => {
     try {
@@ -943,49 +943,46 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
               )}
               <section aria-label={t('AI activity summary')} className="tracker-card space-y-2">
                 <h3 className="text-xs font-medium">{t('Day recap')}</h3>
-                <div className="grid gap-1.5">
-                  <Button
-                    variant="outline"
-                    size="xs"
-                    className="h-7"
-                    disabled={busy}
-                    onClick={async () => {
-                      const history = await act({ type: 'trackerExportTodayClaude' });
-                      if (history)
-                        downloadActivity(
-                          history,
-                          'nested-tabs-claude-today-' + localDay() + '.json',
-                        );
-                    }}
-                  >
-                    <Download data-icon="inline-start" />
-                    {t('Export today history for Claude (JSON)')}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="xs"
-                    className="h-7"
-                    disabled={busy}
-                    onClick={async () => {
-                      const history = await act({ type: 'trackerExportClaude' });
-                      if (history)
-                        downloadActivity(history, `nested-tabs-claude-history-${localDay()}.json`);
-                    }}
-                  >
-                    <Download data-icon="inline-start" />
-                    {t('Export full history for Claude (JSON)')}
-                  </Button>
-                </div>
+                <Button
+                  variant="outline"
+                  size="xs"
+                  className="h-7 w-full"
+                  disabled={busy || copying}
+                  onClick={async () => {
+                    setCopying(true);
+                    setCopyStatus('');
+                    try {
+                      const history = (await act({ type: 'trackerExportTodayClaude' })) as
+                        | { intervals: ActivityInterval[] }
+                        | undefined;
+                      if (!history) return;
+                      const text = activityClipboard(history.intervals);
+                      if (!text) {
+                        setCopyStatus(t('No activity recorded today.'));
+                        return;
+                      }
+                      await navigator.clipboard.writeText(text);
+                      setCopyStatus(t('Today’s activity copied.'));
+                    } catch {
+                      setCopyStatus(t('Could not copy. Please try again.'));
+                    } finally {
+                      setCopying(false);
+                    }
+                  }}
+                >
+                  <ClipboardCopy data-icon="inline-start" />
+                  {t('Copy to clipboard')}
+                </Button>
                 <p className="text-[11px] leading-relaxed text-muted-foreground">
                   {t(
-                    'Today export uses your local date, regardless of the selected day, and includes the current interval. Nothing is sent automatically.',
+                    'Copies today’s sites and visit time ranges as plain text for Claude. Includes the current visit. No page titles, full URLs, settings or AI recaps.',
                   )}
                 </p>
-                <p className="text-[11px] leading-relaxed text-muted-foreground">
-                  {t(
-                    'Downloads all retained days, recorded URLs and titles, time rules, tracker settings and saved AI recaps. Nothing is sent automatically. Deleted or expired history is not available. Review this private file before uploading it to Claude.',
-                  )}
-                </p>
+                {copyStatus && (
+                  <p role="status" className="text-[11px] text-muted-foreground">
+                    {copyStatus}
+                  </p>
+                )}
                 <p className="text-[11px] leading-relaxed text-muted-foreground">
                   {t(
                     'Only on request: send this day’s addresses at your chosen privacy level, titles, durations, project/folder labels and time rules to your configured Gemini model. Excluded domains are omitted. No page content is read.',

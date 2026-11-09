@@ -5,7 +5,7 @@ import { FullBackupControls } from './FullBackupControls';
 import { TrackerPreferences } from './ActivityTracker';
 import { WorkBuddyConnection } from './WorkBuddyConnection';
 import { useEffect, useRef, useState } from 'react';
-import { Settings2 } from 'lucide-react';
+import { SideBuddyLogo } from './SideBuddyLogo';
 import { Button } from './ui/button';
 import { m, Pill } from './motion';
 import {
@@ -225,9 +225,9 @@ export function GeneralSettings(props: Props) {
           size="icon-xs"
           aria-label={t('General settings')}
           title={t('General settings')}
-          className="shrink-0 text-muted-foreground"
+          className="buddy-trigger shrink-0 text-muted-foreground"
         >
-          <Settings2 className="size-3.5" />
+          <SideBuddyLogo className="size-6" />
         </Button>
       </DialogTrigger>
       <DialogContent
@@ -239,7 +239,7 @@ export function GeneralSettings(props: Props) {
             {t('Settings')}
           </DialogTitle>
           <DialogDescription id="general-settings-description" className="text-[11px]">
-            {t('Make Nested Tabs feel like yours.')}
+            {t('Make Side Buddy Manager feel like yours.')}
           </DialogDescription>
         </DialogHeader>
         <nav
@@ -437,6 +437,23 @@ export function GeneralSettings(props: Props) {
                         disabled={saving}
                         onCheckedChange={(value) =>
                           void preference({ type: 'preferences', showWorkspacePicker: value })
+                        }
+                      />
+                    }
+                  />
+                  <Setting
+                    id="settings-show-close-button"
+                    label={t('Always show Close button')}
+                    summary={t(
+                      'Show Close beside Save & Close. When off, hold Save & Close for 1.5 seconds to close without saving.',
+                    )}
+                    control={
+                      <Switch
+                        id="settings-show-close-button"
+                        checked={props.state.showCloseButton === true}
+                        disabled={saving}
+                        onCheckedChange={(value) =>
+                          void preference({ type: 'preferences', showCloseButton: value })
                         }
                       />
                     }
@@ -693,7 +710,7 @@ export function GeneralSettings(props: Props) {
                 </div>
                 <StorageUsage />
                 <p className="px-1 text-[11px] text-muted-foreground">
-                  Nested Tabs v{BUILD_VERSION} {t('· Stored locally')}
+                  Side Buddy Manager v{BUILD_VERSION} {t('· Stored locally')}
                 </p>
               </section>
             )}

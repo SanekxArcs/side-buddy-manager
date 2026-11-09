@@ -143,6 +143,7 @@ export interface State {
   groupFromPins?: boolean;
   /** Show the workspace picker row at the top of the panel. Default on. */
   showWorkspacePicker?: boolean;
+  showCloseButton?: boolean;
   /** The last stale-tab sweep: when it closed something and how much. */
   lastAutoClose?: { at: number; count: number };
   /** When the stale-tab sweep last ran; it runs at most once an hour. */
@@ -157,6 +158,7 @@ export const PREFERENCE_KEYS = [
   'nestByOpener',
   'groupFromPins',
   'showWorkspacePicker',
+  'showCloseButton',
 ] as const;
 /** How many timer snapshots are kept; older ones roll off. */
 export const AUTO_SNAPSHOT_LIMIT = 8;
@@ -342,9 +344,9 @@ export function arrangeFoldersFirst(s: State): void {
     });
   }
 }
-export function closeNode(s: State, id: string, explicit?: 'save' | 'remove'): void {
+export function closeNode(s: State, id: string, explicit?: 'save' | 'remove' | 'removeSaved'): void {
   const n = getNode(s, id);
-  const policy = explicit ?? workspace(s, id).closePolicy;
+  const policy = explicit === 'removeSaved' ? 'remove' : explicit ?? workspace(s, id).closePolicy;
   if (policy === 'save' && !n.home && n.url && reopenable(n.url))
     n.home = {
       url: n.url,
@@ -353,7 +355,7 @@ export function closeNode(s: State, id: string, explicit?: 'save' | 'remove'): v
       at: Date.now(),
     };
   s.bindings = s.bindings.filter((b) => b.nodeId !== id);
-  if (n.home) {
+  if (n.home && explicit !== 'removeSaved') {
     n.pending = false;
     n.updatedAt = Date.now();
   } else if (policy === 'remove') {

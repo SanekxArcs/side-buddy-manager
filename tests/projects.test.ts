@@ -95,7 +95,7 @@ describe('durable project places', () => {
     await e.execute({ type: 'open', id });
     expect(h.tabs[0]!.url).toBe('https://example.com/home');
   });
-  it('protects homes from X and requires forgetting explicitly', async () => {
+  it('closes and removes a saved home with one X, preserving its address in trash', async () => {
     const h = harness();
     h.addTab(1, 'https://example.com');
     const e = new Engine(h.api, h.repo);
@@ -104,11 +104,22 @@ describe('durable project places', () => {
     await e.execute({ type: 'savePlace', id });
     s = (await e.execute({ type: 'closeRemove', id })) as State;
     expect(h.tabs.map((t) => t.url)).toEqual(['chrome://newtab/']); // keeps the window open
-    expect(s.nodes.some((n) => n.id === id)).toBe(true);
-    s = (await e.execute({ type: 'forgetPlace', id })) as State;
+    expect(s.nodes.some((n) => n.id === id)).toBe(false);
+    s = (await e.execute({ type: 'reconcile' })) as State;
     expect(s.nodes.some((n) => n.id === id)).toBe(false);
     s = (await e.execute({ type: 'restoreTrash', id: s.trash![0]!.id })) as State;
     expect(s.nodes.find((n) => n.id === id)?.home).toBeDefined();
+  });
+  it('save and close still retains an already saved home', async () => {
+    const h = harness();
+    h.addTab(1, 'https://example.com');
+    const e = new Engine(h.api, h.repo);
+    const before = (await e.execute({ type: 'read' })) as State;
+    const id = before.bindings[0]!.nodeId;
+    await e.execute({ type: 'savePlace', id });
+    const after = (await e.execute({ type: 'saveClose', id })) as State;
+    expect(after.bindings.some((b) => b.nodeId === id)).toBe(false);
+    expect(after.nodes.find((n) => n.id === id)?.home?.url).toBe('https://example.com');
   });
   it('validates bulk moves before applying any and handles selected ancestors once', async () => {
     const h = harness();

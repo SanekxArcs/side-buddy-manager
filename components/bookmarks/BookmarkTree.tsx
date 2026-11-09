@@ -8,6 +8,8 @@ import {
   BookmarkPlus,
   CheckSquare,
   ChevronRight,
+  ChevronsDownUp,
+  ChevronsUpDown,
   ClipboardCopy,
   ExternalLink,
   FolderInput,
@@ -675,7 +677,6 @@ export function BookmarkTree({
                     }}
                     className={cn(
                       'tree-row group select-none',
-                      folder ? 'pr-[76px]' : 'pr-[100px]',
                       folder && isOpen && 'open-folder',
                       (checked || menu?.id === row.id) && 'selected',
                       here && 'active-tab',
@@ -765,7 +766,7 @@ export function BookmarkTree({
                     <span
                       data-row-actions
                       className={cn(
-                        'row-actions ml-0.5 flex shrink-0 items-center',
+                        'row-actions flex shrink-0 items-center',
                         menu?.id === row.id && 'row-actions-open',
                       )}
                     >
@@ -1067,6 +1068,26 @@ export function BookmarkTree({
                 ) : null}
               </>
             )}
+            <div className="mt-1 space-y-0.5 border-t border-border/60 pt-1">
+              <MenuAction
+                icon={<ChevronsDownUp />}
+                label={t('Collapse all folders')}
+                onClick={() => {
+                  setMenu(undefined);
+                  setQuery('');
+                  setExpanded(new Set());
+                }}
+              />
+              <MenuAction
+                icon={<ChevronsUpDown />}
+                label={t('Expand all folders')}
+                onClick={() => {
+                  setMenu(undefined);
+                  setQuery('');
+                  setExpanded(new Set(index.folders.map((folder) => folder.id)));
+                }}
+              />
+            </div>
             {menuIds.length === 1 && isWritable(index, menuRow.id) && (
               <div className="mt-1 space-y-0.5 border-t border-border/60 pt-1">
                 <MenuAction

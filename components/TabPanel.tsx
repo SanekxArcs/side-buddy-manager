@@ -1,3 +1,4 @@
+import { SideBuddyLogo } from './SideBuddyLogo';
 import { NativeTabDrag } from './NativeTabDrag';
 import { t, useLanguage, errorText, readLanguage } from '../lib/i18n';
 import { TreeLines, rowIndent, treeGuides } from './TreeLines';
@@ -46,7 +47,6 @@ import {
   FolderPlus,
   FolderUp,
   Home,
-  Layers3,
   Lightbulb,
   ListTree,
   Moon,
@@ -432,8 +432,8 @@ export default function TabPanel() {
   if (!state)
     return (
       <main className="flex min-h-screen flex-col items-center justify-center gap-3 p-5">
-        <Layers3 className="size-7 text-primary" />
-        <h1 className="text-sm font-semibold">Nested Tabs</h1>
+        <SideBuddyLogo className="size-12" />
+        <h1 className="text-sm font-semibold">Side Buddy Manager</h1>
         <p role="status" className="text-center text-xs text-muted-foreground">
           {errorText(error) || t('Finding your tabs…')}
         </p>
@@ -763,6 +763,7 @@ export default function TabPanel() {
       <Row
         key={`${view}:${n.id}`}
         node={n}
+        showCloseButton={state.showCloseButton === true}
         tabIndex={rowTabIndex(row)}
         onNavigate={(e) => navigate(e, row)}
         view={view}

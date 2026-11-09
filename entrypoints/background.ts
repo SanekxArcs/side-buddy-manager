@@ -387,12 +387,12 @@ export default defineBackground(() => {
           for (const kind of ['page', 'link'] as const) chrome.contextMenus.create({ id: `bookmark-save-${kind}`, title: `Bookmark ${kind} in suggested folder`, contexts: [kind] });
           chrome.contextMenus.create({
             id: MENU_ROOT + ':page',
-            title: 'Save page to Nested Tabs',
+            title: 'Save page to Side Buddy Manager',
             contexts: ['page'],
           });
           chrome.contextMenus.create({
             id: MENU_ROOT + ':link',
-            title: 'Save link to Nested Tabs',
+            title: 'Save link to Side Buddy Manager',
             contexts: ['link'],
           });
           for (const kind of ['page', 'link'] as const)

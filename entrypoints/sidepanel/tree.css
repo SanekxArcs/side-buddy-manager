@@ -18,10 +18,6 @@
   .tree-row.selected {
     --row-bg: var(--accent);
   }
-  /* Badges (speaker, status, kept open…) sit left of the action strip instead of under it. */
-  .tree-row.has-badges {
-    @apply pr-[84px];
-  }
   /* The active Chrome tab carries a 2px primary bar on the left edge; it steps aside while dragging. */
   .tree-row.active-tab:not(.dragging)::before {
     content: '';
@@ -35,17 +31,20 @@
     @apply opacity-30;
   }
   /*
-    Row actions stay in the DOM and in the tab order, but only show when the row is hovered,
-    holds keyboard focus, is selected or has its menu open.
+    Actions take space only while visible. Intrinsic width animation moves the status and
+    truncates the title in normal flow, including when saved-address actions stay visible.
+    Keep keyboard focus available so tabbing into the strip reveals it as well.
   */
   .row-actions {
-    background-color: var(--row-bg);
-    @apply absolute inset-y-0 right-1 opacity-0 transition-opacity duration-150;
-  }
-  .row-actions::before {
-    content: '';
-    background: linear-gradient(to left, var(--row-bg), transparent);
-    @apply pointer-events-none absolute inset-y-0 right-full w-4;
+    interpolate-size: allow-keywords;
+    width: 0;
+    min-width: 0;
+    margin-left: -0.25rem;
+    overflow: hidden;
+    pointer-events: none;
+    background-color: var(--muted);
+    @apply h-6 rounded-md opacity-0;
+    transition: width 160ms ease-out, margin-left 160ms ease-out, opacity 120ms ease-out;
   }
   .tree-row:hover .row-actions,
   .tree-row.selected .row-actions,
@@ -53,7 +52,22 @@
   [role='treeitem']:focus-within .row-actions,
   .row-actions.row-actions-open,
   .row-actions:focus-within {
+    width: max-content;
+    margin-left: 0;
+    pointer-events: auto;
     @apply opacity-100;
+  }
+  .row-control {
+    background-color: var(--muted);
+    @apply rounded-md;
+  }
+  @media (hover: none) {
+    .row-actions {
+      width: max-content;
+      margin-left: 0;
+      pointer-events: auto;
+      opacity: 1;
+    }
   }
   .drop-before {
     @apply h-0.5 rounded-full;

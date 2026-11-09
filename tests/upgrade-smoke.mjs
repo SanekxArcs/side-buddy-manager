@@ -85,7 +85,7 @@ try {
     return result.value;
   };
   const hello = await command({ type: 'handshake' });
-  assert.equal(hello.protocol, 27);
+  assert.equal(hello.protocol, 30);
   const gridState = await command({
     type: 'pinGrid',
     id: 'inbox',
