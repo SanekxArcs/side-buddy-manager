@@ -142,16 +142,50 @@ export function TabFavicon({
   );
 }
 /**
- * The folder glyph in the folder's colour: a filled tint for folders with tabs, a plain
- * outline for empty ones. The tab count sits at the right edge of the row.
+ * The folder glyph with the tab count inside: a folder-shaped chip in the folder's colour
+ * that widens with the number. An empty folder shows the plain outline.
  */
-function FolderGlyph({ color, count }: { color: string; count: number }) {
+export function FolderGlyph({
+  color,
+  count,
+  className,
+  title,
+}: {
+  color: string;
+  count: number;
+  className?: string;
+  title?: string;
+}) {
+  if (!count)
+    return (
+      <Folder
+        aria-hidden="true"
+        className={cn('size-3.5 shrink-0', className)}
+        style={{ color, fill: color, fillOpacity: 0.25 }}
+      />
+    );
+  const isHex = color.startsWith('#');
+  const bg = isHex ? `${color}66` : `color-mix(in srgb, ${color} 40%, transparent)`;
   return (
-    <Folder
+    <span
+      className={cn(
+        'relative mt-px flex h-3 min-w-4 shrink-0 items-center justify-center rounded-[3px] rounded-tl-none px-[3px] text-[8px] leading-none font-bold text-foreground tabular-nums select-none',
+        className,
+      )}
+      style={{
+        backgroundColor: bg,
+        boxShadow: `inset 0 0 0 1px ${color}`,
+      }}
+      title={title ?? t('{0} tabs', [count])}
       aria-hidden="true"
-      className="size-3.5 shrink-0"
-      style={{ color, fill: color, fillOpacity: count ? 0.3 : 0.12 }}
-    />
+    >
+      <span
+        aria-hidden="true"
+        className="absolute -top-[2px] left-0 h-[3px] w-[7px] rounded-t-[2px]"
+        style={{ backgroundColor: color }}
+      />
+      {count > 999 ? '999+' : count}
+    </span>
   );
 }
 export function Row({
@@ -532,7 +566,7 @@ export function Row({
             {n.pending && (
               <Clock3 className="size-3 shrink-0 text-warning" aria-label={t('Pending closure')} />
             )}
-            {n.type === 'folder' && count > 0 && (
+            {n.type === 'folder' && !!n.icon && count > 0 && (
               <span
                 className="ml-auto shrink-0 pl-1 text-[11px] leading-none tabular-nums text-muted-foreground"
                 title={t('{0} tabs', [count])}

@@ -1,5 +1,6 @@
 import { configureGrid, placeTile, type Tile } from './pin-grid';
 import { temporaryHome } from './home';
+import { transientTabs } from './transient-tabs';
 import {
   initializePinOrder,
   mainWindowId,
@@ -76,7 +77,7 @@ export type Command =
     }
   | { type: 'statusUpsert'; id?: string; name: string; color: Color }
   | { type: 'statusDelete'; id: string }
-  | { type: 'pinGrid'; id: string; columns: number; rows: number }
+  | { type: 'pinGrid'; id: string; columns: number; rows: number; keepAspect?: boolean }
   | { type: 'pinTile'; id: string; tile: Tile }
   | { type: 'statusMove'; id: string; direction: 'up' | 'down' }
   | { type: 'reorderPin'; id: string; targetId: string; placement: 'before' | 'after' }
@@ -180,6 +181,7 @@ export type Command =
       switchToExisting?: boolean;
       nestByOpener?: boolean;
       groupFromPins?: boolean;
+      showWorkspacePicker?: boolean;
     }
   /** Timer-driven housekeeping; each returns without changes when its setting is off. */
   | { type: 'autoSleep' | 'autoSaveClose' | 'autoSnapshot' }
@@ -420,7 +422,7 @@ export class Engine {
     const windows = await this.api.windows.getAll({ windowTypes: ['normal'] });
     const allowed = new Set(windows.filter((w) => !w.incognito).map((w) => w.id));
     return (await this.api.tabs.query({})).filter(
-      (t) => t.id != null && allowed.has(t.windowId) && !t.incognito,
+      (t) => t.id != null && !transientTabs.has(t.id) && allowed.has(t.windowId) && !t.incognito,
     );
   }
   private async pull(s: State): Promise<void> {
@@ -1066,7 +1068,7 @@ export class Engine {
           duplicates: closing.size,
         };
       } else if (c.type === 'pinGrid') {
-        configureGrid(s, c.id, c.columns, c.rows);
+        configureGrid(s, c.id, c.columns, c.rows, c.keepAspect);
       } else if (c.type === 'pinTile') {
         placeTile(s, c.id, c.tile);
       } else if (c.type === 'reorderPin') {

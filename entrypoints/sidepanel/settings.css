@@ -1,26 +1,18 @@
 /* Settings dialog styles (owned by the settings area). */
 
-/* One row of pill tabs: scrolls sideways, no scrollbar, fades out at the right edge. */
+/* Scroll with wheel, drag or touch without a visible scrollbar. */
 .settings-tabs {
   scrollbar-width: none;
   scroll-padding-inline: 16px;
-  -webkit-mask-image: linear-gradient(
-    to right,
-    transparent,
-    #000 12px,
-    #000 calc(100% - 28px),
-    transparent
-  );
-  mask-image: linear-gradient(
-    to right,
-    transparent,
-    #000 12px,
-    #000 calc(100% - 28px),
-    transparent
-  );
+  touch-action: pan-x;
+  cursor: grab;
+  user-select: none;
 }
 .settings-tabs::-webkit-scrollbar {
   display: none;
+}
+.settings-tabs:active {
+  cursor: grabbing;
 }
 
 /* The active tab or segment sits on the popover surface and lifts off the row. */

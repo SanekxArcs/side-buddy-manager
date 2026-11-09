@@ -3,7 +3,7 @@ import { treeIndex } from './tree-index';
 export type Tile = { x: number; y: number; w: number; h: number };
 export const DEFAULT_GRID = { columns: 7, rows: 2 };
 export function gridConfig(node: TreeNode) {
-  return node.pinGrid ?? DEFAULT_GRID;
+  return { ...DEFAULT_GRID, ...node.pinGrid, keepAspect: node.pinGrid?.keepAspect ?? true };
 }
 export function overlaps(a: Tile, b: Tile) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
@@ -49,12 +49,19 @@ export function pinLayout(s: State, workspaceId: string, priority?: string, inde
 function integer(v: number, min: number, max: number) {
   return Number.isInteger(v) && v >= min && v <= max;
 }
-export function configureGrid(s: State, id: string, columns: number, rows: number) {
+export function configureGrid(
+  s: State,
+  id: string,
+  columns: number,
+  rows: number,
+  keepAspect?: boolean,
+) {
   const node = getNode(s, id);
   if (node.type !== 'workspace') throw Error('Choose a workspace.');
   if (!integer(columns, 2, 12) || !integer(rows, 1, 24))
     throw Error('Use 2–12 columns and 1–24 rows.');
-  node.pinGrid = { columns, rows };
+  const aspect = keepAspect ?? node.pinGrid?.keepAspect;
+  node.pinGrid = { columns, rows, ...(aspect !== undefined ? { keepAspect: aspect } : {}) };
   persistLayout(s, id);
 }
 function persistLayout(s: State, id: string, priority?: string) {

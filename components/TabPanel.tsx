@@ -9,6 +9,7 @@ import { folderSections, isArchived, type FolderRow } from '../core/folder-archi
 import { PinGrid, PinGridSettings } from './PinGrid';
 import { pinLayout } from '../core/pin-grid';
 import { ActivityTracker } from './ActivityTracker';
+import BookmarkManager from './bookmarks/BookmarkManager';
 import { ProjectFocus } from './ProjectFocus';
 import { useActivity } from '../lib/use-activity';
 import { formatActivity } from '../core/activity';
@@ -40,6 +41,7 @@ import {
   ChevronDown,
   ChevronRight,
   Clock3,
+  Bookmark,
   Folder,
   FolderPlus,
   FolderUp,
@@ -84,7 +86,7 @@ import { request } from '../lib/panel-request';
 import { useFollowActive } from '../lib/use-follow-active';
 import { IconButton, CompactSelect } from './CompactControls';
 import { Row, RootDrop, RowPointerSensor, TabFavicon } from './TreeRow';
-import { MediaButtons, MediaMenu } from './MediaControls';
+import { MediaButtons, MediaMenu, TabVolumeBar } from './MediaControls';
 import { useMediaControls, useMediaTabs } from '../lib/media';
 import { PinnedTab } from './PinnedTab';
 import { ItemDetails } from './ItemDetails';
@@ -144,7 +146,13 @@ export default function TabPanel() {
   useEffect(() => {
     localStorage.setItem('nested-archive-expanded', JSON.stringify(archiveExpanded));
   }, [archiveExpanded]);
-  const [panelView, setPanelView] = useState<'tabs' | 'tracker'>('tabs');
+  const [panelView, setPanelView] = useState<'tabs' | 'tracker' | 'bookmarks'>(() =>
+    location.hash.startsWith('#bookmarks')
+      ? 'bookmarks'
+      : location.hash.startsWith('#tracker')
+        ? 'tracker'
+        : 'tabs',
+  );
   const [state, setState] = useState<PanelState>();
   const [active, setActive] = useState(() => localStorage.getItem('nested-workspace') || INBOX);
   const [checked, setChecked] = useState<Set<string>>(new Set());
@@ -159,11 +167,13 @@ export default function TabPanel() {
   const [bulkTarget, setBulkTarget] = useState(INBOX);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [dragPin, setDragPin] = useState<string>();
+  const [nativePinTarget, setNativePinTarget] = useState<string>();
   const [dragRow, setDragRow] = useState<string>();
   const [statusRequest, setStatusRequest] = useState(0);
   const [backupRequest, setBackupRequest] = useState(0);
   const [duplicateRequest, setDuplicateRequest] = useState(0);
   const [workBuddyRequest, setWorkBuddyRequest] = useState(0);
+  const [sectionRequest, setSectionRequest] = useState<{ section: string; at: number }>();
   const [incomingFullFile, setIncomingFullFile] = useState<File>();
   // A short confirmation after a tree change, with Undo while the change can be undone.
   const [toast, setToast] = useState<{ id: number; message: string; undo: boolean }>();
@@ -901,6 +911,7 @@ export default function TabPanel() {
         busy={busy}
         run={run}
         onMove={moveDraggedTab}
+        onTarget={setNativePinTarget}
         onActive={(id) => {
           setDetailsId(undefined);
           setDragPin(id && gridLayout.tiles.has(id) ? id : undefined);
@@ -953,7 +964,18 @@ export default function TabPanel() {
           )}
         </p>
 
-        {panelView === 'tracker' ? (
+        {panelView === 'bookmarks' ? (
+          <m.div
+            key="bookmarks"
+            className="flex min-h-0 flex-1 flex-col"
+            initial={{ opacity: 0, x: 12 }}
+            animate={{ opacity: 1, x: 0 }}
+          >
+            <BookmarkManager
+              onOpenSettings={(section) => setSectionRequest({ section, at: Date.now() })}
+            />
+          </m.div>
+        ) : panelView === 'tracker' ? (
           <m.div
             key="tracker"
             className="flex min-h-0 flex-1 flex-col"
@@ -985,6 +1007,7 @@ export default function TabPanel() {
             animate={{ opacity: 1, x: 0 }}
           >
             <section className="shrink-0 space-y-1 px-2 pt-2 pb-1.5">
+              {state.showWorkspacePicker !== false && (
               <div className="flex items-center gap-0.5">
                 <CompactSelect
                   label={t('Workspace')}
@@ -1044,6 +1067,7 @@ export default function TabPanel() {
                   <Plus className="size-3.5" />
                 </IconButton>
               </div>
+              )}
 
               <div className="flex items-center justify-between gap-2 pl-2">
                 <span
@@ -1053,6 +1077,14 @@ export default function TabPanel() {
                   <span className="size-1.5 shrink-0 rounded-full bg-primary" />
                   {t('{0} live', [liveCount])}, {t('{0} saved', [savedCount])}
                 </span>
+                {state.showWorkspacePicker === false && (
+                  <WindowsOverview
+                    state={state}
+                    busy={busy}
+                    focusedWindowId={focusedWindowId}
+                    run={run}
+                  />
+                )}
                 {players.length > 0 && (
                   <span className="media-host flex shrink-0 items-center">
                     {mediaControls && lead && (
@@ -1094,31 +1126,41 @@ export default function TabPanel() {
                           )}
                         </Button>
                       </PopoverTrigger>
-                      <PopoverContent align="end" className="w-72 space-y-1 p-2">
+                      <PopoverContent
+                        align="end"
+                        className="flex max-h-[min(28rem,var(--radix-popover-content-available-height))] w-72 flex-col gap-1 overflow-y-auto p-2"
+                      >
                         <p className="text-[11px] font-medium">{t('Playing sound')}</p>
                         {players.map(({ n, b }) => (
-                          <div key={n.id} className="flex items-center gap-1">
-                            <Button
-                              variant="ghost"
-                              size="xs"
-                              className="h-auto min-w-0 flex-1 justify-start gap-2 py-1 text-[11px]"
-                              onClick={() => goToSound(n.id)}
-                            >
-                              <TabFavicon node={n} />
-                              <span className="min-w-0 flex-1 truncate text-left">{n.title}</span>
-                              <span className="shrink-0 text-[10px] text-muted-foreground">
-                                {workspace(state, n.id).title}
-                              </span>
-                            </Button>
-                            {mediaControls && (
-                              <span className="media-always">
-                                <MediaButtons
-                                  tabId={b.tabId}
-                                  playing={!!b.audible}
-                                  onError={mediaError}
-                                />
-                              </span>
-                            )}
+                          <div key={b.tabId} className="flex flex-col gap-0.5">
+                            <div className="flex items-center gap-1">
+                              <Button
+                                variant="ghost"
+                                size="xs"
+                                className="h-auto min-w-0 flex-1 justify-start gap-2 py-1 text-[11px]"
+                                onClick={() => goToSound(n.id)}
+                              >
+                                <TabFavicon node={n} />
+                                <span className="min-w-0 flex-1 truncate text-left">{n.title}</span>
+                                <span className="shrink-0 text-[10px] text-muted-foreground">
+                                  {workspace(state, n.id).title}
+                                </span>
+                              </Button>
+                              {mediaControls && (
+                                <span className="media-always">
+                                  <MediaButtons
+                                    tabId={b.tabId}
+                                    playing={!!b.audible}
+                                    onError={mediaError}
+                                  />
+                                </span>
+                              )}
+                            </div>
+                            <TabVolumeBar
+                              tabId={b.tabId}
+                              title={n.title}
+                              controls={mediaControls}
+                            />
                           </div>
                         ))}
                       </PopoverContent>
@@ -1475,6 +1517,8 @@ export default function TabPanel() {
                       state={state}
                       workspaceId={current.id}
                       dragging={!!dragPin}
+                      draggedId={dragPin}
+                      nativeTarget={nativePinTarget}
                     >
                       <AnimatePresence initial={false}>
                         {pinned.map((n) => (
@@ -1768,7 +1812,20 @@ export default function TabPanel() {
               >
                 {panelView === 'tabs' && <Pill id="panel-view" />}
                 <ListTree className="size-3.5" />
-                {t('Tabs')}
+                {panelView === 'tabs' ? t('Tabs') : <span className="sr-only">{t('Tabs')}</span>}
+              </Button>
+              <Button
+                size="xs"
+                variant="ghost"
+                className="relative isolate h-7 gap-1.5 rounded-md px-2 text-xs hover:bg-transparent aria-pressed:text-foreground"
+                aria-pressed={panelView === 'bookmarks'}
+                onClick={() => setPanelView('bookmarks')}
+              >
+                {panelView === 'bookmarks' && <Pill id="panel-view" />}
+                <Bookmark className="size-3.5" />
+                <span className={panelView === 'bookmarks' ? undefined : 'sr-only'}>
+                  {t('Bookmarks')}
+                </span>
               </Button>
               <Button
                 size="xs"
@@ -1781,7 +1838,9 @@ export default function TabPanel() {
               >
                 {panelView === 'tracker' && <Pill id="panel-view" />}
                 <Clock3 className="size-3.5" />
-                {t('Tracker')}
+                <span className={panelView === 'tracker' ? undefined : 'sr-only'}>
+                  {t('Tracker')}
+                </span>
                 {showClock && (
                   <span
                     className="text-[10px] tabular-nums text-muted-foreground"
@@ -1835,6 +1894,7 @@ export default function TabPanel() {
                 backupRequest={backupRequest}
                 duplicateRequest={duplicateRequest}
                 workBuddyRequest={workBuddyRequest}
+                sectionRequest={sectionRequest}
                 incomingFullFile={incomingFullFile}
                 onIncomingConsumed={() => setIncomingFullFile(undefined)}
                 statusRequest={statusRequest}

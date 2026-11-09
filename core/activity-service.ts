@@ -19,11 +19,159 @@ import {
   type ActivityPage,
   type ActivityCursor,
   type ActivitySummary,
+  type ActivityHop,
+  type AmbientReason,
+  type HopEnd,
+  type HopKind,
+  INDEPENDENT_HOPS,
+  hopEnd,
 } from './activity';
 import { Engine } from './engine';
 import { AI_ORIGIN, DEFAULT_AI, generateJSON } from './ai';
 import type { ActivityBackup } from './full-backup-format';
+type Origin = { kind: HopKind | 'new'; fromTabId?: number; used?: boolean };
+type Ambient = { key: string; reason: AmbientReason; page: ActivityPage };
+/** A hop after a longer pause starts fresh instead of linking to whatever was last open. */
+const HOP_MEMORY_MS = 30 * 60000;
+const NAVIGATION: Record<string, HopKind> = {
+  link: 'link',
+  form_submit: 'link',
+  manual_subframe: 'link',
+  typed: 'typed',
+  auto_toplevel: 'typed',
+  start_page: 'typed',
+  keyword: 'search',
+  keyword_generated: 'search',
+  generated: 'search',
+  auto_bookmark: 'bookmark',
+};
 export class ActivityService {
+  /** How each tab got its current page; in memory, so a worker restart only loses detail. */
+  private origins = new Map<number, Origin>();
+  private lastByTab = new Map<number, HopEnd>();
+  private webNavigation = false;
+  noteCreated(tabId: number, openerTabId?: number) {
+    this.origins.set(
+      tabId,
+      openerTabId !== undefined ? { kind: 'opened', fromTabId: openerTabId } : { kind: 'new' },
+    );
+  }
+  /** chrome.webNavigation.onCommitted, when the optional permission is granted. */
+  noteNavigation(tabId: number, transition: string, qualifiers: string[]) {
+    if (transition === 'reload') return;
+    this.webNavigation = true;
+    const prior = this.origins.get(tabId);
+    let kind: HopKind = qualifiers.includes('forward_back')
+      ? 'back'
+      : (NAVIGATION[transition] ?? 'link');
+    if (kind === 'link' && qualifiers.includes('from_address_bar')) kind = 'typed';
+    // A tab opened from a link keeps that origin for its first page.
+    if (prior && !prior.used && prior.kind === 'opened' && kind === 'link') return;
+    this.origins.set(tabId, { kind });
+  }
+  /** Without webNavigation an address change only tells a fresh tab's first page apart. */
+  noteUrl(tabId: number) {
+    if (this.webNavigation) return;
+    const prior = this.origins.get(tabId);
+    if (prior?.used) this.origins.delete(tabId);
+    else if (prior?.kind === 'new') this.origins.set(tabId, { kind: 'typed' });
+  }
+  forgetTab(tabId: number) {
+    this.origins.delete(tabId);
+    this.lastByTab.delete(tabId);
+  }
+  private hop(
+    state: TrackerMeta,
+    prior: ActivityPage | undefined,
+    next: ActivityPage,
+    now: number,
+  ): ActivityHop | null {
+    const recent =
+      state.lastFocused && now - state.lastFocused.at <= HOP_MEMORY_MS ? state.lastFocused : undefined;
+    const last = prior ? hopEnd(prior) : recent?.page;
+    const to = hopEnd(next);
+    if (last && last.tabId === to.tabId && last.url === to.url) return null;
+    const origin = this.origins.get(next.tabId);
+    let kind: HopKind, from: HopEnd | null;
+    if (origin && !origin.used) {
+      origin.used = true;
+      if (origin.kind === 'new' || INDEPENDENT_HOPS.includes(origin.kind)) {
+        kind = origin.kind === 'new' ? 'typed' : origin.kind;
+        from = null;
+      } else if (origin.kind === 'opened') {
+        kind = 'opened';
+        from =
+          (origin.fromTabId !== undefined && this.lastByTab.get(origin.fromTabId)) || last || null;
+      } else {
+        kind = origin.kind;
+        from = this.lastByTab.get(next.tabId) ?? last ?? null;
+      }
+    } else if (last) {
+      kind = last.tabId === to.tabId ? 'link' : 'switch';
+      from = last;
+    } else {
+      kind = 'typed';
+      from = null;
+    }
+    if (from && from.tabId === to.tabId && from.url === to.url) return null;
+    const gap = !prior && state.lastFocused ? now - state.lastFocused.at : 0;
+    return {
+      id: crypto.randomUUID(),
+      day: localDay(now),
+      at: now,
+      kind,
+      from,
+      to,
+      ...(gap > 90000 ? { gap } : {}),
+    };
+  }
+  /**
+   * Tabs that play sound while something else has the focus, and tabs showing in other
+   * Chrome windows while you work in Chrome.
+   */
+  private async ambientPages(
+    settings: TrackerMeta['settings'],
+    focused: ActivityPage | null,
+    idle: string | undefined,
+  ): Promise<Ambient[]> {
+    if (!settings.enabled || !settings.recordBackground || !idle || idle === 'locked') return [];
+    const [tabs, windows] = await Promise.all([
+      chrome.tabs.query({}),
+      chrome.windows.getAll({ windowTypes: ['normal'] }),
+    ]);
+    const shown = new Set(
+      windows.filter((w) => w.state !== 'minimized' && !w.incognito).map((w) => w.id),
+    );
+    const result: Ambient[] = [];
+    for (const tab of tabs) {
+      if (tab.id === undefined || tab.id === focused?.tabId || tab.incognito) continue;
+      const reason: AmbientReason | undefined =
+        tab.audible && !tab.mutedInfo?.muted
+          ? 'audio'
+          : focused && tab.active && shown.has(tab.windowId)
+            ? 'visible'
+            : undefined;
+      if (!reason) continue;
+      const raw = tab.url ?? '';
+      const domain = webDomain(raw);
+      const url = domain ? activityAddress(raw, settings) : null;
+      if (!url) continue;
+      const context = await this.engine.tabContext(tab.id);
+      result.push({
+        key: `${tab.id}|${url}|${reason}`,
+        reason,
+        page: {
+          tabId: tab.id,
+          url,
+          title: settings.urlMode === 'domain' ? domain : (tab.title || url).slice(0, 500),
+          domain,
+          ...context,
+        },
+      });
+      if (result.length >= 12) break;
+    }
+    return result;
+  }
   private recoveryBlocked = false;
   blockForRecovery() {
     this.recoveryBlocked = true;
@@ -67,9 +215,10 @@ export class ActivityService {
   }
   private async page(
     settings: TrackerMeta['settings'],
+    idle: string | undefined,
   ): Promise<{ page: ActivityPage | null; status: string }> {
     if (!settings.enabled) return { page: null, status: 'Paused' };
-    if ((await chrome.idle.queryState(settings.idleSeconds)) !== 'active')
+    if (idle !== 'active')
       return { page: null, status: 'Idle or locked' };
     const window = await chrome.windows.getLastFocused({ windowTypes: ['normal'] });
     if (!window.focused || window.incognito) return { page: null, status: 'Chrome is not focused' };
@@ -96,11 +245,18 @@ export class ActivityService {
     };
   }
   private async observed(settings: TrackerMeta['settings']) {
+    let result: { page: ActivityPage | null; status: string };
+    let idle: string | undefined;
     try {
-      return await this.page(settings);
+      if (settings.enabled) idle = await chrome.idle.queryState(settings.idleSeconds);
+      result = await this.page(settings, idle);
     } catch {
-      return { page: null, status: 'Waiting for a Chrome window' };
+      result = { page: null, status: 'Waiting for a Chrome window' };
     }
+    const ambient = await this.ambientPages(settings, result.page, idle).catch(
+      () => [] as Ambient[],
+    );
+    return { ...result, ambient };
   }
   private async commit(
     state: TrackerMeta,
@@ -108,13 +264,45 @@ export class ActivityService {
     status: string,
     now: number,
     cutoff = now,
+    ambient?: Ambient[],
   ) {
     const prior = state.cursor;
     if (prior && now < prior.since) {
       now = prior.since;
       cutoff = Math.max(cutoff, prior.since);
     }
-    await this.db.transaction('rw', this.db.meta, this.db.intervals, async () => {
+    const tables = [this.db.meta, this.db.intervals, this.db.hops, this.db.ambient];
+    await this.db.transaction('rw', tables, async () => {
+      const priorAmbient = state.ambient ?? [];
+      for (const c of priorAmbient) {
+        if (c.session !== this.session) continue;
+        for (const part of splitActivity(c, cutoff)) {
+          const row = { ...part, reason: c.reason };
+          const existing = await this.db.ambient.get(row.id);
+          if (existing && existing.end === row.start) row.start = existing.start;
+          await this.db.ambient.put(row);
+        }
+      }
+      // Without a fresh look (a panel read) the same background tabs carry on.
+      const nextAmbient =
+        ambient ?? priorAmbient.map((c) => ({ key: c.key, reason: c.reason, page: c.page }));
+      state.ambient = nextAmbient.map((a) => {
+        const old = priorAmbient.find(
+          (c) =>
+            c.key === a.key &&
+            c.session === this.session &&
+            now >= c.since &&
+            now - c.since <= 90000,
+        );
+        return {
+          id: old?.id ?? crypto.randomUUID(),
+          key: a.key,
+          reason: a.reason,
+          since: now,
+          page: a.page,
+          session: this.session,
+        };
+      });
       if (prior?.session === this.session) {
         for (const part of splitActivity(prior, cutoff)) {
           const existing = await this.db.intervals.get(part.id);
@@ -137,6 +325,15 @@ export class ActivityService {
             session: this.session,
           }
         : null;
+      if (next && !continuous && state.settings.recordPaths) {
+        const hop = this.hop(state, prior?.session === this.session ? prior.page : undefined, next, now);
+        if (hop) await this.db.hops.put(hop);
+      }
+      if (next) {
+        this.lastByTab.set(next.tabId, hopEnd(next));
+        state.lastFocused = { page: hopEnd(next), at: now };
+      } else if (prior?.session === this.session)
+        state.lastFocused = { page: hopEnd(prior.page), at: Math.min(now, cutoff) };
       state.cursor = cursor;
       state.status = status;
       await this.db.meta.put(state);
@@ -145,8 +342,8 @@ export class ActivityService {
   capture(now = Date.now()) {
     return this.serial(async () => {
       const state = await this.state();
-      const { page, status } = await this.observed(state.settings);
-      await this.commit(state, page, status, now);
+      const { page, status, ambient } = await this.observed(state.settings);
+      await this.commit(state, page, status, now, now, ambient);
       await this.prune(state, now);
     });
   }
@@ -158,7 +355,8 @@ export class ActivityService {
     return this.serial(async () => {
       const state = await this.state();
       const current = await this.observed(state.settings);
-      await this.commit(state, current.page, current.status, Date.now());
+      const at = Date.now();
+      await this.commit(state, current.page, current.status, at, at, current.ambient);
       const data = await this.db.transaction(
         'r',
         this.db.meta,
@@ -183,14 +381,13 @@ export class ActivityService {
     const old = await this.state();
     await this.db.transaction(
       'rw',
-      this.db.meta,
-      this.db.intervals,
-      this.db.summaries,
-      this.db.previews,
+      [this.db.meta, this.db.intervals, this.db.summaries, this.db.previews, this.db.hops, this.db.ambient],
       async () => {
         await this.db.intervals.clear();
         await this.db.summaries.clear();
         await this.db.previews.clear();
+        await this.db.hops.clear();
+        await this.db.ambient.clear();
         await this.db.intervals.bulkPut(next.intervals);
         await this.db.summaries.bulkPut(next.summaries);
         await this.db.meta.put({
@@ -223,8 +420,10 @@ export class ActivityService {
       'rw',
       this.db.intervals,
       this.db.summaries,
-      this.db.previews,
+      this.db.previews, this.db.hops, this.db.ambient,
       async () => {
+        await this.db.hops.where('day').below(cutoff).delete();
+        await this.db.ambient.where('day').below(cutoff).delete();
         await this.db.intervals.where('day').below(cutoff).delete();
         await this.db.summaries.where('day').below(cutoff).delete();
         await this.db.previews.where('day').below(cutoff).delete();
@@ -316,7 +515,7 @@ export class ActivityService {
           await this.commit(state, state.cursor.page, state.status, now);
       } else {
         const current = await this.observed(state.settings);
-        await this.commit(state, current.page, current.status, now);
+        await this.commit(state, current.page, current.status, now, now, current.ambient);
         await this.prune(state, now);
       }
       if (type === 'trackerSummaryPreview') {
@@ -384,6 +583,8 @@ export class ActivityService {
           current: state.cursor?.page ?? null,
           days: days.reverse(),
           rows,
+          hops: await this.db.hops.where('day').equals(day!).sortBy('at'),
+          ambient: await this.db.ambient.where('day').equals(day!).sortBy('start'),
           summary,
           summaryStale,
         };
@@ -393,9 +594,11 @@ export class ActivityService {
         state.privacyEpoch = (state.privacyEpoch ?? 0) + 1;
         await this.db.previews.clear();
         state.cursor = null;
+        state.ambient = [];
+        state.lastFocused = undefined;
         chrome.idle.setDetectionInterval(state.settings.idleSeconds);
         const next = await this.observed(state.settings);
-        await this.commit(state, next.page, next.status, now);
+        await this.commit(state, next.page, next.status, now, now, next.ambient);
         await this.prune(state, now, true);
         return true;
       }
@@ -411,18 +614,21 @@ export class ActivityService {
         state.privacyEpoch = (state.privacyEpoch ?? 0) + 1;
         await this.db.transaction(
           'rw',
-          this.db.intervals,
-          this.db.summaries,
-          this.db.meta,
-          this.db.previews,
+          [this.db.intervals, this.db.summaries, this.db.meta, this.db.previews, this.db.hops, this.db.ambient],
           async () => {
             if (all) {
               await this.db.intervals.clear();
               await this.db.summaries.clear();
+              await this.db.hops.clear();
+              await this.db.ambient.clear();
             } else {
               await this.db.intervals.where('day').equals(day!).delete();
               await this.db.summaries.delete(day!);
+              await this.db.hops.where('day').equals(day!).delete();
+              await this.db.ambient.where('day').equals(day!).delete();
             }
+            state.ambient = [];
+            state.lastFocused = undefined;
             await this.db.previews.clear();
             if (state.cursor) {
               state.cursor.id = crypto.randomUUID();

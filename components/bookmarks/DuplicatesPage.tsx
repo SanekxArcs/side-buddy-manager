@@ -1,0 +1,306 @@
+import { useMemo, useState } from 'react';
+import { CheckCircle2, ExternalLink, Sparkles, Trash2 } from 'lucide-react';
+import { removeWithUndo } from '../../components/bookmarks/actions';
+import { Page } from '../../components/bookmarks/page';
+import { toast } from '../../components/bookmarks/toaster';
+import { Button } from '../../components/bookmarks/ui/button';
+import { ConfirmDialog } from '../../components/bookmarks/ui/dialog';
+import { Badge, EmptyState, Favicon, Segmented } from '../../components/bookmarks/ui/misc';
+import { resolveDuplicates, type DuplicateDecision } from '../../lib/bookmarks/ai';
+import { displayUrl, openUrl, type Bookmark, type BookmarkIndex } from '../../lib/bookmarks/bookmarks';
+import { findDuplicates, redundantCount, type DuplicateGroup, type DuplicateKind } from '../../lib/bookmarks/duplicates';
+import { AIError, errorMessage } from '../../lib/bookmarks/gemini';
+import type { Settings } from '../../lib/bookmarks/settings';
+import { cn } from '../../lib/bookmarks/utils';
+import { t } from '../../lib/i18n';
+
+const KIND_INFO: Record<DuplicateKind, { label: string; description: string }> = {
+  exact: {
+    label: 'Exact',
+    description:
+      'Same page, ignoring http/https, www, trailing slashes and tracking parameters.',
+  },
+  similar: {
+    label: 'Similar',
+    description:
+      'Same address with different query parameters. Often the same page, sometimes not.',
+  },
+  site: {
+    label: 'Same site',
+    description:
+      'Many bookmarks from one website. Not duplicates, but worth a look when cleaning up.',
+  },
+};
+
+const COLLAPSED_ITEMS = 6;
+
+export function DuplicatesPage({
+  index,
+  settings,
+  onOpenSettings,
+}: {
+  index: BookmarkIndex;
+  settings: Settings;
+  onOpenSettings?: () => void;
+}) {
+  const groups = useMemo(() => findDuplicates(index.bookmarks), [index]);
+  const [kind, setKind] = useState<DuplicateKind>('exact');
+  const [confirmAll, setConfirmAll] = useState(false);
+  const counts = useMemo(
+    () => ({
+      exact: groups.filter((g) => g.kind === 'exact').length,
+      similar: groups.filter((g) => g.kind === 'similar').length,
+      site: groups.filter((g) => g.kind === 'site').length,
+    }),
+    [groups],
+  );
+  const visible = groups.filter((g) => g.kind === kind);
+  const redundant = redundantCount(groups);
+
+  // Keep the oldest copy of each exact duplicate.
+  const removeAllExact = () =>
+    removeWithUndo(
+      groups.filter((g) => g.kind === 'exact').flatMap((g) => g.items.slice(1).map((b) => b.id)),
+    );
+
+  return (
+    <>
+      <Page
+        title={t('Duplicates')}
+        description={t('Find bookmarks saved more than once and keep just one copy.')}
+        actions={
+          redundant ? (
+            <Button variant="danger" onClick={() => setConfirmAll(true)}>
+              <Trash2 /> {t('Remove duplicates ({0})', [redundant])}
+            </Button>
+          ) : null
+        }
+      >
+        <div className="mb-4 space-y-2">
+          <Segmented
+            value={kind}
+            onChange={setKind}
+            options={(Object.keys(KIND_INFO) as DuplicateKind[]).map((k) => ({
+              value: k,
+              label: `${t(KIND_INFO[k].label)} · ${counts[k]}`,
+            }))}
+          />
+          <p className="text-xs text-muted-foreground">{t(KIND_INFO[kind].description)}</p>
+        </div>
+
+        {visible.length ? (
+          <div className="space-y-3">
+            {visible.map((g) => (
+              <GroupCard
+                key={g.key}
+                group={g}
+                settings={settings}
+                index={index}
+                onOpenSettings={onOpenSettings}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-xl border border-border">
+            <EmptyState
+              className="py-16"
+              icon={<CheckCircle2 />}
+              title={t('No duplicates here')}
+            >
+              {kind === 'exact'
+                ? t('Every bookmark points to a unique page.')
+                : t('Nothing to review here.')}
+            </EmptyState>
+          </div>
+        )}
+      </Page>
+
+      <ConfirmDialog
+        open={confirmAll}
+        onOpenChange={setConfirmAll}
+        title={t('Remove {0} duplicates?', [redundant])}
+        description={t(
+          'The oldest copy of each bookmark is kept. You can undo this right after.',
+        )}
+        confirmLabel={t('Remove duplicates')}
+        destructive
+        onConfirm={removeAllExact}
+      />
+    </>
+  );
+}
+
+function GroupCard({
+  group,
+  settings,
+  index,
+  onOpenSettings,
+}: {
+  group: DuplicateGroup;
+  settings: Settings;
+  index: BookmarkIndex;
+  onOpenSettings?: () => void;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const [decision, setDecision] = useState<DuplicateDecision | null>(null);
+  const [asking, setAsking] = useState(false);
+  const items = expanded ? group.items : group.items.slice(0, COLLAPSED_ITEMS);
+  const hidden = group.items.length - items.length;
+  // Only exact groups are safe to collapse to one copy without reading each link.
+  const exact = group.kind === 'exact';
+
+  const keepOnly = (keep: Bookmark) =>
+    removeWithUndo(group.items.filter((b) => b.id !== keep.id).map((b) => b.id));
+
+  const askAI = async () => {
+    if (!settings.apiKey) {
+      toast.error(t('Gemini API key needed'), {
+        action: onOpenSettings
+          ? { label: t('Settings'), onClick: onOpenSettings }
+          : undefined,
+      });
+      return;
+    }
+    setAsking(true);
+    try {
+      setDecision(await resolveDuplicates({ settings, index }, group.items));
+    } catch (err) {
+      if (!(err instanceof AIError && err.kind === 'aborted'))
+        toast.error(t('AI couldn’t decide'), { description: errorMessage(err) });
+    } finally {
+      setAsking(false);
+    }
+  };
+
+  return (
+    <section className="overflow-hidden rounded-xl border border-border">
+      <header className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-border bg-card px-3 py-1.5">
+        <Favicon url={group.items[0]!.url} />
+        <span
+          className="min-w-0 flex-1 basis-32 truncate font-mono text-xs text-muted-foreground"
+          title={group.label}
+        >
+          {group.label}
+        </span>
+        <Badge>{group.items.length}</Badge>
+        {exact ? (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => keepOnly(group.items[0]!)}
+            title={t('Keep the oldest copy, remove the rest')}
+          >
+            {t('Keep oldest')}
+          </Button>
+        ) : null}
+        {group.kind !== 'site' ? (
+          <Button size="sm" variant="ghost" onClick={askAI} loading={asking}>
+            {asking ? null : <Sparkles className="text-primary" />}
+            {t('Ask AI')}
+          </Button>
+        ) : null}
+      </header>
+
+      {decision ? (
+        <div className="flex flex-wrap items-start gap-x-3 gap-y-2 border-b border-border bg-primary/10 px-3 py-2.5 text-sm animate-in">
+          <Sparkles className="mt-0.5 size-4 shrink-0 text-primary" />
+          <div className="min-w-0 flex-1 basis-40">
+            <p>
+              {decision.removeIds.length
+                ? t('Keep “{0}” and remove {1} others.', [
+                    index.bookmarkById.get(decision.keepId)?.title || t('one copy'),
+                    decision.removeIds.length,
+                  ])
+                : t('Keep “{0}”. Nothing to remove.', [
+                    index.bookmarkById.get(decision.keepId)?.title || t('one copy'),
+                  ])}
+            </p>
+            {decision.reason ? (
+              <p className="mt-0.5 text-xs text-muted-foreground">{decision.reason}</p>
+            ) : null}
+          </div>
+          <Button size="sm" onClick={() => setDecision(null)}>
+            {t('Dismiss')}
+          </Button>
+          {decision.removeIds.length ? (
+            <Button
+              size="sm"
+              variant="primary"
+              onClick={() => removeWithUndo(decision.removeIds).then(() => setDecision(null))}
+            >
+              {t('Apply')}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+
+      <ul>
+        {items.map((b) => {
+          const keep = decision?.keepId === b.id;
+          const remove = decision?.removeIds.includes(b.id);
+          return (
+            <li
+              key={b.id}
+              className={cn(
+                'group flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-3 py-1.5 last:border-b-0',
+                remove && 'opacity-50',
+              )}
+            >
+              <div className="min-w-0 flex-1 basis-40">
+                <div className="flex items-center gap-2">
+                  <span className="truncate text-sm">{b.title || displayUrl(b.url)}</span>
+                  {keep ? (
+                    <Badge tone="success">{t('Keep')}</Badge>
+                  ) : remove ? (
+                    <Badge>{t('Remove')}</Badge>
+                  ) : null}
+                </div>
+                <p className="truncate text-xs text-muted-foreground">
+                  {b.path}
+                  {group.kind !== 'exact' ? <> · {displayUrl(b.url)}</> : null}
+                </p>
+              </div>
+              <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-0.5 text-muted-foreground">
+                {exact ? (
+                  <Button size="sm" variant="ghost" onClick={() => keepOnly(b)}>
+                    {t('Keep only this')}
+                  </Button>
+                ) : null}
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  icon
+                  title={t('Open')}
+                  aria-label={t('Open')}
+                  onClick={() => openUrl(b.url)}
+                >
+                  <ExternalLink />
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  icon
+                  title={t('Delete')}
+                  aria-label={t('Delete')}
+                  className="hover:text-destructive"
+                  onClick={() => removeWithUndo([b.id])}
+                >
+                  <Trash2 />
+                </Button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {hidden > 0 ? (
+        <button
+          type="button"
+          onClick={() => setExpanded(true)}
+          className="w-full border-t border-border px-4 py-2 text-left text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+        >
+          {t('Show {0} more', [hidden])}
+        </button>
+      ) : null}
+    </section>
+  );
+}

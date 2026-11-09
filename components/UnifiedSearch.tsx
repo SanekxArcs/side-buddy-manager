@@ -172,6 +172,42 @@ export function UnifiedSearch({
             first?.focus();
           }
         }
+        if (
+          (e.key === 'ArrowLeft' || e.key === 'ArrowRight') &&
+          !e.altKey &&
+          !e.ctrlKey &&
+          !e.metaKey &&
+          !e.shiftKey
+        ) {
+          const target = e.target as HTMLElement;
+          const field = input.current;
+          // Preserve caret movement inside a query; at its edges arrows switch categories.
+          const atEdge =
+            target !== field ||
+            (field &&
+              field.selectionStart === field.selectionEnd &&
+              (e.key === 'ArrowLeft'
+                ? field.selectionStart === 0
+                : field.selectionEnd === field.value.length));
+          if (
+            atEdge &&
+            (target === field || target.closest('[data-search-filters], [role=option]'))
+          ) {
+            e.preventDefault();
+            const filters: SearchFilter[] = ['all', 'tabs', 'saved', 'bookmarks', 'projects'];
+            const next =
+              filters[
+                (filters.indexOf(filter) + (e.key === 'ArrowRight' ? 1 : -1) + filters.length) %
+                  filters.length
+              ]!;
+            setFilter(next);
+            if (target.closest('[data-search-filters]')) {
+              e.currentTarget
+                .querySelector<HTMLButtonElement>(`[data-search-filter="${next}"]`)
+                ?.focus();
+            }
+          }
+        }
         if (e.target !== input.current && !(e.target as Element).closest('[role=option]')) return;
         if (e.key === 'ArrowDown') {
           e.preventDefault();
@@ -207,7 +243,10 @@ export function UnifiedSearch({
           </Button>
         )}
       </div>
-      <div className="flex shrink-0 flex-wrap items-center gap-0.5 border-b px-2 py-1">
+      <div
+        data-search-filters
+        className="flex shrink-0 flex-wrap items-center gap-0.5 border-b px-2 py-1"
+      >
         {(
           [
             ['all', 'All'],
@@ -219,6 +258,7 @@ export function UnifiedSearch({
         ).map(([id, label]) => (
           <Button
             key={id}
+            data-search-filter={id}
             size="xs"
             variant="ghost"
             aria-pressed={filter === id}
@@ -229,68 +269,6 @@ export function UnifiedSearch({
             {t(label)}
           </Button>
         ))}
-      </div>
-      <div className="flex shrink-0 flex-wrap items-center gap-1 border-b px-2 py-1">
-        <Button
-          size="xs"
-          variant="ghost"
-          className="h-6 px-1 text-[11px]"
-          onClick={() => void bm.toggle()}
-        >
-          <Bookmark className="size-3" />
-          {bm.enabled ? t('Bookmarks on') : t('Include bookmarks')}
-        </Button>
-        {!aiReady && (
-          <Button
-            size="xs"
-            variant="ghost"
-            className="ml-auto h-6 px-1 text-[11px] text-muted-foreground"
-            title={t('Set up AI in Settings → AI to search by meaning.')}
-            onClick={() => setSettingsOpen(true)}
-          >
-            <Sparkles className="size-3" />
-            {t('Set up AI')}
-          </Button>
-        )}
-        {aiReady && (
-          <Button
-            size="xs"
-            variant="ghost"
-            className="ml-auto h-6 px-1 text-[11px]"
-            disabled={busy || query.trim().length < 2}
-            onClick={async () => {
-              setBusy(true);
-              setError('');
-              const q = query,
-                f = filter;
-              try {
-                const data = await featureRequest<{
-                  items: SearchItem[];
-                  considered: number;
-                  total: number;
-                }>({ type: 'aiSearch', query: q, filter: f });
-                setAI({ ...data, query: q, filter: f });
-              } catch (e) {
-                setError(String(e));
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            <Sparkles className="size-3" />
-            {busy ? t('Searching…') : t('Ask AI')}
-          </Button>
-        )}
-        {aiReady && (
-          <Button
-            size="icon-xs"
-            variant="ghost"
-            aria-label={t('AI search settings')}
-            onClick={() => setSettingsOpen(true)}
-          >
-            <Settings2 className="size-3.5" />
-          </Button>
-        )}
       </div>
       {(error || bm.error) && (
         <p role="alert" className="shrink-0 break-words px-3 py-2 text-[11px] text-destructive">
@@ -376,6 +354,68 @@ export function UnifiedSearch({
           </m.div>
         ))}
       </m.div>
+      <div className="flex shrink-0 flex-wrap items-center gap-1 border-t px-2 py-1">
+        <Button
+          size="xs"
+          variant="ghost"
+          className="h-6 px-1 text-[11px]"
+          onClick={() => void bm.toggle()}
+        >
+          <Bookmark className="size-3" />
+          {bm.enabled ? t('Bookmarks on') : t('Include bookmarks')}
+        </Button>
+        {!aiReady && (
+          <Button
+            size="xs"
+            variant="ghost"
+            className="ml-auto h-6 px-1 text-[11px] text-muted-foreground"
+            title={t('Set up AI in Settings → AI to search by meaning.')}
+            onClick={() => setSettingsOpen(true)}
+          >
+            <Sparkles className="size-3" />
+            {t('Set up AI')}
+          </Button>
+        )}
+        {aiReady && (
+          <Button
+            size="xs"
+            variant="ghost"
+            className="ml-auto h-6 px-1 text-[11px]"
+            disabled={busy || query.trim().length < 2}
+            onClick={async () => {
+              setBusy(true);
+              setError('');
+              const q = query,
+                f = filter;
+              try {
+                const data = await featureRequest<{
+                  items: SearchItem[];
+                  considered: number;
+                  total: number;
+                }>({ type: 'aiSearch', query: q, filter: f });
+                setAI({ ...data, query: q, filter: f });
+              } catch (e) {
+                setError(String(e));
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            <Sparkles className="size-3" />
+            {busy ? t('Searching…') : t('Ask AI')}
+          </Button>
+        )}
+        {aiReady && (
+          <Button
+            size="icon-xs"
+            variant="ghost"
+            aria-label={t('AI search settings')}
+            onClick={() => setSettingsOpen(true)}
+          >
+            <Settings2 className="size-3.5" />
+          </Button>
+        )}
+      </div>
       <footer className="flex shrink-0 flex-wrap justify-between gap-1 border-t px-3 py-2 text-[10px] text-muted-foreground">
         <span>{t('↑ ↓ navigate · Enter open · Esc close')}</span>
         <span>

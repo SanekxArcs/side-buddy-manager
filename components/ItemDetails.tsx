@@ -48,28 +48,18 @@ import { FolderStatusPicker } from './StatusSettings';
 import { Button } from './ui/button';
 import { Switch } from './ui/switch';
 
-/** A collapsible group of the item menu. Open or closed stays as the viewer left it. */
+/** Item controls are visible immediately; groups can be collapsed for this visit. */
 function MenuSection({
-  id,
   title,
   hint,
-  defaultOpen = false,
   children,
 }: {
   id: string;
   title: string;
   hint?: ReactNode;
-  defaultOpen?: boolean;
   children: ReactNode;
 }) {
-  const key = `item-menu:${id}`;
-  const [open, setOpen] = useState(() => {
-    try {
-      const saved = localStorage.getItem(key);
-      if (saved !== null) return saved === '1';
-    } catch {}
-    return defaultOpen;
-  });
+  const [open, setOpen] = useState(true);
   return (
     <div className="menu-section">
       <div className="flex items-center gap-2">
@@ -79,9 +69,6 @@ function MenuSection({
           className="menu-section-toggle"
           onClick={() => {
             setOpen(!open);
-            try {
-              localStorage.setItem(key, open ? '0' : '1');
-            } catch {}
           }}
         >
           <ChevronRight />
@@ -484,12 +471,7 @@ export function ItemDetails({
               <TabName node={n} run={run} />
               <IconFields node={n} run={run} />
             </MenuSection>
-            <MenuSection
-              id="tab-home"
-              title={t('Saved address')}
-              hint={homeState(n, state)}
-              defaultOpen={temporaryHome(n.home?.url ?? '')}
-            >
+            <MenuSection id="tab-home" title={t('Saved address')} hint={homeState(n, state)}>
               {n.home && (
                 <p className="menu-note">{t('The address this tab returns to after it closes.')}</p>
               )}
@@ -500,12 +482,7 @@ export function ItemDetails({
                 <PinTileSettings node={n} state={state} run={run} />
               </MenuSection>
             )}
-            <MenuSection
-              id="tab-notes"
-              title={t('Notes')}
-              hint={n.notes?.split('\n')[0]}
-              defaultOpen={!!n.notes}
-            >
+            <MenuSection id="tab-notes" title={t('Notes')} hint={n.notes?.split('\n')[0]}>
               <NotesField node={n} run={run} />
             </MenuSection>
             <MenuSection id="tab-more" title={t('More')}>
@@ -547,12 +524,7 @@ export function ItemDetails({
                 </>
               )}
             </MenuSection>
-            <MenuSection
-              id="folder-notes"
-              title={t('Notes')}
-              hint={n.notes?.split('\n')[0]}
-              defaultOpen={!!n.notes}
-            >
+            <MenuSection id="folder-notes" title={t('Notes')} hint={n.notes?.split('\n')[0]}>
               <NotesField node={n} run={run} />
             </MenuSection>
             {n.type === 'folder' && (

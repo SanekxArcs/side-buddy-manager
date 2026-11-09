@@ -22,6 +22,7 @@ export function NativeTabDrag(props: {
   run: (command: Command) => Promise<boolean>;
   onMove: (id: string, target: string, targetId: string) => void;
   onActive: (id?: string) => void;
+  onTarget: (target?: string) => void;
 }) {
   const latest = useRef(props);
   latest.current = props;
@@ -34,6 +35,7 @@ export function NativeTabDrag(props: {
     const clear = () => {
       indicator?.removeAttribute('data-native-drop');
       indicator = undefined;
+      latest.current.onTarget();
     };
     const targetAt = (e: DragEvent) => {
       const element = e.target instanceof Element ? e.target : null;
@@ -103,7 +105,9 @@ export function NativeTabDrag(props: {
       const target = targetAt(e);
       if (target) {
         indicator = target.element;
-        indicator.setAttribute('data-native-drop', target.target.split(':')[0]!);
+        latest.current.onTarget(target.target);
+        if (!target.target.startsWith('pin-cell:'))
+          indicator.setAttribute('data-native-drop', target.target.split(':')[0]!);
       }
       const scroll = (e.target as Element).closest<HTMLElement>('[data-testid="tab-list-scroll"]');
       if (scroll) {

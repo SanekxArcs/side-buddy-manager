@@ -243,6 +243,35 @@ try {
     );
     assert.ok(await panel.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   }
+  // The Map: recorded paths become sites and moves; it fits a narrow panel.
+  const paths = await command({ type: 'trackerRead', day: localDay });
+  assert.ok(paths.hops?.length >= 2, 'Navigation between pages is recorded as paths');
+  await panel.getByRole('button', { name: 'Map', exact: true }).click();
+  const map = panel.getByRole('group', { name: /sites, \d+ moves/ });
+  await map.waitFor();
+  await panel.getByRole('region', { name: 'Paths' }).waitFor();
+  for (const width of [240, 340]) {
+    await panel.setViewportSize({ width, height: 900 });
+    await panel.evaluate(
+      () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+    );
+    assert.ok(await panel.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  }
+  await map.getByRole('button', { name: /: .* focused$/ }).first().click();
+  await panel.getByText('Came from', { exact: true }).or(panel.getByText('Went to', { exact: true })).first().waitFor();
+  await mkdir(path.join(root, 'screenshots'), { recursive: true });
+  await panel.screenshot({ path: path.join(root, 'screenshots/activity-map.png'), fullPage: true });
+  // Once the map is open in its own tab, the same button closes that tab.
+  const mapTab = context.waitForEvent('page');
+  await panel.getByRole('button', { name: 'Open the map in a tab' }).click();
+  const fullMap = await mapTab;
+  await panel.bringToFront();
+  await panel.getByRole('button', { name: 'Close the map tab' }).click();
+  await fullMap.waitForEvent('close', { timeout: 10000 });
+  await panel.getByRole('button', { name: 'Open the map in a tab' }).waitFor();
+  await panel.getByRole('button', { name: 'Replay the day' }).click();
+  await panel.getByRole('button', { name: 'Pause replay' }).waitFor();
+  await panel.getByRole('button', { name: 'Pause replay' }).click();
   await panel.setViewportSize({ width: 320, height: 900 });
   await panel.getByRole('button', { name: 'Links', exact: true }).click();
   await worker.evaluate(async () => {

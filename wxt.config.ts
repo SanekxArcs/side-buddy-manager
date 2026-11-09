@@ -20,8 +20,9 @@ export default defineConfig({
       'activeTab',
       'scripting',
       'contextMenus',
+      'debugger',
     ],
-    optional_permissions: ['bookmarks'],
+    optional_permissions: ['bookmarks', 'notifications', 'webNavigation'],
     // Sites stay off-limits until Media controls is turned on and Chrome asks the user.
     optional_host_permissions: [
       'https://generativelanguage.googleapis.com/*',

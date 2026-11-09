@@ -17,7 +17,7 @@ export interface TreeNode {
   position: number;
   pinOrder?: number;
   pinTile?: { x: number; y: number; w: number; h: number };
-  pinGrid?: { columns: number; rows: number };
+  pinGrid?: { columns: number; rows: number; keepAspect?: boolean };
   expanded: boolean;
   color: Color;
   nativeEnabled: boolean;
@@ -141,6 +141,8 @@ export interface State {
   nestByOpener?: boolean;
   /** Tabs opened from a pinned tab gather in a folder named after the pin. Default on. */
   groupFromPins?: boolean;
+  /** Show the workspace picker row at the top of the panel. Default on. */
+  showWorkspacePicker?: boolean;
   /** The last stale-tab sweep: when it closed something and how much. */
   lastAutoClose?: { at: number; count: number };
   /** When the stale-tab sweep last ran; it runs at most once an hour. */
@@ -154,6 +156,7 @@ export const PREFERENCE_KEYS = [
   'switchToExisting',
   'nestByOpener',
   'groupFromPins',
+  'showWorkspacePicker',
 ] as const;
 /** How many timer snapshots are kept; older ones roll off. */
 export const AUTO_SNAPSHOT_LIMIT = 8;

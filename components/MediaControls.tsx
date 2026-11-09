@@ -172,6 +172,16 @@ function VolumeBar(props: {
   );
 }
 
+/** Inline volume control for one player in the header's sound list. */
+export function TabVolumeBar(props: { tabId: number; title: string; controls: boolean }) {
+  const sound = useTabSound(props.tabId, props.controls, true);
+  return (
+    <div className="flex min-w-0 items-center px-1 pb-1">
+      <VolumeBar sound={sound} title={props.title} controls={props.controls} />
+    </div>
+  );
+}
+
 /**
  * The speaker on a tab playing sound. Click switches to the tab; hovering opens a volume
  * bar (with Media controls on) and a mute switch that works on any site.

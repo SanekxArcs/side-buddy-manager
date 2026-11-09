@@ -1,27 +1,33 @@
 import { t } from '../lib/i18n';
 import { useState, type ReactNode } from 'react';
 import { useDndContext, useDroppable } from '@dnd-kit/core';
-import { Grid2X2 } from 'lucide-react';
+import { Grid2X2, Minus, Plus, RotateCcw } from 'lucide-react';
 import { pinLayout, gridConfig, type Tile } from '../core/pin-grid';
 import { workspace, type State, type TreeNode } from '../core/model';
 import type { Command } from '../core/engine';
 import { Button } from './ui/button';
-import { Input } from './ui/input';
+import { Switch } from './ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { m } from './motion';
-function Cell({ x, y, visible }: { x: number; y: number; visible: boolean }) {
+function Cell({
+  x,
+  y,
+  visible,
+  keepAspect,
+}: {
+  x: number;
+  y: number;
+  visible: boolean;
+  keepAspect: boolean;
+}) {
   const drop = useDroppable({ id: `pin-cell:${x}:${y}` });
   return (
     <div
       ref={drop.setNodeRef}
       data-pin-cell={`${x}:${y}`}
-      className={`aspect-square min-w-0 rounded-xl border transition-colors duration-150 ${
-        drop.isOver
-          ? 'border-dashed border-primary bg-primary/15'
-          : visible
-            ? 'border-dashed border-border/60'
-            : 'border-transparent'
+      className={`${keepAspect ? 'aspect-square' : 'h-12'} min-w-0 rounded-xl border transition-colors duration-150 ${
+        visible ? 'border-dashed border-border/60' : 'border-transparent'
       }`}
       style={{ gridColumn: x + 1, gridRow: y + 1 }}
     />
@@ -31,20 +37,40 @@ export function PinGrid({
   state,
   workspaceId,
   dragging = false,
+  draggedId,
+  nativeTarget,
   children,
 }: {
   state: State;
   workspaceId: string;
   /** A tile is being dragged natively; dnd-kit drags are read from its context. */
   dragging?: boolean;
+  draggedId?: string;
+  nativeTarget?: string;
   children: ReactNode;
 }) {
   const layout = pinLayout(state, workspaceId);
-  const { active } = useDndContext();
+  const { active, over } = useDndContext();
+  const draggedTile = active
+    ? layout.tiles.get(String(active.data.current?.nodeId ?? active.id))
+    : draggedId
+      ? layout.tiles.get(draggedId)
+      : undefined;
+  const cell = String(over?.id ?? nativeTarget ?? '').match(/^pin-cell:(\d+):(\d+)$/);
+  const preview =
+    draggedTile && cell
+      ? {
+          ...draggedTile,
+          x: Math.min(Number(cell[1]), layout.columns - draggedTile.w),
+          y: Number(cell[2]),
+        }
+      : undefined;
   const placing = dragging || !!active;
   // Empty cells show only while placing a tile; otherwise the grid ends at the last tile.
   const usedRows = Math.max(1, ...[...layout.tiles.values()].map((tile) => tile.y + tile.h));
-  const rows = placing ? layout.totalRows : usedRows;
+  const rows = placing
+    ? Math.max(layout.totalRows + (draggedTile?.h ?? 1) - 1, (preview?.y ?? 0) + (preview?.h ?? 0))
+    : usedRows;
   return (
     <m.div
       layoutScroll
@@ -52,8 +78,8 @@ export function PinGrid({
       aria-label={t('Pinned grid')}
     >
       <div
-        className="grid justify-start gap-1.5"
-        style={{ gridTemplateColumns: `repeat(${layout.columns},minmax(0,48px))` }}
+        className="grid w-full gap-1.5"
+        style={{ gridTemplateColumns: `repeat(${layout.columns},minmax(0,1fr))` }}
       >
         {Array.from({ length: layout.columns * rows }, (_, i) => (
           <Cell
@@ -61,9 +87,21 @@ export function PinGrid({
             x={i % layout.columns}
             y={Math.floor(i / layout.columns)}
             visible={placing}
+            keepAspect={layout.keepAspect}
           />
         ))}
         {children}
+        {preview && (
+          <div
+            data-pin-preview
+            aria-hidden="true"
+            className="pointer-events-none z-20 rounded-xl border-2 border-dashed border-primary bg-primary/15"
+            style={{
+              gridColumn: `${preview.x + 1} / span ${preview.w}`,
+              gridRow: `${preview.y + 1} / span ${preview.h}`,
+            }}
+          />
+        )}
       </div>
     </m.div>
   );
@@ -76,11 +114,30 @@ export function PinGridSettings({
   run: (c: Command) => Promise<boolean>;
 }) {
   const config = gridConfig(node);
-  const [columns, setColumns] = useState(config.columns),
-    [rows, setRows] = useState(config.rows),
-    [busy, setBusy] = useState(false);
+  const [draft, setDraft] = useState(config);
+  const [original, setOriginal] = useState(config);
+  const [busy, setBusy] = useState(false);
+  const changed =
+    draft.columns !== original.columns ||
+    draft.rows !== original.rows ||
+    draft.keepAspect !== original.keepAspect;
+  const save = async (next: typeof config) => {
+    setBusy(true);
+    try {
+      if (await run({ type: 'pinGrid', id: node.id, ...next })) setDraft(next);
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
-    <Popover>
+    <Popover
+      onOpenChange={(open) => {
+        if (open) {
+          setOriginal(config);
+          setDraft(config);
+        }
+      }}
+    >
       <PopoverTrigger asChild>
         <Button
           variant="ghost"
@@ -99,50 +156,79 @@ export function PinGridSettings({
             'Drag tiles to any cell. Right-click a tile to change its size or icon. Extra rows appear when needed.',
           )}
         </p>
-        <form
-          className="space-y-3"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            setBusy(true);
-            try {
-              await run({ type: 'pinGrid', id: node.id, columns, rows });
-            } finally {
-              setBusy(false);
-            }
-          }}
-        >
+        <div className="space-y-3">
           <div className="grid grid-cols-2 gap-2">
-            <label>
-              {t('Columns')}
-              <Input
-                aria-label={t('Pinned grid columns')}
-                type="number"
-                min={2}
-                max={12}
-                required
-                value={columns}
-                onChange={(e) => setColumns(Number(e.target.value))}
-                className="mt-1 h-7"
-              />
-            </label>
-            <label>
-              {t('Rows')}
-              <Input
-                aria-label={t('Pinned grid rows')}
-                type="number"
-                min={1}
-                max={24}
-                required
-                value={rows}
-                onChange={(e) => setRows(Number(e.target.value))}
-                className="mt-1 h-7"
-              />
-            </label>
+            {(['columns', 'rows'] as const).map((key) => {
+              const min = key === 'columns' ? 2 : 1;
+              const max = key === 'columns' ? 12 : 24;
+              return (
+                <div
+                  key={key}
+                  role="group"
+                  aria-label={t(key === 'columns' ? 'Columns' : 'Rows')}
+                  className="space-y-1"
+                >
+                  <p>{t(key === 'columns' ? 'Columns' : 'Rows')}</p>
+                  <div className="flex items-center justify-between gap-1 rounded-md border border-input p-0.5">
+                    <Button
+                      type="button"
+                      size="icon-xs"
+                      variant="ghost"
+                      disabled={busy || draft[key] <= min}
+                      aria-label={t(key === 'columns' ? 'Decrease columns' : 'Decrease rows')}
+                      onClick={() => void save({ ...draft, [key]: draft[key] - 1 })}
+                    >
+                      <Minus className="size-3.5" />
+                    </Button>
+                    <output className="min-w-5 text-center tabular-nums" aria-live="polite">
+                      {draft[key]}
+                    </output>
+                    <Button
+                      type="button"
+                      size="icon-xs"
+                      variant="ghost"
+                      disabled={busy || draft[key] >= max}
+                      aria-label={t(key === 'columns' ? 'Increase columns' : 'Increase rows')}
+                      onClick={() => void save({ ...draft, [key]: draft[key] + 1 })}
+                    >
+                      <Plus className="size-3.5" />
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
-          <Button size="xs" type="submit" disabled={busy}>
-            {t('Apply grid')}
+          <div className="space-y-1">
+            <label className="flex items-center justify-between gap-2">
+              {t('Keep square cells')}
+              <Switch
+                size="sm"
+                checked={draft.keepAspect}
+                disabled={busy}
+                onCheckedChange={(keepAspect) => void save({ ...draft, keepAspect })}
+                aria-label={t('Keep square cells')}
+              />
+            </label>
+            <p className="text-[11px] text-muted-foreground">
+              {t('Off: stretch cells across the panel with a fixed height.')}
+            </p>
+          </div>
+          <Button
+            size="xs"
+            variant="outline"
+            className="h-auto w-full py-1.5 whitespace-normal"
+            disabled={busy || !changed}
+            onClick={() => void save(original)}
+          >
+            <RotateCcw className="size-3 shrink-0" />
+            {t('Restore previous settings')}
           </Button>
-        </form>
+          <p className="text-[11px] text-muted-foreground">
+            {t(
+              'Changes save automatically. Restore returns to the settings from when this menu opened.',
+            )}
+          </p>
+        </div>
       </PopoverContent>
     </Popover>
   );

@@ -88,9 +88,9 @@ try {
     await page.getByRole('button', { name: 'Close item details', exact: true }).click();
   };
   await page.getByRole('button', { name: 'Configure pinned grid', exact: true }).click();
-  await page.getByRole('spinbutton', { name: 'Pinned grid columns', exact: true }).fill('6');
-  await page.getByRole('spinbutton', { name: 'Pinned grid rows', exact: true }).fill('4');
-  await page.getByRole('button', { name: 'Apply grid', exact: true }).click();
+  await page.getByRole('button', { name: 'Decrease columns', exact: true }).click();
+  await page.getByRole('button', { name: 'Increase rows', exact: true }).click();
+  await page.getByRole('button', { name: 'Increase rows', exact: true }).click();
   await page.waitForFunction(async () => {
     const r = await chrome.runtime.sendMessage({
       channel: 'nested-tabs',
@@ -234,7 +234,11 @@ try {
     positions,
   );
   const backup = JSON.parse(await cmd({ type: 'export' }));
-  assert.deepEqual(backup.nodes.find((n) => n.id === 'inbox').pinGrid, { columns: 6, rows: 4 });
+  assert.deepEqual(backup.nodes.find((n) => n.id === 'inbox').pinGrid, {
+    columns: 6,
+    rows: 4,
+    keepAspect: true,
+  });
   assert.deepEqual(backup.nodes.find((n) => n.id === target).pinTile, { x: 4, y: 2, w: 2, h: 2 });
   assert.ok(backup.nodes.find((n) => n.id === target).icon.startsWith('data:image/png'));
   for (const width of [240, 300, 380]) {

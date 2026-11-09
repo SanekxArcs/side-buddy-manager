@@ -34,6 +34,16 @@ export function FolderStatusPicker({
           {t('Status')}
         </label>
         <div className="flex min-w-0 items-center gap-0.5">
+          <Button
+            size="icon-xs"
+            variant="ghost"
+            className="text-muted-foreground"
+            aria-label={t('Manage statuses')}
+            title={t('Manage statuses')}
+            onClick={onManage}
+          >
+            <Settings2 className="size-3" />
+          </Button>
           <Select
             value={state.statuses?.find((status) => status.name === node.status)?.id ?? '__none__'}
             disabled={busy}
@@ -76,16 +86,6 @@ export function FolderStatusPicker({
               ))}
             </SelectContent>
           </Select>
-          <Button
-            size="icon-xs"
-            variant="ghost"
-            className="text-muted-foreground"
-            aria-label={t('Manage statuses')}
-            title={t('Manage statuses')}
-            onClick={onManage}
-          >
-            <Settings2 className="size-3" />
-          </Button>
         </div>
       </div>
       {node.status && (

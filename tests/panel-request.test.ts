@@ -57,6 +57,15 @@ describe('panel handshake', () => {
     await expect(request({ type: 'read' })).rejects.toThrow(/do not match/);
     expect(c.reload).toHaveBeenCalledTimes(1);
   });
+  it('reloads an old command schema even when the package version is unchanged', async () => {
+    const c = stubChrome([{ ok: true, value: { version: BUILD_VERSION, protocol: 26 } }]);
+    const { request } = await import('../lib/panel-request');
+    await expect(
+      request({ type: 'pinGrid', id: 'inbox', columns: 4, rows: 2, keepAspect: false }),
+    ).rejects.toThrow(/Updating the background service/);
+    expect(c.reload).toHaveBeenCalledTimes(1);
+    expect(c.sendMessage.mock.calls.some((c) => c[0].command.type === 'pinGrid')).toBe(false);
+  });
   it('answers immediately when the first handshake matches', async () => {
     const c = stubChrome([matching]);
     const { request } = await import('../lib/panel-request');

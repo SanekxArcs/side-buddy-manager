@@ -48,6 +48,30 @@ describe('custom pinned grid', () => {
     collisionFree(s);
     expect(pinLayout(s, INBOX).totalRows).toBeGreaterThan(1);
   });
+  it('persists aspect preference across resizing, restart and backups, defaulting old grids to square', async () => {
+    const h = harness();
+    let e = new Engine(h.api, h.repo);
+    let s = (await e.execute({ type: 'read' })) as State;
+    expect(pinLayout(s, INBOX).keepAspect).toBe(true);
+    await e.execute({ type: 'pinGrid', id: INBOX, columns: 4, rows: 2, keepAspect: false });
+    await e.execute({ type: 'pinGrid', id: INBOX, columns: 3, rows: 2 });
+    e = new Engine(h.api, h.repo);
+    s = (await e.execute({ type: 'read' })) as State;
+    expect(pinLayout(s, INBOX).keepAspect).toBe(false);
+    expect(parseBackup(exportBackup(s)).find((n) => n.id === INBOX)?.pinGrid).toEqual({
+      columns: 3,
+      rows: 2,
+      keepAspect: false,
+    });
+    s = (await e.execute({
+      type: 'pinGrid',
+      id: INBOX,
+      columns: 3,
+      rows: 2,
+      keepAspect: true,
+    })) as State;
+    expect(pinLayout(s, INBOX).keepAspect).toBe(true);
+  });
   it('validates bounds, separates workspaces and preserves custom images with saved pins', async () => {
     const h = harness();
     h.addTab(1, 'https://pin.test/a', 1, -1, true);

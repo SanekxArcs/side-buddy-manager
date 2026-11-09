@@ -1,5 +1,233 @@
 // English keys remain stable across languages. Names, URLs and user-defined statuses are data.
 const rows = `
+Selected bookmarks|Вибрані закладки|Wybrane zakładki
+All bookmarks|Усі закладки|Wszystkie zakładki
+AI sort {0}|Упорядкувати {0} за допомогою ШІ|Uporządkuj {0} z AI
+AI sort this bookmark|Упорядкувати цю закладку за допомогою ШІ|Uporządkuj tę zakładkę z AI
+Reviewed {0} of {1}|Переглянуто {0} із {1}|Przejrzano {0} z {1}
+{0} bookmarks, including subfolders. Review suggested destinations before applying.|Закладок: {0}, включно з підпапками. Перегляньте запропоновані папки перед застосуванням.|Zakładki: {0}, w tym podfoldery. Sprawdź proponowane miejsca przed zastosowaniem.
+What do you want to achieve? (optional)|Чого ви хочете досягти? (необов’язково)|Co chcesz osiągnąć? (opcjonalnie)
+For example: group tutorials by topic and separate work from personal reading.|Наприклад: згрупуйте уроки за темами та відокремте роботу від особистого читання.|Na przykład: pogrupuj poradniki tematycznie i oddziel pracę od lektur osobistych.
+AI can suggest existing or new folders across your library. Titles, links and your note are sent to Gemini.|ШІ може запропонувати наявні або нові папки в усій бібліотеці. Назви, посилання та ваше побажання надсилаються Gemini.|AI może zaproponować istniejące lub nowe foldery w całej bibliotece. Tytuły, linki i Twoja uwaga są wysyłane do Gemini.
+Suggest organization|Запропонувати впорядкування|Zaproponuj uporządkowanie
+Page snapshots|Знімки сторінок|Migawki stron
+Page snapshot|Знімок сторінки|Migawka strony
+Snapshots for {0}|Знімки для {0}|Migawki: {0}
+All saved snapshots|Усі збережені знімки|Wszystkie zapisane migawki
+Snapshot format|Формат знімка|Format migawki
+HTML archive (MHTML)|HTML-архів (MHTML)|Archiwum HTML (MHTML)
+Page and loaded resources in one file. Best for offline reading.|Сторінка та завантажені ресурси в одному файлі. Найкраще для читання офлайн.|Strona i załadowane zasoby w jednym pliku. Najlepsze do czytania offline.
+Full-page screenshot (PNG)|Знімок усієї сторінки (PNG)|Zrzut całej strony (PNG)
+A full-height image of the loaded page.|Зображення завантаженої сторінки на всю висоту.|Obraz załadowanej strony na pełną wysokość.
+PDF document|Документ PDF|Dokument PDF
+Printable pages with selectable text, using the site’s print layout.|Сторінки для друку з текстом, який можна виділяти, у друкованому оформленні сайту.|Strony do druku z zaznaczalnym tekstem w układzie wydruku witryny.
+Opens a temporary tab and captures the loaded page. Chrome shows a capture banner. Login walls, unloaded content and video may not be preserved.|Відкриває тимчасову вкладку й зберігає завантажену сторінку. Chrome показує службову смугу захоплення. Вміст за авторизацією, незавантажені елементи та відео можуть не зберегтися.|Otwiera tymczasową kartę i zapisuje załadowaną stronę. Chrome pokazuje pasek przechwytywania. Treści wymagające logowania, niezaładowane elementy i filmy mogą nie zostać zachowane.
+Capturing page…|Зберігаємо сторінку…|Zapisywanie strony…
+Create snapshot|Створити знімок|Utwórz migawkę
+Snapshot saved|Знімок збережено|Migawka zapisana
+Stored on this device, separately from bookmarks and regular backups. Download copies to keep them after uninstalling the extension.|Зберігаються на цьому пристрої, окремо від закладок і звичайних резервних копій. Завантажте копії, щоб зберегти їх після видалення розширення.|Przechowywane na tym urządzeniu, oddzielnie od zakładek i zwykłych kopii zapasowych. Pobierz kopie, aby zachować je po odinstalowaniu rozszerzenia.
+Saved snapshots|Збережені знімки|Zapisane migawki
+No snapshots yet.|Знімків поки немає.|Nie ma jeszcze migawek.
+View snapshot|Переглянути знімок|Zobacz migawkę
+Delete snapshot|Видалити знімок|Usuń migawkę
+Delete snapshot?|Видалити знімок?|Usunąć migawkę?
+This removes the local copy permanently. The bookmark is kept.|Локальну копію буде видалено назавжди. Закладка залишиться.|Kopia lokalna zostanie trwale usunięta. Zakładka pozostanie.
+Snapshot not found. It may have been deleted.|Знімок не знайдено. Можливо, його видалено.|Nie znaleziono migawki. Mogła zostać usunięta.
+Preview captured with the archive. Download the MHTML file and open it in Chrome or Edge to read the full saved page offline.|Попередній перегляд збережено разом з архівом. Завантажте файл MHTML та відкрийте його в Chrome або Edge, щоб прочитати всю збережену сторінку офлайн.|Podgląd zapisany razem z archiwum. Pobierz plik MHTML i otwórz go w Chrome lub Edge, aby przeczytać całą zapisaną stronę offline.
+PDF snapshot|Знімок PDF|Migawka PDF
+Close the map tab|Закрити вкладку з картою|Zamknij kartę z mapą
+Close the bookmarks tab|Закрити вкладку із закладками|Zamknij kartę z zakładkami
+Marked fine|Позначено як справну|Oznaczono jako sprawną
+Page|Сторінка|Strona
+Site|Сайт|Witryna
+Only http and https links can be checked.|Перевірити можна лише посилання http і https.|Sprawdzić można tylko linki http i https.
+Page and site are both unreachable — safe to delete.|Недоступні і сторінка, і сайт — закладку можна видаляти.|Niedostępna jest i strona, i witryna — zakładkę można usunąć.
+Open in a tab for review. It closes when you mark or delete the bookmark.|Відкрито у вкладці для перевірки. Вона закриється, коли ви позначите або видалите закладку.|Otwarto w karcie do sprawdzenia. Zamknie się, gdy oznaczysz lub usuniesz zakładkę.
+Keep this bookmark out of the problem lists|Більше не показувати цю закладку серед проблемних|Nie pokazuj już tej zakładki wśród problemów
+Mark as fine|Позначити як справну|Oznacz jako sprawną
+Unmark|Зняти позначку|Usuń oznaczenie
+Check again|Перевірити ще раз|Sprawdź ponownie
+Switch to the open page|Перейти до відкритої сторінки|Przejdź do otwartej strony
+Open page|Відкрити сторінку|Otwórz stronę
+Open home page|Відкрити головну сторінку сайту|Otwórz stronę główną witryny
+Close tab|Закрити вкладку|Zamknij kartę
+Map|Карта|Mapa
+Map of the day|Карта дня|Mapa dnia
+Pause replay|Призупинити відтворення|Wstrzymaj odtwarzanie
+Replay the day|Відтворити день|Odtwórz dzień
+Replay position|Позиція відтворення|Pozycja odtwarzania
+Show the whole day|Показати весь день|Pokaż cały dzień
+Open the map in a tab|Відкрити карту у вкладці|Otwórz mapę w karcie
+{0} sites, {1} moves|Сайтів: {0}, переходів: {1}|Witryny: {0}, przejścia: {1}
+New tab: {0} fresh starts|Нова вкладка: нових початків — {0}|Nowa karta: nowych początków — {0}
+{0}: {1} focused|{0}: у фокусі {1}|{0}: w fokusie {1}
+In the background|У фоні|W tle
+of sound|звуку|dźwięku
+Playing or on screen while you worked elsewhere. Not counted as focused time.|Грало або було на екрані, поки ви працювали деінде. Не входить у час у фокусі.|Grało lub było na ekranie, gdy pracowałeś gdzie indziej. Nie wlicza się do czasu w fokusie.
+seen {0}|на екрані {0}|na ekranie {0}
+Paths|Шляхи|Ścieżki
+link or new tab|посилання або нова вкладка|link lub nowa karta
+tab switch|перемикання вкладок|przełączenie kart
+played sound|грав звук|grał dźwięk
+Circle size is focused time. Drag to move, scroll to zoom, click a site for details.|Розмір кола — час у фокусі. Тягніть, щоб рухати, прокручуйте, щоб масштабувати, клацніть сайт для деталей.|Rozmiar koła to czas w fokusie. Przeciągnij, aby przesunąć, przewiń, aby powiększyć, kliknij witrynę po szczegóły.
+This day was recorded before paths: moves follow the order of visits.|Цей день записано до появи шляхів: переходи відновлено з порядку відвідувань.|Ten dzień nagrano przed ścieżkami: przejścia odtworzono z kolejności wizyt.
+Path recording is off.|Запис шляхів вимкнено.|Zapis ścieżek jest wyłączony.
+{0} fresh starts: typed addresses, searches, bookmarks and new tabs.|Нових початків: {0} — введені адреси, пошук, закладки й нові вкладки.|Nowych początków: {0} — wpisane adresy, wyszukiwania, zakładki i nowe karty.
+Focused|У фокусі|W fokusie
+Sound in background|Звук у фоні|Dźwięk w tle
+On screen, not focused|На екрані, не у фокусі|Na ekranie, bez fokusu
+Links inside|Переходів усередині|Przejść wewnątrz
+Came from|Звідки прийшли|Skąd przyszli
+Went to|Куди пішли|Dokąd poszli
+Pages|Сторінки|Strony
+Detailed paths are on: typed addresses, searches, bookmarks and Back are told apart.|Детальні шляхи ввімкнено: введені адреси, пошук, закладки й «Назад» розрізняються.|Szczegółowe ścieżki włączone: wpisane adresy, wyszukiwania, zakładki i „Wstecz” są rozróżniane.
+Allow navigation details to tell typed addresses, searches, bookmarks and Back apart from links.|Дозвольте дані навігації, щоб відрізняти введені адреси, пошук, закладки й «Назад» від посилань.|Zezwól na dane nawigacji, aby odróżniać wpisane adresy, wyszukiwania, zakładki i „Wstecz” od linków.
+Detailed paths|Детальні шляхи|Szczegółowe ścieżki
+Record paths between pages|Записувати шляхи між сторінками|Zapisuj ścieżki między stronami
+Which page led to which, for the Map. Stays in this browser.|Яка сторінка привела до якої — для карти. Лишається в цьому браузері.|Która strona prowadziła do której — dla mapy. Zostaje w tej przeglądarce.
+Record background tabs|Записувати фонові вкладки|Zapisuj karty w tle
+Tabs playing sound, or showing in another window, while you work elsewhere. Kept apart from focused time.|Вкладки, що грають звук або видні в іншому вікні, поки ви працюєте деінде. Рахуються окремо від часу у фокусі.|Karty grające dźwięk lub widoczne w innym oknie, gdy pracujesz gdzie indziej. Liczone osobno od czasu w fokusie.
+Followed a link|Перейшли за посиланням|Przejście z linku
+Opened in a new tab|Відкрили в новій вкладці|Otwarto w nowej karcie
+Switched tabs|Перемкнули вкладку|Przełączono kartę
+Started fresh|Почали з нуля|Nowy początek
+Searched|Пошук|Wyszukiwanie
+From a bookmark|Із закладки|Z zakładki
+Went back|Назад|Wstecz
+Your Chrome bookmarks, here|Ваші закладки Chrome — тут|Twoje zakładki Chrome — tutaj
+Browse and reorganize bookmarks as a tree, file new ones automatically and find dead or duplicate links. Changes sync with Chrome.|Переглядайте й упорядковуйте закладки деревом, автоматично розкладайте нові та знаходьте мертві чи дубльовані посилання. Зміни синхронізуються з Chrome.|Przeglądaj i porządkuj zakładki jako drzewo, automatycznie układaj nowe i znajduj martwe lub zdublowane linki. Zmiany synchronizują się z Chrome.
+Bookmark tools|Інструменти закладок|Narzędzia zakładek
+{0} bookmarks · {1} folders|Закладок: {0} · папок: {1}|Zakładki: {0} · foldery: {1}
+Bookmark access|Доступ до закладок|Dostęp do zakładek
+Shows the Bookmarks view and includes bookmarks in quick search. Changes you make here are made to your Chrome bookmarks and sync like any other edit.|Вмикає вкладку «Закладки» і додає закладки в швидкий пошук. Зміни тут вносяться у ваші закладки Chrome і синхронізуються як звичайні.|Włącza widok Zakładki i dodaje zakładki do szybkiego wyszukiwania. Zmiany tutaj trafiają do zakładek Chrome i synchronizują się jak zwykle.
+Folders are listed above bookmarks in the Bookmarks tree.|У дереві закладок папки показано над закладками.|W drzewie zakładek foldery są nad zakładkami.
+Order|Порядок|Kolejność
+A–Z only changes how the tree is shown. To sort a folder in Chrome too, use “Sort A–Z” in its menu.|А–Я змінює лише відображення дерева. Щоб відсортувати папку і в Chrome, виберіть «Сортувати А–Я» в її меню.|A–Z zmienia tylko wygląd drzewa. Aby posortować folder także w Chrome, użyj „Sortuj A–Z” w jego menu.
+As in Chrome|Як у Chrome|Jak w Chrome
+A–Z|А–Я|A–Z
+When you press the star, the new bookmark moves into the folder where it belongs. For example, a new github.com page goes to the folder that already holds your other GitHub links.|Коли ви натискаєте зірочку, нова закладка переміщується в потрібну папку. Наприклад, нова сторінка github.com потрапить у папку, де вже лежать інші ваші посилання на GitHub.|Gdy klikniesz gwiazdkę, nowa zakładka trafia do właściwego folderu. Na przykład nowa strona github.com trafi do folderu z innymi linkami do GitHub.
+Only bookmarks saved to the default spot (Bookmarks bar, Other bookmarks or the last-used folder) are moved; a folder you picked yourself is respected. Matching sites are used first, then Gemini if an API key is set in AI. Imports and moves are left alone. Every move is listed in Filing history with Undo.|Переміщуються лише закладки, збережені в типове місце (панель закладок, «Інші закладки» або остання використана папка); папку, яку ви вибрали самі, не чіпаємо. Спершу шукаються збіги за сайтом, потім Gemini, якщо в AI задано ключ. Імпорт і переміщення не зачіпаються. Кожне переміщення є в історії розкладання з кнопкою «Скасувати».|Przenoszone są tylko zakładki zapisane w domyślnym miejscu (pasek zakładek, Inne zakładki lub ostatnio użyty folder); folder wybrany przez Ciebie jest zachowany. Najpierw szukamy pasującej witryny, potem Gemini, jeśli w AI jest klucz. Importy i przeniesienia są pomijane. Każde przeniesienie jest w historii z opcją Cofnij.
+Notify when filed|Сповіщати про розкладання|Powiadamiaj o przeniesieniu
+A small system notification says where the bookmark went.|Невелике системне сповіщення покаже, куди потрапила закладка.|Małe powiadomienie systemowe pokaże, gdzie trafiła zakładka.
+Where folders created by AI sorting or filing are placed.|Де створюються папки, які додає AI-сортування або розкладання.|Gdzie trafiają foldery tworzone przez sortowanie AI lub porządkowanie.
+AI sorting and folder suggestions use the Gemini key from the AI section. Titles, links and folder names are sent only when an AI feature runs.|AI-сортування й підказки папок використовують ключ Gemini з розділу AI. Назви, посилання й назви папок надсилаються лише під час роботи AI-функції.|Sortowanie AI i podpowiedzi folderów używają klucza Gemini z sekcji AI. Tytuły, linki i nazwy folderów są wysyłane tylko podczas działania funkcji AI.
+Open a web page first, then save it here.|Спершу відкрийте вебсторінку, потім збережіть її тут.|Najpierw otwórz stronę, potem zapisz ją tutaj.
+Opened {0} tabs|Відкрито вкладок: {0}|Otwarto kart: {0}
+Page saved to {0}|Сторінку збережено в {0}|Strona zapisana w {0}
+Add a Gemini API key in Settings → AI first.|Спершу додайте ключ Gemini у Налаштування → AI.|Najpierw dodaj klucz Gemini w Ustawienia → AI.
+Moved|Переміщено|Przeniesiono
+Bookmark saved|Закладку збережено|Zakładka zapisana
+Filter bookmarks|Фільтр закладок|Filtruj zakładki
+Stop selecting|Завершити вибір|Zakończ zaznaczanie
+Select bookmarks|Вибрати закладки|Zaznacz zakładki
+No bookmarks match “{0}”.|Немає закладок за запитом «{0}».|Brak zakładek pasujących do „{0}”.
+Empty folder|Порожня папка|Pusty folder
+Save current page here|Зберегти поточну сторінку сюди|Zapisz bieżącą stronę tutaj
+Open in a tab · click to switch|Відкрито у вкладці · натисніть, щоб перейти|Otwarte w karcie · kliknij, aby przejść
+Save current page to {0}|Зберегти поточну сторінку в {0}|Zapisz bieżącą stronę w {0}
+Open {0} in a new tab|Відкрити {0} у новій вкладці|Otwórz {0} w nowej karcie
+Open in a background tab|Відкрити у фоновій вкладці|Otwórz w karcie w tle
+Open {0} in tabs|Відкрити {0} у вкладках|Otwórz {0} w kartach
+Move to…|Перемістити в…|Przenieś do…
+AI sort selection|AI-сортування вибраного|Sortuj zaznaczone przez AI
+Delete {0}|Видалити {0}|Usuń {0}
+Switch to tab|Перейти до вкладки|Przejdź do karty
+Open in new window|Відкрити в новому вікні|Otwórz w nowym oknie
+Copy link|Копіювати посилання|Kopiuj link
+Link copied|Посилання скопійовано|Link skopiowany
+Open all ({0})|Відкрити всі ({0})|Otwórz wszystkie ({0})
+New bookmark here|Нова закладка тут|Nowa zakładka tutaj
+New folder here|Нова папка тут|Nowy folder tutaj
+Sort A–Z (folders first)|Сортувати А–Я (папки вгорі)|Sortuj A–Z (foldery na górze)
+Folder sorted|Папку відсортовано|Folder posortowany
+AI sort this folder|AI-сортування цієї папки|Sortuj ten folder przez AI
+Collapse|Згорнути|Zwiń
+Expand|Розгорнути|Rozwiń
+Edit|Редагувати|Edytuj
+Delete folder|Видалити папку|Usuń folder
+Edit bookmark|Редагувати закладку|Edytuj zakładkę
+Rename folder|Перейменувати папку|Zmień nazwę folderu
+Folder created|Папку створено|Folder utworzony
+Delete {0} items?|Видалити елементів: {0}?|Usunąć elementy: {0}?
+Delete this item?|Видалити цей елемент?|Usunąć ten element?
+Folders are removed with everything inside them. You can undo right after.|Папки видаляються разом із вмістом. Одразу після цього можна скасувати.|Foldery są usuwane z całą zawartością. Możesz od razu cofnąć.
+Deleted|Видалено|Usunięto
+Review AI moves|Перегляньте переміщення від AI|Przejrzyj przeniesienia AI
+Choose which suggestions to apply. You can change any destination.|Виберіть, які пропозиції застосувати. Будь-яку папку призначення можна змінити.|Wybierz propozycje do zastosowania. Każdy cel można zmienić.
+Apply selected moves|Застосувати вибрані переміщення|Zastosuj wybrane przeniesienia
+just now|щойно|przed chwilą
+{0} min ago|{0} хв тому|{0} min temu
+When you press the star in Chrome, the new bookmark is moved into the folder where it belongs. Every such move is listed here, so nothing happens behind your back.|Коли ви натискаєте зірочку в Chrome, нова закладка переміщується в потрібну папку. Кожне таке переміщення видно тут — нічого не відбувається непомітно.|Gdy klikniesz gwiazdkę w Chrome, nowa zakładka trafia do właściwego folderu. Każde takie przeniesienie jest tutaj, więc nic nie dzieje się za Twoimi plecami.
+Automatic filing is off, so new bookmarks stay where Chrome puts them. Turn it on in settings to have them sorted for you.|Автоматичне розкладання вимкнене, тож нові закладки лишаються там, куди їх кладе Chrome. Увімкніть його в налаштуваннях, щоб вони сортувалися самі.|Automatyczne porządkowanie jest wyłączone, więc nowe zakładki zostają tam, gdzie zapisze je Chrome. Włącz je w ustawieniach.
+Filing settings|Налаштування розкладання|Ustawienia porządkowania
+What you will see here|Що тут буде|Co tu zobaczysz
+Filed|Розкладено|Przeniesiono
+“React docs” → Bookmarks bar / Dev / Frontend, because your other react.dev links are there.|«React docs» → Панель закладок / Dev / Frontend, бо там уже є інші ваші посилання на react.dev.|„React docs” → Pasek zakładek / Dev / Frontend, bo tam są Twoje inne linki do react.dev.
+Filed by AI|Розкладено AI|Przeniesione przez AI
+“Pasta recipe” → Other bookmarks / Cooking (new folder), suggested by Gemini when no folder matched.|«Рецепт пасти» → Інші закладки / Кулінарія (нова папка), запропоновано Gemini, коли жодна папка не підійшла.|„Przepis na makaron” → Inne zakładki / Gotowanie (nowy folder), zaproponowane przez Gemini, gdy żaden folder nie pasował.
+Already bookmarked|Уже в закладках|Już w zakładkach
+You saved a page that already exists in Reading list; nothing was added twice.|Ви зберегли сторінку, яка вже є в папці «Почитати»; дубль не додано.|Zapisano stronę, która już jest w folderze Do przeczytania; nic nie dodano drugi raz.
+Only bookmarks saved to the default spot are moved. If you pick a folder yourself in the star dialog, it stays there. Undo puts a bookmark back where Chrome saved it and removes any folder that was created for it.|Переміщуються лише закладки, збережені в типове місце. Якщо ви самі вибрали папку в діалозі зірочки, закладка там і лишиться. «Скасувати» повертає закладку туди, куди її зберіг Chrome, і видаляє створену для неї папку.|Przenoszone są tylko zakładki zapisane w domyślnym miejscu. Jeśli sam wybierzesz folder w oknie gwiazdki, zakładka tam zostanie. Cofnij przywraca zakładkę tam, gdzie zapisał ją Chrome, i usuwa utworzony dla niej folder.
+Nothing filed yet|Ще нічого не розкладено|Jeszcze nic nie przeniesiono
+Star any page in Chrome. If a folder already holds that site, the bookmark appears there and the move shows up here.|Додайте будь-яку сторінку в закладки зірочкою. Якщо якась папка вже містить цей сайт, закладка з’явиться там, а переміщення — тут.|Dodaj dowolną stronę gwiazdką. Jeśli jakiś folder zawiera już tę witrynę, zakładka trafi tam, a przeniesienie pojawi się tutaj.
+Move undone|Переміщення скасовано|Przeniesienie cofnięte
+Switch to a web page first|Спершу перейдіть на вебсторінку|Najpierw przejdź na stronę internetową
+Save page works on the tab you are looking at. Open any website (not a new tab or a chrome:// page) and come back here.|«Зберегти сторінку» працює з вкладкою, яку ви зараз бачите. Відкрийте будь-який сайт (не нову вкладку й не сторінку chrome://) і поверніться сюди.|Zapisz stronę działa na karcie, którą oglądasz. Otwórz dowolną witrynę (nie nową kartę ani stronę chrome://) i wróć tutaj.
+It then suggests the right folder, or shows where the page is already saved so you can move it.|Тоді тут з’явиться підказка папки або місце, де сторінка вже збережена, щоб її можна було перемістити.|Wtedy zobaczysz podpowiedź folderu albo miejsce, gdzie strona jest już zapisana, aby ją przenieść.
+Couldn’t get a suggestion|Не вдалося отримати підказку|Nie udało się uzyskać podpowiedzi
+Bookmark moved|Закладку переміщено|Zakładka przeniesiona
+Couldn’t save the bookmark|Не вдалося зберегти закладку|Nie udało się zapisać zakładki
+This tab is already bookmarked. Pick another folder to move it there, or remove it.|Ця вкладка вже є в закладках. Виберіть іншу папку, щоб перемістити її, або видаліть.|Ta karta jest już w zakładkach. Wybierz inny folder, aby ją przenieść, albo ją usuń.
+Saves the tab you are looking at. The folder below is a suggestion: change it or create a new one, then save.|Зберігає вкладку, яку ви зараз бачите. Папка нижче — це підказка: змініть її або створіть нову, потім збережіть.|Zapisuje kartę, którą oglądasz. Folder poniżej to podpowiedź: zmień go lub utwórz nowy, a potem zapisz.
+Bookmark title|Назва закладки|Tytuł zakładki
+Remove bookmark|Видалити закладку|Usuń zakładkę
+Already saved in|Уже збережено в|Już zapisano w
+and {0} more|і ще {0}|i {0} więcej
+Suggested because your other links from {0} are in this folder.|Запропоновано, бо ваші інші посилання з {0} лежать у цій папці.|Proponowane, bo Twoje inne linki z {0} są w tym folderze.
+Optional|Необов’язково|Opcjonalnie
+Context for AI|Контекст для AI|Kontekst dla AI
+e.g. reference for my React side project|напр. довідка для мого pet-проєкту на React|np. materiał do mojego projektu w React
+Set up|Налаштувати|Skonfiguruj
+Without AI, folders are suggested from sites you already saved. Add a Gemini key for smarter suggestions.|Без AI папки підказуються за сайтами, які ви вже зберегли. Додайте ключ Gemini для розумніших підказок.|Bez AI foldery są podpowiadane na podstawie zapisanych już witryn. Dodaj klucz Gemini, aby uzyskać lepsze podpowiedzi.
+Suggest folder|Підказати папку|Podpowiedz folder
+Saved here|Збережено тут|Zapisano tutaj
+Move here|Перемістити сюди|Przenieś tutaj
+Save bookmark|Зберегти закладку|Zapisz zakładkę
+Opens every bookmark quietly in the background and tells you which links are dead, so you can clean them up.|Тихо відкриває кожну закладку у фоні й показує, які посилання мертві, щоб ви могли їх прибрати.|Po cichu otwiera każdą zakładkę w tle i pokazuje, które linki są martwe, aby je uporządkować.
+How to read the results|Як читати результати|Jak czytać wyniki
+Alive|Працює|Działa
+example.com/docs loads normally. Nothing to do.|example.com/docs відкривається нормально. Нічого робити не треба.|example.com/docs ładuje się normalnie. Nic nie trzeba robić.
+Page changed|Сторінка змінилася|Strona zmieniona
+blog.example.com/2019/post returns 404, but blog.example.com still works. The article moved or was removed; search the site for it or delete the bookmark.|blog.example.com/2019/post повертає 404, але blog.example.com працює. Статтю перенесли або видалили: пошукайте її на сайті або видаліть закладку.|blog.example.com/2019/post zwraca 404, ale blog.example.com działa. Artykuł przeniesiono lub usunięto: poszukaj go na stronie albo usuń zakładkę.
+Site down|Сайт недоступний|Witryna nie działa
+old-startup.io does not answer at all. The whole site is gone, so the bookmark is safe to delete.|old-startup.io зовсім не відповідає. Сайту більше немає, тож закладку можна сміливо видалити.|old-startup.io w ogóle nie odpowiada. Witryny już nie ma, więc zakładkę można bezpiecznie usunąć.
+Not checked|Не перевірено|Nie sprawdzono
+Bookmarks added after the last check, or links like javascript: and file: that cannot be opened.|Закладки, додані після останньої перевірки, або посилання на кшталт javascript: і file:, які не можна відкрити.|Zakładki dodane po ostatnim sprawdzeniu lub linki typu javascript: i file:, których nie da się otworzyć.
+Nothing is deleted automatically. Use “Mark as fine” to keep a link that is reported by mistake (for example a page behind a login).|Нічого не видаляється автоматично. Натисніть «Mark as fine», щоб залишити посилання, позначене помилково (наприклад, сторінку за логіном).|Nic nie jest usuwane automatycznie. Użyj „Mark as fine”, aby zachować link zgłoszony przez pomyłkę (np. stronę za logowaniem).
+Save page|Зберегти сторінку|Zapisz stronę
+AI shares your existing Gemini settings. Bookmark titles, URLs and folder names are sent to Gemini only when an AI feature runs.|AI використовує ваші наявні налаштування Gemini. Назви закладок, адреси й назви папок надсилаються в Gemini лише під час роботи AI-функції.|AI używa istniejących ustawień Gemini. Tytuły zakładek, adresy i nazwy folderów trafiają do Gemini tylko podczas działania funkcji AI.
+AI sort|AI-сортування|Sortowanie AI
+Already well organized|Уже добре впорядковано|Już dobrze uporządkowane
+Automatic AI search|Автоматичний AI-пошук|Automatyczne wyszukiwanie AI
+Automatic filing and context-menu saves appear here.|Тут з’являються автоматичне розкладання й збереження з контекстного меню.|Tu pojawia się automatyczne porządkowanie i zapisy z menu kontekstowego.
+Automatically file new bookmarks|Автоматично розкладати нові закладки|Automatycznie porządkuj nowe zakładki
+Bookmark removed|Закладку видалено|Zakładka usunięta
+Bookmark settings|Налаштування закладок|Ustawienia zakładek
+Bookmarks bar|Панель закладок|Pasek zakładek
+Edit bookmark item|Редагувати закладку|Edytuj zakładkę
+Enable bookmarks|Увімкнути закладки|Włącz zakładki
+Enable filing notifications|Увімкнути сповіщення про розкладання|Włącz powiadomienia o porządkowaniu
+Filing history|Історія розкладання|Historia porządkowania
+Folders|Папки|Foldery
+Manage your Chrome bookmarks here. Changes sync with the browser bookmark manager.|Керуйте закладками Chrome тут. Зміни синхронізуються зі стандартним менеджером закладок.|Zarządzaj tu zakładkami Chrome. Zmiany synchronizują się z menedżerem zakładek przeglądarki.
+New bookmark|Нова закладка|Nowa zakładka
+New folders go to|Нові папки створювати в|Nowe foldery tworzyć w
+No bookmarks found.|Закладок не знайдено.|Nie znaleziono zakładek.
+Open bookmarks in a tab|Відкрити закладки у вкладці|Otwórz zakładki w karcie
+Other bookmarks|Інші закладки|Inne zakładki
+Search bookmarks|Пошук закладок|Szukaj zakładek
+Site check|Перевірка сайтів|Sprawdzanie stron
+Uses Gemini when configured, otherwise matching sites already in your folders. Manual moves and imports are left alone. Undo is in Filing history.|Використовує Gemini, якщо його налаштовано, інакше — папки, де вже є цей сайт. Ручні переміщення й імпорт не зачіпаються. Скасування — в історії розкладання.|Używa Gemini, jeśli jest skonfigurowane, w przeciwnym razie folderów z tą samą stroną. Ręczne przeniesienia i importy pozostają bez zmian. Cofnięcie jest w historii porządkowania.
 Media controls for {0}|Керування медіа для {0}|Sterowanie multimediami dla {0}
 Playing sound · right-click for controls|Відтворює звук · правий клік для керування|Odtwarza dźwięk · kliknij prawym przyciskiem, aby sterować
 Media controls|Керування медіа|Sterowanie multimediami
@@ -252,6 +480,14 @@ Analyze again|Проаналізувати ще раз|Analizuj ponownie
 Analyze tabs|Проаналізувати вкладки|Analizuj karty
 Appearance settings|Налаштування вигляду|Ustawienia wyglądu
 Applied instantly to the panel and search. Saved on this browser.|Одразу застосовується до панелі й пошуку. Зберігається в цьому браузері.|Stosowane od razu w panelu i wyszukiwaniu. Zapisywane w tej przeglądarce.
+Keep square cells|Зберігати квадратні клітинки|Zachowaj kwadratowe komórki
+Off: stretch cells across the panel with a fixed height.|Вимкнено: розтягувати клітинки на ширину панелі зі сталою висотою.|Wyłączone: rozciągaj komórki na szerokość panelu ze stałą wysokością.
+Decrease columns|Зменшити кількість колонок|Zmniejsz liczbę kolumn
+Increase columns|Збільшити кількість колонок|Zwiększ liczbę kolumn
+Decrease rows|Зменшити кількість рядків|Zmniejsz liczbę wierszy
+Increase rows|Збільшити кількість рядків|Zwiększ liczbę wierszy
+Restore previous settings|Відновити попередні налаштування|Przywróć poprzednie ustawienia
+Changes save automatically. Restore returns to the settings from when this menu opened.|Зміни зберігаються автоматично. Відновлення повертає налаштування на момент відкриття цього меню.|Zmiany zapisują się automatycznie. Przywracanie wraca do ustawień z chwili otwarcia tego menu.
 Apply grid|Застосувати сітку|Zastosuj siatkę
 Apply rules now|Застосувати правила|Zastosuj reguły teraz
 Apply selected groups|Застосувати вибрані групи|Zastosuj wybrane grupy

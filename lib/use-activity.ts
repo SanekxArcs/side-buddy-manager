@@ -2,8 +2,10 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { featureRequest } from '../shared/features';
 import {
   localDay,
+  type ActivityHop,
   type ActivityInterval,
   type ActivityPage,
+  type AmbientInterval,
   type ActivityRule,
   type ActivitySummary,
   type TrackerSettings,
@@ -15,6 +17,9 @@ export interface TrackerView {
   current: ActivityPage | null;
   days: string[];
   rows: ActivityInterval[];
+  /** Older builds and empty days return none. */
+  hops?: ActivityHop[];
+  ambient?: AmbientInterval[];
   summary?: ActivitySummary;
   summaryStale?: boolean;
 }

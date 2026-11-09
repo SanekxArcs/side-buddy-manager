@@ -10,13 +10,14 @@ const project = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const temp = await mkdtemp(path.join(tmpdir(), 'nested-upgrade-'));
 const extension = path.join(temp, 'extension');
 const source = path.join(project, '.output/chrome-mv3');
+const buildVersion = JSON.parse(await readFile(path.join(project, 'package.json'), 'utf8')).version;
 await cp(source, extension, { recursive: true });
 await writeFile(
   path.join(extension, 'background.js'),
   process.argv.includes('--stalled')
     ? `chrome.runtime.onMessage.addListener(()=>true);`
     : process.argv.includes('--previous-build')
-      ? `chrome.runtime.onMessage.addListener((message,sender,respond)=>{if(message.channel==='nested-tabs')respond(message.command.type==='handshake'?{ok:true,value:{version:'0.8.3',protocol:15}}:{ok:false,error:'Invalid command: action: Invalid enum value'});});`
+      ? `chrome.runtime.onMessage.addListener((message,sender,respond)=>{if(message.channel==='nested-tabs')respond(message.command.type==='handshake'?{ok:true,value:{version:${JSON.stringify(buildVersion)},protocol:26}}:{ok:false,error:'Invalid command: action: Invalid enum value'});});`
       : `chrome.runtime.onMessage.addListener((message,sender,respond)=>{if(message.channel==='nested-tabs')respond({ok:true,value:{version:1,nodes:[],bindings:[],mappings:[]}});});`,
 );
 // Match a real unpacked installation: Chrome requires Developer mode on reload.
@@ -84,7 +85,15 @@ try {
     return result.value;
   };
   const hello = await command({ type: 'handshake' });
-  assert.equal(hello.protocol, 26);
+  assert.equal(hello.protocol, 27);
+  const gridState = await command({
+    type: 'pinGrid',
+    id: 'inbox',
+    columns: 4,
+    rows: 2,
+    keepAspect: false,
+  });
+  assert.equal(gridState.nodes.find((n) => n.id === 'inbox').pinGrid.keepAspect, false);
   assert.equal(
     hello.version,
     JSON.parse(await readFile(path.join(project, 'package.json'), 'utf8')).version,

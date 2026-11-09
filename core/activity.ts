@@ -16,6 +16,43 @@ export interface ActivityCursor {
   page: ActivityPage;
   session: string;
 }
+/**
+ * How one focused page led to the next. `link`, `back` and `opened` follow the page you were
+ * on; `typed`, `search` and `bookmark` start fresh (drawn from the New tab hub); `switch` is
+ * moving to a tab that was already open.
+ */
+export type HopKind = 'link' | 'opened' | 'switch' | 'typed' | 'search' | 'bookmark' | 'back';
+export const INDEPENDENT_HOPS: readonly HopKind[] = ['typed', 'search', 'bookmark'];
+export interface HopEnd {
+  tabId: number;
+  url: string;
+  title: string;
+  domain: string;
+  workspace: string;
+}
+export interface ActivityHop {
+  id: string;
+  day: string;
+  at: number;
+  kind: HopKind;
+  /** null: started from a new tab, the address bar or a bookmark. */
+  from: HopEnd | null;
+  to: HopEnd;
+  /** Time away from Chrome or idle before this hop, when there was a pause. */
+  gap?: number;
+}
+export type AmbientReason = 'audio' | 'visible';
+export interface AmbientCursor extends ActivityCursor {
+  key: string;
+  reason: AmbientReason;
+}
+/** A tab that played sound or stayed in view while another tab or app had the focus. */
+export interface AmbientInterval extends ActivityInterval {
+  reason: AmbientReason;
+}
+export function hopEnd(page: ActivityPage): HopEnd {
+  return { tabId: page.tabId, url: page.url, title: page.title, domain: page.domain, workspace: page.workspace };
+}
 export interface ActivityInterval extends ActivityPage {
   id: string;
   visitId: string;
@@ -32,6 +69,10 @@ export const trackerSettingsSchema = z.object({
   excludedDomains: z.array(z.string().min(1).max(253)).max(200).default([]),
   privacyReviewed: z.boolean().default(false),
   activeProjectId: z.string().min(1).max(128).nullable().optional(),
+  /** Remember how one page led to the next, for the day map. */
+  recordPaths: z.boolean().default(true),
+  /** Also note tabs playing sound or showing in another window while you work elsewhere. */
+  recordBackground: z.boolean().default(true),
 });
 export type TrackerSettings = z.infer<typeof trackerSettingsSchema>;
 export const DEFAULT_TRACKER: TrackerSettings = trackerSettingsSchema.parse({});

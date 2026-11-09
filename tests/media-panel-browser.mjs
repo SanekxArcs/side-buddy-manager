@@ -158,6 +158,24 @@ try {
     });
   }
 
+  // The sound list exposes the page volume directly and stays open while adjusting it.
+  await page.getByRole('button', { name: 'Show tabs playing sound' }).click();
+  const soundList = page
+    .getByRole('dialog')
+    .filter({ has: page.getByText('Playing sound', { exact: true }) });
+  const listVolume = soundList.getByRole('slider', { name: 'Volume for Song video' });
+  await listVolume.waitFor();
+  assert.equal(await listVolume.inputValue(), '30');
+  await listVolume.fill('65');
+  await music.waitForFunction(() => window.player.volume === 65);
+  assert.equal(await soundList.isVisible(), true, 'adjusting volume keeps the sound list open');
+  await listVolume.focus();
+  await page.keyboard.press('ArrowLeft');
+  await music.waitForFunction(() => window.player.volume === 64);
+  if (process.env.MEDIA_SHOT)
+    await page.screenshot({ path: process.env.MEDIA_SHOT + '/sound-list.png' });
+  await page.keyboard.press('Escape');
+
   // Pinned: the tile carries a speaker badge and its right-click menu opens with controls.
   const reconcile = () =>
     page.evaluate(() =>

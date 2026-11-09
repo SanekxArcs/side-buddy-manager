@@ -1,3 +1,4 @@
+import { startBookmarkAutomation, saveSuggestedBookmark, recordFiling } from '../lib/bookmarks/automation';
 import { WorkBuddySync } from '../core/workbuddy-sync';
 import { ActivityService } from '../core/activity-service';
 import { Engine } from '../core/engine';
@@ -9,10 +10,13 @@ import { mountPalette } from '../core/page-palette';
 import { FullBackupService, isFullBackupCommand } from '../core/full-backup-service';
 import { ancestors, INBOX } from '../core/model';
 import { trackMediaTabs } from '../lib/media';
+import { registerSnapshotCapture } from '../lib/bookmarks/snapshot-capture';
 
 export default defineBackground(() => {
   // Registered first so a paused player keeps its controls in the panel.
   trackMediaTabs();
+  registerSnapshotCapture();
+  startBookmarkAutomation();
   const repository = new Database();
   const engine = new Engine(chrome, repository);
   const activity = new ActivityService(engine);
@@ -49,11 +53,31 @@ export default defineBackground(() => {
   chrome.tabs.onUpdated.addListener((id, info, tab) => {
     if (!tab.incognito && (tab.pendingUrl || info.url))
       engine.observeTabUrl(id, tab.pendingUrl || info.url!);
+    if (!tab.incognito && info.url) activity.noteUrl(id);
+    // A tab starting or stopping sound starts or ends background listening.
+    if (info.audible !== undefined || info.mutedInfo) track();
     // Title-only updates (players, chats, timers) do not change the visit; the checkpoint
     // alarm and the panel's reads pick up new titles without a capture per tick.
     if (tab.active && (info.url || info.status === 'complete')) track();
   });
-  chrome.tabs.onRemoved.addListener(() => track());
+  chrome.tabs.onRemoved.addListener((id) => {
+    activity.forgetTab(id);
+    track();
+  });
+  chrome.tabs.onCreated.addListener((tab) => {
+    if (!tab.incognito && tab.id != null) activity.noteCreated(tab.id, tab.openerTabId);
+  });
+  // Detailed paths (typed, search, bookmark, back) with the optional webNavigation permission.
+  let navigationWatched = false;
+  const watchNavigation = () => {
+    if (navigationWatched || !chrome.webNavigation) return;
+    navigationWatched = true;
+    chrome.webNavigation.onCommitted.addListener((d) => {
+      if (d.frameId === 0) activity.noteNavigation(d.tabId, d.transitionType, d.transitionQualifiers);
+    });
+  };
+  watchNavigation();
+  chrome.permissions.onAdded.addListener(watchNavigation);
   chrome.windows.onFocusChanged.addListener(() => track());
   chrome.idle.onStateChanged.addListener(() => track());
   chrome.runtime.onStartup.addListener(() => track());
@@ -360,6 +384,7 @@ export default defineBackground(() => {
           if (signature === menuSignature) return;
           menuSignature = signature;
           await chrome.contextMenus.removeAll();
+          for (const kind of ['page', 'link'] as const) chrome.contextMenus.create({ id: `bookmark-save-${kind}`, title: `Bookmark ${kind} in suggested folder`, contexts: [kind] });
           chrome.contextMenus.create({
             id: MENU_ROOT + ':page',
             title: 'Save page to Nested Tabs',
@@ -384,6 +409,11 @@ export default defineBackground(() => {
   };
   chrome.contextMenus.onClicked.addListener((info, tab) => {
     const id = String(info.menuItemId);
+    if (id === 'bookmark-save-page' || id === 'bookmark-save-link') {
+      const url = id === 'bookmark-save-link' ? info.linkUrl : info.pageUrl;
+      if (url) void saveSuggestedBookmark(url, (id === 'bookmark-save-link' ? info.selectionText : tab?.title) || url).catch(e => recordFiling({ title: 'Could not save bookmark', message: String(e) }));
+      return;
+    }
     if (!id.startsWith(MENU_ROOT + ':')) return;
     const [, kind, parentId] = id.split(':');
     if (!parentId) return;

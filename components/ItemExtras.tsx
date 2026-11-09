@@ -1,7 +1,7 @@
 import { t, errorText, readLanguage } from '../lib/i18n';
 import { HomeEditor } from './HomeEditor';
-import { useMemo, useState } from 'react';
-import { Home, BookmarkCheck, RotateCcw, X } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
+import { Home, BookmarkCheck, RotateCcw, X, Upload } from 'lucide-react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Switch } from './ui/switch';
@@ -18,6 +18,7 @@ const editor = (n: TreeNode, run: Run) => (value: Partial<Extract<Command, { typ
 /** Emoji or uploaded image shown instead of the favicon or folder icon. */
 export function IconFields({ node: n, run }: { node: TreeNode; run: Run }) {
   const [error, setError] = useState('');
+  const upload = useRef<HTMLInputElement>(null);
   const edit = editor(n, run);
   return (
     <>
@@ -25,60 +26,79 @@ export function IconFields({ node: n, run }: { node: TreeNode; run: Run }) {
         <label htmlFor={`icon-${n.id}`} className="menu-label block">
           {t('Icon or emoji')}
         </label>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 rounded-md border border-input bg-input/30 px-1 focus-within:ring-1 focus-within:ring-ring">
+          {n.icon?.startsWith('data:') && (
+            <img src={n.icon} alt="" className="size-5 shrink-0 object-contain" />
+          )}
           <Input
             id={`icon-${n.id}`}
             aria-label={t('Custom icon')}
-            key={`icon-${n.id}`}
+            key={`icon-${n.id}-${n.icon ?? ''}`}
             defaultValue={n.icon?.startsWith('data:') ? '' : (n.icon ?? '')}
             maxLength={16}
-            className="menu-input min-w-0 flex-1"
-            placeholder={n.type === 'tab' ? '⭐' : '📁'}
+            className="menu-input min-w-0 flex-1 border-0 bg-transparent shadow-none focus-visible:ring-0"
+            placeholder={n.icon?.startsWith('data:') ? '' : n.type === 'tab' ? '⭐' : '📁'}
             onBlur={(e) => {
               if (e.target.value || !n.icon?.startsWith('data:')) edit({ icon: e.target.value });
             }}
           />
+          <Button
+            type="button"
+            size="icon-xs"
+            variant="ghost"
+            aria-label={t('Upload icon')}
+            title={t('Upload icon')}
+            onClick={() => upload.current?.click()}
+          >
+            <Upload className="size-3.5" />
+          </Button>
           {n.icon && (
-            <button type="button" className="menu-chip menu-chip-quiet" onClick={() => edit({ icon: '' })}>
-              {t('Reset icon')}
-            </button>
+            <Button
+              type="button"
+              size="icon-xs"
+              variant="ghost"
+              aria-label={t('Reset icon')}
+              title={t('Reset icon')}
+              onClick={() => edit({ icon: '' })}
+            >
+              <RotateCcw className="size-3.5" />
+            </Button>
           )}
         </div>
       </div>
-      <label className="block cursor-pointer text-xs text-primary">
-        {t('Upload icon')}
-        <input
-          aria-label={t('Upload custom icon')}
-          type="file"
-          accept="image/png,image/jpeg,image/webp"
-          className="mt-1 block w-full text-[11px] text-muted-foreground file:mr-2 file:rounded-md file:border-0 file:bg-card file:px-2 file:py-1 file:text-[11px] file:font-medium file:text-foreground"
-          onChange={async (e) => {
-            const file = e.target.files?.[0];
-            if (!file) return;
-            try {
-              if (file.size > 5 * 1024 * 1024) throw Error('Choose an image smaller than 5 MB.');
-              const image = await createImageBitmap(file);
-              const canvas = document.createElement('canvas');
-              canvas.width = 64;
-              canvas.height = 64;
-              const ctx = canvas.getContext('2d')!;
-              const scale = Math.min(64 / image.width, 64 / image.height);
-              ctx.drawImage(
-                image,
-                (64 - image.width * scale) / 2,
-                (64 - image.height * scale) / 2,
-                image.width * scale,
-                image.height * scale,
-              );
-              image.close();
-              edit({ icon: canvas.toDataURL('image/png') });
-              setError('');
-            } catch (err) {
-              setError(String(err));
-            }
-          }}
-        />
-      </label>
+      <input
+        ref={upload}
+        aria-label={t('Upload custom icon')}
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        className="hidden"
+        onChange={async (e) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          if (!file) return;
+          try {
+            if (file.size > 5 * 1024 * 1024) throw Error('Choose an image smaller than 5 MB.');
+            const image = await createImageBitmap(file);
+            const canvas = document.createElement('canvas');
+            canvas.width = 64;
+            canvas.height = 64;
+            const ctx = canvas.getContext('2d')!;
+            const scale = Math.min(64 / image.width, 64 / image.height);
+            ctx.drawImage(
+              image,
+              (64 - image.width * scale) / 2,
+              (64 - image.height * scale) / 2,
+              image.width * scale,
+              image.height * scale,
+            );
+            image.close();
+            edit({ icon: canvas.toDataURL('image/png') });
+            setError('');
+          } catch (err) {
+            setError(String(err));
+          }
+        }}
+      />
       {error && (
         <p role="alert" className="text-[11px] text-destructive">
           {errorText(error)}

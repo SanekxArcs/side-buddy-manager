@@ -9,6 +9,7 @@ import {
   Pause,
   Play,
   Plus,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
 } from 'lucide-react';
@@ -29,6 +30,7 @@ import {
 } from '../core/activity';
 import { cn } from '../lib/utils';
 import { compactActivity } from '../core/activity-review';
+import { ActivityMap } from './ActivityMap';
 type Action = (command: Record<string, unknown>) => Promise<unknown>;
 function downloadActivity(payload: unknown, filename: string) {
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -38,6 +40,34 @@ function downloadActivity(payload: unknown, filename: string) {
   anchor.download = filename;
   anchor.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+/** The optional webNavigation permission tells typed, searched, bookmarked and back moves apart. */
+function DetailedPaths() {
+  const query = { permissions: ['webNavigation'] as chrome.runtime.ManifestPermission[] };
+  const [granted, setGranted] = useState<boolean>();
+  useEffect(() => {
+    void chrome.permissions.contains(query).then(setGranted);
+  }, []);
+  if (granted === undefined) return null;
+  return (
+    <div className="flex items-start justify-between gap-3 rounded-md bg-muted/50 p-2 text-[11px]">
+      <p className="text-muted-foreground">
+        {granted
+          ? t('Detailed paths are on: typed addresses, searches, bookmarks and Back are told apart.')
+          : t('Allow navigation details to tell typed addresses, searches, bookmarks and Back apart from links.')}
+      </p>
+      <Switch
+        aria-label={t('Detailed paths')}
+        checked={granted}
+        onCheckedChange={async (on) => {
+          const ok = on
+            ? await chrome.permissions.request(query)
+            : !(await chrome.permissions.remove(query));
+          setGranted(ok);
+        }}
+      />
+    </div>
+  );
 }
 function Preferences({
   data,
@@ -76,6 +106,37 @@ function Preferences({
           onCheckedChange={(enabled) => void save({ enabled })}
         />
       </div>
+      <div className="flex items-start justify-between gap-3">
+        <label htmlFor="activity-paths" className="space-y-0.5">
+          <span className="block">{t('Record paths between pages')}</span>
+          <span className="block text-[10px] text-muted-foreground">
+            {t('Which page led to which, for the Map. Stays in this browser.')}
+          </span>
+        </label>
+        <Switch
+          id="activity-paths"
+          checked={data.settings.recordPaths}
+          disabled={busy}
+          onCheckedChange={(recordPaths) => void save({ recordPaths })}
+        />
+      </div>
+      <div className="flex items-start justify-between gap-3">
+        <label htmlFor="activity-background" className="space-y-0.5">
+          <span className="block">{t('Record background tabs')}</span>
+          <span className="block text-[10px] text-muted-foreground">
+            {t(
+              'Tabs playing sound, or showing in another window, while you work elsewhere. Kept apart from focused time.',
+            )}
+          </span>
+        </label>
+        <Switch
+          id="activity-background"
+          checked={data.settings.recordBackground}
+          disabled={busy}
+          onCheckedChange={(recordBackground) => void save({ recordBackground })}
+        />
+      </div>
+      {data.settings.recordPaths && <DetailedPaths />}
       <div className="space-y-1">
         <label htmlFor="activity-idle">{t('Pause when idle after')}</label>
         <Select
@@ -425,12 +486,23 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
   });
   const { data, error, busy, act } = useActivity(day);
   const [mode, setMode] = useState('domain'),
-    [view, setView] = useState('links'),
+    [view, setView] = useState(() =>
+      location.hash === '#tracker-map'
+        ? 'map'
+        : (localStorage.getItem('nested-tracker-view') ?? 'links'),
+    ),
     [options, setOptions] = useState(false),
     [rulesOpen, setRulesOpen] = useState(false),
     [limit, setLimit] = useState(100),
     [confirmDelete, setConfirmDelete] = useState(false);
   const [recapPreview, setRecapPreview] = useState<ActivitySummaryPreview>();
+  useEffect(() => {
+    try {
+      localStorage.setItem('nested-tracker-view', view);
+    } catch {
+      /* only a convenience */
+    }
+  }, [view]);
   useEffect(() => {
     localStorage.setItem('nested-tracker-day', day);
     setLimit(100);
@@ -576,6 +648,20 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
             size="xs"
             variant="ghost"
             className="pill-tab"
+            aria-pressed={view === 'map'}
+            onClick={() => {
+              setView('map');
+              setOptions(false);
+              setRulesOpen(false);
+            }}
+          >
+            {view === 'map' && <Pill id="tracker-view" className="pill-tab-fill" />}
+            {t('Map')}
+          </Button>
+          <Button
+            size="xs"
+            variant="ghost"
+            className="pill-tab"
             aria-pressed={view === 'timeline'}
             onClick={() => setView('timeline')}
           >
@@ -611,12 +697,14 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
             className="pill-tab"
             aria-pressed={options}
             aria-expanded={options}
+            aria-label={t('Options')}
+            title={t('Options')}
             onClick={() => {
               setOptions(!options);
               setRulesOpen(false);
             }}
           >
-            {t('Options')}
+            <SlidersHorizontal className="size-3.5" />
           </Button>
         </div>
         {!options && !rulesOpen && view === 'links' && (
@@ -736,6 +824,15 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                     {t('Tracking starts with this update. Browse a web page in Chrome to begin.')}
                   </p>
                 </div>
+              ) : view === 'map' ? (
+                <ActivityMap
+                  day={day}
+                  rows={rows}
+                  hops={data.hops}
+                  ambient={data.ambient}
+                  recordPaths={data.settings.recordPaths}
+                  onOptions={() => setOptions(true)}
+                />
               ) : view === 'compact' ? (
                 <div className="space-y-1" aria-label={t('Compact timeline')}>
                   {compactActivity(rows)

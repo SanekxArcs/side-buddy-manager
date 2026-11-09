@@ -94,6 +94,7 @@ The tab library lives in the extension's local IndexedDB; settings use local Chr
 | `favicon`                | Display site icons through Chrome's favicon API.                            |
 | `activeTab`, `scripting` | Open search on the current page after a user action.                        |
 | `contextMenus`           | "Save page to…" and "Save link to…" in the right-click menu.                |
+| `debugger`               | Capture a requested page as full-page PNG, PDF or MHTML in a temporary tab. Chrome shows a debugging banner while capturing. |
 | `bookmarks` — optional   | Search native bookmark titles, URLs, and folder paths; no bookmark editing. |
 
 Additional host access is optional:

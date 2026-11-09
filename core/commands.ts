@@ -102,6 +102,7 @@ const shapes = {
   reorderPin: { id, targetId: id, placement: z.enum(['before', 'after']) },
   pinGrid: {
     id,
+    keepAspect: z.boolean().optional(),
     columns: z
       .number()
       .int()

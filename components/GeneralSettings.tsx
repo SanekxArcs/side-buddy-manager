@@ -20,7 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Switch } from './ui/switch';
 import { setMediaControls, useMediaControls } from '../lib/media';
 import { AISettings } from './AISettings';
-import { useBookmarks } from '../lib/use-bookmarks';
+import { BookmarkSettings } from './bookmarks/BookmarkSettings';
 import { type Theme } from '../lib/theme';
 import { AppearanceSettings } from './AppearanceSettings';
 import { AboutSettings } from './AboutSettings';
@@ -36,6 +36,8 @@ type Props = {
   statusRequest?: number;
   duplicateRequest?: number;
   workBuddyRequest?: number;
+  /** Opens settings at a section from elsewhere in the panel (Bookmarks, AI…). */
+  sectionRequest?: { section: string; at: number };
   state: State;
   run: (command: Command) => Promise<boolean>;
   theme: Theme;
@@ -49,6 +51,7 @@ type Props = {
 const groups = [
   { name: 'General', sections: ['Appearance', 'Behaviour'] },
   { name: 'Tabs & folders', sections: ['Statuses', 'Duplicates'] },
+  { name: 'Bookmarks', sections: ['Bookmarks'] },
   { name: 'Time tracking', sections: ['Tracker', 'Work Buddy'] },
   { name: 'Advanced', sections: ['AI', 'Data', 'About'] },
 ] as const;
@@ -153,6 +156,7 @@ export function GeneralSettings(props: Props) {
   const [open, setOpen] = useState(false);
   const [section, setSection] = useState<Section>('Appearance');
   const tabs = useRef<HTMLElement>(null);
+  const tabDrag = useRef<{ x: number; scroll: number; moved: boolean } | null>(null);
   useEffect(() => {
     if (props.duplicateRequest) {
       setSection('Duplicates');
@@ -172,6 +176,13 @@ export function GeneralSettings(props: Props) {
     }
   }, [props.workBuddyRequest]);
   useEffect(() => {
+    const wanted = props.sectionRequest?.section;
+    if (wanted && groups.some((g) => (g.sections as readonly string[]).includes(wanted))) {
+      setSection(wanted as Section);
+      setOpen(true);
+    }
+  }, [props.sectionRequest]);
+  useEffect(() => {
     if (props.statusRequest) {
       setSection('Statuses');
       setOpen(true);
@@ -180,12 +191,19 @@ export function GeneralSettings(props: Props) {
   // Keep the active chip in view when a section is opened from elsewhere in the panel.
   useEffect(() => {
     if (!open) return;
-    tabs.current
-      ?.querySelector<HTMLElement>('[aria-pressed="true"]')
-      ?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    // The dialog lays out after it mounts, so measure on the next frame.
+    const frame = requestAnimationFrame(() => {
+      const nav = tabs.current;
+      const active = nav?.querySelector<HTMLElement>('[aria-pressed="true"]');
+      if (!nav || !active) return;
+      const navRect = nav.getBoundingClientRect();
+      const rect = active.getBoundingClientRect();
+      const left = nav.scrollLeft + rect.left - navRect.left - (nav.clientWidth - rect.width) / 2;
+      nav.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+    });
+    return () => cancelAnimationFrame(frame);
   }, [open, section]);
   const [saving, setSaving] = useState(false);
-  const bookmarks = useBookmarks();
   const leave = (action: () => void) => {
     setOpen(false);
     action();
@@ -226,8 +244,40 @@ export function GeneralSettings(props: Props) {
         </DialogHeader>
         <nav
           ref={tabs}
+          onWheel={(e) => {
+            if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+              e.currentTarget.scrollLeft += e.deltaY;
+            }
+          }}
+          onPointerDown={(e) => {
+            if (e.pointerType !== 'mouse' || e.button !== 0) return;
+            tabDrag.current = { x: e.clientX, scroll: e.currentTarget.scrollLeft, moved: false };
+          }}
+          onPointerMove={(e) => {
+            const drag = tabDrag.current;
+            if (!drag || !e.buttons) return;
+            if (Math.abs(e.clientX - drag.x) > 4) {
+              drag.moved = true;
+              e.currentTarget.setPointerCapture(e.pointerId);
+              e.currentTarget.scrollLeft = drag.scroll - (e.clientX - drag.x);
+            }
+          }}
+          onPointerUp={(e) => {
+            if (e.currentTarget.hasPointerCapture(e.pointerId))
+              e.currentTarget.releasePointerCapture(e.pointerId);
+          }}
+          onPointerCancel={() => {
+            tabDrag.current = null;
+          }}
+          onClickCapture={(e) => {
+            if (tabDrag.current?.moved) {
+              e.preventDefault();
+              e.stopPropagation();
+            }
+            tabDrag.current = null;
+          }}
           aria-label={t('Settings sections')}
-          className="settings-tabs flex shrink-0 items-center gap-1 overflow-x-auto py-1.5 pr-8 pl-4"
+          className="settings-tabs flex min-w-0 shrink-0 items-center gap-1 overflow-x-auto py-1.5 pr-8 pl-4"
         >
           {groups.map((group) => (
             <div key={group.name} className="contents">
@@ -375,6 +425,23 @@ export function GeneralSettings(props: Props) {
                     }
                   />
                   <Setting
+                    id="settings-show-workspace-picker"
+                    label={t('Show workspace picker')}
+                    summary={t(
+                      'Display the workspace selector row at the top of the panel. Turn off to hide it and use a single workspace.',
+                    )}
+                    control={
+                      <Switch
+                        id="settings-show-workspace-picker"
+                        checked={props.state.showWorkspacePicker !== false}
+                        disabled={saving}
+                        onCheckedChange={(value) =>
+                          void preference({ type: 'preferences', showWorkspacePicker: value })
+                        }
+                      />
+                    }
+                  />
+                  <Setting
                     id="settings-switch-existing"
                     label={t('Switch to an open copy')}
                     summary={t(
@@ -505,31 +572,6 @@ export function GeneralSettings(props: Props) {
                 </p>
                 <div className="settings-card">
                   <Setting
-                    id="settings-bookmarks"
-                    label={t('Search Chrome bookmarks')}
-                    summary={t(
-                      'Include bookmarks alongside tabs, folders and workspaces. Access is optional; your bookmarks are never edited.',
-                    )}
-                    control={
-                      <Switch
-                        id="settings-bookmarks"
-                        checked={bookmarks.enabled}
-                        onCheckedChange={() => void bookmarks.toggle()}
-                      />
-                    }
-                  >
-                    <p className="text-[11px] text-muted-foreground">
-                      {bookmarks.enabled
-                        ? t('{0} bookmarks available', [bookmarks.items.length])
-                        : t('Bookmark access is off')}
-                    </p>
-                    {bookmarks.error && (
-                      <p role="alert" className="text-[11px] text-destructive">
-                        {errorText(bookmarks.error)}
-                      </p>
-                    )}
-                  </Setting>
-                  <Setting
                     id="settings-media-controls"
                     label={t('Media controls')}
                     summary={t(
@@ -580,6 +622,7 @@ export function GeneralSettings(props: Props) {
                 </p>
               </section>
             )}
+            {section === 'Bookmarks' && <BookmarkSettings />}
             {section === 'About' && <AboutSettings />}
             {section === 'Data' && (
               <section aria-label={t('Data settings')} className="space-y-3">

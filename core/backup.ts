@@ -28,7 +28,11 @@ export const nodeSchema = z
       .strict()
       .optional(),
     pinGrid: z
-      .object({ columns: z.number().int().min(2).max(12), rows: z.number().int().min(1).max(24) })
+      .object({
+        columns: z.number().int().min(2).max(12),
+        rows: z.number().int().min(1).max(24),
+        keepAspect: z.boolean().optional(),
+      })
       .strict()
       .optional(),
     pinOrder: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),
