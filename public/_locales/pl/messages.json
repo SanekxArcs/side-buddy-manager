@@ -1,0 +1,11 @@
+{
+  "extensionName": {
+    "message": "Side Buddy Manager"
+  },
+  "extensionDescription": {
+    "message": "Porządkuj karty, zapisane strony, zakładki i projekty w panelu bocznym. Opcjonalne śledzenie aktywności i narzędzia AI."
+  },
+  "actionTitle": {
+    "message": "Otwórz Side Buddy Manager"
+  }
+}

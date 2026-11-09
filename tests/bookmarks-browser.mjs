@@ -54,6 +54,8 @@ try {
   await tree.getByText('Morning story', { exact: true }).waitFor();
   console.log('PASS bookmarks view opens from the bottom switcher');
 
+  // Explicit opt-in: fresh profiles do not automatically move bookmarks or send them to AI.
+  await worker.evaluate(() => chrome.storage.local.set({ nestedBookmarkSettings: { autoSort: true } }));
   // Automatic filing: a new GitHub bookmark saved via the browser star goes into Dev.
   const starred = await worker.evaluate(
     (parentId) =>

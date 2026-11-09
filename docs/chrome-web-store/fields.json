@@ -1,0 +1,21 @@
+{
+  "name": "Side Buddy Manager",
+  "version": "0.8.34",
+  "category": "Workflow & Planning",
+  "primaryLanguage": "English",
+  "locales": [
+    "en",
+    "uk",
+    "pl"
+  ],
+  "singlePurpose": "Help users organize, preserve and resume their browser work from one sidebar. Live tabs, saved links, native bookmarks, pinned resources and project folders form one browsing workspace. Page snapshots preserve selected resources; optional activity history shows time spent on those browser projects; optional Gemini tools help find and organize the same resources. Media controls operate tabs in that workspace. Core organization works locally without an account. AI and Work Buddy sharing require separate configuration.",
+  "remoteCode": false,
+  "remoteCodeExplanation": "All executable JavaScript, styles and fonts are bundled with the extension. Gemini and Work Buddy endpoints exchange data over HTTPS; model outputs are parsed and validated as data, never evaluated as code. Search and media injection use bundled code. Page capture loads the user-selected website normally in a temporary tab; that website’s code is not downloaded and executed as extension logic.",
+  "combinedHostJustification": "Optional host access enables specific user-selected features: Google Gemini at generativelanguage.googleapis.com for AI requests with a user-supplied key; the user-configured HTTPS Convex deployment for optional Work Buddy activity/project uploads; and arbitrary HTTP(S) sites for optional media playback controls and bookmark availability checks. No static content script runs on every site at installation. Media scripts are bundled and registered only after the media setting and site access are enabled. Bookmark checks contact the chosen sites directly, omit cookies and store results locally. Basic no-cors checks can run without broad host access. Broad HTTP(S) grants also cover the narrower hosts, but feature settings and API credentials are still required. No downloaded code is executed.",
+  "homepage": "https://github.com/SanekxArcs/tabs-manager",
+  "support": "https://github.com/SanekxArcs/tabs-manager/issues",
+  "privacyPolicy": "https://github.com/SanekxArcs/tabs-manager/blob/main/PRIVACY.md",
+  "officialUrl": null,
+  "googleAnalytics": null,
+  "matureContent": false
+}

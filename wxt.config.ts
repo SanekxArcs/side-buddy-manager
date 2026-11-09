@@ -5,9 +5,9 @@ export default defineConfig({
   modules: ['@wxt-dev/module-react'],
   vite: () => ({ plugins: [tailwindcss()] }),
   manifest: {
-    name: 'Side Buddy Manager',
-    description:
-      'Organize tabs, saved pages, bookmarks and projects in your sidebar, with optional activity tracking and AI tools.',
+    name: '__MSG_extensionName__',
+    default_locale: 'en',
+    description: '__MSG_extensionDescription__',
     minimum_chrome_version: '116',
     permissions: [
       'tabs',
@@ -57,7 +57,7 @@ export default defineConfig({
       128: 'icons/icon-128.png',
     },
     action: {
-      default_title: 'Open Side Buddy Manager',
+      default_title: '__MSG_actionTitle__',
       default_icon: { 16: 'icons/icon-16.png', 24: 'icons/icon-24.png', 32: 'icons/icon-32.png' },
     },
   },

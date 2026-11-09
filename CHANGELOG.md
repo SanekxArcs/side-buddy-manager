@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.8.36 — 2026-11-09
+
+- **Pinned tiles swap places:** dropping a tile onto another now trades their places. The tile you land on moves into the spot you dragged from, and the rest of the grid stays where it was; before, it was pushed to the first free cell and could reshuffle the whole layout. Several tiles under a big one move together, and a tile that doesn't fit the vacated spot goes to the nearest free cell. Tiles move live while you drag, so you see the result before you drop, and the drop saves exactly the layout you saw, with no jump back while it saves. A tile that can't fit the vacated spot lands as close to it as possible instead of far down the grid.
+- **Edit mode for the pinned grid:** the ✎ button in the pinned header (on hover) turns on edit mode. All cells show, with an extra empty row. Every tile gets a corner handle to resize it by dragging (or with the arrow keys once it has focus) and a × to unpin it. A toolbar changes columns, rows and square cells in place. Clicking a tile doesn't open it while you edit. **Done** or **Esc** leaves edit mode. The right-click menu and the grid settings popover still work as before.
+
+## 0.8.35 — 2026-11-09
+
+- **Pinned folders:** right-click a folder → **Pin folder** to give it a tile in the pinned grid. The tile is tinted with the folder colour and shows the first tabs inside as a 2×2 mosaic with a tab count; drag it to any cell and resize it like a pinned tab. Like a pinned tab, a pinned folder leaves the list while it is pinned; **Unpin folder** puts it back where it was, with everything inside. Revealing an item that lives in a pinned folder (from search, for example) opens the folder in the grid.
+- **Open a folder in place:** clicking the tile grows it into the pinned area and the folder's tabs and subfolders pop in as tiles. The folder stays open while you click its tabs, so you can work through them. **←** (or **Esc**) steps back one level and the **Pinned tabs** crumb returns to the main pins; subfolders open inside with a breadcrumb trail. The panel eases its height instead of jumping, and "reduce motion" keeps only the fades.
+
+## 0.8.34 — 2026-11-09
+
+- Prepare Side Buddy Manager for Chrome Web Store with localized manifest metadata (English/Ukrainian/Polish), listing text, permission evidence, reviewer instructions and publication assets.
+- Make automatic bookmark filing an explicit opt-in for fresh settings; preserve stored choices. Explain automatic Gemini requests directly beside the switch.
+- Correct AI/About privacy disclosures and document bookmark editing, link checks, media controls and sensitive page snapshots. Add an in-app privacy-policy link.
+- Add a reproducible store metadata/package check. This entry records preparation, not store publication or approval.
+
+
 Release history, newest first. See the [README](README.md) for setup and current features.
 
 ### Unreleased

@@ -1,0 +1,11 @@
+{
+  "extensionName": {
+    "message": "Side Buddy Manager"
+  },
+  "extensionDescription": {
+    "message": "Organize tabs, saved pages, bookmarks and projects in your sidebar, with optional activity tracking and AI tools."
+  },
+  "actionTitle": {
+    "message": "Open Side Buddy Manager"
+  }
+}

@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="public/icons/icon-128.png" width="80" height="80" alt="Nested Tab Manager icon">
+  <img src="public/icons/icon-128.png" width="80" height="80" alt="Side Buddy Manager icon">
 </p>
 
-<h1 align="center">Nested Tab Manager</h1>
+<h1 align="center">Side Buddy Manager</h1>
 
 <p align="center">
   A local home for your tabs, projects, and saved links.<br>
@@ -21,7 +21,7 @@
   <a href="CHANGELOG.md">Changelog</a>
 </p>
 
-Nested Tab Manager turns Chrome's side panel into a persistent, nested workspace. Keep live tabs and saved links together, arrange projects into folders, and reopen what you need without keeping every tab running.
+Side Buddy Manager turns Chrome's side panel into a persistent, nested workspace. Keep live tabs and saved links together, arrange projects into folders, and reopen what you need without keeping every tab running.
 
 **Core tab management works locally, without an account or API key.** AI and Work Buddy connections are optional and require separate setup.
 
@@ -36,7 +36,7 @@ _Screenshots use demonstration data from automated browser scenarios, not a live
 
 - **Nested workspaces and projects.** Organize folders and subfolders with notes, statuses, favorites, and domain/URL routing rules.
 - **Live tabs and saved links, together.** Save and close tabs without losing their place. Saved addresses and custom names stay with an item as you browse.
-- **Customizable pinned grid.** Keep frequently used tabs close, including saved pins that are not currently open.
+- **Customizable pinned grid.** Keep frequently used tabs close, including saved pins that are not currently open. Pin a whole folder too: it moves from the list into the grid, and its tile opens into the folder's tabs right there.
 - **Fast local search.** Search tabs, links, folders, and workspaces with keyboard navigation, accent-insensitive matching, and typo tolerance. Native bookmark search is opt-in.
 - **Chrome integration.** Use optional native tab groups, move live tabs between windows, and follow the active tab in the tree.
 - **Less clutter, fewer accidents.** Review duplicates, archive folders, sleep tabs by hand or after idle minutes, save & close stale tabs after days, and protect important tabs with **Keep open** and **Never sleep**.
@@ -44,7 +44,7 @@ _Screenshots use demonstration data from automated browser scenarios, not a live
 - **Keyboard and right-click.** Bind commands for the panel, save & close, sleep, jump to the current tab and workspace switching; file pages and links from the context menu.
 - **Make it yours.** Dark and light themes, a separate accent color, reduced-motion support, and English, Ukrainian, and Polish interfaces.
 - **Optional activity tracking.** Record foreground activity with privacy controls, retention, project attribution, and day exports. Export all retained history as JSON for Claude from the Day recap section, including recorded intervals, tracker settings, rules, and saved AI recaps. The file stays local until you choose to upload it; deleted or expired history cannot be recovered. New installations start paused.
-- **Optional Gemini AI.** Review grouping suggestions, find related links, or prepare a day recap using your own API key. Analysis itself never reorganizes tabs.
+- **Optional Gemini AI.** Review grouping suggestions, find related links, or prepare a day recap using your own API key. Tab grouping suggestions require review. Separately enabled automatic bookmark filing can call Gemini and move new bookmarks automatically; it starts off for fresh settings.
 
 See the [feature guide](docs/FEATURES.md) for workflows and optional integrations.
 
@@ -64,11 +64,11 @@ npm run build:check
 1. Open `chrome://extensions` in Chrome.
 2. Enable **Developer mode**.
 3. Click **Load unpacked** and select **`.output/chrome-mv3`** inside this repository.
-4. Pin Nested Tab Manager in Chrome's extensions menu, then click its icon to open the side panel.
+4. Pin Side Buddy Manager in Chrome's extensions menu, then click its icon to open the side panel.
 
 After updating the source, rebuild and click **Reload** on the extension's card. Keep loading the same directory to preserve its unpacked identity and local data. Export a backup before moving the installation or removing the extension.
 
-> **Why `build:check`?** It builds without copying files elsewhere. `npm run build` and `npm run zip` also run an install-copy hook; see [Development](#development).
+> **Store submission:** see [the Chrome Web Store preparation pack](docs/chrome-web-store/README.uk.md) for listing text, permissions, privacy declarations and images. `npm run store:zip` builds, checks the store metadata and creates the upload ZIP.
 
 ### First steps
 
@@ -92,13 +92,17 @@ The tab library lives in the extension's local IndexedDB; settings use local Chr
 | `alarms`                 | Schedule maintenance and optional tracker/integration work.                 |
 | `idle`                   | Exclude Chrome-reported idle/locked periods from activity recording.        |
 | `favicon`                | Display site icons through Chrome's favicon API.                            |
-| `activeTab`, `scripting` | Open search on the current page after a user action.                        |
+| `activeTab`, `scripting` | Open bundled search after a user action; run optional media controls after site access is granted.                        |
 | `contextMenus`           | "Save page to…" and "Save link to…" in the right-click menu.                |
 | `debugger`               | Capture a requested page as full-page PNG, PDF or MHTML in a temporary tab. Chrome shows a debugging banner while capturing. |
-| `bookmarks` — optional   | Search native bookmark titles, URLs, and folder paths; no bookmark editing. |
+| `bookmarks` — optional   | Read, search, create, edit, move and delete real Chrome bookmarks after permission is granted. |
+
+| `notifications` — optional | Local bookmark-filing notifications, optionally with Undo. |
+| `webNavigation` — optional | Detailed navigation types for the activity view. |
 
 Additional host access is optional:
 
+- **HTTP(S) websites:** optional media controls and full-status bookmark link checks. Basic link checks still contact target websites without broad grants.
 - **Google Gemini:** `generativelanguage.googleapis.com`, for explicit AI actions using your key. Review selected titles, URLs, or recap evidence before sending.
 - **Work Buddy cloud backup:** `https://*.convex.site`, for your configured deployment. Once a day it uploads activity/project data, not the saved-tab library.
 

@@ -34,3 +34,6 @@ Desktop.ini
 *.suo
 *.user
 *.code-workspace
+
+# Personal backups used as local test fixtures (never commit)
+tests/fixtures/local/

@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping improve Nested Tab Manager. Keep changes focused and describe the user-visible behavior they address.
+Thanks for helping improve Side Buddy Manager. Keep changes focused and describe the user-visible behavior they address.
 
 ## Local setup
 

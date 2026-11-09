@@ -6,6 +6,7 @@ import { BUILD_VERSION } from '../shared/protocol';
 
 /** Project and author links. Edit here when the repository or support page moves. */
 export const ABOUT_LINKS = {
+  privacy: 'https://github.com/SanekxArcs/tabs-manager/blob/main/PRIVACY.md',
   repository: 'https://github.com/SanekxArcs/tabs-manager',
   issues: 'https://github.com/SanekxArcs/tabs-manager/issues',
   changelog: 'https://github.com/SanekxArcs/tabs-manager/blob/main/CHANGELOG.md',
@@ -57,7 +58,7 @@ export function AboutSettings() {
 
       <p className="px-1 text-[11px] leading-relaxed text-muted-foreground">
         {t(
-          'A local home for your tabs, projects and saved links. No account, no server, no tracking: everything stays in this browser profile.',
+          'A local home for tabs, bookmarks and projects. No account or analytics. Optional activity recording stays local unless you export it or enable sharing. Gemini and Work Buddy use external services only when configured.',
         )}
       </p>
 
@@ -70,6 +71,7 @@ export function AboutSettings() {
             )}
           </p>
         </div>
+        <LinkRow href={ABOUT_LINKS.privacy} icon={<BookOpen className="size-3.5" />} label={t('Privacy policy')} hint={t('How your data is handled')} />
         <LinkRow
           href={ABOUT_LINKS.repository}
           icon={<GitHubMark className="size-3.5" />}

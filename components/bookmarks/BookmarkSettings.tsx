@@ -96,10 +96,10 @@ export function BookmarkSettings() {
               id="settings-bookmark-autofile"
               label={t('Automatically file new bookmarks')}
               summary={t(
-                'When you press the star, the new bookmark moves into the folder where it belongs. For example, a new github.com page goes to the folder that already holds your other GitHub links.',
+                'Automatically move newly saved bookmarks. With a Gemini key configured, each eligible bookmark title, URL and folder list is sent to Google without a separate prompt. Off by default.',
               )}
               more={t(
-                'Only bookmarks saved to the default spot (Bookmarks bar, Other bookmarks or the last-used folder) are moved; a folder you picked yourself is respected. Matching sites are used first, then Gemini if an API key is set in AI. Imports and moves are left alone. Every move is listed in Filing history with Undo.',
+                'Only bookmarks saved to a default location are eligible; a folder you choose is respected. With a Gemini key, Gemini chooses the destination; without a key, local domain matching is used. Imports and manual moves are skipped. Filing history provides Undo.',
               )}
               control={
                 <Switch

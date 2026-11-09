@@ -1,5 +1,35 @@
 // English keys remain stable across languages. Names, URLs and user-defined statuses are data.
 const rows = `
+Privacy policy|Політика приватності|Polityka prywatności
+How your data is handled|Як обробляються ваші дані|Jak przetwarzamy Twoje dane
+A local home for tabs, bookmarks and projects. No account or analytics. Optional activity recording stays local unless you export it or enable sharing. Gemini and Work Buddy use external services only when configured.|Локальний простір для вкладок, закладок і проєктів. Без акаунта й аналітики. Необов’язкові записи активності залишаються локально до експорту або ввімкнення передачі. Gemini і Work Buddy використовують зовнішні сервіси лише після налаштування.|Lokalna przestrzeń na karty, zakładki i projekty. Bez konta i analityki. Opcjonalne dane aktywności pozostają lokalnie do eksportu lub włączenia udostępniania. Gemini i Work Buddy korzystają z usług zewnętrznych dopiero po konfiguracji.
+AI sends titles, URLs, folder metadata and your request to Google Gemini. Search can include up to 2,000 selected-source items. Recaps send reviewed activity data. If automatic bookmark filing is enabled, new bookmarks can trigger AI requests without another prompt. Page bodies, cookies and passwords are not sent to Gemini.|ШІ надсилає назви, URL, метадані тек і ваш запит до Google Gemini. Пошук може включати до 2000 елементів вибраного джерела. Підсумки надсилають переглянуті дані активності. Увімкнене автоматичне впорядкування закладок може запускати ШІ без додаткового запиту. Вміст сторінок, cookies і паролі не надсилаються Gemini.|AI wysyła tytuły, URL, metadane folderów i zapytanie do Google Gemini. Wyszukiwanie może obejmować do 2000 elementów wybranego źródła. Podsumowania wysyłają przejrzane dane aktywności. Włączone automatyczne porządkowanie zakładek może uruchamiać AI bez dodatkowego pytania. Treść stron, pliki cookie i hasła nie trafiają do Gemini.
+Only bookmarks saved to a default location are eligible; a folder you choose is respected. With a Gemini key, Gemini chooses the destination; without a key, local domain matching is used. Imports and manual moves are skipped. Filing history provides Undo.|Обробляються лише закладки, збережені в типовому місці; вибрана вами тека зберігається. З ключем Gemini теку вибирає ШІ, без ключа — локальне зіставлення доменів. Імпорт і ручні переміщення пропускаються. Історія містить скасування.|Dotyczy zakładek zapisanych w domyślnej lokalizacji; wybrany ręcznie folder jest zachowany. Z kluczem Gemini folder wybiera AI, bez klucza działa lokalne dopasowanie domen. Import i ręczne przenoszenie są pomijane. Historia pozwala cofnąć zmianę.
+Automatically move newly saved bookmarks. With a Gemini key configured, each eligible bookmark title, URL and folder list is sent to Google without a separate prompt. Off by default.|Автоматично переміщуйте нові закладки. Якщо налаштовано ключ Gemini, назва, URL і список тек надсилаються Google без окремого запиту. Типово вимкнено.|Automatycznie przenoś nowe zakładki. Przy skonfigurowanym kluczu Gemini tytuł, URL i lista folderów trafiają do Google bez osobnego pytania. Domyślnie wyłączone.
+Edit pinned layout|Редагувати розкладку закріплених|Edytuj układ przypiętych
+Done|Готово|Gotowe
+Unpin {0}|Відкріпити {0}|Odepnij {0}
+Resize {0}|Змінити розмір {0}|Zmień rozmiar {0}
+Drag to resize · arrow keys change size|Тягніть, щоб змінити розмір · стрілки змінюють розмір|Przeciągnij, aby zmienić rozmiar · strzałki zmieniają rozmiar
+Pinned grid layout|Розкладка сітки закріплених|Układ siatki przypiętych
+Square|Квадратні|Kwadratowe
+Drag a tile onto another to swap them. Drag the corner to resize.|Перетягніть плитку на іншу, щоб поміняти їх місцями. Тягніть за кут, щоб змінити розмір.|Przeciągnij kafelek na inny, aby zamienić je miejscami. Przeciągnij róg, aby zmienić rozmiar.
+Open pinned folder {0}|Відкрити закріплену папку {0}|Otwórz przypięty folder {0}
+Pinned folder {0}|Закріплена папка {0}|Przypięty folder {0}
+Back to {0}|Назад до {0}|Wróć do {0}
+Back to pinned tabs|Назад до закріплених вкладок|Wróć do przypiętych kart
+Back|Назад|Wstecz
+Folder path|Шлях до папки|Ścieżka folderu
+This folder is empty. Move tabs here from the list below.|Папка порожня. Перенесіть сюди вкладки зі списку нижче.|Folder jest pusty. Przenieś tu karty z listy poniżej.
+A pinned folder sits in the pinned grid and opens into its tabs.|Закріплена папка стоїть у сітці закріплених і відкривається у свої вкладки.|Przypięty folder stoi w siatce przypiętych i otwiera się w swoje karty.
+Pin folder|Закріпити папку|Przypnij folder
+Unpin folder|Відкріпити папку|Odepnij folder
+Show workspace picker|Показувати вибір простору|Pokazuj wybór obszaru
+Display the workspace selector row at the top of the panel. Turn off to hide it and use a single workspace.|Показувати рядок вибору простору вгорі панелі. Вимкніть, щоб приховати його й працювати в одному просторі.|Wyświetlaj wiersz wyboru obszaru u góry panelu. Wyłącz, aby go ukryć i korzystać z jednego obszaru.
+Open saved tab|Відкрити збережену вкладку|Otwórz zapisaną kartę
+Open · window {0}|Відкрита · вікно {0}|Otwarta · okno {0}
+Saved · click to reopen|Збережена · натисніть, щоб відкрити|Zapisana · kliknij, aby otworzyć
+Saved tab|Збережена вкладка|Zapisana karta
 Map controls|Керування картою|Sterowanie mapą
 Zoom in|Збільшити масштаб|Przybliż
 Zoom out|Зменшити масштаб|Oddal

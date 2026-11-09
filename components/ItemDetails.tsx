@@ -371,6 +371,15 @@ export function ItemDetails({
                 if (await run({ type: 'newTab', parentId: n.id })) onClose();
               }}
             />
+            {n.type === 'folder' && (
+              <MenuAction
+                icon={n.pinnedFolder ? <PinOff /> : <Pin />}
+                disabled={busy}
+                title={t('A pinned folder sits in the pinned grid and opens into its tabs.')}
+                label={n.pinnedFolder ? t('Unpin folder') : t('Pin folder')}
+                onClick={() => void run({ type: 'pin', id: n.id, pinned: !n.pinnedFolder })}
+              />
+            )}
             {tabCount > 0 && (
               <MenuAction
                 icon={<FolderOpen />}
@@ -524,6 +533,11 @@ export function ItemDetails({
                 </>
               )}
             </MenuSection>
+            {pinTile && (
+              <MenuSection id="folder-tile" title={t('Pinned tile size')}>
+                <PinTileSettings node={n} state={state} run={run} />
+              </MenuSection>
+            )}
             <MenuSection id="folder-notes" title={t('Notes')} hint={n.notes?.split('\n')[0]}>
               <NotesField node={n} run={run} />
             </MenuSection>

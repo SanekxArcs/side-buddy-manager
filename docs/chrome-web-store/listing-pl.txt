@@ -1,0 +1,33 @@
+Side Buddy Manager łączy karty, zapisane strony, zakładki i projekty przeglądarki w jednym panelu bocznym. Trzymaj potrzebne materiały razem, zamykaj zbędne otwarte karty i wracaj do pracy później.
+
+UPORZĄDKUJ PRACĘ W PRZEGLĄDARCE
+• Twórz obszary robocze z zagnieżdżonymi folderami, notatkami, statusami i regułami przypisywania.
+• Przechowuj otwarte karty i zapisane linki razem. Save & close zapisuje link w jego miejscu i zamyka kartę.
+• Przypinaj ważne zasoby, także gdy ich strony nie są otwarte.
+• Szukaj lokalnie w kartach, folderach i obszarach roboczych za pomocą klawiatury.
+• Przenoś karty między oknami, korzystaj z grup Chrome i przeglądaj duplikaty.
+• Usypiaj nieaktywne karty, archiwizuj foldery i chroń ważne karty przed uśpieniem lub zamknięciem.
+
+ZAKŁADKI I ZAPISANE STRONY
+Po przyznaniu opcjonalnego dostępu możesz wyszukiwać, tworzyć, edytować, przenosić i usuwać prawdziwe zakładki Chrome. Przeglądaj sugestie sortowania, sprawdzaj dostępność stron i zapisuj wybrane strony jako PNG, PDF lub MHTML. Przechwytywanie otwiera tymczasową kartę, a Chrome pokazuje baner debugowania. Archiwum stron jest lokalne i oddzielne od kopii JSON.
+
+AKTYWNOŚĆ W PRZEGLĄDARCE — OPCJONALNIE
+Rejestrowanie aktywności jest początkowo wstrzymane. Włącz je, aby mierzyć czas na aktywnych stronach i przypisywać go do projektów. Wybierz poziom szczegółowości adresów, wyklucz domeny, ustaw okres przechowywania, eksportuj lub usuwaj dane. Szczegółowe ścieżki nawigacji wymagają dodatkowego uprawnienia. Pomiary nie są dowodem skupienia ani pełnym rejestrem czasu pracy.
+
+AI WEDŁUG TWOJEGO WYBORU
+Opcjonalne narzędzia Google Gemini pomagają grupować zasoby, porządkować zakładki, znajdować powiązane linki i przygotowywać podsumowania dnia na podstawie przejrzanych danych. Wymagany jest własny klucz Gemini API; obowiązują warunki, limity i ewentualne opłaty dostawcy. Do Google mogą trafić odpowiednie tytuły, adresy URL, informacje o folderach, zapytania i przejrzane dane aktywności. Pliki zapisanych stron nie są wysyłane do Gemini.
+
+Automatyczne porządkowanie zakładek wymaga osobnego włączenia. Przy skonfigurowanym kluczu Gemini nowe zakładki mogą uruchamiać AI i być przenoszone bez kolejnego pytania. Bez klucza działa lokalne dopasowanie domen. Historia pozwala cofnąć przeniesienie.
+
+LOKALNE DANE I JASNE USTAWIENIA
+Podstawowe funkcje nie wymagają konta ani klucza API. Brak analityki reklamowej i telemetrii. Rozszerzenie przetwarza dane przeglądarki lokalnie, a funkcje opcjonalne mogą łączyć się z usługami zewnętrznymi:
+• Gemini obsługuje skonfigurowane zapytania AI.
+• Work Buddy otrzymuje aktywność i katalog projektów na Twoim serwerze Convex po włączeniu udostępniania.
+• Sprawdzanie linków łączy się bezpośrednio z docelowymi stronami.
+• Opcjonalne sterowanie multimediami wymaga dostępu do stron HTTP(S).
+
+Lokalne kopie JSON można przejrzeć przed przywróceniem. Kopie nie są szyfrowane; dołączenie klucza Gemini wymaga osobnego wyboru. Archiwum stron i natywne zakładki Chrome nie wchodzą do zwykłej kopii JSON. Nie ma ogólnej synchronizacji biblioteki kart w chmurze.
+
+Interfejs po polsku, ukraińsku i angielsku. Jasne i ciemne motywy, skróty klawiszowe i obsługa ograniczonego ruchu. Dla Chrome na komputerze, wersja 116 lub nowsza.
+
+Zacznij od przycisku rozszerzenia: utwórz folder i zapisz przydatną kartę. Funkcje opcjonalne mogą pozostać wyłączone.

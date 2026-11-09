@@ -114,7 +114,7 @@ const shapes = {
       .min(1, 'Use 2–12 columns and 1–24 rows.')
       .max(24, 'Use 2–12 columns and 1–24 rows.'),
   },
-  pinTile: { id, tile },
+  pinTile: { id, tile, layout: z.record(id, tile).optional() },
   import: { text: z.string().max(20 * 1024 * 1024) },
   savePlace: item,
   setHome: { id, url: z.string().min(1).max(32768), allowTemporary: z.boolean().optional() },

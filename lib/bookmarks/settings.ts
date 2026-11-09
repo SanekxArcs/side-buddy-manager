@@ -21,7 +21,7 @@ export async function getSettings(): Promise<Settings> {
   return {
     apiKey: ai.apiKey ?? '',
     geminiModel: ai.model ?? DEFAULT_AI.model,
-    autoSort: stored.autoSort !== false,
+    autoSort: stored.autoSort === true,
     autoAISearch: stored.autoAISearch === true,
     newFolderRoot: stored.newFolderRoot === 'other' ? 'other' : 'bar',
     foldersFirst: stored.foldersFirst !== false,

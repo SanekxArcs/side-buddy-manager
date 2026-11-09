@@ -9,10 +9,11 @@ import { Volume2 } from 'lucide-react';
 import { type TreeNode } from '../core/model';
 import { TabFavicon } from './TreeRow';
 import { m, settle, useIsPresent } from './motion';
+import { useGridTile } from './PinGrid';
 
 export function PinnedTab({
   node,
-  tile,
+  tile: savedTile,
   windowId,
   activeTab,
   live,
@@ -24,6 +25,8 @@ export function PinnedTab({
   selection,
   onCheck,
   audible,
+  dragDisabled,
+  enterDelay = 0,
 }: {
   node: TreeNode;
   tile: Tile;
@@ -39,8 +42,21 @@ export function PinnedTab({
   details: ReactNode;
   /** Playing sound: a pulsing speaker sits in the tile's corner. */
   audible?: boolean;
+  /** Tiles inside an opened folder are not placed on the grid. */
+  dragDisabled?: boolean;
+  /** Seconds before the tile pops in; an opened folder staggers its tiles. */
+  enterDelay?: number;
 }) {
-  const drag = useDraggable({ id: node.id });
+  const drag = useDraggable({
+    id: dragDisabled ? `pin-folder-inner:${node.id}` : node.id,
+    disabled: dragDisabled,
+  });
+  const { tile, editing, handles } = useGridTile(
+    node.id,
+    savedTile,
+    node.customTitle ?? node.title,
+    dragDisabled,
+  );
   const big = tile.w > 1 && tile.h > 1;
   // The icon takes the room left after the padding and the label, up to a cap,
   // so it grows with the tile but never reaches its edges.
@@ -52,7 +68,11 @@ export function PinnedTab({
       <m.div
         layout
         initial={{ scale: 0.6, opacity: 0 }}
-        animate={{ scale: 1, opacity: drag.isDragging ? 0.3 : 1 }}
+        animate={{
+          scale: 1,
+          opacity: drag.isDragging ? 0.3 : 1,
+          transition: enterDelay ? { ...settle, delay: enterDelay } : undefined,
+        }}
         exit={{ scale: 0.6, opacity: 0 }}
         transition={{ layout: settle }}
         className="group relative z-10 min-h-0 min-w-0 rounded-xl"
@@ -60,8 +80,8 @@ export function PinnedTab({
           gridColumn: `${tile.x + 1} / span ${tile.w}`,
           gridRow: `${tile.y + 1} / span ${tile.h}`,
         }}
-        draggable={live}
-        data-native-tab={live ? node.id : undefined}
+        draggable={live && !dragDisabled && !editing}
+        data-native-tab={live && !dragDisabled && !editing ? node.id : undefined}
         data-pinned-node-id={node.id}
         ref={(element) => {
           drag.setNodeRef(element);
@@ -78,26 +98,37 @@ export function PinnedTab({
         }}
       >
         {selection}
+        {handles}
         <PopoverAnchor asChild>
           <Button
             data-drag-surface
             ref={drag.setActivatorNodeRef}
-            {...drag.attributes}
+            {...(dragDisabled ? {} : drag.attributes)}
             onKeyDown={(event) => drag.listeners?.onKeyDown?.(event)}
             variant="ghost"
             className={cn(
               'relative block size-full min-h-0 min-w-0 cursor-grab overflow-hidden rounded-xl border border-transparent bg-card p-0 shadow-none ring-1 ring-foreground/[0.06] transition-[border-color,background-color,transform,box-shadow] duration-150 hover:border-border hover:bg-card hover:ring-transparent active:scale-95 active:cursor-grabbing',
               !live && 'opacity-70 hover:opacity-100',
               activeTab && 'ring-2 ring-primary hover:border-transparent',
+              editing &&
+                'cursor-move outline-1 outline-offset-1 outline-primary/50 outline-dashed hover:outline-primary',
             )}
             aria-current={activeTab ? 'page' : undefined}
-            aria-label={`${t(live ? 'Switch to pinned' : 'Open saved pinned')} ${node.title}`}
-            title={`${node.title} · ${live ? t('Pinned · window {0}', [windowId]) : t('Saved pinned · click to reopen')} · ${(!live && node.home ? node.home.url : node.url) ?? ''}`}
+            aria-label={`${t(dragDisabled ? (live ? 'Switch to tab' : 'Open saved tab') : live ? 'Switch to pinned' : 'Open saved pinned')} ${node.title}`}
+            title={`${node.title} · ${
+              dragDisabled
+                ? live
+                  ? t('Open · window {0}', [windowId])
+                  : t('Saved · click to reopen')
+                : live
+                  ? t('Pinned · window {0}', [windowId])
+                  : t('Saved pinned · click to reopen')
+            } · ${(!live && node.home ? node.home.url : node.url) ?? ''}`}
             onClick={(event) => {
               if (event.ctrlKey || event.metaKey || event.shiftKey) {
                 event.preventDefault();
                 onCheck();
-              } else if (!drag.isDragging) onOpen();
+              } else if (!drag.isDragging && !editing) onOpen();
             }}
             onKeyDownCapture={(e) => {
               if (e.key === ' ' && (e.ctrlKey || e.metaKey)) {
@@ -163,7 +194,7 @@ export function PinnedTab({
             {!live && (
               <span
                 className="absolute top-1.5 right-1.5 size-1 rounded-full bg-muted-foreground"
-                aria-label={t('Saved pinned tab')}
+                aria-label={t(dragDisabled ? 'Saved tab' : 'Saved pinned tab')}
               />
             )}
           </Button>

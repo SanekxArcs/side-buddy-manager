@@ -81,7 +81,8 @@ export function folderSections(
     const list = byParent.get(parentId) ?? [];
     for (let i = list.length - 1; i >= 0; i--) {
       const n = list[i]!;
-      if (all || n.type !== 'folder' || !n.archived)
+      // Pinned folders live in the pinned grid, like pinned tabs; unpinning brings them back.
+      if (all || n.type !== 'folder' || (!n.archived && !n.pinnedFolder))
         todo.push({ kind: 'node', n, depth, all, view });
     }
   };

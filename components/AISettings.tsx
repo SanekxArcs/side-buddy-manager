@@ -57,7 +57,7 @@ export function AISettings() {
     <section className="space-y-3 text-xs" aria-label={t('AI settings')}>
       <p className="text-[11px] leading-relaxed text-muted-foreground">
         {t(
-          'AI runs only when you request it. Grouping sends open-tab titles, URLs and folder metadata to Google Gemini. AI search sends up to 2,000 items from the selected filter. Page contents, cookies and browsing history are not read.',
+          'AI sends titles, URLs, folder metadata and your request to Google Gemini. Search can include up to 2,000 selected-source items. Recaps send reviewed activity data. If automatic bookmark filing is enabled, new bookmarks can trigger AI requests without another prompt. Page bodies, cookies and passwords are not sent to Gemini.',
         )}
       </p>
       <label className="block space-y-1">

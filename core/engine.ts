@@ -3,6 +3,7 @@ import { temporaryHome } from './home';
 import { transientTabs } from './transient-tabs';
 import {
   initializePinOrder,
+  setFolderPinned,
   mainWindowId,
   reorderPin,
   children,
@@ -78,7 +79,7 @@ export type Command =
   | { type: 'statusUpsert'; id?: string; name: string; color: Color }
   | { type: 'statusDelete'; id: string }
   | { type: 'pinGrid'; id: string; columns: number; rows: number; keepAspect?: boolean }
-  | { type: 'pinTile'; id: string; tile: Tile }
+  | { type: 'pinTile'; id: string; tile: Tile; layout?: Record<string, Tile> }
   | { type: 'statusMove'; id: string; direction: 'up' | 'down' }
   | { type: 'reorderPin'; id: string; targetId: string; placement: 'before' | 'after' }
   | {
@@ -641,7 +642,15 @@ export class Engine {
       parents.has(n.id) ||
       mappedFolders.has(n.id) ||
       ruleFolders.has(n.id) ||
-      !!(n.notes || n.status || n.icon || n.favorite || n.essential || n.archived);
+      !!(
+        n.notes ||
+        n.status ||
+        n.icon ||
+        n.favorite ||
+        n.essential ||
+        n.archived ||
+        n.pinnedFolder
+      );
     s.nodes = s.nodes.filter(
       (n) =>
         n.type !== 'folder' ||
@@ -1071,7 +1080,7 @@ export class Engine {
       } else if (c.type === 'pinGrid') {
         configureGrid(s, c.id, c.columns, c.rows, c.keepAspect);
       } else if (c.type === 'pinTile') {
-        placeTile(s, c.id, c.tile);
+        placeTile(s, c.id, c.tile, c.layout);
       } else if (c.type === 'reorderPin') {
         reorderPin(s, c.id, c.targetId, c.placement);
       } else if (c.type === 'statusUpsert') {
@@ -1262,9 +1271,11 @@ export class Engine {
         const n = getNode(s, c.id);
         if (n.type !== 'folder') throw new Error('Only folders support native groups.');
         n.nativeEnabled = c.enabled;
+      } else if (c.type === 'pin' && getNode(s, c.id).type === 'folder') {
+        setFolderPinned(s, c.id, c.pinned);
       } else if (c.type === 'pin') {
         const n = getNode(s, c.id);
-        if (n.type !== 'tab') throw new Error('Choose a tab.');
+        if (n.type !== 'tab') throw new Error('Choose a tab or folder.');
         const b = s.bindings.find((b) => b.nodeId === c.id);
         if (!b) {
           if (!n.home) this.savePlace(s, n);

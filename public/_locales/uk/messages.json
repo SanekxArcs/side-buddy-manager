@@ -1,0 +1,11 @@
+{
+  "extensionName": {
+    "message": "Side Buddy Manager"
+  },
+  "extensionDescription": {
+    "message": "Упорядковуйте вкладки, збережені сторінки, закладки й проєкти в бічній панелі. Трекер активності та ШІ — за бажанням."
+  },
+  "actionTitle": {
+    "message": "Відкрити Side Buddy Manager"
+  }
+}

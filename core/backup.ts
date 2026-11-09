@@ -75,6 +75,7 @@ export const nodeSchema = z
     lastAccessed: z.number().finite().optional(),
     openedFrom: z.string().max(128).optional(),
     pinSource: z.string().max(128).optional(),
+    pinnedFolder: z.boolean().optional(),
     reviewedAt: z.number().finite().optional(),
     pending: z.boolean().optional(),
     updatedAt: z.number().finite(),

@@ -46,6 +46,8 @@ export interface TreeNode {
   openedFrom?: string;
   /** Folders: created for tabs opened from this pinned entry; the row links back to the pin. */
   pinSource?: string;
+  /** Folders: shown as a tile in the pinned grid that opens into the folder's tabs. */
+  pinnedFolder?: boolean;
   /** A folder's archive suggestion was kept or answered with a status; restarts its idle clock. */
   reviewedAt?: number;
   pending?: boolean;
@@ -344,9 +346,13 @@ export function arrangeFoldersFirst(s: State): void {
     });
   }
 }
-export function closeNode(s: State, id: string, explicit?: 'save' | 'remove' | 'removeSaved'): void {
+export function closeNode(
+  s: State,
+  id: string,
+  explicit?: 'save' | 'remove' | 'removeSaved',
+): void {
   const n = getNode(s, id);
-  const policy = explicit === 'removeSaved' ? 'remove' : explicit ?? workspace(s, id).closePolicy;
+  const policy = explicit === 'removeSaved' ? 'remove' : (explicit ?? workspace(s, id).closePolicy);
   if (policy === 'save' && !n.home && n.url && reopenable(n.url))
     n.home = {
       url: n.url,
@@ -502,6 +508,37 @@ export function pinnedNodes(s: State): TreeNode[] {
         a.id.localeCompare(b.id),
     );
 }
+/** Pinned tabs plus pinned folders, in grid order: everything that takes a pinned tile. */
+export function pinEntries(s: State): TreeNode[] {
+  const bindings = new Map(s.bindings.map((b) => [b.nodeId, b]));
+  return s.nodes
+    .filter((n) =>
+      n.type === 'folder'
+        ? !!n.pinnedFolder
+        : n.type === 'tab' && (bindings.get(n.id)?.pinned ?? n.home?.pinned),
+    )
+    .sort(
+      (a, b) =>
+        (a.pinOrder ?? Number.MAX_SAFE_INTEGER) - (b.pinOrder ?? Number.MAX_SAFE_INTEGER) ||
+        a.position - b.position ||
+        a.id.localeCompare(b.id),
+    );
+}
+/** Pins or unpins a folder; a new pin goes after the last pinned tile. */
+export function setFolderPinned(s: State, id: string, pinned: boolean): void {
+  const n = getNode(s, id);
+  if (n.type !== 'folder') throw Error('Choose a folder.');
+  if (pinned) {
+    if (n.pinnedFolder) return;
+    n.pinnedFolder = true;
+    n.pinOrder = s.nodes.reduce((max, x) => Math.max(max, x.pinOrder ?? -1), -1) + 1;
+    delete n.pinTile;
+  } else {
+    delete n.pinnedFolder;
+    delete n.pinOrder;
+    delete n.pinTile;
+  }
+}
 export function initializePinOrder(s: State): void {
   const pins = pinnedNodes(s);
   let next = s.nodes.reduce((max, n) => Math.max(max, n.pinOrder ?? -1), -1) + 1;
@@ -525,7 +562,7 @@ export function reorderPin(
   targetId: string,
   placement: 'before' | 'after',
 ): void {
-  const pins = pinnedNodes(s),
+  const pins = pinEntries(s),
     source = pins.find((n) => n.id === id),
     target = pins.find((n) => n.id === targetId);
   if (!source || !target) throw Error('Choose two pinned tabs.');

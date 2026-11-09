@@ -1,4 +1,11 @@
-import { useEffect, useRef, type ComponentProps, type ReactNode } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from 'react';
 import {
   AnimatePresence,
   LazyMotion,
@@ -113,5 +120,36 @@ export function Pill({ id, className }: { id: string; className?: string }) {
       className={cn('active-fill absolute inset-0 -z-10 rounded-md', className)}
       transition={settle}
     />
+  );
+}
+
+/**
+ * Eases its height to fit the content, so swapping what is inside (the pinned grid for
+ * an opened folder) does not jump the list below. Clips only while it moves.
+ */
+export function AutoHeight({ children, className }: { children: ReactNode; className?: string }) {
+  const inner = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState<number | 'auto'>('auto');
+  const [moving, setMoving] = useState(false);
+  useLayoutEffect(() => {
+    const element = inner.current;
+    if (!element) return;
+    const observer = new ResizeObserver(() => setHeight(element.offsetHeight));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <m.div
+      className={cn(moving && 'overflow-hidden', className)}
+      initial={false}
+      animate={{ height }}
+      transition={settle}
+      onAnimationStart={() => setMoving(true)}
+      onAnimationComplete={() => setMoving(false)}
+    >
+      <div ref={inner} className="relative">
+        {children}
+      </div>
+    </m.div>
   );
 }

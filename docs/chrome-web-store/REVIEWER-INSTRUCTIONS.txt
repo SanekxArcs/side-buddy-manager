@@ -1,0 +1,35 @@
+Side Buddy Manager — review instructions, version 0.8.34
+
+PURPOSE AND ACCESS
+A sidebar for organizing, preserving and resuming browser work. Core features require no account, login, subscription or API key. Open the extension toolbar button to show the side panel. Test on desktop Chrome 116+ with ordinary HTTP(S) pages; Chrome internal pages and the Web Store cannot host the injected search overlay.
+
+1. TABS AND SAVED RESOURCES
+Open two ordinary web pages. In the sidebar create a workspace/folder, move a tab into it, then use Save & close. The saved link should remain and reopen when clicked. Pin a resource, use local search, and inspect native grouping or duplicate review if desired. Alt+Shift+K opens the bundled search overlay on eligible pages; sidebar search remains available on restricted pages.
+
+2. NATIVE BOOKMARKS
+Open Bookmarks or Settings > Bookmarks, enable Bookmark access and accept Chrome’s optional permission prompt. Create a test folder/bookmark, edit or move it, then undo where offered. These are real Chrome bookmarks; use a disposable profile. Automatic filing starts off for fresh settings. To test it, enable Automatically file new bookmarks. Without Gemini, a uniquely matching existing domain folder can be chosen locally. With Gemini configured, new eligible bookmark titles/URLs and folder metadata are sent to Gemini automatically, and moves are recorded in Filing history with Undo. Imports and deliberate manual moves are excluded. Optional Notify when filed requests notifications permission.
+
+3. PAGE SNAPSHOTS / DEBUGGER
+Use a public, non-sensitive HTTP(S) bookmark/page and choose Create snapshot. Select PNG, PDF or MHTML. A temporary muted tab is created and Chrome may show its debugger banner. Only that temporary tab is attached; it is closed and detached afterwards. View/download the stored result and delete it. Results stay in the local snapshot archive, are excluded from regular JSON backups, and are not sent to AI. Real site loading can use that browser profile’s signed-in session. Lazy content, protected pages and streaming media may not capture completely.
+
+4. LINK CHECKS AND MEDIA
+The bookmark site-check action contacts chosen saved URLs and their domain roots, without cookies. Basic no-cors checking works without broad host grants; full HTTP status checking asks for optional HTTP(S) access. A failed check is not proof a bookmark should be deleted.
+Media controls are a separate off-by-default setting. Enable it and accept HTTP(S) site access, then open a page with audio/video and try pause/play/volume. The bundled MAIN-world hook is registered only while media is enabled and access is granted. Turning media off unregisters it for future loads; reload existing pages to remove an already injected hook. No remote extension code is loaded.
+
+5. ACTIVITY
+Tracker starts paused. Enable Automatic tracking, select address detail and exclusions, then use an ordinary foreground page. Return to Tracker to see observed intervals. Choose Detailed paths only to test the optional webNavigation grant. Idle/locked time and incognito activity are excluded from recording. Change retention, export a day or delete records. No history API is used.
+
+6. OPTIONAL GEMINI
+Core features remain available without Gemini. To test real AI, configure a valid Gemini API key and available model in Settings > AI, and grant Google API access. Use a dedicated reviewer/test key supplied privately by the publisher, never a key from source code. Try grouping or bookmark sorting, inspect suggestions before applying them; test a day recap by reviewing its payload before sending. Auto-filing is the separately disclosed exception to per-request interaction. Responses are data, not executable code. Google quotas/charges may apply. No test API credential is bundled in this package.
+
+7. OPTIONAL WORK BUDDY
+Off by default. Requires a compatible Convex deployment and a private connection file supplied through the review dashboard by the publisher if reviewers need access. Importing a connection requests access to that exact HTTPS deployment. Enabled sharing sends filtered activity intervals and the project folder catalog; it does not upload saved-tab content, snapshot files or Gemini credentials. A dedicated sandbox deployment is needed for review; do not use personal records or production keys. No test server or credentials have been fabricated in the repository.
+
+8. BACKUP AND LANGUAGE
+Settings > Data exports a local JSON backup; restore requires review/confirmation. The file is unencrypted. Including the Gemini key is a separate explicit choice, and Work Buddy keys are excluded. Native bookmarks and page snapshot files are separate. Settings supports English, Ukrainian and Polish. UI language is selected inside the extension; manifest/store metadata is localized separately by Chrome.
+
+PRIVACY
+All executable code, fonts and styles ship locally. Optional API calls exchange data, not code. There is no advertising telemetry. The privacy policy explains local handling, optional transfers and user-requested snapshots that can contain sensitive page content.
+
+PUBLISHER ACTION BEFORE SUBMISSION
+If the review dashboard requests access to optional integrations, privately provide a restricted Gemini test key and a disposable Work Buddy test connection, with expiry and quotas. Do not claim those optional integrations were verified with a live provider unless they were. Publish the current privacy policy URL before submitting.

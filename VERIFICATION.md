@@ -28,7 +28,7 @@ The production full-backup browser scenario downloads a real JSON file, verifies
 
 TypeScript, the production build and 148 tests across 15 files passed. All 18 browser scripts passed in the aggregate run. Its additional stalled-worker upgrade variant initially exposed an unbounded preference-hydration wait; bounded startup waiting fixed it, and both normal/stalled upgrade scenarios plus the expanded full-backup scenario passed again. The final open-reference membership optimization was typechecked, unit-tested, built and browser-tested. The build retains an advisory for the shared UI chunk (~515 kB); limits were not suppressed. Remote CI and real native permission prompts were not tested.
 
-The existing sync-unpacked script copied this tested 0.7.8 build into the configured unpacked installation on 2026-10-21, preserving its directory/identity. The user still needs to reload Nested Tab Manager in chrome://extensions and reopen the panel. No export, restore or data inspection in the user's actual Chrome profile was performed.
+The existing sync-unpacked script copied this tested 0.7.8 build into the configured unpacked installation on 2026-10-21, preserving its directory/identity. The user still needs to reload Side Buddy Manager in chrome://extensions and reopen the panel. No export, restore or data inspection in the user's actual Chrome profile was performed.
 
 ## Feature cycle · duplicates · 0.7.7 / protocol 13
 

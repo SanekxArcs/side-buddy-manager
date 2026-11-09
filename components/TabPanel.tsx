@@ -7,8 +7,8 @@ import { KeyboardTree } from './KeyboardTree';
 import { treeIndex } from '../core/tree-index';
 import { treeCollision } from '../lib/tree-drop';
 import { folderSections, isArchived, type FolderRow } from '../core/folder-archive';
-import { PinGrid, PinGridSettings } from './PinGrid';
-import { pinLayout } from '../core/pin-grid';
+import { PinGrid, PinGridSettings, PinGridToolbar } from './PinGrid';
+import { arrangeTiles, pinLayout, type Tile } from '../core/pin-grid';
 import { ActivityTracker } from './ActivityTracker';
 import BookmarkManager from './bookmarks/BookmarkManager';
 import { ProjectFocus } from './ProjectFocus';
@@ -49,7 +49,9 @@ import {
   Home,
   Lightbulb,
   ListTree,
+  Check,
   Moon,
+  PenLine,
   Plus,
   Search,
   SlidersHorizontal,
@@ -67,11 +69,11 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Popover, PopoverContent, PopoverTrigger, PopoverAnchor } from './ui/popover';
 import { TooltipProvider } from './ui/tooltip';
 import { cn } from '../lib/utils';
-import { AnimatePresence, Collapse, ListItem, Pill, Ticker, m } from './motion';
+import { AnimatePresence, AutoHeight, Collapse, ListItem, Pill, Ticker, m } from './motion';
 import {
   COLOR_HEX as colors,
   statusColor as getStatusColor,
-  pinnedNodes,
+  pinEntries,
   children,
   ancestors,
   workspace,
@@ -89,6 +91,7 @@ import { Row, RootDrop, RowPointerSensor, TabFavicon } from './TreeRow';
 import { MediaButtons, MediaMenu, TabVolumeBar } from './MediaControls';
 import { useMediaControls, useMediaTabs } from '../lib/media';
 import { PinnedTab } from './PinnedTab';
+import { PinnedFolder, PinFolderView, PinPane } from './PinnedFolder';
 import { ItemDetails } from './ItemDetails';
 import { ArchiveHints } from './ArchiveHints';
 import { WindowsOverview } from './WindowsOverview';
@@ -167,6 +170,24 @@ export default function TabPanel() {
   const [bulkTarget, setBulkTarget] = useState(INBOX);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [dragPin, setDragPin] = useState<string>();
+  /** Pinned grid edit mode: drag, resize and unpin tiles without opening their menu. */
+  const [editPins, setEditPins] = useState(false);
+  /** The layout shown after a tile is dropped or resized, until the saved one arrives. */
+  const [pendingPins, setPendingPins] = useState<Map<string, Tile>>();
+  // Esc leaves edit mode wherever focus is (a toolbar button that turned disabled drops it
+  // to the page), unless a dialog, menu or field is handling it.
+  useEffect(() => {
+    if (!editPins) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      const target = event.target as HTMLElement;
+      if (target.closest?.('[role=dialog], [role=menu], [role=listbox], input, textarea')) return;
+      if (document.querySelector('[data-slot=popover-content], [role=dialog]')) return;
+      setEditPins(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [editPins]);
   const [nativePinTarget, setNativePinTarget] = useState<string>();
   const [dragRow, setDragRow] = useState<string>();
   const [statusRequest, setStatusRequest] = useState(0);
@@ -193,6 +214,8 @@ export default function TabPanel() {
     localStorage.setItem('nested-workspace', active);
     setChecked(new Set());
   }, [active]);
+  /** The pinned folder opened in place of the grid, then any folders opened inside it. */
+  const [pinPath, setPinPath] = useState<string[]>([]);
   useEffect(() => {
     const f = state?.focusRequest;
     if (!state || !f || focusToken.current === f.token || !state.nodes.some((n) => n.id === f.id))
@@ -202,6 +225,19 @@ export default function TabPanel() {
     localStorage.setItem('nested-focus-token', f.token);
     setActive(workspace(state, f.id).id);
     setSelected(f.id);
+    // An item inside a pinned folder has no row in the list: open the folder in the grid.
+    if (!isArchived(state, f.id)) {
+      const chain: TreeNode[] = [];
+      for (let n = getNode(state, f.id); n.parentId; ) {
+        n = getNode(state, n.parentId);
+        if (n.type === 'folder') chain.unshift(n);
+      }
+      const target = getNode(state, f.id);
+      if (target.type === 'folder') chain.push(target);
+      const root = chain.findIndex((n) => n.pinnedFolder);
+      // A pinned folder itself is already its tile; only what is inside opens the folder.
+      if (root >= 0) setPinPath(chain[root] === target ? [] : chain.slice(root).map((n) => n.id));
+    }
     if (isArchived(state, f.id))
       setArchiveExpanded((old) => ({
         ...old,
@@ -404,6 +440,14 @@ export default function TabPanel() {
   );
   const indexed = useMemo(() => (state ? treeIndex(state) : undefined), [state]);
   const workspaceId = indexed?.byId.get(active)?.type === 'workspace' ? active : INBOX;
+  // A different workspace starts on its main pins, unless a reveal just opened a folder there.
+  useEffect(
+    () =>
+      setPinPath((path) =>
+        path.length && indexed?.workspace.get(path[0]!) === workspaceId ? path : [],
+      ),
+    [workspaceId],
+  );
   const sectionCache = useMemo(
     () =>
       state && indexed ? folderSections(state, workspaceId, archiveExpanded, indexed) : undefined,
@@ -421,7 +465,7 @@ export default function TabPanel() {
       state && indexed
         ? {
             scope: indexed.descendants(workspaceId),
-            pinned: pinnedNodes(state).filter(
+            pinned: pinEntries(state).filter(
               (n) => indexed.workspace.get(n.id) === workspaceId && !indexed.archived.has(n.id),
             ),
             grid: pinLayout(state, workspaceId, undefined, indexed),
@@ -505,7 +549,42 @@ export default function TabPanel() {
     (n) => n.type === 'tab' && !n.pending && !bindings.has(n.id),
   ).length;
   const pinned = layoutCache!.pinned;
+  const pinnedTabs = pinned.filter((n) => n.type === 'tab');
   const gridLayout = layoutCache!.grid;
+  // The opened pinned folder and the folders opened inside it; a step that is no longer
+  // valid (unpinned, moved, archived, deleted) closes it and everything below.
+  const openPath: TreeNode[] = [];
+  for (const id of pinPath) {
+    const n = indexed!.byId.get(id);
+    if (
+      n?.type !== 'folder' ||
+      indexed!.archived.has(id) ||
+      indexed!.workspace.get(id) !== workspaceId ||
+      (openPath.length ? n.parentId !== openPath.at(-1)!.id : !n.pinnedFolder)
+    )
+      break;
+    openPath.push(n);
+  }
+  const openFolder = openPath.at(-1);
+  const folderItems = openFolder
+    ? (indexed!.byParent.get(openFolder.id) ?? []).filter((n) => !indexed!.archived.has(n.id))
+    : [];
+  const navigatePins = (depth: number) => {
+    const leaving = openPath[depth + 1]?.id;
+    setDetailsId(undefined);
+    setPinPath(openPath.slice(0, depth + 1).map((n) => n.id));
+    // Focus returns to the tile the folder closed into.
+    if (leaving)
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() =>
+          document
+            .querySelector<HTMLElement>(
+              `[data-pinned-folder="${CSS.escape(leaving)}"] [data-drag-surface]`,
+            )
+            ?.focus({ preventScroll: true }),
+        ),
+      );
+  };
   const folderLists = sectionCache!;
   const normalGuides = treeGuides(folderLists.guides);
   const globalGuides = treeGuides(
@@ -596,16 +675,25 @@ export default function TabPanel() {
       String(e.over.data.current?.nodeId ?? target.slice(target.indexOf(':') + 1)),
     );
   };
+  /**
+   * Saves a moved or resized tile together with the layout the grid previewed, and keeps
+   * showing that layout until the saved state arrives, so nothing jumps on drop.
+   */
+  const placePin = async (id: string, tile: Tile) => {
+    const arranged = arrangeTiles(gridLayout.tiles, gridLayout.columns, id, tile);
+    setPendingPins(arranged);
+    try {
+      return await run({ type: 'pinTile', id, tile, layout: Object.fromEntries(arranged) });
+    } finally {
+      setPendingPins(undefined);
+    }
+  };
   const moveDraggedTab = (id: string, target: string, targetId: string) => {
     if (target.startsWith('pin-cell:')) {
       const tile = gridLayout.tiles.get(id);
       if (tile) {
         const [x, y] = target.slice(9).split(':').map(Number);
-        void run({
-          type: 'pinTile',
-          id,
-          tile: { ...tile, x: Math.min(x!, gridLayout.columns - tile.w), y: y! },
-        });
+        void placePin(id, { ...tile, x: Math.min(x!, gridLayout.columns - tile.w), y: y! });
       }
       return;
     }
@@ -714,6 +802,108 @@ export default function TabPanel() {
       }}
     />
   );
+  const checkToggle = (id: string) =>
+    setChecked((old) => {
+      const next = new Set(old);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  // Folders and tabs inside an opened folder also have a row in the list; their tile menu
+  // is its own view so the row's menu does not open (and dismiss) alongside it.
+  const tileView = (n: TreeNode, inner: boolean) => (inner || n.type === 'folder' ? 'pin' : 'main');
+  const openDetails = (id: string, view: string) => (open: boolean) => {
+    setDetailsId(open ? id : undefined);
+    if (open) {
+      setSelected(id);
+      setDetailsView(view);
+    }
+  };
+  const tileMenuOpen = (n: TreeNode, inner: boolean) =>
+    detailsId === n.id && detailsView === tileView(n, inner);
+  /** A pinned tab in the grid, or a tab tile inside an opened pinned folder. */
+  const pinTabTile = (n: TreeNode, tile: Tile, inner = false, delay = 0) => (
+    <PinnedTab
+      key={n.id}
+      node={n}
+      tile={tile}
+      dragDisabled={inner}
+      enterDelay={delay}
+      selection={
+        multi ? (
+          <input
+            type="checkbox"
+            aria-label={t('Select pinned {0}', [n.title])}
+            checked={checked.has(n.id)}
+            onChange={() => checkToggle(n.id)}
+            className="absolute top-[3px] left-[3px] z-10 size-3 accent-primary"
+          />
+        ) : undefined
+      }
+      onDuplicate={() => void run({ type: 'duplicate', id: n.id })}
+      onCheck={() => checkToggle(n.id)}
+      windowId={bindings.get(n.id)?.windowId}
+      activeTab={!!bindings.get(n.id)?.active && bindings.get(n.id)?.windowId === focusedWindowId}
+      live={bindings.has(n.id)}
+      open={tileMenuOpen(n, inner)}
+      onDetails={openDetails(n.id, tileView(n, inner))}
+      onOpen={() => void run({ type: 'open', id: n.id })}
+      details={tileMenuOpen(n, inner) ? menu(n) : null}
+      audible={!!bindings.get(n.id)?.audible}
+    />
+  );
+  /** A pinned folder in the grid, or a folder tile inside an opened pinned folder. */
+  const folderTile = (n: TreeNode, tile: Tile, inner = false) => {
+    const direct = (indexed!.byParent.get(n.id) ?? []).filter((x) => x.type === 'tab');
+    const preview = direct.length
+      ? direct.slice(0, 4)
+      : indexed!
+          .descendants(n.id)
+          .filter((x) => x.type === 'tab')
+          .slice(0, 4);
+    const within = (id: string) => {
+      for (
+        let p = indexed!.byId.get(id);
+        p;
+        p = p.parentId ? indexed!.byId.get(p.parentId) : undefined
+      )
+        if (p.id === n.id) return true;
+      return false;
+    };
+    const activeInside =
+      (indexed!.live.get(n.id) ?? 0) > 0 &&
+      state.bindings.some((b) => b.active && b.windowId === focusedWindowId && within(b.nodeId));
+    return (
+      <PinnedFolder
+        key={n.id}
+        node={n}
+        tile={tile}
+        preview={preview}
+        tabs={indexed!.tabs.get(n.id) ?? 0}
+        live={indexed!.live.get(n.id) ?? 0}
+        activeInside={!!activeInside}
+        dragDisabled={inner}
+        open={tileMenuOpen(n, inner)}
+        onDetails={openDetails(n.id, tileView(n, inner))}
+        details={tileMenuOpen(n, inner) ? menu(n) : null}
+        onOpen={() => {
+          setDetailsId(undefined);
+          setPinPath([...(inner ? openPath.map((p) => p.id) : []), n.id]);
+        }}
+        onCheck={inner ? undefined : () => checkToggle(n.id)}
+        selection={
+          multi && !inner ? (
+            <input
+              type="checkbox"
+              aria-label={t('Select pinned {0}', [n.title])}
+              checked={checked.has(n.id)}
+              onChange={() => checkToggle(n.id)}
+              className="absolute top-[3px] left-[3px] z-20 size-3 accent-primary"
+            />
+          ) : undefined
+        }
+      />
+    );
+  };
   const renderRow = (row: FolderRow) => {
     const { n, depth, view = 'main', context } = row;
     const guide = (view === 'global' ? globalGuides : normalGuides).get(`${view}:${n.id}`);
@@ -1009,65 +1199,65 @@ export default function TabPanel() {
           >
             <section className="shrink-0 space-y-1 px-2 pt-2 pb-1.5">
               {state.showWorkspacePicker !== false && (
-              <div className="flex items-center gap-0.5">
-                <CompactSelect
-                  label={t('Workspace')}
-                  value={current.id}
-                  className="h-8! min-w-0 flex-1 border-transparent bg-transparent pl-2 text-sm! font-medium hover:bg-card"
-                  prefix={
-                    <span
-                      aria-hidden="true"
-                      className="size-2 shrink-0 rounded-full"
-                      style={{ backgroundColor: colors[current.color] }}
-                    />
-                  }
-                  items={children(state, null).map((n) => ({ id: n.id, label: n.title }))}
-                  onChange={(id) => {
-                    setActive(id);
-                    setSelected(undefined);
-                    setDetailsId(undefined);
-                  }}
-                />
-                <Popover
-                  open={detailsId === current.id}
-                  onOpenChange={(open) => {
-                    setDetailsId(open ? current.id : undefined);
-                    if (open) setDetailsView('main');
-                    if (open) setSelected(current.id);
-                  }}
-                >
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon-xs"
-                      aria-label={t('Workspace settings')}
-                      title={t('Workspace settings')}
-                      className="text-muted-foreground"
-                    >
-                      <SlidersHorizontal className="size-3.5" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent
-                    align="end"
-                    collisionPadding={8}
-                    className="w-64 overflow-y-auto p-3"
-                    style={{
-                      maxHeight: 'min(75vh, var(--radix-popover-content-available-height))',
+                <div className="flex items-center gap-0.5">
+                  <CompactSelect
+                    label={t('Workspace')}
+                    value={current.id}
+                    className="h-8! min-w-0 flex-1 border-transparent bg-transparent pl-2 text-sm! font-medium hover:bg-card"
+                    prefix={
+                      <span
+                        aria-hidden="true"
+                        className="size-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: colors[current.color] }}
+                      />
+                    }
+                    items={children(state, null).map((n) => ({ id: n.id, label: n.title }))}
+                    onChange={(id) => {
+                      setActive(id);
+                      setSelected(undefined);
+                      setDetailsId(undefined);
+                    }}
+                  />
+                  <Popover
+                    open={detailsId === current.id}
+                    onOpenChange={(open) => {
+                      setDetailsId(open ? current.id : undefined);
+                      if (open) setDetailsView('main');
+                      if (open) setSelected(current.id);
                     }}
                   >
-                    {detailsId === current.id ? details(current) : null}
-                  </PopoverContent>
-                </Popover>
-                <WindowsOverview
-                  state={state}
-                  busy={busy}
-                  focusedWindowId={focusedWindowId}
-                  run={run}
-                />
-                <IconButton label={t('New workspace')} onClick={() => newItem('workspace')}>
-                  <Plus className="size-3.5" />
-                </IconButton>
-              </div>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label={t('Workspace settings')}
+                        title={t('Workspace settings')}
+                        className="text-muted-foreground"
+                      >
+                        <SlidersHorizontal className="size-3.5" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent
+                      align="end"
+                      collisionPadding={8}
+                      className="w-64 overflow-y-auto p-3"
+                      style={{
+                        maxHeight: 'min(75vh, var(--radix-popover-content-available-height))',
+                      }}
+                    >
+                      {detailsId === current.id ? details(current) : null}
+                    </PopoverContent>
+                  </Popover>
+                  <WindowsOverview
+                    state={state}
+                    busy={busy}
+                    focusedWindowId={focusedWindowId}
+                    run={run}
+                  />
+                  <IconButton label={t('New workspace')} onClick={() => newItem('workspace')}>
+                    <Plus className="size-3.5" />
+                  </IconButton>
+                </div>
               )}
 
               <div className="flex items-center justify-between gap-2 pl-2">
@@ -1473,106 +1663,134 @@ export default function TabPanel() {
               >
                 <Collapse open={pinned.length > 0} className="shrink-0">
                   <section aria-label={t('Pinned tabs')} className="group/pinned mx-2 mb-1 pb-1">
-                    <div className="flex h-6 items-center gap-1 px-1 text-2xs font-medium text-muted-foreground">
-                      {t('Pinned tabs')}
-                      <span className="ml-0.5 font-normal tabular-nums text-muted-foreground/70">
-                        <Ticker value={pinned.length} />
-                      </span>
-                      <span className="ml-auto flex items-center gap-0.5 opacity-0 transition-opacity duration-150 group-focus-within/pinned:opacity-100 group-hover/pinned:opacity-100 has-[[data-state=open]]:opacity-100">
-                        {pinned.some((n) => (indexed!.awake.get(n.id) ?? 0) > 0) && (
-                          <IconButton
-                            label={t('Sleep all pinned')}
-                            disabled={busy}
-                            onClick={() =>
-                              void run({
-                                type: 'bulk',
-                                ids: pinned.map((n) => n.id),
-                                action: 'sleep',
-                              })
-                            }
-                          >
-                            <Moon className="size-3.5" />
-                          </IconButton>
+                    <AutoHeight>
+                      {/* The grid and an opened folder swap in place; the folder's surface
+                          grows out of its tile and shrinks back into it. */}
+                      <AnimatePresence mode="popLayout" initial={false}>
+                        {openFolder ? (
+                          <PinPane key={`folder:${openFolder.id}`} initial={false}>
+                            <PinFolderView
+                              path={openPath}
+                              columns={gridLayout.columns}
+                              keepAspect={gridLayout.keepAspect}
+                              count={folderItems.length}
+                              onNavigate={navigatePins}
+                            >
+                              <AnimatePresence>
+                                {folderItems.map((n, i) => {
+                                  const tile = {
+                                    x: i % gridLayout.columns,
+                                    y: Math.floor(i / gridLayout.columns),
+                                    w: 1,
+                                    h: 1,
+                                  };
+                                  const delay = 0.05 + Math.min(i, 12) * 0.018;
+                                  return n.type === 'folder'
+                                    ? folderTile(n, tile, true)
+                                    : pinTabTile(n, tile, true, delay);
+                                })}
+                              </AnimatePresence>
+                            </PinFolderView>
+                          </PinPane>
+                        ) : (
+                          <PinPane key="pinned-grid">
+                            <div className="flex h-6 items-center gap-1 px-1 text-2xs font-medium text-muted-foreground">
+                              {t('Pinned tabs')}
+                              <span className="ml-0.5 font-normal tabular-nums text-muted-foreground/70">
+                                <Ticker value={pinned.length} />
+                              </span>
+                              <span
+                                className={cn(
+                                  'ml-auto flex items-center gap-0.5 transition-opacity duration-150 group-focus-within/pinned:opacity-100 group-hover/pinned:opacity-100 has-[[data-state=open]]:opacity-100',
+                                  !editPins && 'opacity-0',
+                                )}
+                              >
+                                {editPins ? (
+                                  <Button
+                                    size="xs"
+                                    variant="default"
+                                    className="h-5 gap-1 px-2 text-2xs"
+                                    onClick={() => setEditPins(false)}
+                                  >
+                                    <Check className="size-3" />
+                                    {t('Done')}
+                                  </Button>
+                                ) : (
+                                  <IconButton
+                                    label={t('Edit pinned layout')}
+                                    onClick={() => {
+                                      setDetailsId(undefined);
+                                      setEditPins(true);
+                                    }}
+                                  >
+                                    <PenLine className="size-3.5" />
+                                  </IconButton>
+                                )}
+                                {!editPins &&
+                                  pinnedTabs.some((n) => (indexed!.awake.get(n.id) ?? 0) > 0) && (
+                                    <IconButton
+                                      label={t('Sleep all pinned')}
+                                      disabled={busy}
+                                      onClick={() =>
+                                        void run({
+                                          type: 'bulk',
+                                          ids: pinnedTabs.map((n) => n.id),
+                                          action: 'sleep',
+                                        })
+                                      }
+                                    >
+                                      <Moon className="size-3.5" />
+                                    </IconButton>
+                                  )}
+                                {!editPins &&
+                                  pinnedTabs.some((n) => bindings.has(n.id) && !n.keepOpen) && (
+                                    <IconButton
+                                      label={t('Save & close all pinned')}
+                                      disabled={busy}
+                                      onClick={() =>
+                                        void run({
+                                          type: 'bulk',
+                                          ids: pinnedTabs.map((n) => n.id),
+                                          action: 'close',
+                                        })
+                                      }
+                                    >
+                                      <TabDown className="size-3.5" />
+                                    </IconButton>
+                                  )}
+                                {!editPins && (
+                                  <PinGridSettings key={current.id} node={current} run={run} />
+                                )}
+                              </span>
+                            </div>
+                            <Collapse open={editPins}>
+                              <PinGridToolbar node={current} run={run} busy={busy} />
+                            </Collapse>
+                            {/* Keyed by workspace: switching swaps the grid instead of popping every tile. */}
+                            <PinGrid
+                              key={current.id}
+                              state={state}
+                              workspaceId={current.id}
+                              dragging={!!dragPin}
+                              draggedId={dragPin}
+                              nativeTarget={nativePinTarget}
+                              editing={editPins}
+                              pending={pendingPins}
+                              onPlace={placePin}
+                              onUnpin={(id) => void run({ type: 'pin', id, pinned: false })}
+                            >
+                              <AnimatePresence initial={false}>
+                                {pinned.map((n) =>
+                                  n.type === 'folder'
+                                    ? folderTile(n, gridLayout.tiles.get(n.id)!)
+                                    : pinTabTile(n, gridLayout.tiles.get(n.id)!),
+                                )}
+                              </AnimatePresence>
+                            </PinGrid>
+                          </PinPane>
                         )}
-                        {pinned.some((n) => bindings.has(n.id) && !n.keepOpen) && (
-                          <IconButton
-                            label={t('Save & close all pinned')}
-                            disabled={busy}
-                            onClick={() =>
-                              void run({
-                                type: 'bulk',
-                                ids: pinned.map((n) => n.id),
-                                action: 'close',
-                              })
-                            }
-                          >
-                            <TabDown className="size-3.5" />
-                          </IconButton>
-                        )}
-                        <PinGridSettings key={current.id} node={current} run={run} />
-                      </span>
-                    </div>
-                    {/* Keyed by workspace: switching swaps the grid instead of popping every tile. */}
-                    <PinGrid
-                      key={current.id}
-                      state={state}
-                      workspaceId={current.id}
-                      dragging={!!dragPin}
-                      draggedId={dragPin}
-                      nativeTarget={nativePinTarget}
-                    >
-                      <AnimatePresence initial={false}>
-                        {pinned.map((n) => (
-                          <PinnedTab
-                            key={n.id}
-                            node={n}
-                            tile={gridLayout.tiles.get(n.id)!}
-                            selection={
-                              multi ? (
-                                <input
-                                  type="checkbox"
-                                  aria-label={t('Select pinned {0}', [n.title])}
-                                  checked={checked.has(n.id)}
-                                  onChange={() =>
-                                    setChecked((old) => {
-                                      const next = new Set(old);
-                                      next.has(n.id) ? next.delete(n.id) : next.add(n.id);
-                                      return next;
-                                    })
-                                  }
-                                  className="absolute top-[3px] left-[3px] z-10 size-3 accent-primary"
-                                />
-                              ) : undefined
-                            }
-                            onDuplicate={() => void run({ type: 'duplicate', id: n.id })}
-                            onCheck={() =>
-                              setChecked((old) => {
-                                const next = new Set(old);
-                                next.has(n.id) ? next.delete(n.id) : next.add(n.id);
-                                return next;
-                              })
-                            }
-                            windowId={bindings.get(n.id)?.windowId}
-                            activeTab={
-                              !!bindings.get(n.id)?.active &&
-                              bindings.get(n.id)?.windowId === focusedWindowId
-                            }
-                            live={bindings.has(n.id)}
-                            open={detailsId === n.id}
-                            onDetails={(open) => {
-                              setDetailsId(open ? n.id : undefined);
-                              if (open) {
-                                setSelected(n.id);
-                                setDetailsView('main');
-                              }
-                            }}
-                            onOpen={() => void run({ type: 'open', id: n.id })}
-                            details={detailsId === n.id ? menu(n) : null}
-                            audible={!!bindings.get(n.id)?.audible}
-                          />
-                        ))}
                       </AnimatePresence>
-                    </PinGrid>
+                    </AutoHeight>
                   </section>
                 </Collapse>
                 <m.div
