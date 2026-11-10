@@ -7,7 +7,10 @@ import { EmptyState } from './ui/misc';
 import { toast } from './toaster';
 import { Button } from '../ui/button';
 import { AnimatePresence, ListItem } from '../motion';
-import { t } from '../../lib/i18n';
+import { errorOf, errorText, readLanguage, t } from '../../lib/i18n';
+
+/** Titles of events whose message is an error; other messages hold user titles and folder paths. */
+const FILING_ERRORS = new Set(['Bookmark not sorted', 'Could not undo', 'Could not save bookmark']);
 
 function useFilingHistory() {
   const [events, setEvents] = useState<FilingEvent[]>();
@@ -28,7 +31,7 @@ const when = (at: number) => {
   const minutes = Math.round((Date.now() - at) / 60000);
   if (minutes < 1) return t('just now');
   if (minutes < 60) return t('{0} min ago', [minutes]);
-  return new Date(at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return new Date(at).toLocaleString(readLanguage(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 };
 
 /** Every move the automatic filing made, newest first, each with Undo. */
@@ -73,8 +76,11 @@ export function FilingHistory({ settings, onOpenSettings }: { settings: Settings
                 <ListItem key={item.id}>
                   <li className="flex flex-wrap items-start gap-x-2 gap-y-1 border-b border-border px-3 py-2.5 text-xs last:border-b-0">
                     <div className="min-w-0 flex-1 basis-40">
-                      <p className="font-medium text-foreground">{item.title}</p>
-                      <p className="break-words text-muted-foreground">{item.message}</p>
+                      <p className="font-medium text-foreground">{t(item.title)}</p>
+                      <p className="break-words text-muted-foreground">
+                        {FILING_ERRORS.has(item.title) ? errorText(item.message) : item.message}
+                        {item.undone ? ` · ${t('Undone')}` : ''}
+                      </p>
                       <p className="mt-0.5 text-[10px] text-muted-foreground/80">{when(item.at)}</p>
                     </div>
                     {item.undo && (
@@ -85,7 +91,7 @@ export function FilingHistory({ settings, onOpenSettings }: { settings: Settings
                         onClick={() =>
                           void undoFiling(item.id)
                             .then(() => toast(t('Move undone')))
-                            .catch((e) => toast.error(String(e)))
+                            .catch((e) => toast.error(errorOf(e)))
                         }
                       >
                         <Undo2 />

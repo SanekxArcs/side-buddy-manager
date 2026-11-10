@@ -757,7 +757,7 @@ export class Engine {
     const b = s.bindings.find((b) => b.nodeId === n.id);
     const url = home ? n.home?.url : (n.home?.url ?? n.url);
     if ((!b || home) && url && temporaryHome(url) && !n.home?.allowTemporary)
-      throw Error('Review this sign-in address in the saved home settings before reopening it.');
+      throw Error('Review this sign-in address in the saved address settings before reopening it.');
     if (b) {
       if (active) await this.api.windows.update(b.windowId, { focused: true });
       await this.api.tabs.update(b.tabId, {
@@ -1328,7 +1328,9 @@ export class Engine {
           const tab = await this.api.tabs.get(b.tabId);
           if (tab.pinned !== c.pinned)
             throw new Error(
-              `Chrome did not ${c.pinned ? 'pin' : 'unpin'} the tab. Try again after finishing any tab drag.`,
+              c.pinned
+                ? 'Chrome did not pin the tab. Try again after finishing any tab drag.'
+                : 'Chrome did not unpin the tab. Try again after finishing any tab drag.',
             );
           b.pinned = tab.pinned;
           b.groupId = tab.groupId;

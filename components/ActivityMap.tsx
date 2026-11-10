@@ -536,7 +536,7 @@ export function ActivityMap({
             <Headphones className="size-3 text-warning" />
             {t('In the background')}
             <span className="ml-auto text-[10px] font-normal text-muted-foreground tabular-nums">
-              {formatActivity(totalAudio)} {t('of sound')}
+              {t('{0} of sound', [formatActivity(totalAudio)])}
             </span>
           </h3>
           <p className="text-[10px] text-muted-foreground">

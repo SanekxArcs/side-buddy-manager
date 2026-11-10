@@ -649,8 +649,12 @@ export function AITools({
                           onState(s);
                           const r = s.lastAIReport!;
                           setReport(
-                            `Moved ${r.moved} tabs · ${r.folders} new folders · ${r.rules} rules · ${r.skipped} changed/closed tabs skipped.` +
-                              (r.duplicates ? ` Removed ${r.duplicates} duplicates.` : ''),
+                            t('Moved {0} tabs · {1} new folders · {2} rules · {3} changed/closed tabs skipped.', [
+                              r.moved,
+                              r.folders,
+                              r.rules,
+                              r.skipped,
+                            ]) + (r.duplicates ? ' ' + t('Removed {0} duplicates.', [r.duplicates]) : ''),
                           );
                           setPlan(undefined);
                         } catch (e) {
@@ -672,7 +676,7 @@ export function AITools({
                     role="status"
                     className="rounded-md bg-primary/10 p-2 text-[11px] text-primary"
                   >
-                    {errorText(report)}
+                    {report}
                   </p>
                 )}
               </div>

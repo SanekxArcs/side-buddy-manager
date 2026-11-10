@@ -134,8 +134,8 @@ export const fullBackupSchema = z
   })
   .strict();
 export type FullBackup = z.infer<typeof fullBackupSchema>;
-function unique(values: string[], label: string) {
-  if (new Set(values).size !== values.length) throw Error(`Duplicate ${label} in full backup.`);
+function unique(values: string[], message: string) {
+  if (new Set(values).size !== values.length) throw Error(message);
 }
 /** `bytes` is the UTF-8 size when the caller already measured it; it must describe `text`. */
 export function parseFullBackup(text: string, bytes?: number): FullBackup {
@@ -149,7 +149,7 @@ export function parseFullBackup(text: string, bytes?: number): FullBackup {
   for (const list of [library.snapshots, library.history, library.redo]) {
     unique(
       list.map((s) => s.id),
-      'snapshot IDs',
+      'Duplicate snapshot IDs in full backup.',
     );
     for (const saved of list) {
       validateTree(saved.nodes, saved.rules, undefined, saved.workspaceId);
@@ -160,26 +160,26 @@ export function parseFullBackup(text: string, bytes?: number): FullBackup {
   }
   unique(
     library.trash.map((n) => n.id),
-    'trash IDs',
+    'Duplicate trash IDs in full backup.',
   );
   unique(
     library.openTabs.map((n) => n.nodeId),
-    'open tab references',
+    'Duplicate open tab references in full backup.',
   );
   const ids = new Map(library.nodes.map((n) => [n.id, n]));
   if (library.openTabs.some((t) => ids.get(t.nodeId)?.type !== 'tab'))
     throw Error('Invalid open tab references.');
   unique(
     data.activity.intervals.map((r) => r.id),
-    'activity IDs',
+    'Duplicate activity IDs in full backup.',
   );
   unique(
     data.activity.summaries.map((r) => r.day),
-    'summary days',
+    'Duplicate summary days in full backup.',
   );
   unique(
     data.activity.rules.map((r) => r.id),
-    'time rule IDs',
+    'Duplicate time rule IDs in full backup.',
   );
   if (!data.includesApiKey && data.settings.ai?.apiKey)
     throw Error('Backup key flag does not match its contents.');

@@ -236,12 +236,16 @@ export function splitActivity(cursor: ActivityCursor, end: number): ActivityInte
   }
   return result;
 }
+/** Fallback group names; the UI translates them only where they are not user data. */
+export const UNGROUPED = 'Ungrouped',
+  UNMATCHED = 'Unmatched',
+  ALL_LINKS = 'All links';
 export function trackerGroup(row: ActivityPage, mode: string, rules: ActivityRule[]) {
   if (mode === 'domain') return row.domain;
   if (mode === 'project')
     return (
       row.project ||
-      (row.folder ? `${row.workspace} / ${row.folder}` : row.workspace || 'Ungrouped')
+      (row.folder ? `${row.workspace} / ${row.folder}` : row.workspace || UNGROUPED)
     );
   if (mode === 'rules')
     return (
@@ -252,9 +256,9 @@ export function trackerGroup(row: ActivityPage, mode: string, rules: ActivityRul
             ? row.url.toLowerCase().includes(r.pattern.toLowerCase())
             : row.domain === r.pattern.toLowerCase() ||
               row.domain.endsWith('.' + r.pattern.toLowerCase())),
-      )?.name ?? 'Unmatched'
+      )?.name ?? UNMATCHED
     );
-  return 'All links';
+  return ALL_LINKS;
 }
 export function activityTotals(
   rows: ActivityInterval[],

@@ -21,7 +21,7 @@ import { AIError, errorMessage } from '../../lib/bookmarks/gemini';
 import { useAbortable, useActiveTab } from '../../lib/bookmarks/hooks';
 import type { Settings } from '../../lib/bookmarks/settings';
 import { localDestination } from '../../lib/bookmarks/automation';
-import { t } from '../../lib/i18n';
+import { errorText, t } from '../../lib/i18n';
 
 interface Props {
   index: BookmarkIndex;
@@ -94,7 +94,7 @@ export function SaveView({ index, settings, onOpenSettings }: Props) {
       setReason(s.reason);
     } catch (err) {
       if (err instanceof AIError && err.kind === 'aborted') return;
-      toast.error(t('Couldn’t get a suggestion'), { description: errorMessage(err) });
+      toast.error(t('Couldn’t get a suggestion'), { description: errorText(errorMessage(err)) });
     } finally {
       setBusy(null);
     }
@@ -124,7 +124,7 @@ export function SaveView({ index, settings, onOpenSettings }: Props) {
       setTarget({ type: 'existing', folderId });
       setReason(null);
     } catch (err) {
-      toast.error(t('Couldn’t save the bookmark'), { description: errorMessage(err) });
+      toast.error(t('Couldn’t save the bookmark'), { description: errorText(errorMessage(err)) });
     } finally {
       setBusy(null);
     }

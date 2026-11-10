@@ -56,9 +56,11 @@ export function t(source: string, values: unknown[] = []): string {
   return result;
 }
 export function errorText(error: string): string {
-  const source = error.replace(/^Error: /, '');
+  const source = error.replace(/^(?:[A-Z][A-Za-z]*)?Error: /, '');
   if (Object.hasOwn(messages, source)) return t(source);
   for (const key of Object.keys(messages).filter((key) => key.includes('{0}'))) {
+    // Short generic templates such as "Close {0}" would rewrite unrelated error text.
+    if (key.replace(/\{\d+\}/g, '').replace(/[^A-Za-z]/g, '').length < 12) continue;
     const pattern = key
       .split(/\{\d+\}/)
       .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
@@ -68,3 +70,4 @@ export function errorText(error: string): string {
   }
   return source;
 }
+export const errorOf = (e: unknown) => errorText(e instanceof Error ? e.message : String(e));

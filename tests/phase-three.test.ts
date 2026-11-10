@@ -8,11 +8,31 @@ import { Engine } from '../core/engine';
 import { harness } from './helpers';
 import { messages } from '../lib/locales';
 import { errorText, readLanguage, setLanguage, t } from '../lib/i18n';
+import { themes } from '../core/themes';
+import { ALL_LINKS, UNGROUPED, UNMATCHED } from '../core/activity';
 
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
+
+/** Every file below `dir`, with forward slashes. */
+function walk(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory() ? walk(`${dir}/${entry.name}`) : [`${dir}/${entry.name}`],
+  );
+}
+/** Keys of a literal, or of every branch of a conditional; undefined when any branch is dynamic. */
+function literals(n: ts.Expression): string[] | undefined {
+  if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) return [n.text];
+  if (ts.isParenthesizedExpression(n)) return literals(n.expression);
+  if (ts.isConditionalExpression(n)) {
+    const a = literals(n.whenTrue),
+      b = literals(n.whenFalse);
+    return a && b ? [...a, ...b] : undefined;
+  }
+  return undefined;
+}
 
 function fixture() {
   const s = initialState(),
@@ -203,14 +223,8 @@ describe('routing review', () => {
 
 describe('explicit UI localization', () => {
   it('covers every static translation call in the UI, with matching parameters', () => {
-    const files = readdirSync('components')
-      .filter((f) => f.endsWith('.tsx'))
-      .map((f) => 'components/' + f);
-    files.push(
-      'components/ui/dialog.tsx',
-      'entrypoints/palette/main.tsx',
-      'components/bookmarks/SiteCheckPage.tsx',
-      'lib/bookmarks/site-check.ts',
+    const files = [...walk('components'), ...walk('entrypoints'), ...walk('lib')].filter(
+      (f) => /\.tsx?$/.test(f) && !f.endsWith('.d.ts') && f !== 'lib/locales.ts',
     );
     const missing = new Set<string>();
     const strict = new Set(['components/bookmarks/SiteCheckPage.tsx', 'lib/bookmarks/site-check.ts']);
@@ -226,22 +240,15 @@ describe('explicit UI localization', () => {
       const visit = (n: ts.Node) => {
         if (
           ts.isCallExpression(n) &&
-          n.expression.getText(sf) === 't' &&
-          n.arguments[0] &&
-          (ts.isStringLiteral(n.arguments[0]) || ts.isNoSubstitutionTemplateLiteral(n.arguments[0]))
+          ts.isIdentifier(n.expression) &&
+          n.expression.text === 't' &&
+          n.arguments[0]
         ) {
-          const key = n.arguments[0].text.trim();
-          if (!messages[key]) missing.add(key);
+          // Literal keys, including every branch of a conditional, must have a row.
+          const keys = literals(n.arguments[0]);
+          if (keys) for (const key of keys) if (!messages[key.trim()]) missing.add(key.trim());
+          if (!keys && strict.has(file)) dynamic.push(`${file}: ${n.getText(sf)}`);
         }
-        if (
-          ts.isCallExpression(n) &&
-          n.expression.getText(sf) === 't' &&
-          n.arguments[0] &&
-          !ts.isStringLiteral(n.arguments[0]) &&
-          !ts.isNoSubstitutionTemplateLiteral(n.arguments[0]) &&
-          strict.has(file.replace(/\\/g, '/'))
-        )
-          dynamic.push(`${file}: ${n.getText(sf)}`);
         ts.forEachChild(n, visit);
       };
       visit(sf);
@@ -250,7 +257,111 @@ describe('explicit UI localization', () => {
     expect(dynamic).toEqual([]);
     for (const [key, values] of Object.entries(messages))
       for (const value of values)
-        expect(value.match(/\{\d+\}/g) ?? []).toEqual(key.match(/\{\d+\}/g) ?? []);
+        expect((value.match(/\{\d+\}/g) ?? []).sort(), key).toEqual(
+          (key.match(/\{\d+\}/g) ?? []).sort(),
+        );
+  });
+  it('has rows for interface names that come from data', () => {
+    for (const theme of themes) expect(messages[theme.name], theme.name).toBeDefined();
+    for (const key of [UNGROUPED, UNMATCHED, ALL_LINKS]) expect(messages[key], key).toBeDefined();
+  });
+  it('has rows for literal errors that can reach the interface', () => {
+    // Developer-only or never-shown messages.
+    const allowed = new Set([
+      'Bookmark not found',
+      'Cancelled.',
+      'Backup preferences unavailable.',
+      'Unknown Work Buddy command',
+      'No active page',
+      'This page is not tracked by the extension.',
+      'Invalid translation row',
+    ]);
+    const files = [
+      ...new Set([
+        ...walk('core'),
+        ...walk('lib'),
+        ...walk('shared'),
+        ...walk('components'),
+        ...walk('entrypoints'),
+      ]),
+    ].filter((f) => /\.tsx?$/.test(f) && !f.endsWith('.d.ts') && f !== 'lib/locales.ts');
+    const callees = /^(Error|AIError|SyncAbort|setError|setMessage|toast\.error|toast\.success)$/;
+    // Template literals map to "{0}"-style keys, the same shape errorText matches at runtime.
+    const keyOf = (arg: ts.Expression) => {
+      if (ts.isStringLiteral(arg) || ts.isNoSubstitutionTemplateLiteral(arg)) return arg.text;
+      if (ts.isTemplateExpression(arg))
+        return arg.head.text + arg.templateSpans.map((s, i) => '{' + i + '}' + s.literal.text).join('');
+      return undefined;
+    };
+    const missing: string[] = [];
+    for (const file of files) {
+      const sf = ts.createSourceFile(
+        file,
+        readFileSync(file, 'utf8'),
+        ts.ScriptTarget.Latest,
+        true,
+        file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+      );
+      const visit = (n: ts.Node) => {
+        const arg = (ts.isNewExpression(n) || ts.isCallExpression(n)) && n.arguments?.[0];
+        const callee =
+          arg && (ts.isIdentifier(n.expression) || ts.isPropertyAccessExpression(n.expression))
+            ? n.expression.getText(sf)
+            : '';
+        const key = arg && callees.test(callee) ? keyOf(arg) : undefined;
+        if (key !== undefined && /[A-Za-z]{2}/.test(key) && !allowed.has(key)) {
+          if (!messages[key]) missing.push(`${file}: ${key}`);
+          // errorText skips templates with fewer than 12 letters outside placeholders.
+          else if (/\{\d+\}/.test(key) && key.replace(/\{\d+\}/g, '').replace(/[^A-Za-z]/g, '').length < 12)
+            missing.push(`${file}: ${key} (too short for errorText to match)`);
+        }
+        ts.forEachChild(n, visit);
+      };
+      visit(sf);
+    }
+    expect(missing).toEqual([]);
+  });
+  it('keeps interface text in JSX behind translation calls', () => {
+    const allowed = new Set([
+      'Side Buddy Manager',
+      'Side Buddy Manager v',
+      'Side Buddy Manager ·',
+      'tunerfest.app/support',
+      'English',
+      'Polski',
+      'Aa',
+      'https://',
+    ]);
+    const attributes = new Set(['aria-label', 'title', 'placeholder', 'alt']);
+    const found: string[] = [];
+    const files = [...walk('components'), ...walk('entrypoints')].filter((f) => f.endsWith('.tsx'));
+    for (const file of files) {
+      const sf = ts.createSourceFile(
+        file,
+        readFileSync(file, 'utf8'),
+        ts.ScriptTarget.Latest,
+        true,
+        ts.ScriptKind.TSX,
+      );
+      const visit = (n: ts.Node) => {
+        if (ts.isJsxText(n)) {
+          const text = n.getText(sf).trim();
+          if (/[A-Za-z]{2,}/.test(text) && !allowed.has(text)) found.push(`${file}: ${text}`);
+        }
+        if (
+          ts.isJsxAttribute(n) &&
+          attributes.has(n.name.getText(sf)) &&
+          n.initializer &&
+          ts.isStringLiteral(n.initializer) &&
+          /[A-Za-z]{2,}/.test(n.initializer.text) &&
+          !allowed.has(n.initializer.text)
+        )
+          found.push(`${file}: ${n.name.getText(sf)}=${n.initializer.text}`);
+        ts.forEachChild(n, visit);
+      };
+      visit(sf);
+    }
+    expect(found).toEqual([]);
   });
   it('preserves user content and whitespace, translates errors and defaults safely', () => {
     const storage = new Map<string, string>();
@@ -267,6 +378,16 @@ describe('explicit UI localization', () => {
     expect(errorText('Error: Gemini request failed (429). No changes were made.')).toBe(
       'Запит Gemini завершився помилкою (429). Змін не внесено.',
     );
+    expect(errorText('AIError: Gemini rate limit reached. Wait a minute and try again.')).toBe(
+      messages['Gemini rate limit reached. Wait a minute and try again.']![0],
+    );
+    expect(errorText('Cannot read properties of undefined')).toBe(
+      'Cannot read properties of undefined',
+    );
+    expect(errorText('Close tab failed')).toBe('Close tab failed');
+    expect(
+      errorText('Error: Work Buddy sync returned HTTP 400 for 2026-11-10: Invalid activity day'),
+    ).toBe('Синхронізація Work Buddy повернула HTTP 400 за 2026-11-10: Invalid activity day');
     setLanguage('pl');
     expect(t('Settings')).toBe('Ustawienia');
     storage.set('nested-language', 'unknown');

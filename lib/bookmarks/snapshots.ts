@@ -31,13 +31,6 @@ class SnapshotDatabase extends Dexie {
 }
 export const snapshotDB = new SnapshotDatabase();
 export const SNAPSHOT_CAPTURE = 'nested-capture-page-snapshot';
-export function snapshotSize(bytes: number) {
-  return bytes < 1024
-    ? `${bytes} B`
-    : bytes < 1024 * 1024
-      ? `${(bytes / 1024).toFixed(1)} KB`
-      : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-}
 export const SNAPSHOT_MIME: Record<SnapshotFormat, string> = {
   png: 'image/png',
   pdf: 'application/pdf',

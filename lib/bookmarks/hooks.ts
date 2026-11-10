@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Browser } from 'wxt/browser';
 import { toast } from '../../components/bookmarks/toaster';
+import { errorOf } from '../i18n';
 import { activeBookmarkableTab, loadIndex, type BookmarkIndex } from './bookmarks';
 
 /** Bookmark index that refreshes itself whenever bookmarks change anywhere. */
@@ -22,10 +23,10 @@ export function useBookmarkIndex() {
   }, []);
 
   useEffect(() => {
-    void reload().catch(e => toast.error(String(e)));
+    void reload().catch(e => toast.error(errorOf(e)));
     const schedule = () => {
       clearTimeout(timer.current);
-      timer.current = setTimeout(() => void reload().catch(e => toast.error(String(e))), 120);
+      timer.current = setTimeout(() => void reload().catch(e => toast.error(errorOf(e))), 120);
     };
     const events = [
       browser.bookmarks.onCreated,

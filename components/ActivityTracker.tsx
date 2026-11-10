@@ -21,6 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Switch } from './ui/switch';
 import { useActivity, type TrackerView } from '../lib/use-activity';
 import {
+  ALL_LINKS,
   activityTotals,
   formatActivity,
   localDay,
@@ -29,6 +30,8 @@ import {
   type ActivitySummaryPreview,
   type ActivityRule,
   type ActivityInterval,
+  UNGROUPED,
+  UNMATCHED,
 } from '../core/activity';
 import { cn } from '../lib/utils';
 import { compactActivity } from '../core/activity-review';
@@ -512,6 +515,15 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
   const rows = data?.rows ?? [],
     total = rows.reduce((sum, r) => sum + r.end - r.start, 0),
     groups = activityTotals(rows, mode, data?.rules ?? []),
+    // Fallback names are interface text; real project and rule names are user data.
+    groupLabel = (name: string) =>
+      (mode === 'project' &&
+        name === UNGROUPED &&
+        !rows.some((r) => r.project === UNGROUPED || r.workspace === UNGROUPED)) ||
+      (mode === 'rules' && name === UNMATCHED && !(data?.rules ?? []).some((r) => r.name === UNMATCHED)) ||
+      (mode !== 'domain' && mode !== 'project' && mode !== 'rules' && name === ALL_LINKS)
+        ? t(name)
+        : name,
     unique = new Set(rows.map((r) => r.url)).size;
   const exportDay = () => {
     const blob = new Blob(
@@ -893,8 +905,8 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                     <summary className="flex cursor-pointer items-center justify-between gap-2 bg-muted/40 p-2 text-xs">
                       <span className="flex min-w-0 items-center gap-1.5">
                         <ChevronRight className="size-3 shrink-0 text-muted-foreground transition-transform group-open/time:rotate-90" />
-                        <span className="truncate font-medium" title={g.name}>
-                          {g.name}
+                        <span className="truncate font-medium" title={groupLabel(g.name)}>
+                          {groupLabel(g.name)}
                         </span>
                       </span>
                       <strong className="shrink-0 text-[11px] tabular-nums">

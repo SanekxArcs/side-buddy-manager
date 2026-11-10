@@ -1,5 +1,5 @@
 import { BUILD_VERSION, PROTOCOL_VERSION } from './protocol';
-const RELOAD_HINT = 'Reload Nested Tabs in chrome://extensions to update the background service.';
+const RELOAD_HINT = 'Reload Side Buddy Manager in chrome://extensions to update the background service.';
 // One handshake per document: every feature call shares the verified result until a
 // response suggests the background changed underneath us (reload/unsupported).
 let handshake: Promise<void> | undefined;

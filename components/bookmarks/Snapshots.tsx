@@ -7,16 +7,16 @@ import {
   downloadSnapshot,
   openSnapshot,
   snapshotDB,
-  snapshotSize,
   type PageSnapshot,
   type SnapshotFormat,
   type SnapshotPage,
 } from '../../lib/bookmarks/snapshots';
+import { snapshotSize } from '../../lib/bookmarks/snapshot-size';
 import { Sheet, ConfirmDialog } from './ui/dialog';
 import { Button } from './ui/button';
 import { Input } from './ui/field';
 import { toast } from './toaster';
-import { t } from '../../lib/i18n';
+import { errorText, readLanguage, t } from '../../lib/i18n';
 
 export function Snapshots({ page, onClose }: { page: SnapshotPage | null; onClose: () => void }) {
   const [items, setItems] = useState<PageSnapshot[]>([]);
@@ -125,7 +125,7 @@ export function Snapshots({ page, onClose }: { page: SnapshotPage | null; onClos
           </p>
           {error && (
             <p role="alert" className="break-words text-xs text-destructive">
-              {error}
+              {errorText(error)}
             </p>
           )}
           <div className="flex items-center justify-between text-xs">
@@ -158,7 +158,7 @@ export function Snapshots({ page, onClose }: { page: SnapshotPage | null; onClos
               <div>
                 <p className="break-words text-xs font-medium">{item.title}</p>
                 <p className="mt-1 text-[11px] text-muted-foreground">
-                  {new Date(item.createdAt).toLocaleString()} · {item.format.toUpperCase()} ·{' '}
+                  {new Date(item.createdAt).toLocaleString(readLanguage())} · {item.format.toUpperCase()} ·{' '}
                   {snapshotSize(item.size)}
                 </p>
               </div>

@@ -123,7 +123,7 @@ ${rules(ctx)}`;
   });
 
   const target = toTarget(raw, ctx.index);
-  if (!target) throw new Error("The AI couldn't pick a folder for this page. Try adding a note.");
+  if (!target) throw new Error('The AI couldn’t pick a folder for this page. Try adding a note.');
   return { target, reason: raw.reason?.trim() || '' };
 }
 

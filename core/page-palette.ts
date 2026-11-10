@@ -21,7 +21,7 @@ export function mountPalette(url: string, origin?: string) {
     'position:absolute;inset:0;background:rgba(0,0,0,.38);display:flex;justify-content:center;align-items:flex-start;padding:12vh 16px 16px;box-sizing:border-box;';
   const frame = document.createElement('iframe');
   frame.src = url;
-  frame.title = 'Nested Tabs search';
+  frame.title = 'Side Buddy Manager search';
   frame.style.cssText =
     'width:560px;max-width:100%;height:450px;max-height:75vh;border:0;border-radius:12px;color-scheme:dark;box-shadow:0 24px 80px #0008;';
   const close = () => {

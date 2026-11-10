@@ -2,7 +2,7 @@ import { suggestFolder } from './ai';
 import { consumeSelfCreated, createBookmark, ensureFolder, hostname, isBookmarkable, loadIndex, targetLabel, type BookmarkIndex, type Target } from './bookmarks';
 import { getSettings } from './settings';
 export const BOOKMARK_ACTIVITY = 'nestedBookmarkActivity';
-export type FilingEvent = { id: string; title: string; message: string; at: number; undo?: { bookmarkId: string; parentId?: string; index?: number; destination?: string; createdFolderId?: string } };
+export type FilingEvent = { id: string; title: string; message: string; at: number; undone?: boolean; undo?: { bookmarkId: string; parentId?: string; index?: number; destination?: string; createdFolderId?: string } };
 export async function recordFiling(event: Omit<FilingEvent, 'id' | 'at'>) {
   const item: FilingEvent = { ...event, id: crypto.randomUUID(), at: Date.now() };
   const data = await chrome.storage.local.get(BOOKMARK_ACTIVITY);
@@ -27,7 +27,7 @@ export async function undoFiling(id: string) {
     const children = await chrome.bookmarks.getChildren(undo.createdFolderId).catch(() => undefined);
     if (children?.length === 0) await chrome.bookmarks.remove(undo.createdFolderId);
   }
-  await chrome.storage.local.set({ [BOOKMARK_ACTIVITY]: list.map(e => e.id === id ? { ...e, undo: undefined, message: `${e.message} · Undone` } : e) });
+  await chrome.storage.local.set({ [BOOKMARK_ACTIVITY]: list.map(e => e.id === id ? { ...e, undo: undefined, undone: true } : e) });
 }
 /**
  * The Chrome star drops a new bookmark into a root folder or the last folder used.

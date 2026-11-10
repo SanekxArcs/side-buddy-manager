@@ -482,7 +482,7 @@ export function Library({
                 <div key={x.id}>
                   {row(
                     x.title,
-                    `${new Date(x.at).toLocaleString(readLanguage())} · ${x.tabs} ${t('tabs')}`,
+                    `${new Date(x.at).toLocaleString(readLanguage())} · ${t('{0} tabs', [x.tabs])}`,
                     <>
                       <Button
                         size="xs"
@@ -524,7 +524,7 @@ export function Library({
               .map((x) => (
                 <div key={x.id} className="flex min-h-9 items-center gap-2 px-2.5 py-1">
                   <p className="min-w-0 flex-1 truncate text-xs tabular-nums">
-                    {new Date(x.at).toLocaleString(readLanguage())} · {x.tabs} {t('tabs')}
+                    {new Date(x.at).toLocaleString(readLanguage())} · {t('{0} tabs', [x.tabs])}
                   </p>
                   <Button
                     size="xs"

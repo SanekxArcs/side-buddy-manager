@@ -80,7 +80,7 @@ function Content({ onOpenSettings }: { onOpenSettings: (section: 'Bookmarks' | '
   if (!index)
     return (
       <div className="m-auto max-w-xs space-y-3 p-6 text-center text-xs">
-        <p className="text-sm font-medium">{t("Couldn't load bookmarks")}</p>
+        <p className="text-sm font-medium">{t('Couldn’t load bookmarks')}</p>
         {error && (
           <p role="alert" className="text-muted-foreground">
             {errorText(error)}

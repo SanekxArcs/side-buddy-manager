@@ -449,14 +449,18 @@ export class WorkBuddySync {
               'Invalid URL',
               'Activity day is in the future',
             ];
-            const detail =
+            const reason =
               refused && known.includes(refused.error ?? '')
-                ? `: ${refused.error}${details.includes(refused.detail ?? '') ? ` (${refused.detail})` : ''}`
+                ? `${refused.error}${details.includes(refused.detail ?? '') ? ` (${refused.detail})` : ''}`
                 : '';
             if (response.status === 401) throw new SyncAbort('Work Buddy write key was rejected');
             // Other client errors are permanent for this content; retry only when the day changes.
             if (response.status >= 400 && response.status < 500) rejected[day] = hash;
-            throw Error(`Work Buddy sync returned HTTP ${response.status} for ${day}${detail}`);
+            throw Error(
+              reason
+                ? `Work Buddy sync returned HTTP ${response.status} for ${day}: ${reason}`
+                : `Work Buddy sync returned HTTP ${response.status} for ${day}`,
+            );
           }
           const receipt = await response.json();
           if (

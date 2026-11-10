@@ -107,7 +107,7 @@ async function send(path: string, apiKey: string, init: RequestInit) {
     });
   } catch (err) {
     if (init.signal?.aborted) throw new AIError('Cancelled.', 'aborted');
-    throw new AIError("Couldn't reach Gemini. Check your internet connection.", 'network');
+    throw new AIError('Couldn’t reach Gemini. Check your internet connection.', 'network');
   }
 }
 
@@ -125,7 +125,7 @@ async function toError(res: Response, model: string): Promise<AIError> {
     return new AIError('Your Gemini API key was rejected. Check it in Settings.', 'auth');
   }
   if (res.status === 404) {
-    return new AIError(`The model "${model}" isn't available for your key. Pick another one in Settings.`, 'model');
+    return new AIError(`The model “${model}” isn’t available for your key. Pick another one in Settings.`, 'model');
   }
   if (res.status === 429) {
     return new AIError('Gemini rate limit reached. Wait a minute and try again.', 'quota');

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { X } from 'lucide-react';
 import { Button } from './ui/button';
-import { t } from '../../lib/i18n';
+import { errorOf, t } from '../../lib/i18n';
 type Options = { description?: string; duration?: number; action?: { label: string; onClick: () => unknown } };
 type Notice = Options & { id: number; title: string; error?: boolean };
 let notices: Notice[] = [];
@@ -29,7 +29,7 @@ export function Toaster() {
               {n.description && <p className="mt-0.5 break-words text-muted-foreground">{n.description}</p>}
             </div>
             {n.action && (
-              <Button size="sm" className="shrink-0" onClick={async () => { try { await n.action!.onClick(); remove(n.id); } catch (e) { toast.error(String(e)); } }}>
+              <Button size="sm" className="shrink-0" onClick={async () => { try { await n.action!.onClick(); remove(n.id); } catch (e) { toast.error(errorOf(e)); } }}>
                 {n.action.label}
               </Button>
             )}

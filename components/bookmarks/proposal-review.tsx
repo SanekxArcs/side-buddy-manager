@@ -4,6 +4,7 @@ import type { Move } from '../../lib/bookmarks/ai';
 import { displayUrl, targetKey, targetLabel, type BookmarkIndex, type Target } from '../../lib/bookmarks/bookmarks';
 import type { Settings } from '../../lib/bookmarks/settings';
 import { cn } from '../../lib/bookmarks/utils';
+import { t } from '../../lib/i18n';
 import { FolderPicker } from './folder-picker';
 import { Button } from './ui/button';
 import { Checkbox } from './ui/field';
@@ -62,7 +63,7 @@ export function ProposalReview({ index, settings, moves, selected, onSelectedCha
               <span className="min-w-0 flex-1 truncate text-xs font-medium" title={targetLabel(group.target, index, settings.newFolderRoot)}>
                 {targetLabel(group.target, index, settings.newFolderRoot)}
               </span>
-              {isNew ? <Badge tone="accent">New</Badge> : null}
+              {isNew ? <Badge tone="accent">{t('New')}</Badge> : null}
               <span className="text-2xs text-muted-foreground tabular-nums">{ids.length}</span>
             </label>
             <ul>
@@ -75,7 +76,7 @@ export function ProposalReview({ index, settings, moves, selected, onSelectedCha
                       className="mt-0.5"
                       checked={selected.has(m.bookmarkId)}
                       onChange={(e) => setMany([m.bookmarkId], e.target.checked)}
-                      aria-label={`Move ${b.title}`}
+                      aria-label={t('Move {0}', [b.title])}
                     />
                     <Favicon url={b.url} className="mt-0.5" />
                     <div className="min-w-0 flex-1">
@@ -100,8 +101,8 @@ export function ProposalReview({ index, settings, moves, selected, onSelectedCha
                           variant="ghost"
                           size="sm"
                           icon
-                          title="Choose a different folder"
-                          aria-label="Choose a different folder"
+                          title={t('Choose a different folder')}
+                          aria-label={t('Choose a different folder')}
                           className="-my-0.5 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100"
                         >
                           <FolderInput />

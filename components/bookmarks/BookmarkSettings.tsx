@@ -4,7 +4,7 @@ import { useSettings, type BookmarkOrder, type NewFolderRoot } from '../../lib/b
 import { Setting } from '../GeneralSettings';
 import { Switch } from '../ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
-import { errorText, t } from '../../lib/i18n';
+import { errorOf, errorText, t } from '../../lib/i18n';
 
 /** Notifications are an optional permission; the switch mirrors whether Chrome granted it. */
 function useNotifications() {
@@ -117,7 +117,7 @@ export function BookmarkSettings() {
                 <Switch
                   id="settings-bookmark-notify"
                   checked={notify}
-                  onCheckedChange={(value) => void setNotify(value).catch((e) => setError(String(e)))}
+                  onCheckedChange={(value) => void setNotify(value).catch((e) => setError(errorOf(e)))}
                 />
               }
             />

@@ -1,4 +1,4 @@
-import { t, useLanguage, errorText, type Language } from '../lib/i18n';
+import { t, useLanguage, errorText, readLanguage, type Language } from '../lib/i18n';
 import { StatusSettings } from './StatusSettings';
 import { DuplicateManager } from './DuplicateManager';
 import { FullBackupControls } from './FullBackupControls';
@@ -111,12 +111,19 @@ function StorageUsage() {
     }
   };
   useEffect(() => void load(), []);
-  const mb = (bytes: number) =>
-    bytes >= 1073741824
-      ? `${(bytes / 1073741824).toFixed(1)} GB`
+  const mb = (bytes: number) => {
+    const number = (value: number, digits: number) =>
+      new Intl.NumberFormat(readLanguage(), {
+        maximumFractionDigits: digits,
+        minimumFractionDigits: digits,
+        useGrouping: false,
+      }).format(value);
+    return bytes >= 1073741824
+      ? t('{0} GB', [number(bytes / 1073741824, 1)])
       : bytes >= 1048576
-        ? `${(bytes / 1048576).toFixed(1)} MB`
-        : `${Math.ceil(bytes / 1024)} KB`;
+        ? t('{0} MB', [number(bytes / 1048576, 1)])
+        : t('{0} KB', [number(Math.ceil(bytes / 1024), 0)]);
+  };
   return (
     <div className="settings-card">
       <div className="settings-row space-y-1">

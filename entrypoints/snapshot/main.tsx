@@ -3,10 +3,10 @@ import { createRoot } from 'react-dom/client';
 import {
   downloadSnapshot,
   snapshotDB,
-  snapshotSize,
   type PageSnapshot,
 } from '../../lib/bookmarks/snapshots';
-import { t } from '../../lib/i18n';
+import { snapshotSize } from '../../lib/bookmarks/snapshot-size';
+import { errorText, readLanguage, t } from '../../lib/i18n';
 import './style.css';
 
 function Viewer() {
@@ -14,6 +14,7 @@ function Viewer() {
   const [url, setUrl] = useState('');
   const [error, setError] = useState('');
   useEffect(() => {
+    document.title = `${t('Page snapshot')} · Side Buddy Manager`;
     let alive = true;
     let objectUrl = '';
     void (async () => {
@@ -40,12 +41,12 @@ function Viewer() {
     <main>
       <header>
         <div>
-          <p className="brand">Nested · {t('Page snapshot')}</p>
+          <p className="brand">Side Buddy Manager · {t('Page snapshot')}</p>
           <h1>{snapshot?.title ?? t('Loading…')}</h1>
           {snapshot && (
             <>
               <p>
-                {new Date(snapshot.createdAt).toLocaleString()} · {snapshot.format.toUpperCase()} ·{' '}
+                {new Date(snapshot.createdAt).toLocaleString(readLanguage())} · {snapshot.format.toUpperCase()} ·{' '}
                 {snapshotSize(snapshot.size)}
               </p>
               <a href={snapshot.capturedUrl} target="_blank" rel="noreferrer">
@@ -60,7 +61,7 @@ function Viewer() {
           </button>
         )}
       </header>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{errorText(error)}</p>}
       {snapshot?.format === 'mhtml' && (
         <p className="notice">
           {t(

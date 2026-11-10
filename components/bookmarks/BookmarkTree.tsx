@@ -56,7 +56,7 @@ import { FolderGlyph } from '../TreeRow';
 import { TreeLines, rowIndent, treeGuides } from '../TreeLines';
 import { AnimatePresence, ListItem } from '../motion';
 import { cn } from '../../lib/utils';
-import { t } from '../../lib/i18n';
+import { errorOf, t } from '../../lib/i18n';
 
 const MIME = 'application/x-nested-bookmarks';
 const EXPANDED_KEY = 'nested-bookmark-expanded';
@@ -215,7 +215,7 @@ export function BookmarkTree({
       setSelected(new Set());
       setEditor(undefined);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e));
+      toast.error(errorOf(e));
     } finally {
       setBusy(false);
     }
@@ -304,7 +304,7 @@ export function BookmarkTree({
         setReviewSelected(new Set(moves.map((m) => m.bookmarkId)));
       }
     } catch (e) {
-      if (!signal.aborted) toast.error(String(e));
+      if (!signal.aborted) toast.error(errorOf(e));
     } finally {
       setBusy(false);
       setSorting(false);
@@ -327,7 +327,7 @@ export function BookmarkTree({
         if (Array.isArray(ids) && ids.every((id) => typeof id === 'string'))
           void perform(() => moveNodes(ids, parent, position), t('Moved'));
       } catch (error) {
-        toast.error(String(error));
+        toast.error(errorOf(error));
       }
       return;
     }
@@ -550,7 +550,7 @@ export function BookmarkTree({
         ref={tree}
         className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-1 pb-2"
         role="tree"
-        aria-label="Bookmarks tree"
+        aria-label={t('Bookmarks tree')}
         aria-multiselectable
       >
         {!rows.length && (
@@ -669,7 +669,7 @@ export function BookmarkTree({
                         void open(row.url, 'background');
                         return;
                       }
-                      if (row.url) void open(row.url).catch((error) => toast.error(String(error)));
+                      if (row.url) void open(row.url).catch((error) => toast.error(errorOf(error)));
                       else {
                         setLastFolder(row.id);
                         toggle(row.id);
@@ -1255,7 +1255,7 @@ export function BookmarkTree({
             </label>
             {editor.url !== undefined && (
               <label className="block space-y-1 text-xs">
-                <span>URL</span>
+                <span>{t('URL')}</span>
                 <FieldInput
                   aria-label={t('Bookmark URL')}
                   value={editor.url}

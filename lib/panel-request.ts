@@ -37,10 +37,10 @@ async function verifyBackground(): Promise<void> {
       backgroundUpgrade: { version: BUILD_VERSION, time: Date.now() },
     });
     chrome.runtime.reload();
-    throw new Error('Updating the background service. Reopen Nested Tabs from its toolbar icon.');
+    throw new Error('Updating the background service. Reopen Side Buddy Manager from its toolbar icon.');
   }
   throw new Error(
-    'The panel and background versions do not match. Reload Nested Tab Manager in chrome://extensions, then reopen the panel.',
+    'The panel and background versions do not match. Reload Side Buddy Manager in chrome://extensions, then reopen the panel.',
   );
 }
 

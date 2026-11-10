@@ -1,5 +1,6 @@
 import { applyTheme, readTheme, useTheme } from '../../lib/theme';
 import { t, useLanguage } from '../../lib/i18n';
+import { useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { UnifiedSearch } from '../../components/UnifiedSearch';
 import { MotionProvider } from '../../components/motion';
@@ -13,7 +14,10 @@ const close = () => {
 };
 function Palette() {
   useTheme();
-  useLanguage();
+  const [language] = useLanguage();
+  useEffect(() => {
+    document.title = t('Find in Side Buddy Manager');
+  }, [language]);
   return (
     <main
       role="dialog"

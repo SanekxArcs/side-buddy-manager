@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.41 — 2026-11-10
+
+- **Bookmarks fully in Ukrainian and Polish:** Duplicates, the bookmark tree, the folder picker, Snapshots, Filing history and AI review proposals no longer fall back to English.
+- **Error messages in your language:** bookmark, snapshot, Gemini, backup, Work Buddy and tab errors are now translated. Errors from the AI service are also recognised.
+- **Sizes and dates in your language:** snapshot and storage sizes, plus dates in Snapshots and Filing history, follow the interface language.
+- **Wording fixes:** Ukrainian uses "ШІ" consistently and no longer quotes English button names. Polish has more natural phrasing and correct grammatical gender for folders. "Side Buddy Manager" replaces the old product name in hints and page titles.
+- **Translation checks:** the translation test now covers the whole extension, including error messages and names that come from data. Duplicate rows in the translation table now fail at load.
+
 ## 0.8.40 — 2026-11-10
 
 - **Site check wording:** the results guide now names the **Позначити як справну** / **Oznacz jako sprawną** button instead of "Mark as fine", and a few Ukrainian and Polish descriptions read more naturally. The Polish text no longer assumes a male reader.

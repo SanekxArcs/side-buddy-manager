@@ -12,23 +12,23 @@ import { findDuplicates, redundantCount, type DuplicateGroup, type DuplicateKind
 import { AIError, errorMessage } from '../../lib/bookmarks/gemini';
 import type { Settings } from '../../lib/bookmarks/settings';
 import { cn } from '../../lib/bookmarks/utils';
-import { t } from '../../lib/i18n';
+import { errorText, t } from '../../lib/i18n';
 
-const KIND_INFO: Record<DuplicateKind, { label: string; description: string }> = {
+const KIND_INFO: Record<DuplicateKind, { label: () => string; description: () => string }> = {
   exact: {
-    label: 'Exact',
-    description:
-      'Same page, ignoring http/https, www, trailing slashes and tracking parameters.',
+    label: () => t('Exact'),
+    description: () =>
+      t('Same page, ignoring http/https, www, trailing slashes and tracking parameters.'),
   },
   similar: {
-    label: 'Similar',
-    description:
-      'Same address with different query parameters. Often the same page, sometimes not.',
+    label: () => t('Similar'),
+    description: () =>
+      t('Same address with different query parameters. Often the same page, sometimes not.'),
   },
   site: {
-    label: 'Same site',
-    description:
-      'Many bookmarks from one website. Not duplicates, but worth a look when cleaning up.',
+    label: () => t('Same site'),
+    description: () =>
+      t('Many bookmarks from one website. Not duplicates, but worth a look when cleaning up.'),
   },
 };
 
@@ -82,10 +82,10 @@ export function DuplicatesPage({
             onChange={setKind}
             options={(Object.keys(KIND_INFO) as DuplicateKind[]).map((k) => ({
               value: k,
-              label: `${t(KIND_INFO[k].label)} · ${counts[k]}`,
+              label: `${KIND_INFO[k].label()} · ${counts[k]}`,
             }))}
           />
-          <p className="text-xs text-muted-foreground">{t(KIND_INFO[kind].description)}</p>
+          <p className="text-xs text-muted-foreground">{KIND_INFO[kind].description()}</p>
         </div>
 
         {visible.length ? (
@@ -166,7 +166,7 @@ function GroupCard({
       setDecision(await resolveDuplicates({ settings, index }, group.items));
     } catch (err) {
       if (!(err instanceof AIError && err.kind === 'aborted'))
-        toast.error(t('AI couldn’t decide'), { description: errorMessage(err) });
+        toast.error(t('AI couldn’t decide'), { description: errorText(errorMessage(err)) });
     } finally {
       setAsking(false);
     }
