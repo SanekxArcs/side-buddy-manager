@@ -260,26 +260,36 @@ export async function createBookmark(input: { parentId: string; title: string; u
 const SELF_CREATED_KEY = 'nestedBookmarkSelfCreated';
 const SELF_CREATED_TTL = 30_000;
 
+/** One timestamp per expected create, so repeated URLs are each bypassed once. */
+async function readSelfCreated(now: number) {
+  const store = await browser.storage.session.get(SELF_CREATED_KEY);
+  const raw = (store[SELF_CREATED_KEY] ?? {}) as Record<string, number | number[]>;
+  const entries: Record<string, number[]> = {};
+  for (const [url, value] of Object.entries(raw)) {
+    // Older builds stored a single timestamp per URL.
+    const live = (Array.isArray(value) ? value : [value]).filter(
+      (at) => typeof at === 'number' && now - at < SELF_CREATED_TTL,
+    );
+    if (live.length) entries[url] = live;
+  }
+  return entries;
+}
+
 export async function markSelfCreated(urls: string[]) {
   const now = Date.now();
-  const store = await browser.storage.session.get(SELF_CREATED_KEY);
-  const entries = Object.fromEntries(
-    Object.entries((store[SELF_CREATED_KEY] ?? {}) as Record<string, number>).filter(
-      ([, at]) => now - at < SELF_CREATED_TTL,
-    ),
-  );
-  for (const url of urls) entries[url] = now;
+  const entries = await readSelfCreated(now);
+  for (const url of urls) (entries[url] ??= []).push(now);
   await browser.storage.session.set({ [SELF_CREATED_KEY]: entries });
 }
 
 export async function consumeSelfCreated(url: string) {
-  const store = await browser.storage.session.get(SELF_CREATED_KEY);
-  const entries = (store[SELF_CREATED_KEY] ?? {}) as Record<string, number>;
-  const at = entries[url];
-  if (at === undefined) return false;
-  delete entries[url];
+  const entries = await readSelfCreated(Date.now());
+  const list = entries[url];
+  if (!list?.length) return false;
+  list.shift();
+  if (!list.length) delete entries[url];
   await browser.storage.session.set({ [SELF_CREATED_KEY]: entries });
-  return Date.now() - at < SELF_CREATED_TTL;
+  return true;
 }
 
 // ── Misc helpers ─────────────────────────────────────────────────────────────

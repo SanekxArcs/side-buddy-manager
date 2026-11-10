@@ -1,4 +1,4 @@
-import { statusColor } from './model';
+import { MAX_URL_CHARS, statusColor } from './model';
 import { z } from 'zod';
 import {
   ensureStatuses,
@@ -41,12 +41,12 @@ export const nodeSchema = z
     nativeEnabled: z.boolean(),
     importedGroup: z.boolean().optional(),
     closePolicy: z.enum(['ask', 'save', 'remove']),
-    url: z.string().max(32768).optional(),
+    url: z.string().max(MAX_URL_CHARS).optional(),
     pageTitle: z.string().max(500).optional(),
     customTitle: z.string().max(500).optional(),
     home: z
       .object({
-        url: z.string().min(1).max(32768),
+        url: z.string().min(1).max(MAX_URL_CHARS),
         title: z.string().max(500),
         pinned: z.boolean(),
         at: z.number().finite(),
@@ -70,6 +70,7 @@ export const nodeSchema = z
     keepOpen: z.boolean().optional(),
     keepAwake: z.boolean().optional(),
     archived: z.boolean().optional(),
+    agentGroup: z.boolean().optional(),
     autoRouteDisabled: z.boolean().optional(),
     placedIn: z.string().max(128).optional(),
     lastAccessed: z.number().finite().optional(),
@@ -205,6 +206,16 @@ export function importBackup(s: State, text: string): void {
   exportBackup(trial);
   Object.assign(s, trial);
 }
+/** Points openedFrom, pinSource and placedIn at the imported ids; drops links outside the file. */
+function remapLinks(n: TreeNode, ids: Map<string, string>): void {
+  for (const key of ['openedFrom', 'pinSource', 'placedIn'] as const) {
+    const id = n[key];
+    if (!id) continue;
+    const next = ids.get(id);
+    if (next) n[key] = next;
+    else delete n[key];
+  }
+}
 function mergeBackup(s: State, text: string): void {
   const nodes = parseBackup(text); // Validate everything before changing state.
   const incoming = librarySchema.parse(JSON.parse(text));
@@ -223,8 +234,8 @@ function mergeBackup(s: State, text: string): void {
   }
   const ids = new Map(nodes.map((n) => [n.id, uid()]));
   // Merge only: imported items are always saved and never operate on current tabs.
-  for (const n of nodes)
-    s.nodes.push({
+  for (const n of nodes) {
+    const copy: TreeNode = {
       ...n,
       id: ids.get(n.id)!,
       parentId: n.parentId ? ids.get(n.parentId)! : null,
@@ -235,7 +246,10 @@ function mergeBackup(s: State, text: string): void {
             customTitle: n.customTitle ?? n.title,
           }
         : {}),
-    });
+    };
+    remapLinks(copy, ids);
+    s.nodes.push(copy);
+  }
   if (!s.nodes.some((n) => n.id === INBOX)) s.nodes.push(initialState().nodes[0]!);
   ensureStatuses(s);
   const importedIds = new Set<string>(ids.values());

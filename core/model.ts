@@ -172,6 +172,10 @@ export const PREFERENCE_KEYS = [
   'showWorkspacePicker',
   'showCloseButton',
 ] as const;
+/** Chrome's own URL length limit (kMaxURLChars); saved URLs may be this long. */
+export const MAX_URL_CHARS = 2 * 1024 * 1024;
+/** How many manual snapshots are kept. */
+export const MANUAL_SNAPSHOT_LIMIT = 30;
 /** How many timer snapshots are kept; older ones roll off. */
 export const AUTO_SNAPSHOT_LIMIT = 8;
 /** A saved copy as panels list it; the copied nodes stay in the background. */
@@ -438,6 +442,14 @@ export function normalizeState(s: State): State {
   s.redo ??= [];
   s.snapshots ??= [];
   s.trash ??= [];
+  // Titles longer than the backup schema allows would make every export fail.
+  // Covers undo/redo entries, saved copies and Recently removed too, since all of them are exported.
+  for (const n of statusNodes(s)) {
+    n.title = n.title.slice(0, 500);
+    if (n.customTitle) n.customTitle = n.customTitle.slice(0, 500);
+    if (n.home) n.home.title = n.home.title.slice(0, 500);
+  }
+  for (const snap of [...s.history, ...s.redo, ...s.snapshots]) snap.title = snap.title.slice(0, 500);
   // Existing saved links become protected homes; live/undecided items stay transient.
   for (const n of s.nodes)
     if (

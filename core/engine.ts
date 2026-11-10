@@ -33,11 +33,13 @@ import {
   type Color,
   type State,
   AUTO_SNAPSHOT_LIMIT,
+  MANUAL_SNAPSHOT_LIMIT,
   PREFERENCE_KEYS,
   workspace,
 } from './model';
 import { exportBackup, importBackup } from './backup';
 import { parseCommand } from './commands';
+import { leavesHistoryUntouched } from './history-policy';
 import { agentActivityKey, agentGroups } from './agent-groups';
 import { applyPlan, type AIPlan } from './ai';
 import { normalizePattern, ruleDestination, routingFingerprint } from './rules';
@@ -488,7 +490,10 @@ export class Engine {
             ? this.formerOnSameSite(s, t, url, used, exactUrls)
             : undefined);
         if (!n) {
-          n = { ...makeNode('tab', t.title || url || 'New tab', INBOX, s.nodes.length), url };
+          n = {
+            ...makeNode('tab', (t.title || url || 'New tab').slice(0, 500), INBOX, s.nodes.length),
+            url,
+          };
           s.nodes.push(n);
           byId.set(n.id, n);
           const opener = this.openerOf(t, url, tabs, oldBindings, byId);
@@ -530,7 +535,7 @@ export class Engine {
       const observedUrl = t.pendingUrl || this.observedUrls.get(t.id!) || t.url;
       if (observedUrl && n.url !== observedUrl) changed.add(n.id);
       n.pageTitle = t.title?.slice(0, 500) || n.pageTitle;
-      n.title = n.customTitle || t.title?.slice(0, 500) || n.title;
+      n.title = (n.customTitle || t.title || n.title).slice(0, 500);
       n.url = observedUrl || n.url;
       const nativeAccessed = (t as chrome.tabs.Tab & { lastAccessed?: number }).lastAccessed;
       if (typeof nativeAccessed === 'number' && Number.isFinite(nativeAccessed))
@@ -561,7 +566,7 @@ export class Engine {
             : undefined;
         if (!folder) {
           folder = {
-            ...makeNode('folder', g.title || 'Chrome group', INBOX, s.nodes.length),
+            ...makeNode('folder', (g.title || 'Chrome group').slice(0, 500), INBOX, s.nodes.length),
             nativeEnabled: true,
             importedGroup: true,
             color: g.color as Color,
@@ -581,7 +586,7 @@ export class Engine {
         s.mappings.push(m);
       } else {
         const folder = node(m.folderId);
-        if (m.title !== (g.title ?? '')) folder.title = g.title || 'Chrome group';
+        if (m.title !== (g.title ?? '')) folder.title = (g.title || 'Chrome group').slice(0, 500);
         if (m.color !== g.color) folder.color = g.color as Color;
         if (m.collapsed !== g.collapsed) folder.expanded = !g.collapsed;
         m.title = g.title ?? '';
@@ -637,7 +642,8 @@ export class Engine {
       if (inherited.has(id)) continue; // Like duplicates, opener-placed tabs stay put.
       const n = node(id);
       const target = ruleDestination(s, n);
-      if (target) moveNode(s, id, target);
+      // Already in its rule folder: keep its place instead of moving it to the end.
+      if (target && target !== n.parentId) moveNode(s, id, target);
     }
     // Only disposable Chrome imports and emptied pin folders are pruned. Saved/pending
     // tabs, nested folders, rules and user metadata make a folder worth retaining.
@@ -963,36 +969,7 @@ export class Engine {
         getNode(s, (c as { id: string }).id).type !== 'tab'
       )
         throw Error('Choose a tab.');
-      recordHistory =
-        ![
-          'open',
-          'returnHome',
-          'read',
-          'reconcile',
-          'export',
-          'replace',
-          'undo',
-          'redo',
-          'reveal',
-          'statusUpsert',
-          'statusDelete',
-          'statusMove',
-          'transferTab',
-          'preferences',
-          'sleep',
-          'openWindow',
-          'returnSeparated',
-          'dismissArchiveHint',
-          'autoSleep',
-          'autoSnapshot',
-          'autoCloseAgents',
-          'sleepWindow',
-        ].includes(c.type) &&
-        !(
-          c.type === 'edit' &&
-          Object.keys(c).every((key) => ['type', 'id', 'expanded'].includes(key))
-        ) &&
-        !(c.type === 'bulk' && c.action === 'sleep');
+      recordHistory = !leavesHistoryUntouched(c) && c.type !== 'undo' && c.type !== 'redo';
       before =
         recordHistory || c.type === 'undo' || c.type === 'redo'
           ? this.snapshot(s, c.type)
@@ -1076,7 +1053,16 @@ export class Engine {
         s.lastDuplicateReport = report;
       } else if (c.type === 'aiApply') {
         const closing = new Set(c.duplicateIds ?? []);
+        const plan = {
+          ...c.plan,
+          groups: c.plan.groups.map((g) => ({
+            ...g,
+            tabIds: g.tabIds.filter((id) => !closing.has(id)),
+          })),
+        };
         if (closing.size) {
+          // Validate the plan first: a stale or broken plan must not close any duplicate.
+          applyPlan(structuredClone(s), plan, c.groupIds, c.createRules, c.nativeGroups);
           const chosen = c.plan.groups.filter((g) => c.groupIds.includes(g.id));
           const allowed = new Set(
             duplicateExtras(
@@ -1102,13 +1088,6 @@ export class Engine {
             s.nodes = s.nodes.filter((n) => n.id !== id);
           }
         }
-        const plan = {
-          ...c.plan,
-          groups: c.plan.groups.map((g) => ({
-            ...g,
-            tabIds: g.tabIds.filter((id) => !closing.has(id)),
-          })),
-        };
         s.lastAIReport = {
           ...applyPlan(s, plan, c.groupIds, c.createRules, c.nativeGroups),
           duplicates: closing.size,
@@ -1204,7 +1183,7 @@ export class Engine {
         const tab = await this.api.tabs.create({ windowId: window.id, active: true });
         if (tab.id == null) throw Error('Chrome did not return the new tab.');
         const n = {
-          ...makeNode('tab', tab.title || 'New tab', parent.id, s.nodes.length),
+          ...makeNode('tab', (tab.title || 'New tab').slice(0, 500), parent.id, s.nodes.length),
           url: tab.pendingUrl || tab.url || 'chrome://newtab/',
         };
         s.nodes.push(n);
@@ -1513,21 +1492,21 @@ export class Engine {
         if (r.enabled)
           for (const n of s.nodes) {
             const target = ruleDestination(s, n);
-            if (target) moveNode(s, n.id, target);
+            if (target && target !== n.parentId) moveNode(s, n.id, target);
           }
       } else if (c.type === 'ruleDelete') {
         s.rules = (s.rules ?? []).filter((r) => r.id !== c.id);
       } else if (c.type === 'applyRules') {
         for (const n of s.nodes) {
           const target = ruleDestination(s, n);
-          if (target) moveNode(s, n.id, target);
+          if (target && target !== n.parentId) moveNode(s, n.id, target);
         }
       } else if (c.type === 'snapshot') {
         const automatic = (s.snapshots ?? []).filter((x) => x.automatic);
         const manual = (s.snapshots ?? []).filter((x) => !x.automatic);
         s.snapshots = [this.snapshot(s, c.title || getNode(s, c.id).title, c.id), ...manual].slice(
           0,
-          30,
+          MANUAL_SNAPSHOT_LIMIT,
         );
         s.snapshots.push(...automatic);
       } else if (c.type === 'deleteSnapshot') {
@@ -1559,6 +1538,9 @@ export class Engine {
         const item = s.trash?.find((x) => x.id === c.id);
         if (item) {
           const n = structuredClone(item.node);
+          // Fail before any change so an unsavable entry stays in Recently removed.
+          if (n.url && !n.home && (n.type !== 'tab' || !reopenable(n.url)))
+            throw new Error('This address cannot be saved.');
           if (!s.nodes.some((x) => x.id === n.parentId)) n.parentId = INBOX;
           if (!s.nodes.some((x) => x.id === n.id)) s.nodes.push(n);
           if (n.url && !n.home) this.savePlace(s, n);

@@ -11,6 +11,7 @@ import { FullBackupService, isFullBackupCommand } from '../core/full-backup-serv
 import { ancestors, INBOX } from '../core/model';
 import { trackMediaTabs } from '../lib/media';
 import { registerSnapshotCapture } from '../lib/bookmarks/snapshot-capture';
+import { ensureAlarms } from '../lib/alarms';
 
 export default defineBackground(() => {
   // Registered first so a paused player keeps its controls in the panel.
@@ -279,6 +280,7 @@ export default defineBackground(() => {
   /** The tree entry of a Chrome tab, if the tab is tracked. */
   const nodeOfTab = async (tabId: number | undefined) => {
     if (tabId == null) return undefined;
+    await activityReady;
     const s = (await engine.execute({ type: 'read' })) as State;
     return s.bindings.find((b) => b.tabId === tabId)?.nodeId;
   };
@@ -301,8 +303,9 @@ export default defineBackground(() => {
     }
     if (command === 'sleep-window') {
       if (tab?.windowId == null) return;
-      void engine
-        .execute({ type: 'sleepWindow', windowId: tab.windowId })
+      const windowId = tab.windowId;
+      void activityReady
+        .then(() => engine.execute({ type: 'sleepWindow', windowId }))
         .then(notify)
         .catch((e) => console.error('Sleep window:', e));
       return;
@@ -444,14 +447,17 @@ export default defineBackground(() => {
   chrome.runtime.onStartup.addListener(rebuildMenus);
   rebuildMenus();
   void chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(console.error);
-  void chrome.alarms.create('reconcile', { periodInMinutes: 1 });
-  void chrome.alarms.create('activity-checkpoint', { periodInMinutes: 1 });
-  void chrome.alarms.create('auto-sleep', { periodInMinutes: 5 });
-  void chrome.alarms.create('stale-tabs', { periodInMinutes: 60 });
-  void chrome.alarms.create('agent-groups', { periodInMinutes: 1 });
-  void chrome.alarms.create('auto-snapshot', { periodInMinutes: 15 });
-  // The cloud backup runs once a day; the alarm only checks whether that time has come.
-  void chrome.alarms.create('workbuddy-sync', { periodInMinutes: 30 });
+  // Existing alarms are kept: re-creating one on every worker start would reset its timer.
+  void ensureAlarms(chrome.alarms, {
+    reconcile: 1,
+    'activity-checkpoint': 1,
+    'auto-sleep': 5,
+    'stale-tabs': 60,
+    'agent-groups': 1,
+    'auto-snapshot': 15,
+    // The cloud backup runs once a day; the alarm only checks whether that time has come.
+    'workbuddy-sync': 30,
+  }).catch(console.error);
   void storageReady()
     .then(() => workBuddy.sync())
     .catch(console.error);

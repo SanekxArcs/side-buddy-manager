@@ -137,12 +137,18 @@ export function UnifiedSearch({
       ?.querySelector(`[data-result="${index}"]`)
       ?.scrollIntoView({ block: 'nearest' });
   }, [index]);
+  // A held or double Enter must not open the same result twice.
+  const choosing = useRef(false);
   const choose = async (n: SearchItem) => {
+    if (choosing.current) return;
+    choosing.current = true;
     try {
       await activateResult(n);
       onOpened?.();
     } catch (e) {
       setError(String(e));
+    } finally {
+      choosing.current = false;
     }
   };
   useEffect(() => setIndex((i) => Math.max(0, Math.min(i, results.length - 1))), [results.length]);
@@ -219,7 +225,7 @@ export function UnifiedSearch({
         }
         if (e.key === 'Enter' && results[index]) {
           e.preventDefault();
-          void choose(results[index]);
+          if (!e.repeat) void choose(results[index]);
         }
       }}
     >

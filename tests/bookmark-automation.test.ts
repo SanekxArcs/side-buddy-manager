@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { isUnfiled, localDestination } from '../lib/bookmarks/automation';
+import { describe, expect, it, vi } from 'vitest';
+import { isUnfiled, localDestination, startBookmarkAutomation } from '../lib/bookmarks/automation';
 import type { BookmarkIndex } from '../lib/bookmarks/bookmarks';
 
 const folder = (id: string, parentId: string | null, isRoot = false) => ({
@@ -33,5 +33,24 @@ describe('bookmark auto-filing', () => {
     expect(localDestination(idx, 'https://github.com/z')).toEqual({ type: 'existing', folderId: 'dev' });
     expect(localDestination(idx, 'https://gitlab.com/z')).toBeUndefined();
     expect(localDestination(index([mark('a', 'dev', 'https://x.test/', 1), mark('b', 'news', 'https://x.test/2', 2)]), 'https://x.test/3')).toBeUndefined();
+  });
+});
+
+describe('notification undo listener', () => {
+  it('attaches once when the notifications permission is granted later', () => {
+    const onAdded: (() => void)[] = [];
+    const stub: Record<string, unknown> = { permissions: { onAdded: { addListener: (fn: () => void) => onAdded.push(fn) } } };
+    vi.stubGlobal('chrome', stub);
+    try {
+      startBookmarkAutomation();
+      const addListener = vi.fn();
+      stub.notifications = { onButtonClicked: { addListener } };
+      onAdded.forEach((fn) => fn());
+      expect(addListener).toHaveBeenCalledTimes(1);
+      onAdded.forEach((fn) => fn());
+      expect(addListener).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

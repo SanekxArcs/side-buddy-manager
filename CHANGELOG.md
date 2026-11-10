@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.42 — 2026-11-10
+
+- **Timers fire again:** auto-sleep, automatic snapshots, stale-tab cleanup and Work Buddy sync were reset every time the background worker woke up, so they rarely ran. Alarms are now only re-created when missing or changed.
+- **Backups no longer break:** marking a folder as an agent group, a tab with a very long address or title, or more than 30 snapshots no longer makes export, import or full backup fail. Over-long titles already stored are trimmed on load. A full restore keeps your day-map paths and background-audio history and all device preferences. Imported pin folders and opener links point at the imported items. HTML export only links web and file addresses.
+- **Safer actions:** expired AI proposals no longer close duplicate tabs before failing. Restoring an address that can't be reopened from the trash fails cleanly. Rule folders no longer reshuffle tabs on every navigation.
+- **Bookmarks:** "Remove duplicates" no longer treats different pages of hash-routed apps (like Gmail threads) as the same. You can drop a bookmark at the end of its own folder, and undo puts moves back exactly. Bookmarklets can be renamed. Restored and undone bookmarks are no longer auto-sorted away. The notification Undo button works right after granting the permission. "Open all" reports errors.
+- **Panel:** Library restore, undo and trash buttons ignore double clicks, and deleting a snapshot asks for a second click. The toast's Undo hides once another action could change what it would undo. Errors show inside Settings and the Library instead of behind them. Keyboard close after a cancelled hold, arrow-key tile resizing and double Enter in search work correctly.
+
 ## 0.8.41 — 2026-11-10
 
 - **Bookmarks fully in Ukrainian and Polish:** Duplicates, the bookmark tree, the folder picker, Snapshots, Filing history and AI review proposals no longer fall back to English.

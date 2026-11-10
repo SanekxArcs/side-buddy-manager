@@ -142,9 +142,10 @@ export function useGridTile(id: string, tile: Tile, title: string, disabled?: bo
           if (!step) return;
           e.preventDefault();
           e.stopPropagation();
-          const w = Math.max(1, Math.min(tile.w + step[0], grid.columns - tile.x)),
-            h = Math.max(1, Math.min(tile.h + step[1], 8));
-          if (w !== tile.w || h !== tile.h) grid.place(id, { ...tile, w, h });
+          // From the pending layout, so presses faster than a save still add up.
+          const w = Math.max(1, Math.min(shown.w + step[0], grid.columns - shown.x)),
+            h = Math.max(1, Math.min(shown.h + step[1], 8));
+          if (w !== shown.w || h !== shown.h) grid.place(id, { ...shown, w, h });
         }}
       >
         <svg viewBox="0 0 8 8" className="size-2" aria-hidden="true">

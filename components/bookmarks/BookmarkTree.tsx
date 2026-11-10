@@ -247,8 +247,12 @@ export function BookmarkTree({
   };
   const openAll = async (folderId: string) => {
     const urls = index.bookmarks.filter((b) => b.parentId === folderId).map((b) => b.url);
-    for (const url of urls) await browser.tabs.create({ url, active: false });
-    toast.success(t('Opened {0} tabs', [urls.length]));
+    try {
+      for (const url of urls) await browser.tabs.create({ url, active: false });
+      toast.success(t('Opened {0} tabs', [urls.length]));
+    } catch (e) {
+      toast.error(errorOf(e));
+    }
   };
   const saveCurrentHere = (folderId: string) =>
     perform(
@@ -1004,7 +1008,8 @@ export function BookmarkTree({
                     setMenu(undefined);
                     void navigator.clipboard
                       .writeText(menuRow.url!)
-                      .then(() => toast(t('Link copied')));
+                      .then(() => toast(t('Link copied')))
+                      .catch((e) => toast.error(errorOf(e)));
                   }}
                 />
               </>

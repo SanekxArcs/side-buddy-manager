@@ -81,7 +81,10 @@ export function HoldToCloseButton({
         onBlur={cancel}
         onContextMenu={cancel}
         onClick={(event) => {
-          if (suppressClick.current) {
+          // Only the pointer click that ends a hold is consumed; keyboard clicks have detail 0.
+          const suppress = suppressClick.current && event.detail !== 0;
+          suppressClick.current = false;
+          if (suppress) {
             event.preventDefault();
             event.stopPropagation();
             return;

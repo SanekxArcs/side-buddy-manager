@@ -46,6 +46,8 @@ type Props = {
   onImport: () => void;
   onExport: (workspaceId?: string) => void;
   onRecovery: () => void;
+  /** The panel's error banner, shown here because the full-screen dialog covers it. */
+  error?: React.ReactNode;
 };
 /** Sections grouped by what they are about; the narrow panel shows them as one row of chips. */
 const groups = [
@@ -249,6 +251,7 @@ export function GeneralSettings(props: Props) {
             {t('Make Side Buddy Manager feel like yours.')}
           </DialogDescription>
         </DialogHeader>
+        {props.error && <div className="shrink-0 px-3 pb-1">{props.error}</div>}
         <nav
           ref={tabs}
           onWheel={(e) => {

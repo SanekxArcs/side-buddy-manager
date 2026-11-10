@@ -112,7 +112,14 @@ export function startBookmarkAutomation() {
     chrome.bookmarks.onImportEnded.addListener(end);
   };
   // Register synchronously when available so MV3 can wake the worker for bookmark events.
+  // notifications is optional too: attach the Undo button handler once it is granted.
+  let notificationsAttached = false;
+  const attachNotifications = () => {
+    if (notificationsAttached || !chrome.notifications) return;
+    notificationsAttached = true;
+    chrome.notifications.onButtonClicked.addListener((id) => { if (id.startsWith('bookmark:')) void undoFiling(id.slice(9)).then(() => chrome.notifications.clear(id)).catch(e => recordFiling({ title: 'Could not undo', message: String(e) })); });
+  };
   attach();
-  chrome.permissions.onAdded.addListener(attach);
-  chrome.notifications?.onButtonClicked.addListener((id) => { if (id.startsWith('bookmark:')) void undoFiling(id.slice(9)).then(() => chrome.notifications.clear(id)).catch(e => recordFiling({ title: 'Could not undo', message: String(e) })); });
+  attachNotifications();
+  chrome.permissions.onAdded.addListener(() => { attach(); attachNotifications(); });
 }

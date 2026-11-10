@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { librarySchema, nodeSchema, ruleSchema, validateTree } from './backup';
 import { activityRuleSchema, trackerSettingsSchema, validDay } from './activity';
-import type { State } from './model';
+import { AUTO_SNAPSHOT_LIMIT, MANUAL_SNAPSHOT_LIMIT, MAX_URL_CHARS, type State } from './model';
 import { accentIds, CUSTOM_ACCENT, darkThemeIds, lightThemeIds, themeIds } from './themes';
 export const MAX_FULL_BACKUP_BYTES = 256 * 1024 * 1024;
 export const TRANSFER_CHARS = 512 * 1024;
@@ -31,7 +31,7 @@ const openTab = z
 const day = z.string().refine(validDay, 'Invalid activity day.');
 const page = z.object({
   tabId: z.number().int(),
-  url: z.string().max(32768),
+  url: z.string().max(MAX_URL_CHARS),
   title: z.string().max(1000),
   domain: z.string().max(253),
   workspace: z.string().max(1000),
@@ -123,7 +123,7 @@ export const fullBackupSchema = z
     access: z.object({ bookmarks: z.boolean(), gemini: z.boolean() }).strict(),
     library: librarySchema
       .extend({
-        snapshots: z.array(snapshot).max(30),
+        snapshots: z.array(snapshot).max(MANUAL_SNAPSHOT_LIMIT + AUTO_SNAPSHOT_LIMIT),
         history: z.array(snapshot).max(30),
         redo: z.array(snapshot).max(30),
         trash: z.array(z.object({ id, at: time, node: nodeSchema }).strict()).max(100),

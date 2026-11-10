@@ -64,6 +64,7 @@ import {
 import { AITools } from './AITools';
 import { UnifiedSearch } from './UnifiedSearch';
 import { Library } from './ItemExtras';
+import { keepsUndoToast, withoutUndo } from '../lib/panel-toast';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
@@ -200,7 +201,12 @@ export default function TabPanel() {
   const [sectionRequest, setSectionRequest] = useState<{ section: string; at: number }>();
   const [incomingFullFile, setIncomingFullFile] = useState<File>();
   // A short confirmation after a tree change, with Undo while the change can be undone.
-  const [toast, setToast] = useState<{ id: number; message: string; undo: boolean }>();
+  const [toast, setToast] = useState<{
+    id: number;
+    message: string;
+    undo: boolean;
+    historyCount?: number;
+  }>();
   useEffect(() => {
     if (!toast) return;
     const timer = setTimeout(() => setToast(undefined), 6000);
@@ -425,10 +431,15 @@ export default function TabPanel() {
               command.type !== 'redo' &&
               typeof value !== 'string' &&
               (value as PanelState).historyCount > 0,
+            historyCount: typeof value !== 'string' ? (value as PanelState).historyCount : undefined,
           });
+        // A later change without its own toast must not leave Undo pointing at it.
+        else if (!keepsUndoToast(command)) setToast(withoutUndo);
         return true;
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
+        // A partly applied command may still have recorded history.
+        if (!keepsUndoToast(command)) setToast(withoutUndo);
         await refresh();
         return false;
       } finally {
@@ -2037,7 +2048,7 @@ export default function TabPanel() {
             className="panel-card mx-2 mb-1.5 flex items-center gap-2 px-2.5 py-1.5 text-2xs"
           >
             <span className="min-w-0 flex-1 truncate">{toast?.message}</span>
-            {toast?.undo && (
+            {toast?.undo && state.historyCount === toast.historyCount && (
               <Button
                 size="xs"
                 variant="outline"
@@ -2169,7 +2180,7 @@ export default function TabPanel() {
               </m.span>
             )}
             <div className="ml-auto flex shrink-0 items-center gap-0.5">
-              <AITools state={state} onState={setState} workspaceId={current.id} />
+              <AITools state={state} onState={applyState} workspaceId={current.id} />
               <IconButton
                 label={t('Search everything · Alt+Shift+K')}
                 className="size-7"
@@ -2208,6 +2219,7 @@ export default function TabPanel() {
                 onImport={() => fileRef.current?.click()}
                 onExport={(id) => void exportFile(id)}
                 onRecovery={() => setLibraryOpen(true)}
+                error={errorMessage}
               />
             </div>
           </nav>
@@ -2270,7 +2282,7 @@ export default function TabPanel() {
               <DialogTitle>{t('Snapshots & recovery')}</DialogTitle>
               <DialogDescription>{t('Local history and saved copies.')}</DialogDescription>
             </DialogHeader>
-            <Library state={state} run={run} />
+            <Library state={state} run={run} busy={busy} error={errorMessage} />
           </DialogContent>
         </Dialog>
         <input

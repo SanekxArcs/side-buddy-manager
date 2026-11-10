@@ -48,6 +48,16 @@ export function validBookmarkUrl(url: string) {
     throw Error('Use an http, https, ftp or file URL.');
   return parsed.href;
 }
+/** Puts a node back at final index `index`; Chrome's move index counts the node's old slot. */
+async function placeAt(id: string, parentId: string, index: number) {
+  const [node] = await chrome.bookmarks.get(id);
+  const children = await chrome.bookmarks.getChildren(parentId);
+  const shift = node?.parentId === parentId && (node.index ?? 0) < index ? 1 : 0;
+  await chrome.bookmarks.move(id, {
+    parentId,
+    index: Math.max(0, Math.min(index + shift, children.length)),
+  });
+}
 export async function moveNodes(ids: string[], parentId: string, position?: number) {
   const index = await loadIndex();
   if (!index.folderById.has(parentId) || index.folderById.get(parentId)!.locked)
@@ -63,27 +73,24 @@ export async function moveNodes(ids: string[], parentId: string, position?: numb
     for (const id of selected) {
       const node = (await chrome.bookmarks.get(id))[0]!;
       const children = await chrome.bookmarks.getChildren(parentId);
+      // Chrome's index is the slot before the node leaves it, so children.length is the end.
       const at =
-        position === undefined
-          ? undefined
-          : Math.max(0, Math.min(position, children.length - (node.parentId === parentId ? 1 : 0)));
+        position === undefined ? undefined : Math.max(0, Math.min(position, children.length));
       await chrome.bookmarks.move(id, { parentId, ...(at !== undefined ? { index: at } : {}) });
       before.push({ id, parentId: node.parentId!, index: node.index ?? 0 });
-      if (position !== undefined) position++;
+      // A same-folder node taken from before the slot does not shift the slot forward.
+      if (
+        position !== undefined &&
+        !(node.parentId === parentId && (node.index ?? 0) < (at ?? 0))
+      )
+        position++;
     }
   } catch (e) {
-    for (const item of before.reverse())
-      await chrome.bookmarks.move(item.id, { parentId: item.parentId, index: item.index });
+    for (const item of before.reverse()) await placeAt(item.id, item.parentId, item.index);
     throw e;
   }
   return async () => {
-    for (const item of [...before].sort((a, b) => a.index - b.index)) {
-      const children = await chrome.bookmarks.getChildren(item.parentId);
-      await chrome.bookmarks.move(item.id, {
-        parentId: item.parentId,
-        index: Math.min(item.index, Math.max(0, children.length - 1)),
-      });
-    }
+    for (const item of [...before].reverse()) await placeAt(item.id, item.parentId, item.index);
   };
 }
 export async function deleteNodes(ids: string[]) {
@@ -98,8 +105,15 @@ export async function deleteNodes(ids: string[]) {
   }
   const deleted: Node[] = [];
   const restore = async (nodes: Node[]) => {
+    // Mark every URL up front, repeats included, so auto-sort skips each restored copy.
+    const urls: string[] = [];
+    const collect = (node: Node) => {
+      if (node.url) urls.push(node.url);
+      for (const child of node.children ?? []) collect(child);
+    };
+    nodes.forEach(collect);
+    if (urls.length) await markSelfCreated(urls);
     const create = async (node: Node, parentId: string, index?: number) => {
-      if (node.url) await markSelfCreated([node.url]);
       const created = await chrome.bookmarks.create({
         parentId,
         title: node.title,
@@ -135,13 +149,16 @@ export async function saveNode(input: {
   const index = await loadIndex();
   if (!index.folderById.has(input.parentId) || index.folderById.get(input.parentId)!.locked)
     throw Error('Choose a writable folder.');
+  if (input.id && !isWritable(index, input.id)) throw Error('This item cannot be edited.');
+  const before = input.id ? (await chrome.bookmarks.get(input.id))[0]! : undefined;
+  // An unchanged URL (bookmarklet, chrome://, data:) is kept as is and not re-validated.
+  const keepUrl =
+    !!before && input.url !== undefined && before.url !== undefined && input.url.trim() === before.url;
   const value = {
     title: input.title.trim(),
-    ...(input.url !== undefined ? { url: validBookmarkUrl(input.url) } : {}),
+    ...(input.url !== undefined && !keepUrl ? { url: validBookmarkUrl(input.url) } : {}),
   };
-  if (input.id) {
-    if (!isWritable(index, input.id)) throw Error('This item cannot be edited.');
-    const before = (await chrome.bookmarks.get(input.id))[0]!;
+  if (input.id && before) {
     const move = before.parentId !== input.parentId;
     if (move && descendants(index, input.id).has(input.parentId))
       throw Error('A folder cannot be moved inside itself.');

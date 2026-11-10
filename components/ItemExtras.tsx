@@ -1,6 +1,6 @@
 import { t, errorText, readLanguage } from '../lib/i18n';
 import { HomeEditor } from './HomeEditor';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Home, BookmarkCheck, RotateCcw, X, Upload } from 'lucide-react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
@@ -428,10 +428,18 @@ export function RoutingRules({ node: n, state, run }: { node: TreeNode; state: S
 export function Library({
   state,
   run,
+  busy,
+  error,
 }: {
   state: PanelState;
   run: (c: Command) => Promise<boolean>;
+  /** A panel command is running; a double click must not restore or undo twice. */
+  busy: boolean;
+  error?: React.ReactNode;
 }) {
+  // Deleting a snapshot cannot be undone, so it takes a second click.
+  const [confirmDelete, setConfirmDelete] = useState<string>();
+  useEffect(() => setConfirmDelete(undefined), [state.savedCopies.length]);
   const row = (title: string, meta: string, actions: React.ReactNode) => (
     <div className="flex min-h-9 items-center gap-2 px-2.5 py-1">
       <div className="min-w-0 flex-1">
@@ -443,11 +451,12 @@ export function Library({
   );
   return (
     <div className="space-y-4 text-xs">
+      {error}
       <div className="flex gap-1">
         <Button
           size="xs"
           variant="outline"
-          disabled={!state.historyCount}
+          disabled={busy || !state.historyCount}
           onClick={() => void run({ type: 'undo' })}
         >
           {t('Undo tree change')}
@@ -455,7 +464,7 @@ export function Library({
         <Button
           size="xs"
           variant="ghost"
-          disabled={!state.redoCount}
+          disabled={busy || !state.redoCount}
           onClick={() => void run({ type: 'redo' })}
         >
           {t('Redo')}
@@ -487,19 +496,37 @@ export function Library({
                       <Button
                         size="xs"
                         variant="outline"
+                        disabled={busy}
                         onClick={() => void run({ type: 'restoreSnapshot', id: x.id })}
                       >
                         {t('Restore copy')}
                       </Button>
-                      <Button
-                        size="icon-xs"
-                        variant="ghost"
-                        className="text-muted-foreground hover:text-destructive"
-                        aria-label={t('Delete snapshot {0}', [x.title])}
-                        onClick={() => void run({ type: 'deleteSnapshot', id: x.id })}
-                      >
-                        <X className="size-3.5" />
-                      </Button>
+                      {confirmDelete === x.id ? (
+                        <Button
+                          size="xs"
+                          variant="destructive"
+                          autoFocus
+                          disabled={busy}
+                          onBlur={() => setConfirmDelete(undefined)}
+                          onClick={() => {
+                            setConfirmDelete(undefined);
+                            void run({ type: 'deleteSnapshot', id: x.id });
+                          }}
+                        >
+                          {t('Delete snapshot?')}
+                        </Button>
+                      ) : (
+                        <Button
+                          size="icon-xs"
+                          variant="ghost"
+                          className="text-muted-foreground hover:text-destructive"
+                          aria-label={t('Delete snapshot {0}', [x.title])}
+                          disabled={busy}
+                          onClick={() => setConfirmDelete(x.id)}
+                        >
+                          <X className="size-3.5" />
+                        </Button>
+                      )}
                     </>,
                   )}
                 </div>
@@ -529,6 +556,7 @@ export function Library({
                   <Button
                     size="xs"
                     variant="outline"
+                    disabled={busy}
                     onClick={() => void run({ type: 'restoreSnapshot', id: x.id })}
                   >
                     {t('Restore copy')}
@@ -549,6 +577,7 @@ export function Library({
                 <Button
                   size="xs"
                   variant="outline"
+                  disabled={busy}
                   onClick={() => void run({ type: 'restoreTrash', id: x.id })}
                 >
                   {t('Restore')}

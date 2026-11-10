@@ -6,6 +6,7 @@ import { ActivityDatabase } from '../db/activity';
 import { TransferDatabase } from '../db/transfers';
 import { FullBackupService, restoredTree } from '../core/full-backup-service';
 import {
+  fullBackupSchema,
   parseFullBackup,
   portableLibrary,
   TRANSFER_CHARS,
@@ -13,7 +14,14 @@ import {
   type BackupPreferences,
 } from '../core/full-backup-format';
 import { DEFAULT_TRACKER } from '../core/activity';
-import { initialState, makeNode } from '../core/model';
+import {
+  INBOX,
+  initialState,
+  makeNode,
+  MANUAL_SNAPSHOT_LIMIT,
+  PREFERENCE_KEYS,
+  type State,
+} from '../core/model';
 import { harness } from './helpers';
 
 const preferences: BackupPreferences = {
@@ -150,6 +158,28 @@ it('round-trips independent recap language, coverage, home consent and stable pr
   });
   data.library.nodes.find((n) => n.id === 'tab')!.home!.allowTemporary = true;
   expect(parseFullBackup(JSON.stringify(data))).toEqual(data);
+});
+it('keeps every current tree preference on restore', () => {
+  const current = initialState();
+  const values: Record<string, unknown> = {
+    foldersFirst: true,
+    archiveAfterDays: 17,
+    sleepAfterMinutes: 33,
+    staleTabDays: 9,
+    agentGroups: false,
+    agentCloseAfterMinutes: 44,
+    switchToExisting: true,
+    nestByOpener: false,
+    groupFromPins: false,
+    showWorkspacePicker: false,
+    showCloseButton: true,
+  };
+  for (const key of PREFERENCE_KEYS) {
+    expect(values, key).toHaveProperty(key);
+    (current as unknown as Record<string, unknown>)[key] = values[key];
+  }
+  const tree = restoredTree(fixture(), current);
+  for (const key of PREFERENCE_KEYS) expect(tree[key], key).toEqual(values[key]);
 });
 afterEach(() => {
   vi.restoreAllMocks();
@@ -383,6 +413,66 @@ describe('full portable backup', () => {
     expect(x.h.persisted().nodes).toHaveLength(1);
     expect(x.stored.nestedAI).toEqual({ apiKey: 'local-before', model: 'before' });
     expect(await x.activity.db.intervals.count()).toBe(0);
+  });
+  it('exports a library holding every manual and automatic snapshot the engine keeps', async () => {
+    const x = await setup();
+    let s = (await x.engine.execute({ type: 'read' })) as State;
+    for (let i = 0; i < MANUAL_SNAPSHOT_LIMIT; i++)
+      await x.engine.execute({ type: 'snapshot', id: INBOX, title: 'Manual ' + i });
+    for (let i = 0; i < 3; i++) {
+      await x.engine.execute({ type: 'create', kind: 'folder', title: 'Change ' + i });
+      s = (await x.engine.execute({ type: 'autoSnapshot' })) as State;
+    }
+    expect(s.snapshots).toHaveLength(MANUAL_SNAPSHOT_LIMIT + 3);
+    expect(fullBackupSchema.shape.library.safeParse(portableLibrary(s)).success).toBe(true);
+    await expect(
+      x.service.command({ type: 'fullBackupExport', includeApiKey: false, preferences }),
+    ).resolves.toMatchObject({ parts: expect.any(Number) });
+  });
+  it('keeps path hops and background intervals through a restore and its rollback', async () => {
+    const x = await setup();
+    const end = {
+      tabId: 1,
+      url: 'https://a.test/',
+      title: 'A',
+      domain: 'a.test',
+      workspace: 'Inbox',
+    };
+    const seedPaths = async () => {
+      await x.activity.db.hops.put({
+        id: 'hop',
+        day: '2026-10-21',
+        at: 1,
+        kind: 'link',
+        from: null,
+        to: end,
+      });
+      await x.activity.db.ambient.put({
+        ...fixture().activity.intervals[0]!,
+        id: 'ambient',
+        reason: 'audio',
+      });
+    };
+    await seedPaths();
+    await x.activity.replaceBackup(fixture().activity);
+    expect(await x.activity.db.hops.count()).toBe(1);
+    expect(await x.activity.db.ambient.count()).toBe(1);
+    const id = await upload(x.service, fixture());
+    await x.service.command({ type: 'fullBackupPreview', id });
+    const save = x.h.repo.save.bind(x.h.repo);
+    vi.spyOn(x.h.repo, 'save')
+      .mockRejectedValueOnce(Error('fixture disk failure'))
+      .mockImplementation(save);
+    await expect(
+      x.service.command({
+        type: 'fullBackupRestore',
+        id,
+        confirmed: true,
+        currentPreferences: preferences,
+      }),
+    ).rejects.toThrow('fixture disk failure');
+    expect(await x.activity.db.hops.count()).toBe(1);
+    expect(await x.activity.db.ambient.count()).toBe(1);
   });
   it('blocks further writes if rollback fails and retains its recovery journal', async () => {
     const x = await setup(),

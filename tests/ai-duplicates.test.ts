@@ -77,4 +77,25 @@ describe('duplicate cleanup during AI grouping', () => {
     await expect(apply([node(4)])).rejects.toThrow(/Duplicates changed/);
     expect(h.tabs).toHaveLength(4);
   });
+
+  it('closes no duplicates when the plan itself is rejected', async () => {
+    const { h, e, s, node } = await fixture();
+    const plan = {
+      ...validatePlan({ groups: [group('Copies', [1, 2, 3].map(node))] }, s),
+      at: Date.now() - 21 * 60000,
+    };
+    await expect(
+      e.execute({
+        type: 'aiApply',
+        plan,
+        groupIds: plan.groups.map((g) => g.id),
+        createRules: false,
+        nativeGroups: false,
+        duplicateIds: [node(1), node(2)],
+      }),
+    ).rejects.toThrow(/expired/);
+    expect(h.tabs).toHaveLength(4);
+    expect(h.persisted().trash ?? []).toEqual([]);
+    expect(h.persisted().nodes.some((n) => n.id === node(1))).toBe(true);
+  });
 });

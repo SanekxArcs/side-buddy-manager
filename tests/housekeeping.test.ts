@@ -177,6 +177,33 @@ describe('text export', () => {
       '<ul>\n<li><a href="https://a.test/brief">Brief</a></li>\n<li><strong>Sub</strong></li>\n<ul>\n<li><a href="https://a.test/deep">Deep</a></li>\n</ul>\n</ul>',
     );
   });
+  it('writes only web and file addresses as HTML links', async () => {
+    const h = harness();
+    const e = new Engine(h.api, h.repo);
+    let s = (await e.execute({ type: 'create', kind: 'folder', title: 'F' })) as State;
+    const folder = s.nodes.find((n) => n.title === 'F')!;
+    s = (await e.execute({
+      type: 'create',
+      kind: 'tab',
+      title: 'Web',
+      url: 'https://a.test/',
+      parentId: folder.id,
+    })) as State;
+    // Imported backups can carry any string as a URL.
+    const web = getNode(s, s.nodes.find((n) => n.title === 'Web')!.id);
+    s.nodes.push({
+      ...web,
+      id: 'js',
+      title: 'Bad',
+      url: 'javascript:alert(1)',
+      home: undefined,
+      position: 9,
+    });
+    const html = formatTree(s, folder.id, 'html');
+    expect(html).not.toContain('href="javascript:');
+    expect(html).toContain('<li>Bad (javascript:alert(1))</li>');
+    expect(html).toContain('<a href="https://a.test/">Web</a>');
+  });
 });
 
 describe('bulk sleep', () => {

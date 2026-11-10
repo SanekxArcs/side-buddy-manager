@@ -5,7 +5,7 @@ import { Engine, type Repository } from './engine';
 import { TransferDatabase } from '../db/transfers';
 import { AI_ORIGIN } from './ai';
 import { BUILD_VERSION } from '../shared/protocol';
-import { uid, INBOX, type State, reopenable } from './model';
+import { uid, INBOX, PREFERENCE_KEYS, type State, reopenable } from './model';
 import {
   fullBackupCounts,
   parseFullBackup,
@@ -63,15 +63,11 @@ export function restoredTree(backup: FullBackup, current: State): State {
     redo: structuredClone(library.redo),
     trash: structuredClone(library.trash),
     backupOpenTabs: structuredClone(library.openTabs),
-    foldersFirst: current.foldersFirst,
-    archiveAfterDays: current.archiveAfterDays,
-    sleepAfterMinutes: current.sleepAfterMinutes,
-    staleTabDays: current.staleTabDays,
-    agentGroups: current.agentGroups,
-    agentCloseAfterMinutes: current.agentCloseAfterMinutes,
-    switchToExisting: current.switchToExisting,
-    nestByOpener: current.nestByOpener,
-    groupFromPins: current.groupFromPins,
+    // Preferences belong to this device; a restore keeps every one of them.
+    ...(Object.fromEntries(PREFERENCE_KEYS.map((k) => [k, current[k]])) as Pick<
+      State,
+      (typeof PREFERENCE_KEYS)[number]
+    >),
   };
 }
 export class FullBackupService {

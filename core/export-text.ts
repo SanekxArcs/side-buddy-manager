@@ -78,9 +78,12 @@ export function formatTree(s: State, id: string, format: TextFormat): string {
     }
     const url = n.type === 'tab' ? address(n) : '';
     parts.push(
-      url
+      // Only web and file addresses become links; javascript: and the like stay text.
+      url && /^(https?|file):/i.test(url)
         ? `<li><a href="${escape(url)}">${escape(n.title)}</a></li>`
-        : `<li><strong>${escape(n.title)}</strong></li>`,
+        : url
+          ? `<li>${escape(n.title)} (${escape(url)})</li>`
+          : `<li><strong>${escape(n.title)}</strong></li>`,
     );
   }
   while (open > 0) {

@@ -381,13 +381,13 @@ export class ActivityService {
     const old = await this.state();
     await this.db.transaction(
       'rw',
-      [this.db.meta, this.db.intervals, this.db.summaries, this.db.previews, this.db.hops, this.db.ambient],
+      // Hops and ambient intervals are not in the backup format, so a restore (or its
+      // rollback) keeps them instead of erasing them; retention pruning trims them later.
+      [this.db.meta, this.db.intervals, this.db.summaries, this.db.previews],
       async () => {
         await this.db.intervals.clear();
         await this.db.summaries.clear();
         await this.db.previews.clear();
-        await this.db.hops.clear();
-        await this.db.ambient.clear();
         await this.db.intervals.bulkPut(next.intervals);
         await this.db.summaries.bulkPut(next.summaries);
         await this.db.meta.put({

@@ -32,8 +32,11 @@ function parse(url: string): Parsed | null {
     .filter(([k]) => !TRACKING_PARAMS.test(k))
     .sort(([a], [b]) => a.localeCompare(b));
   const query = params.length ? '?' + new URLSearchParams(params).toString() : '';
-  // http/https, www, trailing slashes, #fragments and tracking params are ignored.
-  return { exact: host + path + query, similar: host + path.toLowerCase(), host };
+  // http/https, www, trailing slashes, plain #anchors and tracking params are ignored.
+  // Route-style fragments (#/..., #!..., #inbox/abc) address different pages in web apps,
+  // so they stay in the exact key; the similar key still ignores them.
+  const route = /^#[!/]/.test(u.hash) || u.hash.slice(1).includes('/') ? u.hash : '';
+  return { exact: host + path + query + route, similar: host + path.toLowerCase(), host };
 }
 
 /** Groups bookmarks that point to the same (or nearly the same) page. */
