@@ -473,7 +473,7 @@ function ResultRow({
         {dead ? (
           <p className="mt-1 text-xs font-medium text-destructive">{t('Page and site are both unreachable — safe to delete.')}</p>
         ) : problem && report ? (
-          <p className="mt-1 text-xs text-muted-foreground">{verdictHint(b.url, report)}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{t(verdictHint(b.url, report))}</p>
         ) : null}
         {opened ? (
           <p className="mt-1 flex items-center gap-1.5 text-xs text-primary">

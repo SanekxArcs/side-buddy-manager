@@ -130,6 +130,20 @@ Gone · 410|Видалено · 410|Usunięto · 410
 Error · {0}|Помилка · {0}|Błąd · {0}
 Timed out|Час очікування минув|Przekroczono limit czasu
 No response|Немає відповіді|Brak odpowiedzi
+Problems|Проблеми|Problemy
+Every link that failed. Check them yourself, or trust the result and delete.|Усі посилання, які не пройшли перевірку. Перевірте їх самі або довіртеся результату й видаліть.|Wszystkie linki, które nie przeszły sprawdzania. Sprawdź je sam albo zaufaj wynikowi i usuń.
+Every checked link still works.|Усі перевірені посилання досі працюють.|Wszystkie sprawdzone linki nadal działają.
+The site responds, but this exact page doesn’t, or it redirects to the home page.|Сайт відповідає, але саме ця сторінка — ні, або вона переспрямовує на головну.|Witryna odpowiada, ale ta konkretna strona nie, albo przekierowuje na stronę główną.
+No moved or removed pages.|Немає переміщених чи видалених сторінок.|Brak przeniesionych ani usuniętych stron.
+Neither the page nor its domain responds.|Не відповідають ні сторінка, ні її домен.|Nie odpowiada ani strona, ani jej domena.
+Every site responds.|Усі сайти відповідають.|Wszystkie witryny odpowiadają.
+The page loads, or you marked it as fine.|Сторінка завантажується, або ви позначили її як справну.|Strona się wczytuje albo oznaczono ją jako sprawną.
+Nothing here yet.|Тут поки нічого немає.|Na razie nic tu nie ma.
+New since the last check, or not a web link (file:, javascript: and so on).|Нові з часу останньої перевірки або не вебпосилання (file:, javascript: тощо).|Nowe od ostatniego sprawdzania albo nie są linkami internetowymi (file:, javascript: itp.).
+Every bookmark has been checked.|Усі закладки перевірено.|Wszystkie zakładki zostały sprawdzone.
+The link now redirects to the home page, so the page was probably removed or moved.|Посилання тепер переспрямовує на головну, тож сторінку, ймовірно, видалено або переміщено.|Link przekierowuje teraz na stronę główną, więc strona została prawdopodobnie usunięta lub przeniesiona.
+The site responds but this page doesn’t, so it may have moved or been removed.|Сайт відповідає, а ця сторінка — ні, тож її могли перемістити або видалити.|Witryna odpowiada, ale ta strona nie, więc mogła zostać przeniesiona lub usunięta.
+Neither the page nor the site responds. The site may be gone for good, or just temporarily down.|Не відповідають ні сторінка, ні сайт. Сайту може вже не бути або він тимчасово недоступний.|Nie odpowiada ani strona, ani witryna. Witryna mogła zniknąć na dobre albo jest chwilowo niedostępna.
 Switch to the open page|Перейти до відкритої сторінки|Przejdź do otwartej strony
 Open page|Відкрити сторінку|Otwórz stronę
 Open home page|Відкрити головну сторінку сайту|Otwórz stronę główną witryny

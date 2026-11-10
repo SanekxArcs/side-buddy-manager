@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.39 — 2026-11-10
+
+- **Site check fully translated:** the "Problems" filter, every filter description and empty-list message, and the one-line hint under each problem link are now in Ukrainian and Polish too. The delete prompt names the list in your language.
+
 ## 0.8.38 — 2026-11-10
 
 - **Site check in Ukrainian and Polish:** the bookmark site check (empty state, progress, results, statuses and delete prompts) is now fully translated instead of falling back to English.
