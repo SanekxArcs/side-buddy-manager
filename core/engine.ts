@@ -38,6 +38,7 @@ import {
 } from './model';
 import { exportBackup, importBackup } from './backup';
 import { parseCommand } from './commands';
+import { agentActivityKey, agentGroups } from './agent-groups';
 import { applyPlan, type AIPlan } from './ai';
 import { normalizePattern, ruleDestination, routingFingerprint } from './rules';
 import {
@@ -102,6 +103,7 @@ export type Command =
       notes?: string;
       favorite?: boolean;
       archived?: boolean;
+      agentGroup?: boolean;
       autoRouteDisabled?: boolean;
       keepOpen?: boolean;
       keepAwake?: boolean;
@@ -179,6 +181,8 @@ export type Command =
       archiveAfterDays?: number;
       sleepAfterMinutes?: number;
       staleTabDays?: number;
+      agentGroups?: boolean;
+      agentCloseAfterMinutes?: number;
       switchToExisting?: boolean;
       nestByOpener?: boolean;
       groupFromPins?: boolean;
@@ -186,7 +190,9 @@ export type Command =
       showCloseButton?: boolean;
     }
   /** Timer-driven housekeeping; each returns without changes when its setting is off. */
-  | { type: 'autoSleep' | 'autoSaveClose' | 'autoSnapshot' }
+  | { type: 'autoSleep' | 'autoSaveClose' | 'autoSnapshot' | 'autoCloseAgents' }
+  /** Closes the tabs of every agent group, or of the agent groups in one workspace. */
+  | { type: 'closeAgentGroups'; id?: string }
   | { type: 'sleepWindow'; windowId: number };
 
 export class Engine {
@@ -705,6 +711,35 @@ export class Engine {
         await this.api.tabs.create({ windowId, active: true });
   }
 
+  /**
+   * Closes the open tabs of agent groups. Tabs go to Recently removed, saved links and
+   * Keep open tabs stay, and a Chrome-made group left empty goes with its tabs.
+   */
+  private async closeAgentTabs(s: State, folders: TreeNode[]): Promise<number> {
+    const byId = new Map(s.nodes.map((n) => [n.id, n]));
+    const inside = new Set(folders.flatMap((f) => subtree(s, f.id).map((n) => n.id)));
+    const closing = s.bindings.filter(
+      (b) => inside.has(b.nodeId) && !b.pinned && !byId.get(b.nodeId)?.keepOpen,
+    );
+    if (!closing.length) return 0;
+    await this.keepWindowsOpen(closing.map((b) => b.tabId));
+    for (const b of closing) {
+      await this.api.tabs.remove(b.tabId).catch(() => {
+        // Already closed in Chrome; the entry is removed either way.
+      });
+      closeNode(s, b.nodeId, 'remove');
+    }
+    const parents = new Set(s.nodes.map((n) => n.parentId));
+    const emptied = new Set(
+      folders.filter((f) => f.importedGroup && !parents.has(f.id)).map((f) => f.id),
+    );
+    s.nodes = s.nodes.filter((n) => !emptied.has(n.id));
+    s.mappings = s.mappings.filter((m) => !emptied.has(m.folderId));
+    for (const id of emptied) delete s.agentActivity?.[id];
+    this.invalidate();
+    return closing.length;
+  }
+
   private savePlace(s: State, n: TreeNode) {
     if (n.type !== 'tab' || !n.url || !reopenable(n.url))
       throw new Error('This address cannot be saved.');
@@ -950,6 +985,7 @@ export class Engine {
           'dismissArchiveHint',
           'autoSleep',
           'autoSnapshot',
+          'autoCloseAgents',
           'sleepWindow',
         ].includes(c.type) &&
         !(
@@ -1229,6 +1265,7 @@ export class Engine {
           'colorByStatus',
           'favorite',
           'archived',
+          'agentGroup',
           'autoRouteDisabled',
         ] as const)
           if (c[key] !== undefined) Object.assign(n, { [key]: c[key] });
@@ -1718,6 +1755,46 @@ export class Engine {
           }
         }
         if (count) s.lastAutoClose = { at: now, count };
+      } else if (c.type === 'autoCloseAgents') {
+        // Every tick notes whether an agent group changed; idle ones close once the
+        // setting allows. The clock runs while the setting is off, so turning it on
+        // clears groups left over from earlier days at the next tick.
+        const now = Date.now();
+        const minutes = s.agentCloseAfterMinutes ?? 0;
+        const seen = s.agentActivity ?? {};
+        const activity: NonNullable<State['agentActivity']> = {};
+        const focused = minutes
+          ? (await this.api.windows.getLastFocused({ windowTypes: ['normal'] }).catch(() => null))
+              ?.id
+          : undefined;
+        const idle: TreeNode[] = [];
+        for (const folder of agentGroups(s)) {
+          const inside = new Map(subtree(s, folder.id).map((n) => [n.id, n]));
+          const live = s.bindings.filter((b) => inside.has(b.nodeId));
+          if (!live.length) continue;
+          const key = agentActivityKey(
+            folder.title,
+            live.map((b) => inside.get(b.nodeId)!.url ?? '').sort(),
+          );
+          const viewed = Math.max(0, ...live.map((b) => inside.get(b.nodeId)!.lastAccessed ?? 0));
+          const old = seen[folder.id];
+          const entry = old?.key === key ? old : { key, at: old ? now : viewed || now };
+          activity[folder.id] = entry;
+          if (
+            minutes &&
+            now - Math.max(entry.at, viewed) >= minutes * 60000 &&
+            !live.some((b) => b.audible || (b.active && b.windowId === focused))
+          )
+            idle.push(folder);
+        }
+        const changed = JSON.stringify(activity) !== JSON.stringify(seen);
+        if (changed) s.agentActivity = activity;
+        const count = idle.length ? await this.closeAgentTabs(s, idle) : 0;
+        if (count) s.lastAutoClose = { at: now, count, agents: true };
+        if (!changed && !count) skip = true;
+      } else if (c.type === 'closeAgentGroups') {
+        if (c.id && getNode(s, c.id).type !== 'workspace') throw Error('Choose a workspace.');
+        await this.closeAgentTabs(s, agentGroups(s, c.id));
       } else if (c.type === 'autoSnapshot') {
         // A timer copy of the whole library, only when something changed since the last one.
         const automatic = (s.snapshots ?? []).filter((x) => x.automatic);

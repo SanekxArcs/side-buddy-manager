@@ -4,6 +4,7 @@ import { suggestRules } from '../core/rule-suggestions';
 import {
   AppWindow,
   Archive,
+  Bot,
   ArrowDownAZ,
   ArrowUpRight,
   BookmarkCheck,
@@ -40,6 +41,7 @@ import {
 } from '../core/model';
 import type { Command } from '../core/engine';
 import { temporaryHome } from '../core/home';
+import { isAgentGroup } from '../core/agent-groups';
 import { CompactSelect, containerLabel } from './CompactControls';
 import { HomeFields, IconFields, NotesField, RoutingRules, TabName, homeState } from './ItemExtras';
 import { PinTileSettings } from './PinGrid';
@@ -231,6 +233,9 @@ export function ItemDetails({
       !state.nodes.find((a) => a.id === b.nodeId)?.keepAwake,
   ).length;
   const pinned = live?.pinned ?? n.home?.pinned;
+  const parent = state.nodes.find((a) => a.id === n.parentId);
+  const topLevel = parent?.type === 'workspace' && !n.pinnedFolder;
+  const agent = isAgentGroup(state, n, { get: () => parent });
   const edit = (value: Partial<Extract<Command, { type: 'edit' }>>) =>
     void run({ type: 'edit', id: n.id, ...value });
   const sleep =
@@ -619,6 +624,16 @@ export function ItemDetails({
           )
         ) : (
           <>
+            {n.type === 'folder' && !n.archived && topLevel && (
+              <MenuAction
+                icon={<Bot />}
+                disabled={busy}
+                label={agent ? t('Move out of Agents') : t('Move to Agents')}
+                onClick={async () => {
+                  if (await run({ type: 'edit', id: n.id, agentGroup: !agent })) onClose();
+                }}
+              />
+            )}
             {n.type === 'folder' && (
               <MenuAction
                 icon={<Archive />}

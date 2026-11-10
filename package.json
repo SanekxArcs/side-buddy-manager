@@ -1,6 +1,6 @@
 {
   "name": "nested-tab-manager",
-  "version": "0.8.36",
+  "version": "0.8.37",
   "private": true,
   "type": "module",
   "engines": {
@@ -39,6 +39,7 @@
     "test:pinned-remove": "node tests/pinned-remove-browser.mjs",
     "test:folder-window": "node tests/folder-window-browser.mjs",
     "test:archive-hints": "node tests/archive-hints-browser.mjs",
+    "test:agent-groups": "node tests/agent-groups-browser.mjs",
     "test:bookmarks": "node tests/bookmarks-browser.mjs",
     "test:bookmark-snapshots": "node tests/bookmark-snapshots-browser.mjs",
     "store:check": "node scripts/check-store-package.mjs",

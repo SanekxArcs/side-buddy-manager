@@ -39,7 +39,7 @@ _Screenshots use demonstration data from automated browser scenarios, not a live
 - **Customizable pinned grid.** Keep frequently used tabs close, including saved pins that are not currently open. Pin a whole folder too: it moves from the list into the grid, and its tile opens into the folder's tabs right there.
 - **Fast local search.** Search tabs, links, folders, and workspaces with keyboard navigation, accent-insensitive matching, and typo tolerance. Native bookmark search is opt-in.
 - **Chrome integration.** Use optional native tab groups, move live tabs between windows, and follow the active tab in the tree.
-- **Less clutter, fewer accidents.** Review duplicates, archive folders, sleep tabs by hand or after idle minutes, save & close stale tabs after days, and protect important tabs with **Keep open** and **Never sleep**.
+- **Less clutter, fewer accidents.** Review duplicates, archive folders, sleep tabs by hand or after idle minutes, save & close stale tabs after days, keep tab groups opened by AI agents in their own section and close them when idle, and protect important tabs with **Keep open** and **Never sleep**.
 - **Recovery and backups.** Use undo/redo, snapshots, automatic 15-minute snapshots, Recently removed, workspace exports, Markdown/HTML/links export, and full JSON backup/restore with a review step.
 - **Keyboard and right-click.** Bind commands for the panel, save & close, sleep, jump to the current tab and workspace switching; file pages and links from the context menu.
 - **Make it yours.** Dark and light themes, a separate accent color, reduced-motion support, and English, Ukrainian, and Polish interfaces.

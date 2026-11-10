@@ -548,6 +548,70 @@ export function GeneralSettings(props: Props) {
                     }
                   />
                   <Setting
+                    id="settings-agent-groups"
+                    label={t('Agent tab groups')}
+                    summary={t(
+                      'List tab groups opened by AI agents in their own Agents section below the tree.',
+                    )}
+                    more={t(
+                      'A Chrome tab group counts as an agent group when its name starts with an emoji, like the ✅ and ⌛ groups Claude opens. Right-click a folder to move it into or out of Agents yourself.',
+                    )}
+                    control={
+                      <Switch
+                        id="settings-agent-groups"
+                        aria-label={t('Agent tab groups')}
+                        checked={props.state.agentGroups !== false}
+                        disabled={saving}
+                        onCheckedChange={(checked) =>
+                          void preference({ type: 'preferences', agentGroups: checked })
+                        }
+                      />
+                    }
+                  />
+                  <Setting
+                    id="settings-agent-close"
+                    label={t('Close idle agent groups')}
+                    summary={t(
+                      'Close the tabs of an agent group once nothing changed in it for this long.',
+                    )}
+                    more={t(
+                      'The clock restarts whenever the agent renames the group or opens, closes or navigates a tab in it, and when you look at one of its tabs. Closed tabs go to Recently removed; saved links, tabs playing sound, tabs set to Keep open and the tab you are viewing stay. Off by default.',
+                    )}
+                    control={
+                      <Select
+                        value={String(props.state.agentCloseAfterMinutes ?? 0)}
+                        disabled={saving}
+                        onValueChange={(value) =>
+                          void preference({
+                            type: 'preferences',
+                            agentCloseAfterMinutes: Number(value),
+                          })
+                        }
+                      >
+                        <SelectTrigger
+                          id="settings-agent-close"
+                          aria-label={t('Close agent groups idle for')}
+                          className="compact-select w-32"
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {[0, 15, 30, 60, 180, 720, 1440, 4320].map((minutes) => (
+                            <SelectItem key={minutes} value={String(minutes)}>
+                              {minutes
+                                ? minutes >= 1440
+                                  ? t('After {0} days', [minutes / 1440])
+                                  : minutes >= 60
+                                    ? t('After {0} h', [minutes / 60])
+                                    : t('After {0} min', [minutes])
+                                : t('Off')}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    }
+                  />
+                  <Setting
                     id="settings-stale-days"
                     label={t('Save & close stale tabs')}
                     summary={t(

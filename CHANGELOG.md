@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.37 — 2026-11-10
+
+- **Agents section:** tab groups opened by AI agents no longer sit among your folders. A Chrome tab group whose name starts with an emoji, like the ✅ and ⌛ groups Claude opens, is listed in a collapsible **Agents** section below the tree, above the archive. The × on the section header closes the tabs of every agent group at once. Right-click a top-level folder → **Move to Agents** / **Move out of Agents** to override the guess, or turn the section off in **Settings → Behaviour → Agent tab groups**.
+- **Close idle agent groups:** a new timer in **Settings → Behaviour**, off by default, closes the tabs of an agent group once nothing changed in it for 15 minutes to 3 days. The clock restarts when the agent renames the group or opens, closes or navigates a tab in it, and when you look at one of its tabs. Closed tabs go to **Recently removed**; saved links, tabs playing sound, tabs set to **Keep open** and the tab you are viewing stay.
+
 ## 0.8.36 — 2026-11-09
 
 - **Pinned tiles swap places:** dropping a tile onto another now trades their places. The tile you land on moves into the spot you dragged from, and the rest of the grid stays where it was; before, it was pushed to the first free cell and could reshuffle the whole layout. Several tiles under a big one move together, and a tile that doesn't fit the vacated spot goes to the nearest free cell. Tiles move live while you drag, so you see the result before you drop, and the drop saves exactly the layout you saw, with no jump back while it saves. A tile that can't fit the vacated spot lands as close to it as possible instead of far down the grid.
@@ -16,7 +21,6 @@
 - Make automatic bookmark filing an explicit opt-in for fresh settings; preserve stored choices. Explain automatic Gemini requests directly beside the switch.
 - Correct AI/About privacy disclosures and document bookmark editing, link checks, media controls and sensitive page snapshots. Add an in-app privacy-policy link.
 - Add a reproducible store metadata/package check. This entry records preparation, not store publication or approval.
-
 
 Release history, newest first. See the [README](README.md) for setup and current features.
 

@@ -38,6 +38,7 @@ import {
 import {
   AppWindow,
   Archive,
+  Bot,
   Volume2,
   ChevronDown,
   ChevronRight,
@@ -116,6 +117,8 @@ function toastFor(command: Command): string | undefined {
             : undefined;
     case 'deleteContainer':
       return command.withContents ? t('Deleted with contents.') : t('Deleted.');
+    case 'closeAgentGroups':
+      return t('Agent tabs closed.');
     case 'edit':
       return command.archived === undefined
         ? undefined
@@ -378,7 +381,9 @@ export default function TabPanel() {
     localStorage.setItem('nested-auto-close-seen', String(last.at));
     setToast({
       id: last.at,
-      message: t('{0} unused tabs were saved and closed.', [last.count]),
+      message: last.agents
+        ? t('{0} agent tabs were closed. They are in Recently removed.', [last.count])
+        : t('{0} unused tabs were saved and closed.', [last.count]),
       undo: false,
     });
   }, [state?.lastAutoClose?.at]);
@@ -590,9 +595,24 @@ export default function TabPanel() {
   const globalGuides = treeGuides(
     folderLists.archived.map((r) => ({ id: `global:${r.n.id}`, depth: r.depth })),
   );
+  const agentsKey = `agents:${current.id}`;
+  const agentGuides = treeGuides(
+    folderLists.agents.map((r) => ({ id: `agents:${r.n.id}`, depth: r.depth })),
+  );
+  const agentTabs = folderLists.agentRoots.reduce(
+    (sum, n) => sum + (indexed!.live.get(n.id) ?? 0),
+    0,
+  );
+  const listOf = (view = 'main') =>
+    view === 'global'
+      ? folderLists.archived
+      : view === 'agents'
+        ? folderLists.agents
+        : folderLists.normal;
   const uniqueRows = new Set<string>();
   const rows = [
     ...folderLists.normal,
+    ...(archiveExpanded[agentsKey] ? folderLists.agents : []),
     ...(archiveExpanded[current.id] ? folderLists.archived : []),
   ].filter((item) => {
     if (item.context || uniqueRows.has(item.n.id)) return false;
@@ -613,7 +633,7 @@ export default function TabPanel() {
       return;
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     const { n, view = 'main', context } = row;
-    const list = view === 'global' ? folderLists.archived : folderLists.normal;
+    const list = listOf(view);
     const at = list.findIndex((r) => r.n.id === n.id && (r.view ?? 'main') === view);
     const focus = (next?: FolderRow) => {
       if (!next) return;
@@ -662,7 +682,7 @@ export default function TabPanel() {
     event.stopPropagation();
   };
   const rowTabIndex = (row: FolderRow) => {
-    const list = row.view === 'global' ? folderLists.archived : folderLists.normal;
+    const list = listOf(row.view);
     const selectedRow = list.find((r) => r.n.id === selected) ?? list[0];
     return selectedRow === row ? 0 : -1;
   };
@@ -906,7 +926,9 @@ export default function TabPanel() {
   };
   const renderRow = (row: FolderRow) => {
     const { n, depth, view = 'main', context } = row;
-    const guide = (view === 'global' ? globalGuides : normalGuides).get(`${view}:${n.id}`);
+    const guide = (
+      view === 'global' ? globalGuides : view === 'agents' ? agentGuides : normalGuides
+    ).get(`${view}:${n.id}`);
     if (context)
       return (
         <div
@@ -1823,6 +1845,7 @@ export default function TabPanel() {
                       />
                       {folderLists.normal.length === 0 &&
                         folderLists.roots.length === 0 &&
+                        folderLists.agentRoots.length === 0 &&
                         pinned.length === 0 && (
                           <m.div
                             className="flex flex-col items-center gap-2 px-6 py-12 text-center"
@@ -1844,6 +1867,66 @@ export default function TabPanel() {
                         )}
                     </KeyboardTree>
                   </m.div>
+                  {folderLists.agentRoots.length > 0 && (
+                    <section
+                      aria-label={t('Agent tab groups')}
+                      data-testid="agent-groups"
+                      className="mx-1.5 mt-3 border-t pt-1"
+                    >
+                      <div className="group/agents flex h-8 items-center rounded text-[11px] text-muted-foreground hover:bg-muted/50">
+                        <button
+                          type="button"
+                          aria-label={t('Toggle agent tab groups')}
+                          aria-expanded={!!archiveExpanded[agentsKey]}
+                          aria-controls="agent-groups-tree"
+                          onClick={() =>
+                            setArchiveExpanded((old) => ({ ...old, [agentsKey]: !old[agentsKey] }))
+                          }
+                          className="flex h-8 min-w-0 flex-1 items-center gap-1.5 rounded px-2 text-left"
+                        >
+                          <ChevronRight
+                            className={cn(
+                              'size-3 transition-transform duration-200',
+                              archiveExpanded[agentsKey] && 'rotate-90',
+                            )}
+                          />
+                          <Bot className="size-3" />
+                          <span>{t('Agents')}</span>
+                        </button>
+                        {agentTabs > 0 && (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            title={t('Close all agent tabs')}
+                            aria-label={t('Close all agent tabs')}
+                            onClick={() => void run({ type: 'closeAgentGroups', id: current.id })}
+                            className="mr-1 grid size-5 shrink-0 place-items-center rounded opacity-0 hover:bg-muted hover:text-foreground focus-visible:opacity-100 group-hover/agents:opacity-100"
+                          >
+                            <X className="size-3" />
+                          </button>
+                        )}
+                        <span className="pr-2 text-[10px] tabular-nums">
+                          <Ticker value={folderLists.agentRoots.length} />
+                        </span>
+                      </div>
+                      <Collapse open={!!archiveExpanded[agentsKey]}>
+                        <KeyboardTree
+                          id="agent-groups-tree"
+                          role="tree"
+                          aria-label={t('Agent tab groups')}
+                          className="tree"
+                        >
+                          <WindowedList
+                            items={folderLists.agents}
+                            itemKey={(r) => r.n.id}
+                            render={renderRow}
+                            focusKey={focusId}
+                            focusToken={listFocusToken}
+                          />
+                        </KeyboardTree>
+                      </Collapse>
+                    </section>
+                  )}
                   {folderLists.roots.length > 0 && (
                     <section aria-label={t('Folder archive')} className="mx-1.5 mt-3 border-t pt-1">
                       <button

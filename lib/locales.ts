@@ -1178,6 +1178,20 @@ Keep {0}|Залишити {0}|Zachowaj {0}
 Keep · ask again in {0} days|Залишити · запитати знову через {0} дн.|Zachowaj · zapytaj ponownie za {0} dni
 Suggest archiving folders unused for|Пропонувати архівувати папки, не використані протягом|Proponuj archiwizację folderów nieużywanych przez
 After {0} days|Через {0} днів|Po {0} dniach
+Agents|Агенти|Agenci
+Agent tab groups|Групи вкладок агентів|Grupy kart agentów
+Toggle agent tab groups|Показати або сховати групи вкладок агентів|Pokaż lub ukryj grupy kart agentów
+Close all agent tabs|Закрити всі вкладки агентів|Zamknij wszystkie karty agentów
+Agent tabs closed.|Вкладки агентів закрито.|Zamknięto karty agentów.
+{0} agent tabs were closed. They are in Recently removed.|Закрито вкладок агентів: {0}. Вони в «Нещодавно видалених».|Zamknięto kart agentów: {0}. Są w „Ostatnio usuniętych”.
+Move to Agents|Перемістити до агентів|Przenieś do agentów
+Move out of Agents|Прибрати з агентів|Zabierz z agentów
+List tab groups opened by AI agents in their own Agents section below the tree.|Показувати групи вкладок, відкриті ШІ-агентами, в окремій секції «Агенти» під деревом.|Pokazuj grupy kart otwarte przez agentów AI w osobnej sekcji „Agenci” pod drzewem.
+A Chrome tab group counts as an agent group when its name starts with an emoji, like the ✅ and ⌛ groups Claude opens. Right-click a folder to move it into or out of Agents yourself.|Група вкладок Chrome вважається агентською, якщо її назва починається з емодзі, як групи ✅ і ⌛, що їх відкриває Claude. Клацніть теку правою кнопкою, щоб самостійно перемістити її до агентів або прибрати звідти.|Grupa kart Chrome jest uznawana za grupę agenta, gdy jej nazwa zaczyna się od emoji, jak grupy ✅ i ⌛ otwierane przez Claude. Kliknij folder prawym przyciskiem, aby samodzielnie przenieść go do agentów lub z nich zabrać.
+Close idle agent groups|Закривати неактивні групи агентів|Zamykaj nieaktywne grupy agentów
+Close the tabs of an agent group once nothing changed in it for this long.|Закривати вкладки групи агента, якщо в ній нічого не змінювалося стільки часу.|Zamykaj karty grupy agenta, gdy nic się w niej nie zmieniło przez ten czas.
+The clock restarts whenever the agent renames the group or opens, closes or navigates a tab in it, and when you look at one of its tabs. Closed tabs go to Recently removed; saved links, tabs playing sound, tabs set to Keep open and the tab you are viewing stay. Off by default.|Відлік починається заново, коли агент перейменовує групу, відкриває, закриває чи переходить у вкладці, а також коли ви переглядаєте одну з її вкладок. Закриті вкладки потрапляють до «Нещодавно видалених»; збережені посилання, вкладки зі звуком, вкладки «Не закривати» і вкладка, яку ви переглядаєте, залишаються. Типово вимкнено.|Odliczanie zaczyna się od nowa, gdy agent zmienia nazwę grupy, otwiera, zamyka lub przechodzi na inną stronę w karcie oraz gdy oglądasz jedną z jej kart. Zamknięte karty trafiają do „Ostatnio usuniętych”; zapisane linki, karty z dźwiękiem, karty „Nie zamykaj” i oglądana karta zostają. Domyślnie wyłączone.
+Close agent groups idle for|Закривати групи агентів, неактивні протягом|Zamykaj grupy agentów nieaktywne przez
 Off|Вимкнено|Wyłączone
 Folders where no tab was opened for this long appear above the tree, to archive, give a status or keep. Folders with open tabs, favorites and archived folders are skipped.|Папки, у яких стільки часу не відкривали жодної вкладки, з'являються над деревом: їх можна заархівувати, задати статус або залишити. Папки з відкритими вкладками, обрані й архівні папки пропускаються.|Foldery, w których przez ten czas nie otwarto żadnej karty, pojawiają się nad drzewem: możesz je zarchiwizować, nadać status lub zostawić. Foldery z otwartymi kartami, ulubione i zarchiwizowane są pomijane.
 Not saved|Не збережено|Nie zapisano

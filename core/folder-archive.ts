@@ -1,5 +1,6 @@
 import { ancestors, type State, type TreeNode } from './model';
 import { treeIndex } from './tree-index';
+import { isAgentGroup } from './agent-groups';
 
 const DAY = 86_400_000;
 export const ARCHIVE_AFTER_DAYS = 30;
@@ -7,7 +8,8 @@ export type ArchiveSuggestion = { n: TreeNode; idleDays: number };
 /**
  * Folders nobody used for `archiveAfterDays`: no tab inside was opened, saved, closed or
  * rearranged, and no suggestion for it or a parent was kept. Only the topmost such folder
- * is listed. Folders with open tabs, empty, favorite and archived folders are skipped.
+ * is listed. Folders with open tabs, empty, favorite and archived folders are skipped,
+ * and so are agent groups, which have their own section.
  */
 export function archiveSuggestions(
   s: State,
@@ -38,6 +40,7 @@ export function archiveSuggestions(
     !!n &&
     n.type === 'folder' &&
     !index.archived.has(n.id) &&
+    !isAgentGroup(s, n, index.byId) &&
     !n.favorite &&
     !n.essential &&
     (index.tabs.get(n.id) ?? 0) > 0 &&
@@ -69,6 +72,9 @@ export function folderSections(
       n = n.parentId ? byId.get(n.parentId) : undefined;
     }
   }
+  // Tab groups opened by agents leave the tree for their own section.
+  const agentRoots = (byParent.get(workspaceId) ?? []).filter((n) => isAgentGroup(s, n, byId));
+  const agentIds = new Set(agentRoots.map((n) => n.id));
   const guides: { id: string; depth: number }[] = [];
   const normal: FolderRow[] = [],
     archived: FolderRow[] = [];
@@ -82,7 +88,7 @@ export function folderSections(
     for (let i = list.length - 1; i >= 0; i--) {
       const n = list[i]!;
       // Pinned folders live in the pinned grid, like pinned tabs; unpinning brings them back.
-      if (all || n.type !== 'folder' || (!n.archived && !n.pinnedFolder))
+      if (all || n.type !== 'folder' || (!n.archived && !n.pinnedFolder && !agentIds.has(n.id)))
         todo.push({ kind: 'node', n, depth, all, view });
     }
   };
@@ -129,5 +135,16 @@ export function folderSections(
         walk.push({ n: list[i]!, depth: depth + 1, all: inherited });
     }
   }
-  return { normal, archived, roots, guides, localRows };
+  const agents: FolderRow[] = [];
+  const listed = agentRoots.map((n) => ({ n, depth: 0 })).reverse();
+  while (listed.length) {
+    const { n, depth } = listed.pop()!;
+    if (n.type === 'tab' && (bindings.get(n.id)?.pinned ?? n.home?.pinned)) continue;
+    agents.push({ n, depth, view: 'agents' });
+    if (n.type === 'folder' && n.expanded) {
+      const list = byParent.get(n.id) ?? [];
+      for (let i = list.length - 1; i >= 0; i--) listed.push({ n: list[i]!, depth: depth + 1 });
+    }
+  }
+  return { normal, archived, roots, guides, localRows, agents, agentRoots };
 }

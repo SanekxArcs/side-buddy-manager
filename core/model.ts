@@ -38,6 +38,8 @@ export interface TreeNode {
   /** Sleep all skips this tab, and Chrome's own memory saver may not discard it. */
   keepAwake?: boolean;
   archived?: boolean;
+  /** Folders: listed under Agents (true) or kept in the tree (false); unset follows the title. */
+  agentGroup?: boolean;
   autoRouteDisabled?: boolean;
   /** Parent the user dropped this tab into; with folders on top it may sit between folders there. */
   placedIn?: string;
@@ -137,6 +139,12 @@ export interface State {
   sleepAfterMinutes?: number;
   /** Save and close open tabs untouched for this many days; 0 (default) turns it off. */
   staleTabDays?: number;
+  /** List tab groups opened by agents in their own section. Default on. */
+  agentGroups?: boolean;
+  /** Close agent tab groups idle for this many minutes; 0 (default) turns it off. */
+  agentCloseAfterMinutes?: number;
+  /** Per agent group: a fingerprint of its title and addresses, and when it last changed. */
+  agentActivity?: Record<string, { key: string; at: number }>;
   /** Opening a saved link whose address is already open switches to that tab. Default on. */
   switchToExisting?: boolean;
   /** Indent tabs under the tab they were opened from. Default off. */
@@ -147,7 +155,7 @@ export interface State {
   showWorkspacePicker?: boolean;
   showCloseButton?: boolean;
   /** The last stale-tab sweep: when it closed something and how much. */
-  lastAutoClose?: { at: number; count: number };
+  lastAutoClose?: { at: number; count: number; agents?: boolean };
   /** When the stale-tab sweep last ran; it runs at most once an hour. */
   staleCheckedAt?: number;
 }
@@ -156,6 +164,8 @@ export const PREFERENCE_KEYS = [
   'archiveAfterDays',
   'sleepAfterMinutes',
   'staleTabDays',
+  'agentGroups',
+  'agentCloseAfterMinutes',
   'switchToExisting',
   'nestByOpener',
   'groupFromPins',

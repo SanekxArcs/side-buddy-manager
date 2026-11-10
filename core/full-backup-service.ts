@@ -67,6 +67,8 @@ export function restoredTree(backup: FullBackup, current: State): State {
     archiveAfterDays: current.archiveAfterDays,
     sleepAfterMinutes: current.sleepAfterMinutes,
     staleTabDays: current.staleTabDays,
+    agentGroups: current.agentGroups,
+    agentCloseAfterMinutes: current.agentCloseAfterMinutes,
     switchToExisting: current.switchToExisting,
     nestByOpener: current.nestByOpener,
     groupFromPins: current.groupFromPins,

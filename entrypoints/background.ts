@@ -136,7 +136,9 @@ export default defineBackground(() => {
   chrome.runtime.onStartup.addListener(reconcile);
   chrome.runtime.onInstalled.addListener(reconcile);
   // Timer housekeeping: each engine command returns untouched when its setting is off.
-  const housekeeping = (type: 'autoSleep' | 'autoSaveClose' | 'autoSnapshot') =>
+  const housekeeping = (
+    type: 'autoSleep' | 'autoSaveClose' | 'autoSnapshot' | 'autoCloseAgents',
+  ) =>
     void activityReady
       .then(() => engine.execute({ type }))
       .then((value) => {
@@ -148,6 +150,7 @@ export default defineBackground(() => {
     if (alarm.name === 'activity-checkpoint') track();
     if (alarm.name === 'auto-sleep') housekeeping('autoSleep');
     if (alarm.name === 'stale-tabs') housekeeping('autoSaveClose');
+    if (alarm.name === 'agent-groups') housekeeping('autoCloseAgents');
     if (alarm.name === 'auto-snapshot') housekeeping('autoSnapshot');
     if (alarm.name === 'workbuddy-sync')
       void storageReady()
@@ -445,6 +448,7 @@ export default defineBackground(() => {
   void chrome.alarms.create('activity-checkpoint', { periodInMinutes: 1 });
   void chrome.alarms.create('auto-sleep', { periodInMinutes: 5 });
   void chrome.alarms.create('stale-tabs', { periodInMinutes: 60 });
+  void chrome.alarms.create('agent-groups', { periodInMinutes: 1 });
   void chrome.alarms.create('auto-snapshot', { periodInMinutes: 15 });
   // The cloud backup runs once a day; the alarm only checks whether that time has come.
   void chrome.alarms.create('workbuddy-sync', { periodInMinutes: 30 });
