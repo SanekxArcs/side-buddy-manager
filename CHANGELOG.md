@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.38 — 2026-11-10
+
+- **Site check in Ukrainian and Polish:** the bookmark site check (empty state, progress, results, statuses and delete prompts) is now fully translated instead of falling back to English.
+- **Store images in every language:** Chrome Web Store screenshots and promo tiles now come in English, Ukrainian and Polish (`docs/chrome-web-store/assets/<lang>/`). The interface and demo data are shown in each language. The promo video can also be rendered per language.
+
 ## 0.8.37 — 2026-11-10
 
 - **Agents section:** tab groups opened by AI agents no longer sit among your folders. A Chrome tab group whose name starts with an emoji, like the ✅ and ⌛ groups Claude opens, is listed in a collapsible **Agents** section below the tree, above the archive. The × on the section header closes the tabs of every agent group at once. Right-click a top-level folder → **Move to Agents** / **Move out of Agents** to override the guess, or turn the section off in **Settings → Behaviour → Agent tab groups**.

@@ -1,16 +1,18 @@
 // Renders the promo composition frame by frame:
-//   node tests/promo/render.mjs 16x9|9x16 [--fps 60] [--stills 1,4.5,9] [--from 0 --to 10]
-// Video goes to .artifacts/promo/out/<format>-video.mp4, sound cues to cues-<format>.json.
+//   node tests/promo/render.mjs 16x9|9x16 [--lang en|uk|pl] [--fps 60] [--stills 1,4.5,9] [--from 0 --to 10]
+// Video goes to .artifacts/promo/out/<lang>/<format>-video.mp4, sound cues to cues-<format>.json.
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { parseLang } from '../store-i18n.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
-const outDir = path.join(root, '.artifacts/promo/out');
-await mkdir(outDir, { recursive: true });
 const args = process.argv.slice(2);
+const lang = parseLang(args);
+const outDir = path.join(root, '.artifacts/promo/out', lang);
+await mkdir(outDir, { recursive: true });
 const format = args[0] === '9x16' ? '9x16' : '16x9';
 const opt = (name, def) => {
   const i = args.indexOf(`--${name}`);
@@ -26,7 +28,7 @@ const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-await page.goto(`${pathToFileURL(path.join(root, 'tests/promo/comp.html')).href}?format=${format}`);
+await page.goto(`${pathToFileURL(path.join(root, 'tests/promo/comp.html')).href}?format=${format}&lang=${lang}`);
 await page.evaluate(() => window.READY);
 const duration = await page.evaluate(() => window.DURATION);
 const cdp = await ctx.newCDPSession(page);

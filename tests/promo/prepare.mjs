@@ -1,11 +1,12 @@
 // Turns the variable-rate screencast from capture.mjs into constant-rate clips for the composition:
-//   node tests/promo/prepare.mjs
-// Writes .artifacts/promo/clips.js (window.CLIPS) with per-clip frame lists and input events.
+//   node tests/promo/prepare.mjs [--lang en|uk|pl]
+// Writes .artifacts/promo/<lang>/clips.js (window.CLIPS) with per-clip frame lists and input events.
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { parseLang } from '../store-i18n.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
-const dir = path.join(root, '.artifacts/promo');
+const dir = path.join(root, '.artifacts/promo', parseLang());
 const m = JSON.parse(await readFile(path.join(dir, 'raw/manifest.json'), 'utf8'));
 const FPS = 30;
 const frames = m.frames;

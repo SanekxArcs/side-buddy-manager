@@ -1,5 +1,6 @@
 // Demo data for the promo video. Mirrors tests/store-assets.mjs: demonstration content only,
-// never a personal backup.
+// never a personal backup. Titles come from tests/store-i18n.mjs so every language matches.
+import { demo } from '../store-i18n.mjs';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export const pinnedUrls = [
@@ -11,7 +12,8 @@ export const pinnedUrls = [
   'https://www.wikipedia.org/',
 ];
 
-export async function seedDemo({ context, worker, page, cmd }) {
+export async function seedDemo({ context, worker, page, cmd, lang = 'en' }) {
+  const D = demo(lang);
   const liveUrls = [
     ['https://developer.chrome.com/docs/extensions', 'design'],
     ['https://github.com/wxt-dev/wxt', 'build'],
@@ -35,7 +37,7 @@ export async function seedDemo({ context, worker, page, cmd }) {
   let s = await cmd({ type: 'reconcile' });
   const nodeOf = (tabId) => s.bindings.find((b) => b.tabId === tabId)?.nodeId;
   const ws = s.nodes.find((n) => n.type === 'workspace');
-  await cmd({ type: 'edit', id: ws.id, title: 'Product launch' });
+  await cmd({ type: 'edit', id: ws.id, title: D.workspace });
   const folder = async (title, parentId, color, expanded = true) => {
     s = await cmd({ type: 'create', kind: 'folder', title, parentId });
     const f = s.nodes.filter((n) => n.title === title && n.type === 'folder').at(-1);
@@ -45,58 +47,68 @@ export async function seedDemo({ context, worker, page, cmd }) {
   const saved = async (parentId, title, url) => {
     s = await cmd({ type: 'create', kind: 'tab', parentId, title, url });
   };
-  const research = await folder('Research', ws.id, 'blue');
-  const design = await folder('Design system', ws.id, 'purple');
-  const build = await folder('Build', ws.id, 'green');
-  const launch = await folder('Launch checklist', ws.id, 'orange');
-  const competitors = await folder('Competitors', research, 'cyan');
+  const research = await folder(D.research, ws.id, 'blue');
+  const design = await folder(D.design, ws.id, 'purple');
+  const build = await folder(D.build, ws.id, 'green');
+  const launch = await folder(D.launch, ws.id, 'orange');
+  const competitors = await folder(D.competitors, research, 'cyan');
   for (let i = 0; i < liveUrls.length; i++) {
     const kind = liveUrls[i][1];
     if (kind === 'loose') continue;
     const node = nodeOf(tabIds.live[i]);
     if (node) await cmd({ type: 'move', id: node, parentId: kind === 'design' ? design : build });
   }
-  await saved(research, 'User interviews — synthesis', 'https://www.notion.so/');
-  await saved(research, 'Survey results Q3', 'https://docs.google.com/spreadsheets/');
-  await saved(competitors, 'Feature comparison', 'https://www.notion.so/');
-  await saved(competitors, 'Pricing pages', 'https://www.producthunt.com/');
-  await saved(design, 'Tokens & typography', 'https://www.figma.com/');
-  await saved(build, 'Release pipeline', 'https://github.com/features/actions');
-  await saved(launch, 'Store listing draft', 'https://developer.chrome.com/docs/webstore');
-  await saved(launch, 'Press kit', 'https://drive.google.com/');
-  await saved(launch, 'Launch announcement', 'https://medium.com/');
+  await saved(research, D.interviews, 'https://www.notion.so/');
+  await saved(research, D.survey, 'https://docs.google.com/spreadsheets/');
+  await saved(competitors, D.comparison, 'https://www.notion.so/');
+  await saved(competitors, D.pricing, 'https://www.producthunt.com/');
+  await saved(design, D.tokens, 'https://www.figma.com/');
+  await saved(build, D.pipeline, 'https://github.com/features/actions');
+  await saved(launch, D.listing, 'https://developer.chrome.com/docs/webstore');
+  await saved(launch, D.press, 'https://drive.google.com/');
+  await saved(launch, D.announcement, 'https://medium.com/');
+  // Status names are user data: rename the defaults for this language first.
+  s = await cmd({ type: 'read' });
+  for (const [from, to] of [
+    ['In progress', D.inProgress],
+    ['Waiting', D.waiting],
+    ['Done', D.done],
+  ]) {
+    const def = s.statuses?.find((v) => v.name === from);
+    if (def && from !== to) await cmd({ type: 'statusUpsert', id: def.id, name: to, color: def.color });
+  }
   s = await cmd({ type: 'read' });
   const byTitle = (t) => s.nodes.find((n) => n.title === t);
   for (const [title, status] of [
-    ['Store listing draft', 'In progress'],
-    ['Press kit', 'Waiting'],
-    ['User interviews — synthesis', 'Done'],
+    [D.listing, D.inProgress],
+    [D.press, D.waiting],
+    [D.interviews, D.done],
   ])
     await cmd({ type: 'edit', id: byTitle(title).id, status });
-  await cmd({ type: 'edit', id: byTitle('Release pipeline').id, favorite: true });
-  await cmd({ type: 'create', kind: 'workspace', title: 'Personal' });
-  await cmd({ type: 'create', kind: 'workspace', title: 'Study · TypeScript' });
+  await cmd({ type: 'edit', id: byTitle(D.pipeline).id, favorite: true });
+  await cmd({ type: 'create', kind: 'workspace', title: D.personal });
+  await cmd({ type: 'create', kind: 'workspace', title: D.study });
 
-  await worker.evaluate(async () => {
+  await worker.evaluate(async (D) => {
     const [rootNode] = await chrome.bookmarks.getTree();
     const bar = rootNode.children.find((n) => n.folderType === 'bookmarks-bar' || n.id === '1');
     const mk = (parentId, title, url) => chrome.bookmarks.create({ parentId, title, url });
-    const dev = await mk(bar.id, 'Development');
+    const dev = await mk(bar.id, D.bmDev);
     await mk(dev.id, 'MDN Web Docs', 'https://developer.mozilla.org/');
     await mk(dev.id, 'TypeScript Handbook', 'https://www.typescriptlang.org/docs/');
     await mk(dev.id, 'Can I use', 'https://caniuse.com/');
-    const tools = await mk(dev.id, 'Tools');
+    const tools = await mk(dev.id, D.bmTools);
     await mk(tools.id, 'Regex101', 'https://regex101.com/');
     await mk(tools.id, 'Squoosh', 'https://squoosh.app/');
-    const design = await mk(bar.id, 'Design inspiration');
+    const design = await mk(bar.id, D.bmDesign);
     await mk(design.id, 'Dribbble', 'https://dribbble.com/');
     await mk(design.id, 'Mobbin', 'https://mobbin.com/');
-    const read = await mk(bar.id, 'Read later');
+    const read = await mk(bar.id, D.bmRead);
     await mk(read.id, 'Web.dev — Core Web Vitals', 'https://web.dev/articles/vitals');
-    await mk(read.id, 'Old blog post', 'https://this-domain-does-not-exist.example/post');
+    await mk(read.id, D.bmOld, 'https://this-domain-does-not-exist.example/post');
     await mk(bar.id, 'Hacker News', 'https://news.ycombinator.com/');
     await mk(bar.id, 'Wikipedia', 'https://www.wikipedia.org/');
-  });
+  }, D);
   const bookmarkUrls = await worker.evaluate(async () =>
     (await chrome.bookmarks.search({})).filter((b) => b.url).map((b) => b.url),
   );
@@ -122,10 +134,10 @@ export async function seedDemo({ context, worker, page, cmd }) {
     ['www.figma.com', 'https://www.figma.com/file/launch', 'Launch visuals', design, 70],
     ['developer.chrome.com', 'https://developer.chrome.com/docs/extensions', 'Extensions docs', design, 40],
     ['react.dev', 'https://react.dev/learn', 'Quick Start – React', build, 35],
-    ['www.notion.so', 'https://www.notion.so/interviews', 'User interviews — synthesis', research, 55],
-    ['mail.google.com', 'https://mail.google.com/', 'Inbox', ws.id, 30],
-    ['calendar.google.com', 'https://calendar.google.com/', 'Calendar', ws.id, 12],
-    ['docs.google.com', 'https://docs.google.com/spreadsheets/', 'Survey results Q3', research, 25],
+    ['www.notion.so', 'https://www.notion.so/interviews', D.interviews, research, 55],
+    ['mail.google.com', 'https://mail.google.com/', D.inbox, ws.id, 30],
+    ['calendar.google.com', 'https://calendar.google.com/', D.calendar, ws.id, 12],
+    ['docs.google.com', 'https://docs.google.com/spreadsheets/', D.survey, research, 25],
     ['www.producthunt.com', 'https://www.producthunt.com/', 'Product Hunt', competitors, 18],
   ];
   await page.evaluate(
@@ -176,15 +188,15 @@ export async function seedDemo({ context, worker, page, cmd }) {
       titles: Object.fromEntries(
         [research, design, build, launch, competitors].map((id) => [id, folderTitle(id)]),
       ),
-      workspace: 'Product launch',
+      workspace: D.workspace,
     },
   );
 
   s = await cmd({ type: 'read' });
   for (const n of s.nodes)
     if (n.type === 'tab' && /ERROR|figma\.com\/community/i.test(`${n.title} ${n.url}`))
-      await cmd({ type: 'edit', id: n.id, title: 'Launch visuals – Figma' });
-  const personal = s.nodes.find((n) => n.type === 'workspace' && n.title === 'Personal');
+      await cmd({ type: 'edit', id: n.id, title: D.visuals });
+  const personal = s.nodes.find((n) => n.type === 'workspace' && n.title === D.personal);
   const self = s.nodes.find(
     (n) => n.type === 'tab' && n.parentId === ws.id && /sidepanel\.html|Side Buddy/.test(`${n.url} ${n.title}`),
   );

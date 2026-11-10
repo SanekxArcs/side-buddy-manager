@@ -91,6 +91,45 @@ Keep this bookmark out of the problem lists|Більше не показуват
 Mark as fine|Позначити як справну|Oznacz jako sprawną
 Unmark|Зняти позначку|Usuń oznaczenie
 Check again|Перевірити ще раз|Sprawdź ponownie
+Check {0} links|Перевірити посилання: {0}|Sprawdź linki: {0}
+You’re offline|Немає з’єднання з інтернетом|Jesteś offline
+Connect to the internet and try again.|Під’єднайтеся до інтернету й спробуйте ще раз.|Połącz się z internetem i spróbuj ponownie.
+Running a basic check|Виконується базова перевірка|Trwa podstawowe sprawdzanie
+Without access to sites, 404 pages and server errors look alive. Only links that don’t respond are found.|Без доступу до сайтів сторінки 404 і помилки сервера виглядають робочими. Знаходяться лише посилання, які не відповідають.|Bez dostępu do stron błędy 404 i błędy serwera wyglądają na działające. Wykrywane są tylko linki, które nie odpowiadają.
+Check stopped|Перевірку зупинено|Sprawdzanie zatrzymane
+Results so far are kept.|Отримані результати збережено.|Dotychczasowe wyniki zostały zachowane.
+Check finished|Перевірку завершено|Sprawdzanie zakończone
+Delete selected ({0})|Видалити вибрані ({0})|Usuń zaznaczone ({0})
+Delete {0} bookmarks|Видалити закладки: {0}|Usuń zakładki: {0}
+Check your links|Перевірте свої посилання|Sprawdź swoje linki
+Each bookmark is opened twice in the background: the exact saved link and its bare domain. That tells a page that moved apart from a site that’s gone.|Кожна закладка відкривається у фоні двічі: точне збережене посилання та лише домен. Так можна відрізнити переміщену сторінку від сайту, якого більше немає.|Każda zakładka jest otwierana w tle dwa razy: dokładny zapisany link i sama domena. Dzięki temu odróżnisz przeniesioną stronę od witryny, która zniknęła.
+all|усі|wszystkie
+Allow and recheck|Дозволити й перевірити знову|Zezwól i sprawdź ponownie
+The last check was basic: it ran without access to sites, so it only found links that don’t respond at all. Pages that return 404 or a server error show as alive.|Остання перевірка була базовою: без доступу до сайтів вона знайшла лише посилання, які зовсім не відповідають. Сторінки з помилкою 404 або помилкою сервера показано як робочі.|Ostatnie sprawdzanie było podstawowe: bez dostępu do stron wykryło tylko linki, które w ogóle nie odpowiadają. Strony z błędem 404 lub błędem serwera są pokazane jako działające.
+Show {0} more of {1}|Показати ще {0} з {1}|Pokaż jeszcze {0} z {1}
+No bookmarks in “{0}”|Немає закладок у «{0}»|Brak zakładek w „{0}”
+Results appear here as the check runs.|Результати з’являтимуться тут під час перевірки.|Wyniki pojawią się tutaj w trakcie sprawdzania.
+Delete {0} selected bookmarks?|Видалити вибрані закладки ({0})?|Usunąć zaznaczone zakładki ({0})?
+Delete {0} bookmarks?|Видалити закладки ({0})?|Usunąć zakładki ({0})?
+The selected bookmarks will be deleted. You can undo this right after.|Вибрані закладки буде видалено. Одразу після цього можна скасувати.|Zaznaczone zakładki zostaną usunięte. Możesz od razu cofnąć.
+Everything listed under “{0}” will be deleted. You can undo this right after.|Усе зі списку «{0}» буде видалено. Одразу після цього можна скасувати.|Wszystko z listy „{0}” zostanie usunięte. Możesz od razu cofnąć.
+Checking {0} of {1} links…|Перевірено {0} з {1} посилань…|Sprawdzono {0} z {1} linków…
+Stop|Зупинити|Zatrzymaj
+Last checked {0}|Остання перевірка: {0}|Ostatnio sprawdzono: {0}
+Last check didn’t finish.|Остання перевірка не завершилася.|Ostatnie sprawdzanie nie zostało ukończone.
+unchecked|неперевірені|niesprawdzone
+Check new|Перевірити нові|Sprawdź nowe
+problems|проблеми|problemy
+Sites are sometimes down for a moment. Check failed links again.|Сайти іноді ненадовго недоступні. Перевірте проблемні посилання ще раз.|Strony bywają chwilowo niedostępne. Sprawdź problematyczne linki ponownie.
+Recheck {0} problems|Перевірити проблемні знову ({0})|Sprawdź ponownie problemy ({0})
+Check all again|Перевірити все знову|Sprawdź wszystko ponownie
+Redirects home|Переспрямовує на головну|Przekierowuje na stronę główną
+Alive · {0}|Працює · {0}|Działa · {0}
+Not found · 404|Не знайдено · 404|Nie znaleziono · 404
+Gone · 410|Видалено · 410|Usunięto · 410
+Error · {0}|Помилка · {0}|Błąd · {0}
+Timed out|Час очікування минув|Przekroczono limit czasu
+No response|Немає відповіді|Brak odpowiedzi
 Switch to the open page|Перейти до відкритої сторінки|Przejdź do otwartej strony
 Open page|Відкрити сторінку|Otwórz stronę
 Open home page|Відкрити головну сторінку сайту|Otwórz stronę główną witryny

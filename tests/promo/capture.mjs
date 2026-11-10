@@ -1,17 +1,23 @@
 // Records real Side Buddy Manager footage for the promo video. Run after npm run build:
-//   node tests/promo/capture.mjs [clipName ...]
+//   node tests/promo/capture.mjs [--lang en|uk|pl] [clipName ...]
 // Seeds demo data in a fresh profile, keeps a CDP screencast running on the panel page and
 // drives it with real mouse and keyboard input. Writes frames plus a clip manifest with
-// cursor/click/key events to .artifacts/promo/raw/.
+// cursor/click/key events to .artifacts/promo/<lang>/raw/.
 import { chromium } from 'playwright';
 import { mkdtemp, cp, readFile, writeFile, mkdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { seedDemo } from './seed.mjs';
+import { parseLang, translator, templateRegex, demo, BROWSER_LOCALE } from '../store-i18n.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
-const out = path.join(root, '.artifacts/promo/raw');
-const only = process.argv.slice(2);
+const argv = process.argv.slice(2);
+const lang = parseLang(argv);
+const T = translator(lang);
+const D = demo(lang);
+const saveClose = templateRegex(T('Save and close'));
+const out = path.join(root, '.artifacts/promo', lang, 'raw');
+const only = argv.filter((a, i) => a !== '--lang' && argv[i - 1] !== '--lang');
 await rm(path.join(out, 'frames'), { recursive: true, force: true });
 await mkdir(path.join(out, 'frames'), { recursive: true });
 
@@ -27,8 +33,8 @@ const context = await chromium.launchPersistentContext(await mkdtemp(path.join(t
   channel: 'chromium',
   headless: true,
   deviceScaleFactor: 2,
-  locale: 'en-US',
-  args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
+  locale: BROWSER_LOCALE[lang],
+  args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`, `--lang=${BROWSER_LOCALE[lang]}`],
   viewport: PANEL,
 });
 context.setDefaultTimeout(12000);
@@ -47,7 +53,9 @@ try {
   const page = await context.newPage();
   for (const p of context.pages()) if (p !== page) await p.close();
   await page.goto(`chrome-extension://${id}/sidepanel.html`);
-  const tree = () => page.getByLabel('Workspace folders and tabs');
+  await page.evaluate((lang) => localStorage.setItem('nested-language', lang), lang);
+  await page.reload();
+  const tree = () => page.getByLabel(T('Workspace folders and tabs'));
   await tree().waitFor();
   const cmd = async (command) => {
     const r = await page.evaluate(
@@ -58,12 +66,16 @@ try {
     return r.value;
   };
   console.log('seeding demo data…');
-  const ids = await seedDemo({ context, worker, page, cmd });
+  const ids = await seedDemo({ context, worker, page, cmd, lang });
   await page.bringToFront();
   await page.evaluate(() => {
     localStorage.setItem('nested-theme', 'dark');
     localStorage.removeItem('nested-accent');
   });
+  // Rows rendered before their pages loaded; drop cached default /_favicon/ answers.
+  const warm = await context.newCDPSession(page);
+  await warm.send('Network.clearBrowserCache');
+  await warm.detach();
   await page.reload();
   await tree().waitFor();
   await sleep(1500);
@@ -160,7 +172,7 @@ try {
   const mark = (label) => current?.marks.push({ t: now(), label });
   const row = (title) => tree().getByRole('treeitem', { name: title, exact: true }).first();
   const rowEl = (title) => page.locator('[role=treeitem]').filter({ has: page.locator('.row-title', { hasText: title }) }).first();
-  const views = () => page.getByRole('navigation', { name: 'Panel views' });
+  const views = () => page.getByRole('navigation', { name: T('Panel views') });
   const setTheme = async (theme) => {
     await page.evaluate((theme) => {
       localStorage.setItem('nested-theme', theme);
@@ -174,16 +186,16 @@ try {
     await sleep(500);
     await move(250, 420, 900);
     await sleep(250);
-    const research = rowEl('Research');
+    const research = rowEl(D.research);
     await hover(research, 600);
     await sleep(300);
-    await click(research.getByRole('button', { name: 'Collapse folder' }), 450);
+    await click(research.getByRole('button', { name: T('Collapse folder') }), 450);
     await sleep(900);
     await click(null);
     await sleep(900);
     await hover(rowEl('Quick Start'), 700);
     await sleep(500);
-    await hover(rowEl('Tokens & typography'), 600);
+    await hover(rowEl(D.tokens), 600);
     await sleep(700);
   });
 
@@ -191,20 +203,20 @@ try {
     const target = rowEl('wxt-dev/wxt');
     await hover(target, 700);
     await sleep(400);
-    await click(target.getByRole('button', { name: /^Save and close/ }), 450);
+    await click(target.getByRole('button', { name: saveClose }), 450);
     mark('saved');
     await sleep(1100);
     const second = rowEl('Quick Start');
     await hover(second, 500);
     await sleep(300);
-    await click(second.getByRole('button', { name: /^Save and close/ }), 400);
+    await click(second.getByRole('button', { name: saveClose }), 400);
     mark('saved');
     await sleep(1300);
   });
 
   await clip('drag', async () => {
     const handle = page.locator('.row-title').filter({ hasText: /web\.dev|Web Vitals/i }).first();
-    const target = page.locator('.row-title').filter({ hasText: 'Research' }).first();
+    const target = page.locator('.row-title').filter({ hasText: D.research }).first();
     await hover(handle, 800);
     await sleep(300);
     log('down');
@@ -232,13 +244,13 @@ try {
     await move(200, 470, 700);
     await wheel(420, 800);
     await sleep(400);
-    await hover(rowEl('Launch checklist'), 600);
+    await hover(rowEl(D.launch), 600);
     await sleep(300);
-    await click(page.getByRole('button', { name: 'Menu for Launch checklist', exact: true }), 500);
+    await click(page.getByRole('button', { name: T('Menu for {0}', [D.launch]), exact: true }), 500);
     await page.getByRole('dialog').waitFor();
     await sleep(700);
     await page.screenshot({ path: path.join(out, 'debug-menu.png') });
-    await click(page.getByRole('dialog').getByRole('button', { name: 'Pin folder' }).first(), 600);
+    await click(page.getByRole('dialog').getByRole('button', { name: T('Pin folder') }).first(), 600);
     mark('pinned');
     await sleep(500);
     if (await page.getByRole('dialog').count()) {
@@ -248,22 +260,22 @@ try {
     await move(200, 420, 500);
     await wheel(-700, 700);
     await sleep(500);
-    await click(page.getByRole('button', { name: 'Open pinned folder Launch checklist' }), 700);
+    await click(page.getByRole('button', { name: T('Open pinned folder {0}', [D.launch]) }), 700);
     await sleep(1400);
-    await hover(page.getByRole('region', { name: 'Pinned folder Launch checklist' }), 500);
+    await hover(page.getByRole('region', { name: T('Pinned folder {0}', [D.launch]) }), 500);
     await sleep(600);
   });
 
   await clip('search', async () => {
-    const back = page.getByRole('button', { name: 'Back to pinned tabs' });
+    const back = page.getByRole('button', { name: T('Back to pinned tabs') });
     if (await back.count()) {
       await back.click();
       await sleep(300);
     }
-    await click(page.getByRole('button', { name: 'Search everything · Alt+Shift+K', exact: true }), 800);
-    await page.getByLabel('Find a workspace, folder or tab').waitFor();
+    await click(page.getByRole('button', { name: T('Search everything · Alt+Shift+K'), exact: true }), 800);
+    await page.getByLabel(T('Find a workspace, folder or tab')).waitFor();
     await sleep(500);
-    await type('launch');
+    await type(D.search);
     await sleep(700);
     for (let i = 0; i < 3; i++) {
       await press('ArrowDown');
@@ -275,11 +287,11 @@ try {
   });
 
   await clip('bookmarks', async () => {
-    await click(views().getByRole('button', { name: 'Bookmarks', exact: true }), 800);
+    await click(views().getByRole('button', { name: T('Bookmarks'), exact: true }), 800);
     const btree = page.getByRole('tree', { name: 'Bookmarks tree' });
-    await btree.getByText('Development', { exact: true }).waitFor();
+    await btree.getByText(D.bmDev, { exact: true }).waitFor();
     await sleep(700);
-    for (const name of ['Development', 'Tools', 'Design inspiration']) {
+    for (const name of [D.bmDev, D.bmTools, D.bmDesign]) {
       const item = btree.getByRole('treeitem', { name: new RegExp(`^${name}`) }).first();
       if ((await item.getAttribute('aria-expanded')) === 'false') await click(item.locator('.row-title, span').first(), 550);
       await sleep(650);
@@ -288,11 +300,11 @@ try {
   });
 
   await clip('tracker', async () => {
-    await click(views().getByRole('button', { name: 'Tracker', exact: true }), 800);
-    await page.getByRole('region', { name: 'Activity tracker' }).waitFor();
+    await click(views().getByRole('button', { name: T('Tracker'), exact: true }), 800);
+    await page.getByRole('region', { name: T('Activity tracker') }).waitFor();
     await sleep(1600);
     for (const tab of ['Map', 'Timeline']) {
-      const b = page.getByRole('tab', { name: tab, exact: true }).or(page.getByRole('button', { name: tab, exact: true }));
+      const b = page.getByRole('tab', { name: T(tab), exact: true }).or(page.getByRole('button', { name: T(tab), exact: true }));
       if (!(await b.count())) continue;
       await click(b.first(), 650);
       await sleep(1700);
@@ -300,10 +312,10 @@ try {
   });
 
   await clip('themes', async () => {
-    await click(views().getByRole('button', { name: 'Tabs', exact: true }), 700);
+    await click(views().getByRole('button', { name: T('Tabs'), exact: true }), 700);
     await tree().waitFor();
     await sleep(700);
-    await click(page.getByRole('button', { name: 'Switch to light theme' }), 700);
+    await click(page.getByRole('button', { name: T('Switch to light theme') }), 700);
     await sleep(900);
     for (const theme of ['sky', 'lavender', 'blue', 'purple', 'forest', 'petrol', 'coffee', 'amoled', 'dark']) {
       await setTheme(theme);

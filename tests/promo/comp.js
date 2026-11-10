@@ -1,13 +1,17 @@
 // Side Buddy Manager promo composition. Pure function of time: window.renderFrame(t) sets every
 // element for second t, and window.CUES lists sound cues for tests/promo/audio.py.
-// Open comp.html?format=16x9 or ?format=9x16 (add &t=12.3 to preview one moment).
+// Open comp.html?format=16x9 or ?format=9x16, optionally &lang=uk|pl (add &t=12.3 to preview one moment).
 (() => {
   const Q = new URLSearchParams(location.search);
   const V = Q.get('format') === '9x16';
   const W = V ? 1080 : 1920,
     H = V ? 1920 : 1080;
   const CLIPS = window.CLIPS;
-  const FRAMES = '../../.artifacts/promo/raw/frames/';
+  const LANG = window.LANG ?? 'en';
+  const L = window.PROMO_TEXT[LANG] ?? window.PROMO_TEXT.en;
+  // Lines broken only in the vertical format.
+  const vbr = (text) => (V ? text : text.replace(/\n/g, ' '));
+  const FRAMES = `../../.artifacts/promo/${LANG}/raw/frames/`;
   const $ = (id) => document.getElementById(id);
   const stage = $('stage');
   stage.style.width = `${W}px`;
@@ -131,37 +135,37 @@
   const SCENES = [
     {
       clip: 'tree', segs: [[0, 7.75, 1]], side: 'R', capDelay: 3.35,
-      eb: 'Nested workspaces', h: 'Every project,\n*in its place.*', sub: 'Workspaces, folders and subfolders — with statuses, notes and favorites.',
+      eb: L.scenes.tree[0], h: L.scenes.tree[1], sub: L.scenes.tree[2],
     },
     {
       clip: 'saveclose', segs: [[0.85, 5.7, 1.08]], side: 'L',
-      eb: 'Save & close', h: 'Close tabs.\n*Keep the work.*', sub: 'Every closed tab stays in its folder as a saved link.',
+      eb: L.scenes.saveclose[0], h: L.scenes.saveclose[1], sub: L.scenes.saveclose[2],
     },
     {
       clip: 'drag', segs: [[0.55, 4.12, 1]], side: 'R',
-      eb: 'Drag & drop', h: 'Drag. Drop.\n*Sorted.*', sub: 'Move tabs between folders, windows and workspaces.',
+      eb: L.scenes.drag[0], h: L.scenes.drag[1], sub: L.scenes.drag[2],
     },
     {
       clip: 'pinned', segs: [[0.45, 1.8, 1.7], [1.8, 6.2, 1.2], [6.2, 8.4, 2.0], [8.4, 11.6, 1.05]], side: 'L',
-      eb: 'Pinned grid', h: 'Pin a whole\n*project.*', sub: 'Pinned folders live in the grid and open right into their tabs.',
+      eb: L.scenes.pinned[0], h: L.scenes.pinned[1], sub: L.scenes.pinned[2],
       zoom: { at: 9.75, back: 11.6, fx: 190, fy: 118, z: V ? 1.22 : 1.45, hold: true },
     },
     {
       clip: 'search', segs: [[0.95, 5.5, 1]], side: 'R',
-      eb: 'Search · Alt+Shift+K', h: 'Find anything.\n*Instantly.*', sub: 'Tabs, saved links, folders and bookmarks — typo-tolerant.',
+      eb: L.scenes.search[0], h: L.scenes.search[1], sub: L.scenes.search[2],
       zoom: { at: 1.75, back: 4.75, fx: 190, fy: 170, z: V ? 1.2 : 1.38 },
     },
     {
       clip: 'bookmarks', segs: [[0.55, 6.45, 1.12]], side: 'L',
-      eb: 'Bookmark manager', h: 'Bookmarks,\n*finally tidy.*', sub: 'Browse, edit and drag your Chrome bookmarks in the sidebar.',
+      eb: L.scenes.bookmarks[0], h: L.scenes.bookmarks[1], sub: L.scenes.bookmarks[2],
     },
     {
       clip: 'tracker', segs: [[0.6, 7.85, 1.2]], side: 'R',
-      eb: 'Activity tracker · opt-in', h: 'See where\nyour *day* went.', sub: 'Local-only time per site, folder and project.',
+      eb: L.scenes.tracker[0], h: L.scenes.tracker[1], sub: L.scenes.tracker[2],
     },
     {
       clip: 'themes', segs: [[2.15, 8.65, 1]], side: 'L',
-      eb: '20+ themes · any accent', h: 'Make it\n*yours.*', sub: 'Dark, light and AMOLED themes in English, Ukrainian and Polish.',
+      eb: L.scenes.themes[0], h: L.scenes.themes[1], sub: L.scenes.themes[2],
     },
   ];
   let cursorT = T_TREE;
@@ -372,6 +376,7 @@
     ['Bug #1043', '#e44332', 'L'], ['Video draft', '#ff0000', 'Y'], ['Store listing', '#4285f4', 'C'],
     ['Gift ideas', '#ff9900', 'A'], ['Analytics', '#f9ab00', 'G'], ['Onboarding', '#5e6ad2', 'L'], ['Tickets', '#e44332', 'T'],
   ];
+  TABS.forEach((tab, i) => (tab[0] = L.pills[i] ?? tab[0]));
   const R = rnd(42);
   const N = TABS.length;
   const pills = [];
@@ -396,10 +401,10 @@
   const counter = el('div', '', intro);
   counter.id = 'counter';
   const counterNum = el('span', '', counter);
-  el('small', '', counter, 'tabs open');
+  el('small', '', counter, L.tabsOpen);
   const familiar = el('div', '', intro);
   familiar.id = 'familiar';
-  const fam = words('Sound familiar?');
+  const fam = words(L.familiar);
   familiar.appendChild(fam.frag);
   const ring = el('div', '', intro);
   ring.id = 'ring';
@@ -411,7 +416,7 @@
   const ln = words(V ? 'Side Buddy\nManager' : 'Side Buddy Manager');
   logoName.appendChild(ln.frag);
   const logoTag = el('div', 'tag', logo);
-  const lt = words('Your tabs, finally in one place.');
+  const lt = words(L.tagline);
   logoTag.appendChild(lt.frag);
   const ICON = V ? 220 : 150;
   logoImg.style.width = logoImg.style.height = `${ICON}px`;
@@ -483,7 +488,7 @@
     const strip = el('div', 'strip', win);
     const dots = el('div', 'dots', strip);
     for (let i = 0; i < 3; i++) el('span', '', dots);
-    const tabs = ['Product brief — Docs', 'Sprint board', 'Inbox (214)', 'Launch visuals', 'Pull request #482', 'Pricing pages', 'Survey results', 'React docs', 'Release notes', 'Calendar', 'Analytics', 'Moodboard', 'Weather', 'Tickets'];
+    const tabs = L.winTabs;
     const cols = ['#4285f4', '#0052cc', '#ea4335', '#a259ff', '#e6e6e6', '#da552f', '#34a853', '#61dafb', '#e6e6e6', '#4285f4', '#f9ab00', '#ea4c89', '#4fc3f7', '#e44332'];
     tabs.forEach((name, i) => el('div', `tab${i === 0 ? ' on' : ''}`, strip, `<i style="background:${cols[i]}"></i>${name}`));
     const bar = el('div', 'bar', win);
@@ -547,8 +552,8 @@
     sc.capOut = sc.end - 0.42;
   }
   const browserCap = mkCap(
-    'Meet Side Buddy',
-    V ? 'All your tabs.\n*One side panel.*' : 'All your tabs. *One side panel.*',
+    L.meet,
+    vbr(L.browserH),
     null,
     V
       ? capPlace('R')
@@ -707,7 +712,7 @@
 
   // --- Privacy beat -----------------------------------------------------------------------
   const priv = $('privacy');
-  const PL = ['Local-first.', 'No account.', 'No *telemetry.*'].map((txt) => {
+  const PL = L.privacy.map((txt) => {
     const d = el('div', 'line', priv);
     d.style.fontSize = `${V ? 132 : 124}px`;
     const w = words(txt);
@@ -717,7 +722,7 @@
   const pNote = el('div', 'note', priv);
   pNote.style.fontSize = `${V ? 36 : 30}px`;
   pNote.style.marginTop = `${V ? 48 : 40}px`;
-  const pn = words(V ? 'Your library stays in your browser.\nAI and sync only if you turn them on.' : 'Your library stays in your browser. AI and sync only if you turn them on.');
+  const pn = words(vbr(L.privacyNote));
   pNote.appendChild(pn.frag);
   const PT = [0.25, 0.85, 1.45].map((d) => T_PRIV + d);
   PT.forEach((tt, i) => cue(tt, 'thump', { g: 0.8 - i * 0.05, pitch: 1 + i * 0.06 }));
@@ -750,12 +755,12 @@
   const oTag = el('div', 'tag', outro);
   oTag.style.fontSize = `${V ? 44 : 38}px`;
   oTag.style.marginTop = `${V ? 34 : 26}px`;
-  const ot = words('Organize once. *Close the clutter.*');
+  const ot = words(L.outroTag);
   oTag.appendChild(ot.frag);
   const oMeta = el('div', 'meta', outro);
   oMeta.style.fontSize = `${V ? 24 : 20}px`;
   oMeta.style.marginTop = `${V ? 70 : 56}px`;
-  const om = words('Free · Open source · Chrome 116+');
+  const om = words(L.outroMeta);
   oMeta.appendChild(om.frag);
   cue(T_OUTRO + 0.08, 'boom', { g: 0.55 });
   cue(T_OUTRO + 0.12, 'chime', { g: 0.75 });
