@@ -129,7 +129,7 @@ npx playwright install chromium
 npm run test:all-browser
 ```
 
-`npm run check` runs that same typecheck → unit tests → production build → browser-test sequence. GitHub Actions runs it on Windows with Node 22. Browser tests use disposable Chromium profiles, not your personal profile; generated screenshots remain ignored. AI browser scenarios mock the provider rather than making paid requests.
+`npm run check` runs that same typecheck → unit tests → production build → browser-test sequence. It runs locally only; there is no CI workflow. Browser tests use disposable Chromium profiles, not your personal profile; generated screenshots remain ignored. AI browser scenarios mock the provider rather than making paid requests.
 
 Automated checks do not prove live AI quality, native permission prompts, OS shortcut delivery, docked-panel placement, or real-profile restart behavior. See [verification notes](VERIFICATION.md) for coverage and manual boundaries.
 

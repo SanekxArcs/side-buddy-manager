@@ -11,6 +11,10 @@ const temp = await mkdtemp(path.join(tmpdir(), 'nested-upgrade-'));
 const extension = path.join(temp, 'extension');
 const source = path.join(project, '.output/chrome-mv3');
 const buildVersion = JSON.parse(await readFile(path.join(project, 'package.json'), 'utf8')).version;
+// The reloaded worker must speak the protocol of the build under test, whatever its number is.
+const protocolSource = await readFile(path.join(project, 'shared/protocol.ts'), 'utf8');
+const buildProtocol = Number(/export const PROTOCOL_VERSION = (\d+);/.exec(protocolSource)?.[1]);
+assert.ok(Number.isInteger(buildProtocol), 'PROTOCOL_VERSION not found in shared/protocol.ts');
 await cp(source, extension, { recursive: true });
 await writeFile(
   path.join(extension, 'background.js'),
@@ -85,7 +89,7 @@ try {
     return result.value;
   };
   const hello = await command({ type: 'handshake' });
-  assert.equal(hello.protocol, 31);
+  assert.equal(hello.protocol, buildProtocol);
   const gridState = await command({
     type: 'pinGrid',
     id: 'inbox',

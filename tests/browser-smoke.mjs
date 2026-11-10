@@ -58,6 +58,13 @@ try {
     true,
     'Dark preference should survive reload',
   );
+  // Row actions take no width until their row is hovered, so point at the row first, as a mouse does.
+  const rowAction = async (button) => {
+    await button
+      .locator('xpath=ancestor::*[contains(concat(" ", @class, " "), " tree-row ")][1]')
+      .hover();
+    await button.click();
+  };
   const command = async (command) => {
     const result = await page.evaluate(
       async (command) => chrome.runtime.sendMessage({ channel: 'nested-tabs', command }),
@@ -431,10 +438,11 @@ try {
     'Unpin must update actual Chrome state',
   );
   await page.getByRole('button', { name: 'Close item details', exact: true }).click();
-  await page
-    .locator(`[data-node-id="${quickCloseId}"]`)
-    .getByRole('button', { name: /^Save and close / })
-    .click();
+  await rowAction(
+    page
+      .locator(`[data-node-id="${quickCloseId}"]`)
+      .getByRole('button', { name: /^Save and close / }),
+  );
   await page.waitForFunction(async (id) => {
     const r = await chrome.runtime.sendMessage({
       channel: 'nested-tabs',
@@ -445,10 +453,11 @@ try {
       !r.value.bindings.some((b) => b.nodeId === id)
     );
   }, quickCloseId);
-  await page
-    .locator(`[data-node-id="${quickCloseId}"]`)
-    .getByRole('button', { name: /^Remove saved address / })
-    .click();
+  await rowAction(
+    page
+      .locator(`[data-node-id="${quickCloseId}"]`)
+      .getByRole('button', { name: /^Remove saved address / }),
+  );
   assert.equal(
     await worker.evaluate(async (id) => {
       try {
@@ -488,10 +497,9 @@ try {
     false,
     'Pinned menu must close the Chrome tab',
   );
-  await page
-    .locator(`[data-node-id="${saved.id}"]`)
-    .getByRole('button', { name: /^Remove / })
-    .click();
+  await rowAction(
+    page.locator(`[data-node-id="${saved.id}"]`).getByRole('button', { name: /^Remove / }),
+  );
   await page.waitForFunction(async (id) => {
     const r = await chrome.runtime.sendMessage({
       channel: 'nested-tabs',

@@ -157,10 +157,19 @@ try {
         .querySelector('[aria-label="Workspace folders and tabs"]')
         ?.getAttribute('tabindex') === '0',
   );
+  // Closing the archive removes its rows from the tab order.
+  await page.waitForFunction(() => !document.querySelector('[data-tree-view="global"]'));
+  // The archive toggle sits between the tree and the add buttons: Tab moves on to New tab and
+  // Folder, and Shift+Tab walks back through the toggle into the main tree.
+  const focusedLabel = () => page.locator(':focus').getAttribute('aria-label');
+  await page.keyboard.press('Tab');
+  assert.equal(await focusedLabel(), 'New tab');
+  await page.keyboard.press('Tab');
+  assert.equal(await focusedLabel(), 'Folder');
   await page.keyboard.press('Shift+Tab');
-  assert.equal(await page.locator(':focus').getAttribute('aria-label'), 'Folder');
+  assert.equal(await focusedLabel(), 'New tab');
   await page.keyboard.press('Shift+Tab');
-  assert.equal(await page.locator(':focus').getAttribute('aria-label'), 'New tab');
+  assert.equal(await focusedLabel(), 'Toggle folder archive');
   await page.keyboard.press('Shift+Tab');
   await page.waitForFunction(
     () => document.activeElement?.getAttribute('data-tree-view') === 'main',

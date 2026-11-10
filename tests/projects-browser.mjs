@@ -126,8 +126,14 @@ try {
   assert.equal(s.nodes.find((x) => x.id === folder.id).status, 'In progress');
   assert.equal(s.nodes.find((x) => x.id === folder.id).color, 'blue');
   assert.equal(s.nodes.find((x) => x.id === folder.id).icon, '🎬');
-  const routed = await context.newPage();
-  await routed.goto('https://project.test/video');
+  // Open it from nowhere, as a new Chrome tab: Playwright's newPage makes the active project tab
+  // its opener, and a tab opened from another one rightly lands beside it in Dashboard.
+  const routedPage = context.waitForEvent('page');
+  await worker.evaluate(() =>
+    chrome.tabs.create({ url: 'https://project.test/video', active: true }),
+  );
+  const routed = await routedPage;
+  await routed.waitForURL('https://project.test/video');
   await worker.evaluate(async () => {
     await chrome.tabs.create({ url: 'https://video.project.test/watch', active: false });
   });

@@ -30,6 +30,13 @@ try {
     assert.equal(r.ok, true, r.error);
     return r.value;
   };
+  // Row actions take no width until their row is hovered, so point at the row first, as a mouse does.
+  const rowAction = async (button) => {
+    await button
+      .locator('xpath=ancestor::*[contains(concat(" ", @class, " "), " tree-row ")][1]')
+      .hover();
+    await button.click();
+  };
   const unsavableTab = await worker.evaluate(() =>
     chrome.tabs.create({ url: 'chrome://version/', active: false }),
   );
@@ -43,7 +50,9 @@ try {
     await page.getByRole('button', { name: 'Save and close Unsavable tab', exact: true }).count(),
     0,
   );
-  await page.getByRole('button', { name: 'Close and remove Unsavable tab', exact: true }).click();
+  await rowAction(
+    page.getByRole('button', { name: 'Close and remove Unsavable tab', exact: true }),
+  );
   await page.waitForFunction(async (nodeId) => {
     const response = await chrome.runtime.sendMessage({
       channel: 'nested-tabs',
@@ -79,7 +88,7 @@ try {
   }
   await cmd({ type: 'native', id: folder.id, enabled: true });
   await page.bringToFront();
-  await page.getByRole('button', { name: 'Save and close Design home', exact: true }).click();
+  await rowAction(page.getByRole('button', { name: 'Save and close Design home', exact: true }));
   await page.waitForFunction(async (node) => {
     const r = await chrome.runtime.sendMessage({
       channel: 'nested-tabs',
@@ -129,9 +138,9 @@ try {
     );
   }, p);
   await page.getByRole('button', { name: 'Close item details', exact: true }).click();
-  await page
-    .getByRole('button', { name: 'Save and close group Daily project', exact: true })
-    .click();
+  await rowAction(
+    page.getByRole('button', { name: 'Save and close group Daily project', exact: true }),
+  );
   await page.getByRole('button', { name: 'Open group Daily project', exact: true }).waitFor();
   s = await cmd({ type: 'read' });
   for (const node of [a, b, p]) {
@@ -141,7 +150,7 @@ try {
   assert.equal(s.nodes.find((n) => n.id === a).home.url, 'https://project.test/a');
   assert.equal(s.nodes.find((n) => n.id === child.id).parentId, folder.id);
   await page.reload();
-  await page.getByRole('button', { name: 'Open group Daily project', exact: true }).click();
+  await rowAction(page.getByRole('button', { name: 'Open group Daily project', exact: true }));
   await page
     .getByRole('button', { name: 'Save and close group Daily project', exact: true })
     .waitFor();

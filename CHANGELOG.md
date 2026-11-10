@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.44 — 2026-11-10
+
+- **Media buttons stay put:** on tabs playing audio, play/pause no longer jumps sideways when you hover the row, so the button stays under your pointer.
+- **Browser tests all pass again:** the browser test scripts follow the current interface (hover-revealed row actions, the Bookmarks settings section, the new button order) and read the protocol version from the code instead of a fixed number.
+- **No GitHub CI:** the GitHub Actions workflow was removed; checks run locally with `npm run check`.
+
 ## 0.8.43 — 2026-11-10
 
 - **Full backup keeps all history:** full backups now include day-map paths and background-audio history (format version 3). Restoring replaces them, and a failed restore puts the previous ones back. Older version-2 backups still restore; older extension versions can't open version-3 files.

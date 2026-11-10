@@ -183,16 +183,16 @@ try {
     .getByRole('button', { name: 'AI', exact: true })
     .click();
   await page.getByLabel('Gemini API key').waitFor();
+  // Bookmark access is optional and starts off; it lives in its own Bookmarks section.
   await page
     .getByRole('navigation', { name: 'Settings sections' })
-    .getByRole('button', { name: 'Behaviour', exact: true })
+    .getByRole('button', { name: 'Bookmarks', exact: true })
     .click();
   assert.equal(
-    await page
-      .getByRole('switch', { name: 'Search Chrome bookmarks' })
-      .getAttribute('aria-checked'),
+    await page.getByRole('switch', { name: 'Bookmark access' }).getAttribute('aria-checked'),
     'false',
   );
+  await page.getByText('Bookmark access is off', { exact: true }).waitFor();
   await page
     .getByRole('navigation', { name: 'Settings sections' })
     .getByRole('button', { name: 'Appearance', exact: true })

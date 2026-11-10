@@ -57,6 +57,11 @@
     pointer-events: auto;
     @apply opacity-100;
   }
+  /* Rows with media controls keep the strip's width while it is hidden; hover only fades it in. */
+  .row-actions.row-actions-reserved {
+    width: max-content;
+    margin-left: 0;
+  }
   .row-control {
     background-color: var(--muted);
     @apply rounded-md;

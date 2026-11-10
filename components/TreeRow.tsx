@@ -597,6 +597,8 @@ export function Row({
               data-row-actions
               className={cn(
                 'row-actions flex shrink-0 items-center',
+                // Inline play/pause must not slide away as the pointer enters the row to reach it.
+                mediaButtons && tabId !== undefined && n.type === 'tab' && 'row-actions-reserved',
                 (selected ||
                   (showCloseButton && n.type === 'tab' && live && !n.keepOpen) ||
                   (n.home && live && n.url !== n.home.url)) &&
