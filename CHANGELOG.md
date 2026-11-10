@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.43 — 2026-11-10
+
+- **Full backup keeps all history:** full backups now include day-map paths and background-audio history (format version 3). Restoring replaces them, and a failed restore puts the previous ones back. Older version-2 backups still restore; older extension versions can't open version-3 files.
+- **Menus and notifications in your language:** context-menu items, bookmark filing notifications (including the Undo button) and the page search title follow the interface language. Menus update right away when you switch language.
+- **Bookmark auto-sort marks are reliable:** marks that keep restored bookmarks out of auto-sort are now kept by the background worker alone, so they are never lost. Undoing the deletion of a very large folder (over 10,000 bookmarks) restores everything. Undoing several deleted bookmarks puts them back in the right order.
+- **Long bookmark lists stay fast:** folders with more than 200 visible rows render only what's on screen. Keyboard navigation scrolls to the focused row.
+- **Clearer feedback:** you see a message when Media controls can't be turned on because access wasn't granted, when copying fails, and when a drag is dropped while the previous change is still saving.
+- **Keyboard access:** Arrow Down on a tab's speaker icon opens the volume controls and focuses them. Tab or Escape returns to the speaker.
+- **Fixes:** a resized pin tile no longer leaves a stuck preview when it disappears.
+
 ## 0.8.42 — 2026-11-10
 
 - **Timers fire again:** auto-sleep, automatic snapshots, stale-tab cleanup and Work Buddy sync were reset every time the background worker woke up, so they rarely ran. Alarms are now only re-created when missing or changed.

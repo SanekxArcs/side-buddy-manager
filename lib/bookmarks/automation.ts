@@ -1,14 +1,26 @@
 import { suggestFolder } from './ai';
 import { consumeSelfCreated, createBookmark, ensureFolder, hostname, isBookmarkable, loadIndex, targetLabel, type BookmarkIndex, type Target } from './bookmarks';
 import { getSettings } from './settings';
+import { errorText, t } from '../i18n-core';
+import { languageReady } from '../worker-language';
 export const BOOKMARK_ACTIVITY = 'nestedBookmarkActivity';
+/** Filing titles whose message is an error text, translated through errorText when shown. */
+export const FILING_ERRORS = new Set(['Bookmark not sorted', 'Could not undo', 'Could not save bookmark']);
 export type FilingEvent = { id: string; title: string; message: string; at: number; undone?: boolean; undo?: { bookmarkId: string; parentId?: string; index?: number; destination?: string; createdFolderId?: string } };
 export async function recordFiling(event: Omit<FilingEvent, 'id' | 'at'>) {
   const item: FilingEvent = { ...event, id: crypto.randomUUID(), at: Date.now() };
   const data = await chrome.storage.local.get(BOOKMARK_ACTIVITY);
   await chrome.storage.local.set({ [BOOKMARK_ACTIVITY]: [item, ...((data[BOOKMARK_ACTIVITY] as FilingEvent[] | undefined) ?? [])].slice(0, 30) });
   if (await chrome.permissions.contains({ permissions: ['notifications'] })) {
-    await chrome.notifications.create(`bookmark:${item.id}`, { type: 'basic', iconUrl: 'icons/icon-128.png', title: event.title, message: event.message, ...(event.undo ? { buttons: [{ title: 'Undo' }] } : {}) });
+    // History keeps the English keys (the panel translates them); the notification is shown now.
+    await languageReady();
+    await chrome.notifications.create(`bookmark:${item.id}`, {
+      type: 'basic',
+      iconUrl: 'icons/icon-128.png',
+      title: t(event.title),
+      message: FILING_ERRORS.has(event.title) ? errorText(event.message) : event.message,
+      ...(event.undo ? { buttons: [{ title: t('Undo') }] } : {}),
+    });
   }
 }
 export async function undoFiling(id: string) {

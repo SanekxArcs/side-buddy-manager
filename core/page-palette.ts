@@ -1,6 +1,7 @@
 // Executed only after the user invokes the extension shortcut. The iframe keeps
 // site CSS and scripts out of the extension UI; it never reads page content.
-export function mountPalette(url: string, origin?: string) {
+// `title` arrives translated from the worker: an injected function cannot import t().
+export function mountPalette(url: string, origin?: string, title = 'Side Buddy Manager search') {
   // With use_dynamic_url the iframe loads from a per-session GUID URL, but its document
   // origin is still the static extension origin, so accept either for the close message.
   const allowed = new Set([new URL(url).origin, ...(origin ? [origin] : [])]);
@@ -21,7 +22,7 @@ export function mountPalette(url: string, origin?: string) {
     'position:absolute;inset:0;background:rgba(0,0,0,.38);display:flex;justify-content:center;align-items:flex-start;padding:12vh 16px 16px;box-sizing:border-box;';
   const frame = document.createElement('iframe');
   frame.src = url;
-  frame.title = 'Side Buddy Manager search';
+  frame.title = title;
   frame.style.cssText =
     'width:560px;max-width:100%;height:450px;max-height:75vh;border:0;border-radius:12px;color-scheme:dark;box-shadow:0 24px 80px #0008;';
   const close = () => {

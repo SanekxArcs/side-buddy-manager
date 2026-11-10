@@ -23,6 +23,8 @@ export function NativeTabDrag(props: {
   onMove: (id: string, target: string, targetId: string) => void;
   onActive: (id?: string) => void;
   onTarget: (target?: string) => void;
+  /** A drop arrived while an earlier change is still saving, so it was not applied. */
+  onBusy?: () => void;
 }) {
   const latest = useRef(props);
   latest.current = props;
@@ -121,7 +123,6 @@ export function NativeTabDrag(props: {
       e.preventDefault();
       e.dataTransfer.dropEffect = 'move';
       clear();
-      if (latest.current.busy) return;
       let payload: Payload;
       try {
         payload = JSON.parse(e.dataTransfer.getData(MIME));
@@ -129,6 +130,11 @@ export function NativeTabDrag(props: {
         return;
       }
       const target = targetAt(e);
+      if (latest.current.busy) {
+        // A drop back onto the dragged row itself changes nothing, so it needs no warning.
+        if (payload.panel !== panel || (target && target.id !== payload.id)) latest.current.onBusy?.();
+        return;
+      }
       void (async () => {
         if (payload.panel !== panel) {
           const window = await chrome.windows.getCurrent();

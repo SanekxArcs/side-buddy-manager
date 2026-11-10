@@ -151,8 +151,17 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 /** Copy a folder as links or Markdown, or download it as an HTML page, for pasting elsewhere. */
 function ExportActions({ state, id, title }: { state: PanelState; id: string; title: string }) {
   const [done, setDone] = useState<TextFormat>();
+  const [copyFailed, setCopyFailed] = useState(false);
   const copy = async (format: TextFormat) => {
-    await navigator.clipboard.writeText(formatTree(state, id, format));
+    try {
+      await navigator.clipboard.writeText(formatTree(state, id, format));
+    } catch {
+      // Without focus or clipboard permission the write is refused; say so instead of nothing.
+      setDone(undefined);
+      setCopyFailed(true);
+      return;
+    }
+    setCopyFailed(false);
     setDone(format);
     setTimeout(() => setDone(undefined), 1500);
   };
@@ -180,6 +189,11 @@ function ExportActions({ state, id, title }: { state: PanelState; id: string; ti
         onClick={() => void copy('markdown')}
       />
       <MenuAction icon={<Download />} label={t('Download HTML')} onClick={() => download('html')} />
+      {copyFailed && (
+        <p role="alert" className="px-1 text-[11px] leading-snug text-destructive">
+          {t('Could not copy. Please try again.')}
+        </p>
+      )}
     </div>
   );
 }

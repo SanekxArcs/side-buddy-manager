@@ -697,14 +697,25 @@ export default function TabPanel() {
     const selectedRow = list.find((r) => r.n.id === selected) ?? list[0];
     return selectedRow === row ? 0 : -1;
   };
+  const stillSaving = () =>
+    setToast({
+      id: Date.now(),
+      message: t('Still saving. Try the move again in a moment.'),
+      undo: false,
+    });
   const onDragEnd = (e: DragEndEvent) => {
-    if (!e.over || busy) return;
+    if (!e.over) return;
     const target = String(e.over.id);
-    moveDraggedTab(
-      String(e.active.data.current?.nodeId ?? e.active.id),
-      target,
-      String(e.over.data.current?.nodeId ?? target.slice(target.indexOf(':') + 1)),
-    );
+    const id = String(e.active.data.current?.nodeId ?? e.active.id),
+      targetId = String(e.over.data.current?.nodeId ?? target.slice(target.indexOf(':') + 1));
+    // Not queued: the move is worked out from the state on screen (siblings, pinned layout),
+    // which the command still saving is about to replace, and a second pinned-grid preview
+    // would be cleared by the first one's save. Say so instead of dropping it silently.
+    if (busy) {
+      if (id !== targetId) stillSaving();
+      return;
+    }
+    moveDraggedTab(id, target, targetId);
   };
   /**
    * Saves a moved or resized tile together with the layout the grid previewed, and keeps
@@ -1136,6 +1147,7 @@ export default function TabPanel() {
         run={run}
         onMove={moveDraggedTab}
         onTarget={setNativePinTarget}
+        onBusy={stillSaving}
         onActive={(id) => {
           setDetailsId(undefined);
           setDragPin(id && gridLayout.tiles.has(id) ? id : undefined);
@@ -2220,6 +2232,7 @@ export default function TabPanel() {
                 onExport={(id) => void exportFile(id)}
                 onRecovery={() => setLibraryOpen(true)}
                 error={errorMessage}
+                onError={setError}
               />
             </div>
           </nav>

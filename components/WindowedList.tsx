@@ -1,8 +1,10 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, ListItem } from './motion';
+import { rowOffsets, shouldWindow, windowRange, WINDOW_THRESHOLD } from '../lib/windowing';
 
 /** Shared default so the offsets memo is not invalidated by a fresh arrow on every render. */
 const defaultSize = () => 28;
+const TAB_LIST_SCROLL = '[data-testid="tab-list-scroll"]';
 
 export function WindowedList<T>({
   items,
@@ -11,6 +13,8 @@ export function WindowedList<T>({
   size = defaultSize,
   focusKey,
   focusToken,
+  threshold = WINDOW_THRESHOLD,
+  scrollParent = TAB_LIST_SCROLL,
 }: {
   items: T[];
   itemKey: (item: T) => string;
@@ -18,18 +22,18 @@ export function WindowedList<T>({
   size?: (item: T) => number;
   focusKey?: string;
   focusToken?: string;
+  /** Longer lists are windowed; shorter ones render every row with motion. */
+  threshold?: number;
+  /** Selector of the scrolling ancestor the window follows. */
+  scrollParent?: string;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const [viewport, setViewport] = useState({ top: 0, height: 800 });
-  const offsets = useMemo(() => {
-    const out = [0];
-    for (const item of items) out.push(out[out.length - 1]! + size(item));
-    return out;
-  }, [items, size]);
-  const virtual = items.length > 300;
+  const offsets = useMemo(() => rowOffsets(items, size), [items, size]);
+  const virtual = shouldWindow(items.length, threshold);
   useLayoutEffect(() => {
     const element = host.current,
-      parent = element?.closest<HTMLElement>('[data-testid="tab-list-scroll"]');
+      parent = element?.closest<HTMLElement>(scrollParent);
     if (!element || !parent || !virtual) return;
     let frame = 0;
     const update = () => {
@@ -51,12 +55,12 @@ export function WindowedList<T>({
       observer.disconnect();
       parent.removeEventListener('scroll', schedule);
     };
-  }, [virtual, items]);
+  }, [virtual, items, scrollParent]);
   useLayoutEffect(() => {
     if (!virtual || !focusKey) return;
     const index = items.findIndex((item) => itemKey(item) === focusKey);
     const element = host.current,
-      parent = element?.closest<HTMLElement>('[data-testid="tab-list-scroll"]');
+      parent = element?.closest<HTMLElement>(scrollParent);
     if (index < 0 || !element || !parent) return;
     const origin =
       element.getBoundingClientRect().top - parent.getBoundingClientRect().top + parent.scrollTop;
@@ -64,20 +68,9 @@ export function WindowedList<T>({
     setViewport({ top: offsets[index]!, height: parent.clientHeight });
     // A new snapshot must not continually pull the user's scroll back to a previous reveal.
   }, [virtual, focusKey, focusToken]);
-  const find = (at: number) => {
-    let lo = 0,
-      hi = items.length;
-    while (lo < hi) {
-      const mid = (lo + hi) >>> 1;
-      if (offsets[mid + 1]! <= at) lo = mid + 1;
-      else hi = mid;
-    }
-    return lo;
-  };
-  const start = virtual ? Math.max(0, find(viewport.top) - 10) : 0;
-  const end = virtual
-    ? Math.min(items.length, find(viewport.top + viewport.height) + 11)
-    : items.length;
+  const { start, end } = virtual
+    ? windowRange(offsets, viewport.top, viewport.height)
+    : { start: 0, end: items.length };
   return (
     <div ref={host} data-windowed={virtual ? 'true' : undefined}>
       {virtual && <div aria-hidden="true" style={{ height: offsets[start] }} />}

@@ -341,6 +341,9 @@ Unmute tab|Увімкнути звук вкладки|Wyłącz wyciszenie karty
 Volume for {0}|Гучність для {0}|Głośność dla {0}
 No volume control on this page.|На цій сторінці немає керування гучністю.|Na tej stronie nie ma sterowania głośnością.
 Turn on Media controls in Settings for a volume bar.|Увімкніть «Керування медіа» в налаштуваннях, щоб отримати повзунок гучності.|Włącz „Sterowanie multimediami” w ustawieniach, aby mieć suwak głośności.
+Media controls stay off because Chrome did not grant access to sites.|«Керування медіа» залишається вимкненим, бо Chrome не надав доступу до сайтів.|„Sterowanie multimediami” pozostaje wyłączone, bo Chrome nie przyznał dostępu do stron.
+Could not change Media controls. Please try again.|Не вдалося змінити «Керування медіа». Спробуйте ще раз.|Nie udało się zmienić „Sterowania multimediami”. Spróbuj ponownie.
+Still saving. Try the move again in a moment.|Ще триває збереження. Повторіть переміщення за мить.|Zapisywanie nadal trwa. Ponów przeniesienie za chwilę.
 No player found on this page.|На цій сторінці не знайдено плеєра.|Nie znaleziono odtwarzacza na tej stronie.
 This player has no next button.|У цього плеєра немає кнопки «Наступний».|Ten odtwarzacz nie ma przycisku „Następny”.
 This player cannot do that.|Цей плеєр так не вміє.|Ten odtwarzacz tego nie potrafi.
@@ -1384,6 +1387,11 @@ Bookmark sorted|Закладку впорядковано|Zakładka uporządkowa
 Bookmark not sorted|Закладку не впорядковано|Nie uporządkowano zakładki
 Could not undo|Не вдалося скасувати|Nie udało się cofnąć
 Could not save bookmark|Не вдалося зберегти закладку|Nie udało się zapisać zakładki
+Bookmark page in suggested folder|Додати сторінку в закладки у запропоновану папку|Dodaj stronę do zakładek w sugerowanym folderze
+Bookmark link in suggested folder|Додати посилання в закладки у запропоновану папку|Dodaj link do zakładek w sugerowanym folderze
+Save page to Side Buddy Manager|Зберегти сторінку в Side Buddy Manager|Zapisz stronę w Side Buddy Manager
+Save link to Side Buddy Manager|Зберегти посилання в Side Buddy Manager|Zapisz link w Side Buddy Manager
+Side Buddy Manager search|Пошук у Side Buddy Manager|Wyszukiwanie w Side Buddy Manager
 Undone|Скасовано|Cofnięto
 Use an http, https, ftp or file URL.|Використовуйте адресу http, https, ftp або file.|Użyj adresu http, https, ftp lub file.
 Choose a writable bookmark folder.|Виберіть папку закладок, доступну для запису.|Wybierz folder zakładek z możliwością zapisu.

@@ -1,30 +1,47 @@
 import { useSyncExternalStore } from 'react';
-import { messages } from './locales';
+import { currentLanguage, isLanguage, LANGUAGE_KEY, setActiveLanguage, type Language } from './i18n-core';
 
-export type Language = 'en' | 'uk' | 'pl';
-const key = 'nested-language';
+export { currentLanguage, errorOf, errorText, t, type Language } from './i18n-core';
+
+const key = LANGUAGE_KEY;
 const listeners = new Set<() => void>();
 export function readLanguage(): Language {
   const value = typeof localStorage === 'undefined' ? null : localStorage.getItem(key);
   return value === 'uk' || value === 'pl' ? value : 'en';
 }
-/** Cached so `t()` does not hit localStorage on every call; refreshed by sync(). */
-let cached: Language = readLanguage();
-export function currentLanguage(): Language {
-  return cached;
+/** The worker has no localStorage, so the choice is mirrored to chrome.storage.local for it. */
+function storageArea(): chrome.storage.StorageArea | undefined {
+  return typeof chrome === 'undefined' ? undefined : chrome.storage?.local;
 }
+function persist(language: Language) {
+  void storageArea()
+    ?.set({ [key]: language })
+    .catch(() => {});
+}
+/** Existing users chose a language before it was mirrored: copy it once when storage lacks it. */
+export async function migrateLanguage() {
+  const area = storageArea();
+  if (!area) return;
+  const stored = (await area.get(key))[key];
+  if (!isLanguage(stored)) await area.set({ [key]: readLanguage() });
+}
+/** Cached so `t()` does not hit localStorage on every call; refreshed by sync(). */
+setActiveLanguage(readLanguage());
 function sync() {
-  cached = readLanguage();
-  if (typeof document !== 'undefined') document.documentElement.lang = cached;
+  setActiveLanguage(readLanguage());
+  if (typeof document !== 'undefined') document.documentElement.lang = currentLanguage();
   for (const listener of listeners) listener();
 }
-if (typeof document !== 'undefined') document.documentElement.lang = cached;
-if (typeof window !== 'undefined')
+if (typeof document !== 'undefined') document.documentElement.lang = currentLanguage();
+if (typeof window !== 'undefined') {
   window.addEventListener('storage', (e) => {
     if (e.key === key || e.key === null) sync();
   });
+  void migrateLanguage().catch(() => {});
+}
 export function setLanguage(language: Language) {
   localStorage.setItem(key, language);
+  persist(language);
   sync();
 }
 export function useLanguage() {
@@ -40,34 +57,3 @@ export function useLanguage() {
   );
   return [language, setLanguage] as const;
 }
-/** Translate only explicit interface messages; never pass user titles through this function. */
-export function t(source: string, values: unknown[] = []): string {
-  const language = currentLanguage();
-  const normalized = source.trim();
-  const entry = Object.hasOwn(messages, normalized) ? messages[normalized] : undefined;
-  let result =
-    language === 'en' || !entry
-      ? source
-      : // A replacer function keeps `$&`/`$1` in translations literal.
-        source.replace(normalized, () => entry[language === 'uk' ? 0 : 1]);
-  result = result.replace(/\{(\d+)\}/g, (_, index: string) =>
-    String(values[Number(index)] ?? `{${index}}`),
-  );
-  return result;
-}
-export function errorText(error: string): string {
-  const source = error.replace(/^(?:[A-Z][A-Za-z]*)?Error: /, '');
-  if (Object.hasOwn(messages, source)) return t(source);
-  for (const key of Object.keys(messages).filter((key) => key.includes('{0}'))) {
-    // Short generic templates such as "Close {0}" would rewrite unrelated error text.
-    if (key.replace(/\{\d+\}/g, '').replace(/[^A-Za-z]/g, '').length < 12) continue;
-    const pattern = key
-      .split(/\{\d+\}/)
-      .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-      .join('(.+?)');
-    const match = source.match(new RegExp('^' + pattern + '$'));
-    if (match) return t(key, match.slice(1));
-  }
-  return source;
-}
-export const errorOf = (e: unknown) => errorText(e instanceof Error ? e.message : String(e));

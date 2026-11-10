@@ -1,5 +1,5 @@
 import { t } from '../lib/i18n';
-import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useDndContext, useDroppable } from '@dnd-kit/core';
 import { Grid2X2, Minus, Plus, RotateCcw, X } from 'lucide-react';
 import { arrangeTiles, pinLayout, gridConfig, type Tile } from '../core/pin-grid';
@@ -198,6 +198,13 @@ export function PinGrid({
     resizingRef.current = next;
     setResizingState(next);
   };
+  // A tile that leaves the grid mid-resize (unpinned, closed, moved), or edit mode ending,
+  // removes the handle and its pointer handlers, so nothing would end the resize: end it here.
+  const resizeGone =
+    !!resizing && (!layout.tiles.has(resizing.id) || (!editing && !resizing.saving));
+  useEffect(() => {
+    if (resizeGone) setResizing(undefined);
+  }, [resizeGone]);
   const draggedKey = active ? String(active.data.current?.nodeId ?? active.id) : draggedId;
   const draggedTile = draggedKey ? layout.tiles.get(draggedKey) : undefined;
   const cell = String(over?.id ?? nativeTarget ?? '').match(/^pin-cell:(\d+):(\d+)$/);

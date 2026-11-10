@@ -12,11 +12,24 @@ import { ancestors, INBOX } from '../core/model';
 import { trackMediaTabs } from '../lib/media';
 import { registerSnapshotCapture } from '../lib/bookmarks/snapshot-capture';
 import { ensureAlarms } from '../lib/alarms';
+import { currentLanguage, t } from '../lib/i18n-core';
+import { languageReady, startWorkerLanguage } from '../lib/worker-language';
+import { createMenuScheduler, MENU_ROOT } from '../lib/context-menus';
+import {
+  MARK_SELF_CREATED,
+  markSelfCreatedCommand,
+  ownSelfCreatedStore,
+  storeSelfCreated,
+} from '../lib/bookmarks/self-created';
 
 export default defineBackground(() => {
+  // Loaded before menus and notifications; a change in the panel retitles the menus.
+  startWorkerLanguage(() => rebuildMenus());
   // Registered first so a paused player keeps its controls in the panel.
   trackMediaTabs();
   registerSnapshotCapture();
+  // The worker alone writes the auto-sort bypass marks; panels ask it by message.
+  ownSelfCreatedStore();
   startBookmarkAutomation();
   const repository = new Database();
   const engine = new Engine(chrome, repository);
@@ -198,6 +211,19 @@ export default defineBackground(() => {
       sendResponse({ ok: true, value: { version: BUILD_VERSION, protocol: PROTOCOL_VERSION } });
       return;
     }
+    if (message.command.type === MARK_SELF_CREATED) {
+      // Acknowledged only once the marks are persisted, so the panel creates after that.
+      void Promise.resolve()
+        .then(() => storeSelfCreated(markSelfCreatedCommand.parse(message.command).urls))
+        .then(() => sendResponse({ ok: true, value: null }))
+        .catch((error) =>
+          sendResponse({
+            ok: false,
+            error: error instanceof Error ? error.message : String(error),
+          }),
+        );
+      return true;
+    }
     if (isFullBackupCommand(message.command.type)) {
       if (sender.url?.split(/[?#]/)[0] !== chrome.runtime.getURL('/sidepanel.html')) {
         sendResponse({ ok: false, error: 'Open backup settings in the side panel.' });
@@ -333,10 +359,15 @@ export default defineBackground(() => {
     const show = async () => {
       try {
         if (!tab?.id) throw Error('No active page');
+        await languageReady();
         await chrome.scripting.executeScript({
           target: { tabId: tab.id },
           func: mountPalette,
-          args: [chrome.runtime.getURL('/palette.html'), 'chrome-extension://' + chrome.runtime.id],
+          args: [
+            chrome.runtime.getURL('/palette.html'),
+            'chrome-extension://' + chrome.runtime.id,
+            t('Side Buddy Manager search'),
+          ],
         });
       } catch {
         await chrome.windows.create({
@@ -351,68 +382,41 @@ export default defineBackground(() => {
     void show().catch(console.error);
   });
   // Right-click a page or a link to file it in a folder without opening the panel.
-  const MENU_ROOT = 'nested-save';
-  let menuSignature = '';
-  let menuTimer: ReturnType<typeof setTimeout> | undefined;
-  const rebuildMenus = () => {
-    clearTimeout(menuTimer);
-    menuTimer = setTimeout(() => {
-      void activityReady
-        .then(() => engine.execute({ type: 'read' }))
-        .then(async (value) => {
-          const s = value as State;
-          const archived = new Set<string>();
-          for (const n of s.nodes)
-            if ((n.type === 'folder' && n.archived) || (n.parentId && archived.has(n.parentId)))
-              archived.add(n.id);
-          const recent = (id: string) =>
-            Math.max(
-              0,
-              ...s.nodes
-                .filter((n) => n.parentId === id && n.type === 'tab')
-                .map((n) => n.lastAccessed ?? n.updatedAt),
-            );
-          const folders = s.nodes
-            .filter((n) => n.type === 'folder' && !archived.has(n.id))
-            .sort((a, b) => recent(b.id) - recent(a.id))
-            .slice(0, 8)
-            .map((n) => ({
-              id: n.id,
-              title: ancestors(s, n.id)
-                .slice(0, -1)
-                .reverse()
-                .map((p) => p.title)
-                .join(' / ')
-                .slice(0, 80),
-            }));
-          const targets = [{ id: INBOX, title: 'Inbox' }, ...folders];
-          const signature = JSON.stringify(targets);
-          if (signature === menuSignature) return;
-          menuSignature = signature;
-          await chrome.contextMenus.removeAll();
-          for (const kind of ['page', 'link'] as const) chrome.contextMenus.create({ id: `bookmark-save-${kind}`, title: `Bookmark ${kind} in suggested folder`, contexts: [kind] });
-          chrome.contextMenus.create({
-            id: MENU_ROOT + ':page',
-            title: 'Save page to Side Buddy Manager',
-            contexts: ['page'],
-          });
-          chrome.contextMenus.create({
-            id: MENU_ROOT + ':link',
-            title: 'Save link to Side Buddy Manager',
-            contexts: ['link'],
-          });
-          for (const kind of ['page', 'link'] as const)
-            for (const target of targets)
-              chrome.contextMenus.create({
-                id: `${MENU_ROOT}:${kind}:${target.id}`,
-                parentId: `${MENU_ROOT}:${kind}`,
-                title: target.title,
-                contexts: [kind],
-              });
-        })
-        .catch((e) => console.error('Context menu:', e));
-    }, 1500);
-  };
+  // Builds are debounced and serialized: one finishes before the next reads state and rebuilds.
+  const menus = createMenuScheduler({
+    compute: async () => {
+      await Promise.all([activityReady, languageReady()]);
+      const s = (await engine.execute({ type: 'read' })) as State;
+      const archived = new Set<string>();
+      for (const n of s.nodes)
+        if ((n.type === 'folder' && n.archived) || (n.parentId && archived.has(n.parentId)))
+          archived.add(n.id);
+      const recent = (id: string) =>
+        Math.max(
+          0,
+          ...s.nodes
+            .filter((n) => n.parentId === id && n.type === 'tab')
+            .map((n) => n.lastAccessed ?? n.updatedAt),
+        );
+      const folders = s.nodes
+        .filter((n) => n.type === 'folder' && !archived.has(n.id))
+        .sort((a, b) => recent(b.id) - recent(a.id))
+        .slice(0, 8)
+        .map((n) => ({
+          id: n.id,
+          title: ancestors(s, n.id)
+            .slice(0, -1)
+            .reverse()
+            .map((p) => p.title)
+            .join(' / ')
+            .slice(0, 80),
+        }));
+      const targets = [{ id: INBOX, title: 'Inbox' }, ...folders];
+      // The language is part of the signature, so a language change rebuilds the titles.
+      return { signature: JSON.stringify([currentLanguage(), targets]), targets };
+    },
+  });
+  const rebuildMenus = menus.schedule;
   chrome.contextMenus.onClicked.addListener((info, tab) => {
     const id = String(info.menuItemId);
     if (id === 'bookmark-save-page' || id === 'bookmark-save-link') {

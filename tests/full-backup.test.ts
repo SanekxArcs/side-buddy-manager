@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import { z } from 'zod';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Engine } from '../core/engine';
 import { ActivityService } from '../core/activity-service';
@@ -31,7 +32,7 @@ const preferences: BackupPreferences = {
   trackerDay: '2026-10-21',
   archiveExpanded: { folder: true },
 };
-function fixture(): FullBackup {
+function fixture(): z.infer<typeof fullBackupSchema> {
   const s = initialState(),
     folder = {
       ...makeNode('folder', 'Проєкт', 'inbox'),
@@ -84,7 +85,7 @@ function fixture(): FullBackup {
   ];
   return {
     kind: 'nested-tabs-full-backup',
-    formatVersion: 2,
+    formatVersion: 3,
     appVersion: '0.7.8',
     createdAt: Date.now(),
     includesApiKey: true,
@@ -126,8 +127,76 @@ function fixture(): FullBackup {
           suggestions: ['Далі'],
         },
       ],
+      hops: [
+        {
+          id: 'backup-hop',
+          day: '2026-10-21',
+          at: 1000,
+          kind: 'link',
+          from: {
+            tabId: 99,
+            url: 'https://from.example/',
+            title: 'Звідки',
+            domain: 'from.example',
+            workspace: 'Inbox',
+          },
+          to: {
+            tabId: 100,
+            url: tab.url,
+            title: tab.title,
+            domain: 'example.com',
+            workspace: 'Inbox',
+          },
+          gap: 500,
+        },
+      ],
+      ambient: [
+        {
+          id: 'backup-ambient',
+          visitId: 'visit-audio',
+          tabId: 101,
+          url: 'https://music.example/',
+          title: 'Музика',
+          domain: 'music.example',
+          workspace: 'Inbox',
+          folder: 'Inbox',
+          day: '2026-10-21',
+          start: 2000,
+          end: 5000,
+          timezone: 'Europe/Warsaw',
+          reason: 'audio',
+        },
+      ],
     },
   };
+}
+/** The same backup as written by builds before format 3: no path or background rows. */
+function fixtureV2(): FullBackup {
+  const data = fixture(),
+    { hops: _hops, ambient: _ambient, ...activity } = data.activity;
+  return { ...data, formatVersion: 2, activity };
+}
+const localEnd = {
+  tabId: 1,
+  url: 'https://a.test/',
+  title: 'A',
+  domain: 'a.test',
+  workspace: 'Inbox',
+};
+async function seedPaths(db: ActivityDatabase) {
+  await db.hops.put({
+    id: 'hop',
+    day: '2026-10-21',
+    at: 1,
+    kind: 'link',
+    from: null,
+    to: localEnd,
+  });
+  await db.ambient.put({
+    ...fixture().activity.intervals[0]!,
+    id: 'ambient',
+    reason: 'audio',
+  });
 }
 it('exports tabs without transient close prompts', () => {
   const s = initialState();
@@ -198,6 +267,11 @@ describe('full portable backup', () => {
     'key-flag',
     'unknown-field',
     'missing-inbox',
+    'v3-without-hops',
+    'v2-with-hops',
+    'duplicate-hop',
+    'unknown-hop-field',
+    'bad-ambient-reason',
   ])('rejects %s before restoration', (kind) => {
     const data = fixture();
     if (kind === 'cycle') data.library.nodes[1]!.parentId = 'folder';
@@ -205,6 +279,12 @@ describe('full portable backup', () => {
     if (kind === 'duplicate-activity') data.activity.intervals.push(data.activity.intervals[0]!);
     if (kind === 'key-flag') data.includesApiKey = false;
     if (kind === 'unknown-field') Object.assign(data.settings.ai!, { unrecognized: true });
+    if (kind === 'v3-without-hops') Object.assign(data.activity, { hops: undefined });
+    if (kind === 'v2-with-hops') Object.assign(data, { formatVersion: 2 });
+    if (kind === 'duplicate-hop') data.activity.hops!.push(data.activity.hops![0]!);
+    if (kind === 'unknown-hop-field') Object.assign(data.activity.hops![0]!, { extra: 1 });
+    if (kind === 'bad-ambient-reason')
+      Object.assign(data.activity.ambient![0]!, { reason: 'muted' });
     if (kind === 'missing-inbox') {
       data.library.nodes[0]!.id = 'other';
       data.library.nodes[1]!.parentId = 'other';
@@ -337,8 +417,11 @@ describe('full portable backup', () => {
         (await restarted.command({ type: 'fullBackupChunk', id: result.id, index })) as string,
       );
     const exported = parseFullBackup(chunks.join(''));
+    expect(exported.formatVersion).toBe(3);
     expect(exported.library).toEqual(data.library);
     expect(exported.activity).toEqual(data.activity);
+    expect(exported.activity.hops).toHaveLength(1);
+    expect(exported.activity.ambient).toHaveLength(1);
     expect(exported.settings).toEqual(data.settings);
     const keyless = (await restarted.command({
       type: 'fullBackupExport',
@@ -398,6 +481,7 @@ describe('full portable backup', () => {
       id = await upload(x.service, data);
     await x.service.command({ type: 'fullBackupPreview', id });
     await x.engine.execute({ type: 'reconcile' });
+    await seedPaths(x.activity.db);
     const save = x.h.repo.save.bind(x.h.repo);
     vi.spyOn(x.h.repo, 'save')
       .mockRejectedValueOnce(Error('fixture disk failure'))
@@ -413,6 +497,43 @@ describe('full portable backup', () => {
     expect(x.h.persisted().nodes).toHaveLength(1);
     expect(x.stored.nestedAI).toEqual({ apiKey: 'local-before', model: 'before' });
     expect(await x.activity.db.intervals.count()).toBe(0);
+    // The rollback snapshot carries the local paths, so the format 3 rows are undone too.
+    expect((await x.activity.db.hops.toArray()).map((r) => r.id)).toEqual(['hop']);
+    expect((await x.activity.db.ambient.toArray()).map((r) => r.id)).toEqual(['ambient']);
+  });
+  it('replaces path hops and background intervals with those of a format 3 backup', async () => {
+    const x = await setup(),
+      data = fixture();
+    await seedPaths(x.activity.db);
+    const id = await upload(x.service, data);
+    await x.service.command({ type: 'fullBackupPreview', id });
+    await x.service.command({
+      type: 'fullBackupRestore',
+      id,
+      confirmed: true,
+      currentPreferences: preferences,
+    });
+    expect(await x.activity.db.hops.toArray()).toEqual(data.activity.hops);
+    expect(await x.activity.db.ambient.toArray()).toEqual(data.activity.ambient);
+  });
+  it('recovers previous path hops from the restore journal', async () => {
+    const x = await setup(),
+      data = fixture();
+    await seedPaths(x.activity.db);
+    const old = await x.activity.withBackup(async (activity) => activity);
+    expect(old.hops).toHaveLength(1);
+    await x.transfer.journal.put({
+      id: 'restore',
+      tree: x.h.persisted(),
+      activity: old,
+      settings: {},
+      preferences,
+    });
+    await x.activity.replaceBackup(data.activity);
+    expect((await x.activity.db.hops.toArray()).map((r) => r.id)).toEqual(['backup-hop']);
+    await x.service.recover();
+    expect((await x.activity.db.hops.toArray()).map((r) => r.id)).toEqual(['hop']);
+    expect((await x.activity.db.ambient.toArray()).map((r) => r.id)).toEqual(['ambient']);
   });
   it('exports a library holding every manual and automatic snapshot the engine keeps', async () => {
     const x = await setup();
@@ -429,36 +550,14 @@ describe('full portable backup', () => {
       x.service.command({ type: 'fullBackupExport', includeApiKey: false, preferences }),
     ).resolves.toMatchObject({ parts: expect.any(Number) });
   });
-  it('keeps path hops and background intervals through a restore and its rollback', async () => {
+  it('keeps path hops and background intervals through a format 2 restore and its rollback', async () => {
     const x = await setup();
-    const end = {
-      tabId: 1,
-      url: 'https://a.test/',
-      title: 'A',
-      domain: 'a.test',
-      workspace: 'Inbox',
-    };
-    const seedPaths = async () => {
-      await x.activity.db.hops.put({
-        id: 'hop',
-        day: '2026-10-21',
-        at: 1,
-        kind: 'link',
-        from: null,
-        to: end,
-      });
-      await x.activity.db.ambient.put({
-        ...fixture().activity.intervals[0]!,
-        id: 'ambient',
-        reason: 'audio',
-      });
-    };
-    await seedPaths();
-    await x.activity.replaceBackup(fixture().activity);
+    await seedPaths(x.activity.db);
+    await x.activity.replaceBackup(fixtureV2().activity);
     expect(await x.activity.db.hops.count()).toBe(1);
     expect(await x.activity.db.ambient.count()).toBe(1);
-    const id = await upload(x.service, fixture());
-    await x.service.command({ type: 'fullBackupPreview', id });
+    const failing = await upload(x.service, fixtureV2());
+    await x.service.command({ type: 'fullBackupPreview', id: failing });
     const save = x.h.repo.save.bind(x.h.repo);
     vi.spyOn(x.h.repo, 'save')
       .mockRejectedValueOnce(Error('fixture disk failure'))
@@ -466,13 +565,27 @@ describe('full portable backup', () => {
     await expect(
       x.service.command({
         type: 'fullBackupRestore',
-        id,
+        id: failing,
         confirmed: true,
         currentPreferences: preferences,
       }),
     ).rejects.toThrow('fixture disk failure');
     expect(await x.activity.db.hops.count()).toBe(1);
     expect(await x.activity.db.ambient.count()).toBe(1);
+    // A successful format 2 restore still imports everything else and leaves the paths alone.
+    const data = fixtureV2(),
+      id = await upload(x.service, data);
+    expect(parseFullBackup(JSON.stringify(data))).toEqual(data);
+    await x.service.command({ type: 'fullBackupPreview', id });
+    await x.service.command({
+      type: 'fullBackupRestore',
+      id,
+      confirmed: true,
+      currentPreferences: preferences,
+    });
+    expect((await x.activity.db.intervals.toArray()).map((r) => r.id)).toEqual(['interval']);
+    expect((await x.activity.db.hops.toArray()).map((r) => r.id)).toEqual(['hop']);
+    expect((await x.activity.db.ambient.toArray()).map((r) => r.id)).toEqual(['ambient']);
   });
   it('blocks further writes if rollback fails and retains its recovery journal', async () => {
     const x = await setup(),

@@ -359,19 +359,24 @@ export class ActivityService {
       await this.commit(state, current.page, current.status, at, at, current.ambient);
       const data = await this.db.transaction(
         'r',
-        this.db.meta,
-        this.db.intervals,
-        this.db.summaries,
-        async () => ({
-          settings: state.settings,
-          rules: state.rules,
-          intervals: fromDay
-            ? await this.db.intervals.where('day').aboveOrEqual(fromDay).toArray()
-            : await this.db.intervals.toArray(),
-          summaries: fromDay
-            ? await this.db.summaries.where('day').aboveOrEqual(fromDay).toArray()
-            : await this.db.summaries.toArray(),
-        }),
+        [this.db.meta, this.db.intervals, this.db.summaries, this.db.hops, this.db.ambient],
+        async (): Promise<ActivityBackup> =>
+          fromDay
+            ? {
+                settings: state.settings,
+                rules: state.rules,
+                intervals: await this.db.intervals.where('day').aboveOrEqual(fromDay).toArray(),
+                summaries: await this.db.summaries.where('day').aboveOrEqual(fromDay).toArray(),
+              }
+            : {
+                settings: state.settings,
+                rules: state.rules,
+                intervals: await this.db.intervals.toArray(),
+                summaries: await this.db.summaries.toArray(),
+                // Full reads only: they feed backups, restore rollback and its journal.
+                hops: await this.db.hops.toArray(),
+                ambient: await this.db.ambient.toArray(),
+              },
       );
       return fn(data, (next) => this.replaceBackup(next));
     });
@@ -381,15 +386,30 @@ export class ActivityService {
     const old = await this.state();
     await this.db.transaction(
       'rw',
-      // Hops and ambient intervals are not in the backup format, so a restore (or its
-      // rollback) keeps them instead of erasing them; retention pruning trims them later.
-      [this.db.meta, this.db.intervals, this.db.summaries, this.db.previews],
+      [
+        this.db.meta,
+        this.db.intervals,
+        this.db.summaries,
+        this.db.previews,
+        this.db.hops,
+        this.db.ambient,
+      ],
       async () => {
         await this.db.intervals.clear();
         await this.db.summaries.clear();
         await this.db.previews.clear();
         await this.db.intervals.bulkPut(next.intervals);
         await this.db.summaries.bulkPut(next.summaries);
+        // Format 2 backups (and older journals) carry no hops or ambient intervals: keep the
+        // local rows instead of erasing them; retention pruning trims them later.
+        if (next.hops) {
+          await this.db.hops.clear();
+          await this.db.hops.bulkPut(next.hops);
+        }
+        if (next.ambient) {
+          await this.db.ambient.clear();
+          await this.db.ambient.bulkPut(next.ambient);
+        }
         await this.db.meta.put({
           id: 'state',
           cursor: null,
@@ -481,7 +501,8 @@ export class ActivityService {
       return this.summary(day!, z.string().uuid().parse(raw.previewId));
     if (type === 'trackerExportClaude' || type === 'trackerExportTodayClaude') {
       const today = type === 'trackerExportTodayClaude' ? localDay() : undefined;
-      return this.withBackup(async (data) => {
+      // The export for Claude keeps its own format: no path or background rows.
+      return this.withBackup(async ({ hops: _hops, ambient: _ambient, ...data }) => {
         const exportedAt = Date.now();
         return {
           format: 'nested-tabs-activity-claude',

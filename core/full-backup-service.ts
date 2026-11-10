@@ -13,6 +13,7 @@ import {
   preferencesSchema,
   TRANSFER_CHARS,
   MAX_FULL_BACKUP_BYTES,
+  FULL_BACKUP_VERSION,
   type FullBackup,
   type BackupPreferences,
 } from './full-backup-format';
@@ -158,7 +159,7 @@ export class FullBackupService {
             if (ai && !c.includeApiKey) delete ai.apiKey;
             const data = {
               kind: 'nested-tabs-full-backup',
-              formatVersion: 2,
+              formatVersion: FULL_BACKUP_VERSION,
               appVersion: BUILD_VERSION,
               createdAt: Date.now(),
               includesApiKey: c.includeApiKey,

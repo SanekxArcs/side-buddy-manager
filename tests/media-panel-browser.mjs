@@ -138,6 +138,28 @@ try {
   await volume.waitFor();
   await volume.fill('30');
   await music.waitForFunction(() => window.player.volume === 30);
+  // Keyboard: focus inside the popover keeps it open when the pointer leaves, and Tab past
+  // either end closes it back onto the speaker instead of leaving the panel.
+  const active = () => page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
+  await speaker.focus();
+  await page.keyboard.press('ArrowDown');
+  await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Unmute tab');
+  await page.mouse.move(5, 845);
+  await page.waitForTimeout(400);
+  assert.equal(await active(), 'Unmute tab', 'pointer leaving keeps the focused popover open');
+  await page.keyboard.press('Tab');
+  assert.equal(await active(), 'Volume for Song video', 'Tab moves between mute and volume');
+  await page.keyboard.press('Tab');
+  await volume.waitFor({ state: 'detached' });
+  assert.equal(await active(), 'Playing sound · switch to Song video', 'Tab past the end returns to the speaker');
+  await page.waitForTimeout(100);
+  assert.equal(await volume.count(), 0, 'the returned focus does not reopen the popover');
+  await page.keyboard.press('ArrowDown');
+  await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Unmute tab');
+  await page.keyboard.press('Shift+Tab');
+  await volume.waitFor({ state: 'detached' });
+  assert.equal(await active(), 'Playing sound · switch to Song video', 'Shift+Tab from mute returns to the speaker');
+  await page.evaluate(() => document.activeElement?.blur());
   await page.mouse.move(5, 845);
   // The header carries the same controls next to its speaker.
   const header = page.locator('.media-host');

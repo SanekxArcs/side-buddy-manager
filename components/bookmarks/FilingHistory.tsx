@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { History, Settings2, Undo2 } from 'lucide-react';
-import { BOOKMARK_ACTIVITY, undoFiling, type FilingEvent } from '../../lib/bookmarks/automation';
+import { BOOKMARK_ACTIVITY, FILING_ERRORS, undoFiling, type FilingEvent } from '../../lib/bookmarks/automation';
 import type { Settings } from '../../lib/bookmarks/settings';
 import { Explainer, Page } from './page';
 import { EmptyState } from './ui/misc';
@@ -10,7 +10,6 @@ import { AnimatePresence, ListItem } from '../motion';
 import { errorOf, errorText, readLanguage, t } from '../../lib/i18n';
 
 /** Titles of events whose message is an error; other messages hold user titles and folder paths. */
-const FILING_ERRORS = new Set(['Bookmark not sorted', 'Could not undo', 'Could not save bookmark']);
 
 function useFilingHistory() {
   const [events, setEvents] = useState<FilingEvent[]>();

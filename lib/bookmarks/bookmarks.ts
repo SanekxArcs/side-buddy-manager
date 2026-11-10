@@ -1,5 +1,6 @@
 import type { Browser } from 'wxt/browser';
 import type { NewFolderRoot } from './settings';
+import { markSelfCreated, tryMarkSelfCreated } from './self-created';
 
 type Node = Browser.bookmarks.BookmarkTreeNode & { folderType?: string };
 
@@ -229,9 +230,10 @@ export async function removeBookmarks(ids: string[]): Promise<RemovedBookmark[]>
 }
 
 export async function restoreBookmarks(removed: RemovedBookmark[]) {
-  await markSelfCreated(removed.map((r) => r.url));
-  // Recreate lowest index first so later indexes stay valid.
-  for (const item of [...removed].sort((a, b) => a.index - b.index)) {
+  // Best effort: the undo recreates the bookmarks even if the auto-sort bypass fails.
+  await tryMarkSelfCreated(removed.map((r) => r.url));
+  // Each index was read after the earlier removals, so undo them in reverse order.
+  for (const item of [...removed].reverse()) {
     try {
       const siblings = await browser.bookmarks.getChildren(item.parentId);
       await browser.bookmarks.create({
@@ -246,51 +248,19 @@ export async function restoreBookmarks(removed: RemovedBookmark[]) {
   }
 }
 
-/** Creates a bookmark without triggering auto-sort in the background. */
+/**
+ * Creates a bookmark without triggering auto-sort in the background. Unlike the
+ * restore paths this stays strict: nothing is lost yet, so a failed mark shows
+ * an error the user can retry instead of the new bookmark being auto-sorted
+ * away from the folder they just chose.
+ */
 export async function createBookmark(input: { parentId: string; title: string; url: string }) {
   await markSelfCreated([input.url]);
   return browser.bookmarks.create(input);
 }
 
-// ── Auto-sort bypass ─────────────────────────────────────────────────────────
-// Bookmarks the extension itself creates (saving from the popup, undoing a
-// delete) are already where the user wants them, so the background auto-sort
-// must leave them alone. Session storage is shared with the service worker.
-
-const SELF_CREATED_KEY = 'nestedBookmarkSelfCreated';
-const SELF_CREATED_TTL = 30_000;
-
-/** One timestamp per expected create, so repeated URLs are each bypassed once. */
-async function readSelfCreated(now: number) {
-  const store = await browser.storage.session.get(SELF_CREATED_KEY);
-  const raw = (store[SELF_CREATED_KEY] ?? {}) as Record<string, number | number[]>;
-  const entries: Record<string, number[]> = {};
-  for (const [url, value] of Object.entries(raw)) {
-    // Older builds stored a single timestamp per URL.
-    const live = (Array.isArray(value) ? value : [value]).filter(
-      (at) => typeof at === 'number' && now - at < SELF_CREATED_TTL,
-    );
-    if (live.length) entries[url] = live;
-  }
-  return entries;
-}
-
-export async function markSelfCreated(urls: string[]) {
-  const now = Date.now();
-  const entries = await readSelfCreated(now);
-  for (const url of urls) (entries[url] ??= []).push(now);
-  await browser.storage.session.set({ [SELF_CREATED_KEY]: entries });
-}
-
-export async function consumeSelfCreated(url: string) {
-  const entries = await readSelfCreated(Date.now());
-  const list = entries[url];
-  if (!list?.length) return false;
-  list.shift();
-  if (!list.length) delete entries[url];
-  await browser.storage.session.set({ [SELF_CREATED_KEY]: entries });
-  return true;
-}
+// Auto-sort bypass marks live in ./self-created (owned by the service worker).
+export { consumeSelfCreated, markSelfCreated } from './self-created';
 
 // ── Misc helpers ─────────────────────────────────────────────────────────────
 

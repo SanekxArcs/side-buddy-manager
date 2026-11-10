@@ -40,21 +40,53 @@ const page = z.object({
   project: z.string().max(12000).optional(),
   projectId: z.string().max(128).optional(),
 });
+const interval = page.extend({
+  id: z.string().min(1).max(256),
+  visitId: z.string().max(256),
+  day,
+  start: time,
+  end: time,
+  timezone: z.string().max(256),
+});
+const hopEnd = z
+  .object({
+    tabId: z.number().int(),
+    url: z.string().max(MAX_URL_CHARS),
+    title: z.string().max(1000),
+    domain: z.string().max(253),
+    workspace: z.string().max(1000),
+  })
+  .strict();
+/** Format version 3 added `hops` and `ambient`; version 2 files have neither. */
+export const FULL_BACKUP_VERSION = 3;
 export const activityBackupSchema = z
   .object({
     settings: trackerSettingsSchema.strict(),
     rules: z.array(activityRuleSchema.strict()).max(200),
     intervals: z
       .array(
-        page
-          .extend({
+        interval.strict().refine((r) => r.end >= r.start, 'Invalid activity interval.'),
+      )
+      .max(2000000),
+    hops: z
+      .array(
+        z
+          .object({
             id: z.string().min(1).max(256),
-            visitId: z.string().max(256),
             day,
-            start: time,
-            end: time,
-            timezone: z.string().max(256),
+            at: time,
+            kind: z.enum(['link', 'opened', 'switch', 'typed', 'search', 'bookmark', 'back']),
+            from: hopEnd.nullable(),
+            to: hopEnd,
+            gap: z.number().finite().nonnegative().optional(),
           })
+          .strict(),
+      )
+      .max(2000000),
+    ambient: z
+      .array(
+        interval
+          .extend({ reason: z.enum(['audio', 'visible']) })
           .strict()
           .refine((r) => r.end >= r.start, 'Invalid activity interval.'),
       )
@@ -79,7 +111,10 @@ export const activityBackupSchema = z
       .max(50000),
   })
   .strict();
-export type ActivityBackup = z.infer<typeof activityBackupSchema>;
+type ActivityBackupV3 = z.infer<typeof activityBackupSchema>;
+/** Format 2 files, and partial reads, have no `hops` or `ambient`: keep the local rows. */
+export type ActivityBackup = Omit<ActivityBackupV3, 'hops' | 'ambient'> &
+  Partial<Pick<ActivityBackupV3, 'hops' | 'ambient'>>;
 export const preferencesSchema = z
   .object({
     theme: z.enum(themeIds),
@@ -114,7 +149,7 @@ const settingsSchema = z
 export const fullBackupSchema = z
   .object({
     kind: z.literal('nested-tabs-full-backup'),
-    formatVersion: z.literal(2),
+    formatVersion: z.literal(FULL_BACKUP_VERSION),
     appVersion: z.string().max(100),
     createdAt: time,
     includesApiKey: z.boolean(),
@@ -133,7 +168,15 @@ export const fullBackupSchema = z
     activity: activityBackupSchema,
   })
   .strict();
-export type FullBackup = z.infer<typeof fullBackupSchema>;
+/** Read-only: files written before path and background history joined the backup. */
+const fullBackupV2Schema = fullBackupSchema.extend({
+  formatVersion: z.literal(2),
+  activity: activityBackupSchema.omit({ hops: true, ambient: true }),
+});
+export type FullBackup = Omit<z.infer<typeof fullBackupSchema>, 'formatVersion' | 'activity'> & {
+  formatVersion: 2 | typeof FULL_BACKUP_VERSION;
+  activity: ActivityBackup;
+};
 function unique(values: string[], message: string) {
   if (new Set(values).size !== values.length) throw Error(message);
 }
@@ -141,7 +184,9 @@ function unique(values: string[], message: string) {
 export function parseFullBackup(text: string, bytes?: number): FullBackup {
   if ((bytes ?? new TextEncoder().encode(text).byteLength) > MAX_FULL_BACKUP_BYTES)
     throw Error('Full backup exceeds 256 MB.');
-  const data = fullBackupSchema.parse(JSON.parse(text)),
+  const raw: unknown = JSON.parse(text),
+    v2 = (raw as { formatVersion?: unknown } | null)?.formatVersion === 2;
+  const data: FullBackup = (v2 ? fullBackupV2Schema : fullBackupSchema).parse(raw),
     library = data.library;
   validateTree(library.nodes, library.rules, library.statuses);
   if (!library.nodes.some((n) => n.id === 'inbox' && n.type === 'workspace'))
@@ -171,6 +216,14 @@ export function parseFullBackup(text: string, bytes?: number): FullBackup {
     throw Error('Invalid open tab references.');
   unique(
     data.activity.intervals.map((r) => r.id),
+    'Duplicate activity IDs in full backup.',
+  );
+  unique(
+    (data.activity.hops ?? []).map((r) => r.id),
+    'Duplicate activity IDs in full backup.',
+  );
+  unique(
+    (data.activity.ambient ?? []).map((r) => r.id),
     'Duplicate activity IDs in full backup.',
   );
   unique(

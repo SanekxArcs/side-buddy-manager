@@ -227,7 +227,11 @@ describe('explicit UI localization', () => {
       (f) => /\.tsx?$/.test(f) && !f.endsWith('.d.ts') && f !== 'lib/locales.ts',
     );
     const missing = new Set<string>();
-    const strict = new Set(['components/bookmarks/SiteCheckPage.tsx', 'lib/bookmarks/site-check.ts']);
+    const strict = new Set([
+      'components/bookmarks/SiteCheckPage.tsx',
+      'lib/bookmarks/site-check.ts',
+      'lib/context-menus.ts',
+    ]);
     const dynamic: string[] = [];
     for (const file of files) {
       const sf = ts.createSourceFile(

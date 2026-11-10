@@ -48,6 +48,8 @@ type Props = {
   onRecovery: () => void;
   /** The panel's error banner, shown here because the full-screen dialog covers it. */
   error?: React.ReactNode;
+  /** Shows a message in the panel's error banner (the `error` above). */
+  onError?: (message: string) => void;
 };
 /** Sections grouped by what they are about; the narrow panel shows them as one row of chips. */
 const groups = [
@@ -218,6 +220,17 @@ export function GeneralSettings(props: Props) {
     action();
   };
   const mediaControls = useMediaControls();
+  const setError = (message: string) => props.onError?.(message);
+  const changeMediaControls = async (value: boolean) => {
+    try {
+      // False only when Chrome's site-access prompt was declined; the switch stays off.
+      if (value && !(await setMediaControls(value)))
+        setError('Media controls stay off because Chrome did not grant access to sites.');
+      else if (!value) await setMediaControls(value);
+    } catch {
+      setError('Could not change Media controls. Please try again.');
+    }
+  };
   const preference = async (patch: Extract<Command, { type: 'preferences' }>) => {
     setSaving(true);
     try {
@@ -675,7 +688,7 @@ export function GeneralSettings(props: Props) {
                       <Switch
                         id="settings-media-controls"
                         checked={mediaControls}
-                        onCheckedChange={(value) => void setMediaControls(value).catch(() => {})}
+                        onCheckedChange={(value) => void changeMediaControls(value)}
                       />
                     }
                   />

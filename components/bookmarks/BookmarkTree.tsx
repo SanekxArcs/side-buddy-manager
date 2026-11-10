@@ -24,7 +24,11 @@ import {
   X,
 } from 'lucide-react';
 import type { BookmarkIndex } from '../../lib/bookmarks/bookmarks';
-import { activeBookmarkableTab, createBookmark, isBookmarkable } from '../../lib/bookmarks/bookmarks';
+import {
+  activeBookmarkableTab,
+  createBookmark,
+  isBookmarkable,
+} from '../../lib/bookmarks/bookmarks';
 import {
   bookmarksInScope,
   deleteNodes,
@@ -54,10 +58,12 @@ import { Popover, PopoverAnchor, PopoverContent } from '../ui/popover';
 import { IconButton } from '../CompactControls';
 import { FolderGlyph } from '../TreeRow';
 import { TreeLines, rowIndent, treeGuides } from '../TreeLines';
-import { AnimatePresence, ListItem } from '../motion';
+import { WindowedList } from '../WindowedList';
 import { cn } from '../../lib/utils';
 import { errorOf, t } from '../../lib/i18n';
 
+/** Above this many rows the tree renders only what is near the viewport, without motion. */
+const BOOKMARK_WINDOW_THRESHOLD = 200;
 const MIME = 'application/x-nested-bookmarks';
 const EXPANDED_KEY = 'nested-bookmark-expanded';
 type Drop = { id: string; mode: 'inside' | 'before' | 'after' };
@@ -120,7 +126,9 @@ function Highlighted({ text, query }: { text: string; query: string }) {
   return (
     <>
       {text.slice(0, at)}
-      <mark className="rounded-sm bg-primary/20 px-0.5 text-foreground">{text.slice(at, at + query.length)}</mark>
+      <mark className="rounded-sm bg-primary/20 px-0.5 text-foreground">
+        {text.slice(at, at + query.length)}
+      </mark>
       {text.slice(at + query.length)}
     </>
   );
@@ -157,6 +165,10 @@ export function BookmarkTree({
   const [drop, setDrop] = useState<Drop>();
   const [menu, setMenu] = useState<Menu>();
   const tree = useRef<HTMLDivElement>(null);
+  /** A row to scroll into the window when it is not rendered (large, windowed trees). */
+  const [reveal, setReveal] = useState<{ id: string; token: string }>();
+  /** Focus waiting for that row to render. */
+  const pendingFocus = useRef<string>(undefined);
   const menuRef = useRef<HTMLDivElement>(null);
   const openTabs = useOpenTabs();
   const current = useActiveTab();
@@ -356,11 +368,29 @@ export function BookmarkTree({
     }
   };
 
+  const rowElement = (id: string) =>
+    tree.current?.querySelector<HTMLElement>(`[data-bookmark-row="${CSS.escape(id)}"]`);
   const focusRow = (id: string | undefined) => {
     if (!id) return;
     setFocus(id);
-    tree.current?.querySelector<HTMLElement>(`[data-bookmark-row="${CSS.escape(id)}"]`)?.focus();
+    const element = rowElement(id);
+    if (element) {
+      pendingFocus.current = undefined;
+      element.focus();
+      return;
+    }
+    // Windowed out: scroll it in, then focus it once it renders.
+    pendingFocus.current = id;
+    setReveal({ id, token: String(performance.now()) });
   };
+  useEffect(() => {
+    const id = pendingFocus.current;
+    const element = id && rowElement(id);
+    if (!element) return;
+    pendingFocus.current = undefined;
+    element.focus();
+    setReveal(undefined);
+  });
   const onKey = (e: React.KeyboardEvent, row: TreeRow) => {
     const real = rows.filter((r) => r.kind !== 'empty');
     const at = real.findIndex((r) => r.id === row.id);
@@ -408,6 +438,284 @@ export function BookmarkTree({
         ? [menuRow.id]
         : [];
   const tabFocus = focus && rows.some((r) => r.id === focus) ? focus : rows[0]?.id;
+
+  const renderRow = (row: TreeRow) => {
+    if (row.kind === 'empty')
+      return (
+        <div
+          className="relative flex min-h-7 flex-wrap items-center gap-x-1.5 gap-y-0.5 py-0.5 text-[11px] text-muted-foreground"
+          style={{ paddingLeft: rowIndent(row.depth) + 20 }}
+        >
+          <TreeLines guide={guides.get(row.id)} long />
+          <span className="italic">{t('Empty folder')}</span>
+          {canAddInto(row.parentId!) && (
+            <button
+              type="button"
+              className="menu-chip menu-chip-quiet max-w-full"
+              onClick={() => void saveCurrentHere(row.parentId!)}
+            >
+              <BookmarkPlus />
+              {t('Save current page here')}
+            </button>
+          )}
+        </div>
+      );
+    const writable = isWritable(index, row.id);
+    const folder = row.kind === 'folder';
+    const isOpen = folder && (expanded.has(row.id) || !!query);
+    const tab = row.url ? openTabs.get(row.url) : undefined;
+    const here = !!row.url && current?.url === row.url;
+    const over = drop?.id === row.id ? drop.mode : undefined;
+    const checked = selected.has(row.id);
+    return (
+      <div
+        role="treeitem"
+        tabIndex={row.id === tabFocus ? 0 : -1}
+        aria-level={row.depth + 1}
+        aria-selected={checked}
+        aria-expanded={folder ? isOpen : undefined}
+        aria-label={row.title || row.url}
+        data-bookmark-row={row.id}
+        className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+        onFocus={(e) => {
+          if (e.target === e.currentTarget) setFocus(row.id);
+        }}
+        onKeyDown={(e) => {
+          if (e.target === e.currentTarget) onKey(e, row);
+        }}
+      >
+        <div
+          draggable={writable && !busy}
+          onDragStart={(e) => {
+            e.dataTransfer.setData(MIME, JSON.stringify(checked ? selectedIds : [row.id]));
+            if (row.url) e.dataTransfer.setData('text/uri-list', row.url);
+            e.dataTransfer.effectAllowed = 'copyMove';
+          }}
+          onDragEnd={() => setDrop(undefined)}
+          onDragOver={(e) => {
+            const ours = e.dataTransfer.types.includes(MIME);
+            if (!ours && !e.dataTransfer.types.includes('text/uri-list')) return;
+            if (!ordered && !folder) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = ours ? 'move' : 'copy';
+            const rect = e.currentTarget.getBoundingClientRect();
+            const y = (e.clientY - rect.top) / rect.height;
+            const mode = !ordered
+              ? 'inside'
+              : folder && y > 0.25 && y < 0.75
+                ? 'inside'
+                : y < 0.5
+                  ? 'before'
+                  : 'after';
+            if (over !== mode || drop?.id !== row.id) setDrop({ id: row.id, mode });
+          }}
+          onDragLeave={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node))
+              setDrop((d) => (d?.id === row.id ? undefined : d));
+          }}
+          onDrop={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            dropInto(e, row);
+          }}
+          onContextMenu={(e) => {
+            e.preventDefault();
+            setFocus(row.id);
+            if (folder) setLastFolder(row.id);
+            setMenu({ id: row.id, x: e.clientX, y: e.clientY, element: e.currentTarget });
+          }}
+          onAuxClick={(e) => {
+            if (e.button === 1 && row.url) {
+              e.preventDefault();
+              void open(row.url, 'background');
+            }
+          }}
+          onClick={(e) => {
+            if ((e.target as Element).closest('button:not([data-row-main]),input')) return;
+            setFocus(row.id);
+            if (selectionMode && writable) {
+              choose(row.id, e.shiftKey);
+              return;
+            }
+            // Outside selection mode Ctrl/Cmd keeps the browser habit of opening in the background.
+            if ((e.ctrlKey || e.metaKey) && row.url) {
+              void open(row.url, 'background');
+              return;
+            }
+            if (row.url) void open(row.url).catch((error) => toast.error(errorOf(error)));
+            else {
+              setLastFolder(row.id);
+              toggle(row.id);
+            }
+          }}
+          className={cn(
+            'tree-row group select-none',
+            folder && isOpen && 'open-folder',
+            (checked || menu?.id === row.id) && 'selected',
+            here && 'active-tab',
+            over === 'inside' && 'drop-in',
+          )}
+          style={{ paddingLeft: rowIndent(row.depth) }}
+        >
+          <TreeLines guide={guides.get(row.id)} long={!folder} />
+          {over === 'before' && (
+            <span className="pointer-events-none absolute -top-px right-0 left-0 z-20 h-0.5 rounded bg-primary" />
+          )}
+          {over === 'after' && (
+            <span className="pointer-events-none absolute right-0 -bottom-px left-0 z-20 h-0.5 rounded bg-primary" />
+          )}
+          {(selectionMode || selected.size > 0) && writable && (
+            <label className="-ml-0.5 flex h-7 w-5 shrink-0 items-center justify-center">
+              <input
+                type="checkbox"
+                aria-label={t('Select {0}', [row.title])}
+                checked={checked}
+                onChange={() => choose(row.id)}
+                className="size-3.5 accent-primary"
+                tabIndex={-1}
+              />
+            </label>
+          )}
+          {folder ? (
+            <button
+              type="button"
+              tabIndex={-1}
+              className="-ml-0.5 flex h-7 w-5 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 hover:text-foreground"
+              aria-label={isOpen ? t('Collapse folder') : t('Expand folder')}
+              onClick={() => {
+                setLastFolder(row.id);
+                toggle(row.id);
+              }}
+            >
+              <ChevronRight
+                className={cn('size-3 transition-transform duration-150', isOpen && 'rotate-90')}
+              />
+            </button>
+          ) : (
+            !(selectionMode || selected.size > 0) && (
+              <span aria-hidden="true" className="-ml-0.5 w-5 shrink-0" />
+            )
+          )}
+          <button
+            type="button"
+            data-row-main
+            tabIndex={-1}
+            title={row.url ?? index.folderById.get(row.id)?.path}
+            className={cn(
+              'row-title',
+              folder
+                ? 'font-medium text-foreground'
+                : tab
+                  ? 'text-foreground'
+                  : 'text-foreground/85',
+            )}
+          >
+            {folder ? (
+              <span className="flex h-4 min-w-4 shrink-0 items-center justify-center">
+                <FolderGlyph
+                  color="var(--primary)"
+                  count={row.total}
+                  title={t('{0} bookmarks', [row.total])}
+                />
+              </span>
+            ) : (
+              <span
+                className="relative mr-0.5 flex size-4 shrink-0 items-center justify-center"
+                title={tab ? t('Open in a tab · click to switch') : undefined}
+              >
+                <Favicon url={row.url!} size={14} />
+                {tab && (
+                  <span className="absolute -right-0.5 -bottom-0.5 size-1.5 rounded-full border border-background bg-primary" />
+                )}
+              </span>
+            )}
+            <span className="truncate">
+              <Highlighted text={row.title || row.url || ''} query={query} />
+            </span>
+          </button>
+          <span
+            data-row-actions
+            className={cn(
+              'row-actions flex shrink-0 items-center',
+              menu?.id === row.id && 'row-actions-open',
+            )}
+          >
+            {row.url && /^https?:\/\//i.test(row.url) && (
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                tabIndex={-1}
+                aria-label={t('Snapshots for {0}', [row.title])}
+                title={t('Page snapshots')}
+                onClick={() => setSnapshotPage({ id: row.id, title: row.title, url: row.url! })}
+              >
+                <Camera />
+              </Button>
+            )}
+            {(writable || (folder && canAddInto(row.id))) && (
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                tabIndex={-1}
+                disabled={busy}
+                aria-label={t('AI sort {0}', [row.title])}
+                title={t('AI sort')}
+                onClick={() => askSort(row.id)}
+              >
+                <Sparkles />
+              </Button>
+            )}
+            {folder && canAddInto(row.id) && (
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                tabIndex={-1}
+                className="text-muted-foreground hover:text-primary"
+                aria-label={t('Save current page to {0}', [row.title])}
+                title={t('Save current page here')}
+                onClick={() => void saveCurrentHere(row.id)}
+              >
+                <BookmarkPlus className="size-3.5" />
+              </Button>
+            )}
+            {row.url && (
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                tabIndex={-1}
+                className="text-muted-foreground hover:text-primary"
+                aria-label={t('Open {0} in a new tab', [row.title])}
+                title={t('Open in a background tab')}
+                onClick={() => void open(row.url!, 'background')}
+              >
+                <ArrowUpRight className="size-3.5" />
+              </Button>
+            )}
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              tabIndex={-1}
+              className="text-muted-foreground hover:text-foreground"
+              aria-label={t('Menu for {0}', [row.title])}
+              title={t('Menu for {0}', [row.title])}
+              onClick={(e) =>
+                setMenu(
+                  menu?.id === row.id
+                    ? undefined
+                    : {
+                        id: row.id,
+                        element: e.currentTarget.closest('.tree-row') as HTMLElement,
+                      },
+                )
+              }
+            >
+              <MoreHorizontal className="size-3.5" />
+            </Button>
+          </span>
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div
@@ -485,7 +793,11 @@ export function BookmarkTree({
       {query ? (
         <p className="flex shrink-0 items-center gap-2 px-2 pb-1.5 text-[11px] text-muted-foreground">
           <span>{t('{0} matches', [rows.filter((r) => r.kind !== 'empty').length])}</span>
-          <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => setQuery('')}>
+          <button
+            type="button"
+            className="underline underline-offset-2 hover:text-foreground"
+            onClick={() => setQuery('')}
+          >
             {t('Clear filter')}
           </button>
         </p>
@@ -552,6 +864,7 @@ export function BookmarkTree({
       )}
       <div
         ref={tree}
+        data-bookmark-tree-scroll
         className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-1 pb-2"
         role="tree"
         aria-label={t('Bookmarks tree')}
@@ -562,298 +875,15 @@ export function BookmarkTree({
             {query ? t('No bookmarks match “{0}”.', [query]) : t('No bookmarks found.')}
           </p>
         )}
-        <AnimatePresence initial={false}>
-          {rows.map((row) => {
-            if (row.kind === 'empty')
-              return (
-                <ListItem key={row.id}>
-                  <div
-                    className="relative flex min-h-7 flex-wrap items-center gap-x-1.5 gap-y-0.5 py-0.5 text-[11px] text-muted-foreground"
-                    style={{ paddingLeft: rowIndent(row.depth) + 20 }}
-                  >
-                    <TreeLines guide={guides.get(row.id)} long />
-                    <span className="italic">{t('Empty folder')}</span>
-                    {canAddInto(row.parentId!) && (
-                      <button
-                        type="button"
-                        className="menu-chip menu-chip-quiet max-w-full"
-                        onClick={() => void saveCurrentHere(row.parentId!)}
-                      >
-                        <BookmarkPlus />
-                        {t('Save current page here')}
-                      </button>
-                    )}
-                  </div>
-                </ListItem>
-              );
-            const writable = isWritable(index, row.id);
-            const folder = row.kind === 'folder';
-            const isOpen = folder && (expanded.has(row.id) || !!query);
-            const tab = row.url ? openTabs.get(row.url) : undefined;
-            const here = !!row.url && current?.url === row.url;
-            const over = drop?.id === row.id ? drop.mode : undefined;
-            const checked = selected.has(row.id);
-            return (
-              <ListItem key={row.id}>
-                <div
-                  role="treeitem"
-                  tabIndex={row.id === tabFocus ? 0 : -1}
-                  aria-level={row.depth + 1}
-                  aria-selected={checked}
-                  aria-expanded={folder ? isOpen : undefined}
-                  aria-label={row.title || row.url}
-                  data-bookmark-row={row.id}
-                  className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-                  onFocus={(e) => {
-                    if (e.target === e.currentTarget) setFocus(row.id);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.target === e.currentTarget) onKey(e, row);
-                  }}
-                >
-                  <div
-                    draggable={writable && !busy}
-                    onDragStart={(e) => {
-                      e.dataTransfer.setData(
-                        MIME,
-                        JSON.stringify(checked ? selectedIds : [row.id]),
-                      );
-                      if (row.url) e.dataTransfer.setData('text/uri-list', row.url);
-                      e.dataTransfer.effectAllowed = 'copyMove';
-                    }}
-                    onDragEnd={() => setDrop(undefined)}
-                    onDragOver={(e) => {
-                      const ours = e.dataTransfer.types.includes(MIME);
-                      if (!ours && !e.dataTransfer.types.includes('text/uri-list')) return;
-                      if (!ordered && !folder) return;
-                      e.preventDefault();
-                      e.dataTransfer.dropEffect = ours ? 'move' : 'copy';
-                      const rect = e.currentTarget.getBoundingClientRect();
-                      const y = (e.clientY - rect.top) / rect.height;
-                      const mode = !ordered
-                        ? 'inside'
-                        : folder && y > 0.25 && y < 0.75
-                          ? 'inside'
-                          : y < 0.5
-                            ? 'before'
-                            : 'after';
-                      if (over !== mode || drop?.id !== row.id) setDrop({ id: row.id, mode });
-                    }}
-                    onDragLeave={(e) => {
-                      if (!e.currentTarget.contains(e.relatedTarget as Node))
-                        setDrop((d) => (d?.id === row.id ? undefined : d));
-                    }}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      dropInto(e, row);
-                    }}
-                    onContextMenu={(e) => {
-                      e.preventDefault();
-                      setFocus(row.id);
-                      if (folder) setLastFolder(row.id);
-                      setMenu({ id: row.id, x: e.clientX, y: e.clientY, element: e.currentTarget });
-                    }}
-                    onAuxClick={(e) => {
-                      if (e.button === 1 && row.url) {
-                        e.preventDefault();
-                        void open(row.url, 'background');
-                      }
-                    }}
-                    onClick={(e) => {
-                      if ((e.target as Element).closest('button:not([data-row-main]),input'))
-                        return;
-                      setFocus(row.id);
-                      if (selectionMode && writable) {
-                        choose(row.id, e.shiftKey);
-                        return;
-                      }
-                      // Outside selection mode Ctrl/Cmd keeps the browser habit of opening in the background.
-                      if ((e.ctrlKey || e.metaKey) && row.url) {
-                        void open(row.url, 'background');
-                        return;
-                      }
-                      if (row.url) void open(row.url).catch((error) => toast.error(errorOf(error)));
-                      else {
-                        setLastFolder(row.id);
-                        toggle(row.id);
-                      }
-                    }}
-                    className={cn(
-                      'tree-row group select-none',
-                      folder && isOpen && 'open-folder',
-                      (checked || menu?.id === row.id) && 'selected',
-                      here && 'active-tab',
-                      over === 'inside' && 'drop-in',
-                    )}
-                    style={{ paddingLeft: rowIndent(row.depth) }}
-                  >
-                    <TreeLines guide={guides.get(row.id)} long={!folder} />
-                    {over === 'before' && (
-                      <span className="pointer-events-none absolute -top-px right-0 left-0 z-20 h-0.5 rounded bg-primary" />
-                    )}
-                    {over === 'after' && (
-                      <span className="pointer-events-none absolute right-0 -bottom-px left-0 z-20 h-0.5 rounded bg-primary" />
-                    )}
-                    {(selectionMode || selected.size > 0) && writable && (
-                      <label className="-ml-0.5 flex h-7 w-5 shrink-0 items-center justify-center">
-                        <input
-                          type="checkbox"
-                          aria-label={t('Select {0}', [row.title])}
-                          checked={checked}
-                          onChange={() => choose(row.id)}
-                          className="size-3.5 accent-primary"
-                          tabIndex={-1}
-                        />
-                      </label>
-                    )}
-                    {folder ? (
-                      <button
-                        type="button"
-                        tabIndex={-1}
-                        className="-ml-0.5 flex h-7 w-5 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 hover:text-foreground"
-                        aria-label={isOpen ? t('Collapse folder') : t('Expand folder')}
-                        onClick={() => {
-                          setLastFolder(row.id);
-                          toggle(row.id);
-                        }}
-                      >
-                        <ChevronRight
-                          className={cn(
-                            'size-3 transition-transform duration-150',
-                            isOpen && 'rotate-90',
-                          )}
-                        />
-                      </button>
-                    ) : (
-                      !(selectionMode || selected.size > 0) && (
-                        <span aria-hidden="true" className="-ml-0.5 w-5 shrink-0" />
-                      )
-                    )}
-                    <button
-                      type="button"
-                      data-row-main
-                      tabIndex={-1}
-                      title={row.url ?? index.folderById.get(row.id)?.path}
-                      className={cn(
-                        'row-title',
-                        folder
-                          ? 'font-medium text-foreground'
-                          : tab
-                            ? 'text-foreground'
-                            : 'text-foreground/85',
-                      )}
-                    >
-                      {folder ? (
-                        <span className="flex h-4 min-w-4 shrink-0 items-center justify-center">
-                          <FolderGlyph
-                            color="var(--primary)"
-                            count={row.total}
-                            title={t('{0} bookmarks', [row.total])}
-                          />
-                        </span>
-                      ) : (
-                        <span
-                          className="relative mr-0.5 flex size-4 shrink-0 items-center justify-center"
-                          title={tab ? t('Open in a tab · click to switch') : undefined}
-                        >
-                          <Favicon url={row.url!} size={14} />
-                          {tab && (
-                            <span className="absolute -right-0.5 -bottom-0.5 size-1.5 rounded-full border border-background bg-primary" />
-                          )}
-                        </span>
-                      )}
-                      <span className="truncate">
-                        <Highlighted text={row.title || row.url || ''} query={query} />
-                      </span>
-                    </button>
-                    <span
-                      data-row-actions
-                      className={cn(
-                        'row-actions flex shrink-0 items-center',
-                        menu?.id === row.id && 'row-actions-open',
-                      )}
-                    >
-                      {row.url && /^https?:\/\//i.test(row.url) && (
-                        <Button
-                          variant="ghost"
-                          size="icon-xs"
-                          tabIndex={-1}
-                          aria-label={t('Snapshots for {0}', [row.title])}
-                          title={t('Page snapshots')}
-                          onClick={() =>
-                            setSnapshotPage({ id: row.id, title: row.title, url: row.url! })
-                          }
-                        >
-                          <Camera />
-                        </Button>
-                      )}
-                      {(writable || (folder && canAddInto(row.id))) && (
-                        <Button
-                          variant="ghost"
-                          size="icon-xs"
-                          tabIndex={-1}
-                          disabled={busy}
-                          aria-label={t('AI sort {0}', [row.title])}
-                          title={t('AI sort')}
-                          onClick={() => askSort(row.id)}
-                        >
-                          <Sparkles />
-                        </Button>
-                      )}
-                      {folder && canAddInto(row.id) && (
-                        <Button
-                          variant="ghost"
-                          size="icon-xs"
-                          tabIndex={-1}
-                          className="text-muted-foreground hover:text-primary"
-                          aria-label={t('Save current page to {0}', [row.title])}
-                          title={t('Save current page here')}
-                          onClick={() => void saveCurrentHere(row.id)}
-                        >
-                          <BookmarkPlus className="size-3.5" />
-                        </Button>
-                      )}
-                      {row.url && (
-                        <Button
-                          variant="ghost"
-                          size="icon-xs"
-                          tabIndex={-1}
-                          className="text-muted-foreground hover:text-primary"
-                          aria-label={t('Open {0} in a new tab', [row.title])}
-                          title={t('Open in a background tab')}
-                          onClick={() => void open(row.url!, 'background')}
-                        >
-                          <ArrowUpRight className="size-3.5" />
-                        </Button>
-                      )}
-                      <Button
-                        variant="ghost"
-                        size="icon-xs"
-                        tabIndex={-1}
-                        className="text-muted-foreground hover:text-foreground"
-                        aria-label={t('Menu for {0}', [row.title])}
-                        title={t('Menu for {0}', [row.title])}
-                        onClick={(e) =>
-                          setMenu(
-                            menu?.id === row.id
-                              ? undefined
-                              : {
-                                  id: row.id,
-                                  element: e.currentTarget.closest('.tree-row') as HTMLElement,
-                                },
-                          )
-                        }
-                      >
-                        <MoreHorizontal className="size-3.5" />
-                      </Button>
-                    </span>
-                  </div>
-                </div>
-              </ListItem>
-            );
-          })}
-        </AnimatePresence>
+        <WindowedList
+          items={rows}
+          itemKey={(row) => row.id}
+          render={renderRow}
+          threshold={BOOKMARK_WINDOW_THRESHOLD}
+          scrollParent="[data-bookmark-tree-scroll]"
+          focusKey={reveal?.id}
+          focusToken={reveal?.token}
+        />
       </div>
 
       <Popover
@@ -887,7 +917,9 @@ export function BookmarkTree({
             onKeyDown={(e) => {
               if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
               const items = [
-                ...(menuRef.current?.querySelectorAll<HTMLElement>('.menu-action:not([disabled])') ?? []),
+                ...(menuRef.current?.querySelectorAll<HTMLElement>(
+                  '.menu-action:not([disabled])',
+                ) ?? []),
               ];
               if (!items.length) return;
               e.preventDefault();

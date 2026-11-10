@@ -1,4 +1,5 @@
-import { createBookmark, loadIndex, markSelfCreated, type BookmarkIndex } from './bookmarks';
+import { createBookmark, loadIndex, type BookmarkIndex } from './bookmarks';
+import { tryMarkSelfCreated } from './self-created';
 type Node = chrome.bookmarks.BookmarkTreeNode;
 export function isWritable(index: BookmarkIndex, id: string) {
   const folder = index.folderById.get(id);
@@ -112,7 +113,8 @@ export async function deleteNodes(ids: string[]) {
       for (const child of node.children ?? []) collect(child);
     };
     nodes.forEach(collect);
-    if (urls.length) await markSelfCreated(urls);
+    // Best effort: a failed mark must not stop the bookmarks from coming back.
+    if (urls.length) await tryMarkSelfCreated(urls);
     const create = async (node: Node, parentId: string, index?: number) => {
       const created = await chrome.bookmarks.create({
         parentId,
