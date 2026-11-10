@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.40 — 2026-11-10
+
+- **Site check wording:** the results guide now names the **Позначити як справну** / **Oznacz jako sprawną** button instead of "Mark as fine", and a few Ukrainian and Polish descriptions read more naturally. The Polish text no longer assumes a male reader.
+- **Dates in your language:** the "Last checked" time and the progress counter follow the interface language instead of the browser locale.
+- **Guard against English fallbacks:** the translation test now covers the site check and fails if its text is built from variables, so missing translations are caught before release.
+
 ## 0.8.39 — 2026-11-10
 
 - **Site check fully translated:** the "Problems" filter, every filter description and empty-list message, and the one-line hint under each problem link are now in Ukrainian and Polish too. The delete prompt names the list in your language.

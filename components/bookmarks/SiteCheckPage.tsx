@@ -1,4 +1,4 @@
-import { t } from '../../lib/i18n';
+import { readLanguage, t } from '../../lib/i18n';
 import { useEffect, useMemo, useState } from 'react';
 import { Activity, CheckCircle2, ExternalLink, House, Info, RotateCw, ShieldCheck, Square, Trash2, Undo2, X } from 'lucide-react';
 import { closeReviewTabs, openForReview, useReviewTabs } from '../../lib/bookmarks/review-tabs';
@@ -28,17 +28,46 @@ import {
   type SiteReport,
   type Verdict,
 } from '../../lib/bookmarks/site-check';
-import { plural } from '../../lib/bookmarks/utils';
 
-type Filter = 'problems' | 'moved' | 'down' | 'ok' | 'unchecked';
+const FILTER_KEYS = ['problems', 'moved', 'down', 'ok', 'unchecked'] as const;
 
-const FILTERS: Record<Filter, { label: string; description: string; empty: string }> = {
-  problems: { label: 'Problems', description: 'Every link that failed. Check them yourself, or trust the result and delete.', empty: 'Every checked link still works.' },
-  moved: { label: 'Page changed', description: 'The site responds, but this exact page doesn’t, or it redirects to the home page.', empty: 'No moved or removed pages.' },
-  down: { label: 'Site down', description: 'Neither the page nor its domain responds.', empty: 'Every site responds.' },
-  ok: { label: 'Alive', description: 'The page loads, or you marked it as fine.', empty: 'Nothing here yet.' },
-  unchecked: { label: 'Not checked', description: 'New since the last check, or not a web link (file:, javascript: and so on).', empty: 'Every bookmark has been checked.' },
-};
+type Filter = (typeof FILTER_KEYS)[number];
+
+/** Filter texts, computed at render time so a language switch applies. */
+function filterText(f: Filter): { label: string; description: string; empty: string } {
+  switch (f) {
+    case 'problems':
+      return {
+        label: t('Problems'),
+        description: t('Every link that failed. Check them yourself, or trust the result and delete.'),
+        empty: t('Every checked link still works.'),
+      };
+    case 'moved':
+      return {
+        label: t('Page changed'),
+        description: t('The site responds, but this exact page doesn’t, or it redirects to the home page.'),
+        empty: t('No moved or removed pages.'),
+      };
+    case 'down':
+      return {
+        label: t('Site down'),
+        description: t('Neither the page nor its domain responds.'),
+        empty: t('Every site responds.'),
+      };
+    case 'ok':
+      return {
+        label: t('Alive'),
+        description: t('The page loads, or you marked it as fine.'),
+        empty: t('Nothing here yet.'),
+      };
+    case 'unchecked':
+      return {
+        label: t('Not checked'),
+        description: t('New since the last check, or not a web link (file:, javascript: and so on).'),
+        empty: t('Every bookmark has been checked.'),
+      };
+  }
+}
 
 const PAGE_SIZE = 100;
 
@@ -215,7 +244,7 @@ export function SiteCheckPage({ index }: { index: BookmarkIndex }) {
               <Segmented
                 value={filter}
                 onChange={setFilter}
-                options={(Object.keys(FILTERS) as Filter[]).map((f) => ({ value: f, label: `${t(FILTERS[f].label)} · ${counts[f]}` }))}
+                options={FILTER_KEYS.map((f) => ({ value: f, label: `${filterText(f).label} · ${counts[f]}` }))}
               />
               <Button
                 size="sm"
@@ -233,7 +262,7 @@ export function SiteCheckPage({ index }: { index: BookmarkIndex }) {
                 </Button>
               )}
             </div>
-            <p className="mb-3 text-xs text-muted-foreground">{t(FILTERS[filter].description)}</p>
+            <p className="mb-3 text-xs text-muted-foreground">{filterText(filter).description}</p>
 
             {visible.length ? (
               <div className="overflow-hidden rounded-xl border border-border">
@@ -275,11 +304,11 @@ export function SiteCheckPage({ index }: { index: BookmarkIndex }) {
                 <EmptyState
                   className="py-16"
                   icon={<CheckCircle2 />}
-                  title={t('No bookmarks in “{0}”', [t(FILTERS[filter].label)])}
+                  title={t('No bookmarks in “{0}”', [filterText(filter).label])}
                 >
                   {checker.running
                     ? t('Results appear here as the check runs.')
-                    : t(FILTERS[filter].empty)}
+                    : filterText(filter).empty}
                 </EmptyState>
               </div>
             )}
@@ -299,7 +328,7 @@ export function SiteCheckPage({ index }: { index: BookmarkIndex }) {
           selectedRows.length
             ? t('The selected bookmarks will be deleted. You can undo this right after.')
             : t('Everything listed under “{0}” will be deleted. You can undo this right after.', [
-                t(FILTERS[filter].label),
+                filterText(filter).label,
               ])
         }
         confirmLabel={t('Delete')}
@@ -328,8 +357,8 @@ function Toolbar({
         <div className="flex items-center gap-3">
           <p className="flex-1 text-sm">
             {t('Checking {0} of {1} links…', [
-              checker.done.toLocaleString(),
-              checker.total.toLocaleString(),
+              checker.done.toLocaleString(readLanguage()),
+              checker.total.toLocaleString(readLanguage()),
             ])}
           </p>
           <Button size="sm" onClick={stopCheck}>
@@ -347,7 +376,7 @@ function Toolbar({
     <div className="mb-4 flex flex-wrap items-center gap-2">
       <p className="mr-auto basis-full text-xs text-muted-foreground">
         {checker.finishedAt
-          ? t('Last checked {0}', [new Date(checker.finishedAt).toLocaleString()])
+          ? t('Last checked {0}', [new Date(checker.finishedAt).toLocaleString(readLanguage())])
           : t('Last check didn’t finish.')}
       </p>
       {uncheckedCheckable ? (
@@ -473,7 +502,7 @@ function ResultRow({
         {dead ? (
           <p className="mt-1 text-xs font-medium text-destructive">{t('Page and site are both unreachable — safe to delete.')}</p>
         ) : problem && report ? (
-          <p className="mt-1 text-xs text-muted-foreground">{t(verdictHint(b.url, report))}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{verdictHint(b.url, report)}</p>
         ) : null}
         {opened ? (
           <p className="mt-1 flex items-center gap-1.5 text-xs text-primary">

@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import type { Bookmark } from './bookmarks';
+import { t } from '../i18n';
 
 // Checks whether bookmarked pages still load. Every bookmark is checked twice:
 // the exact saved link and the bare domain (https://host/). When the page fails
@@ -107,10 +108,10 @@ export function verdictOf(url: string, report: SiteReport | undefined, kept: boo
 /** Explains a problem verdict in one line. */
 export function verdictHint(url: string, report: SiteReport) {
   if (report.page.status === 'alive' && redirectsHome(url, report.page)) {
-    return 'The link now redirects to the home page, so the page was probably removed or moved.';
+    return t('The link now redirects to the home page, so the page was probably removed or moved.');
   }
-  if (report.domain.status === 'alive') return 'The site responds but this page doesn’t, so it may have moved or been removed.';
-  return 'Neither the page nor the site responds. The site may be gone for good, or just temporarily down.';
+  if (report.domain.status === 'alive') return t('The site responds but this page doesn’t, so it may have moved or been removed.');
+  return t('Neither the page nor the site responds. The site may be gone for good, or just temporarily down.');
 }
 
 // ── Store ─────────────────────────────────────────────────────────────────────

@@ -206,8 +206,15 @@ describe('explicit UI localization', () => {
     const files = readdirSync('components')
       .filter((f) => f.endsWith('.tsx'))
       .map((f) => 'components/' + f);
-    files.push('components/ui/dialog.tsx', 'entrypoints/palette/main.tsx');
+    files.push(
+      'components/ui/dialog.tsx',
+      'entrypoints/palette/main.tsx',
+      'components/bookmarks/SiteCheckPage.tsx',
+      'lib/bookmarks/site-check.ts',
+    );
     const missing = new Set<string>();
+    const strict = new Set(['components/bookmarks/SiteCheckPage.tsx', 'lib/bookmarks/site-check.ts']);
+    const dynamic: string[] = [];
     for (const file of files) {
       const sf = ts.createSourceFile(
         file,
@@ -221,16 +228,26 @@ describe('explicit UI localization', () => {
           ts.isCallExpression(n) &&
           n.expression.getText(sf) === 't' &&
           n.arguments[0] &&
-          ts.isStringLiteral(n.arguments[0])
+          (ts.isStringLiteral(n.arguments[0]) || ts.isNoSubstitutionTemplateLiteral(n.arguments[0]))
         ) {
           const key = n.arguments[0].text.trim();
           if (!messages[key]) missing.add(key);
         }
+        if (
+          ts.isCallExpression(n) &&
+          n.expression.getText(sf) === 't' &&
+          n.arguments[0] &&
+          !ts.isStringLiteral(n.arguments[0]) &&
+          !ts.isNoSubstitutionTemplateLiteral(n.arguments[0]) &&
+          strict.has(file.replace(/\\/g, '/'))
+        )
+          dynamic.push(`${file}: ${n.getText(sf)}`);
         ts.forEachChild(n, visit);
       };
       visit(sf);
     }
     expect([...missing]).toEqual([]);
+    expect(dynamic).toEqual([]);
     for (const [key, values] of Object.entries(messages))
       for (const value of values)
         expect(value.match(/\{\d+\}/g) ?? []).toEqual(key.match(/\{\d+\}/g) ?? []);
