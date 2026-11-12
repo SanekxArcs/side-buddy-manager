@@ -343,6 +343,14 @@ No volume control on this page.|На цій сторінці немає керу
 Turn on Media controls in Settings for a volume bar.|Увімкніть «Керування медіа» в налаштуваннях, щоб отримати повзунок гучності.|Włącz „Sterowanie multimediami” w ustawieniach, aby mieć suwak głośności.
 Media controls stay off because Chrome did not grant access to sites.|«Керування медіа» залишається вимкненим, бо Chrome не надав доступу до сайтів.|„Sterowanie multimediami” pozostaje wyłączone, bo Chrome nie przyznał dostępu do stron.
 Could not change Media controls. Please try again.|Не вдалося змінити «Керування медіа». Спробуйте ще раз.|Nie udało się zmienić „Sterowania multimediami”. Spróbuj ponownie.
+Mute {0}|Вимкнути звук: {0}|Wycisz: {0}
+Unmute {0}|Увімкнути звук: {0}|Wyłącz wyciszenie: {0}
+Muted · stays silent until you unmute it|Звук вимкнено · вкладка мовчатиме, доки ви не ввімкнете звук|Wyciszona · pozostanie cicha, dopóki nie wyłączysz wyciszenia
+Mute this tab, even when it plays again|Вимкнути звук цієї вкладки, навіть якщо вона знову щось відтворить|Wycisz tę kartę, nawet gdy znowu zacznie odtwarzać
+Always show the sound panel|Завжди показувати панель звуку|Zawsze pokazuj panel dźwięku
+Tabs playing sound appear under the header with their controls and a mute switch, without clicking the speaker.|Вкладки зі звуком з’являються під заголовком разом із керуванням і перемикачем звуку — без кліку на динамік.|Karty z dźwiękiem pojawiają się pod nagłówkiem razem ze sterowaniem i przełącznikiem wyciszenia — bez klikania głośnika.
+The panel opens by itself as soon as a tab makes sound and closes when nothing is playing, paused or muted. Mute is Chrome’s own tab mute: the tab stays silent even if it starts playing again or reloads, until you unmute it. Play/pause, next and the volume bar need Media controls.|Панель відкривається сама, щойно якась вкладка видає звук, і ховається, коли нічого не грає, не стоїть на паузі й не вимкнено. Вимкнення звуку — це вбудоване вимкнення звуку вкладки в Chrome: вкладка мовчить, навіть якщо знову почне відтворення чи перезавантажиться, доки ви не ввімкнете звук. Для відтворення/паузи, наступного й повзунка гучності потрібне «Керування медіа».|Panel otwiera się sam, gdy tylko karta wyda dźwięk, i chowa się, gdy nic nie gra, nie jest wstrzymane ani wyciszone. Wyciszenie to wbudowane wyciszenie karty w Chrome: karta milczy, nawet gdy znowu zacznie odtwarzać lub się przeładuje, dopóki nie wyłączysz wyciszenia. Odtwarzanie/pauza, następny i suwak głośności wymagają „Sterowania multimediami”.
+Could not change the sound panel. Please try again.|Не вдалося змінити панель звуку. Спробуйте ще раз.|Nie udało się zmienić panelu dźwięku. Spróbuj ponownie.
 Still saving. Try the move again in a moment.|Ще триває збереження. Повторіть переміщення за мить.|Zapisywanie nadal trwa. Ponów przeniesienie za chwilę.
 No player found on this page.|На цій сторінці не знайдено плеєра.|Nie znaleziono odtwarzacza na tej stronie.
 This player has no next button.|У цього плеєра немає кнопки «Наступний».|Ten odtwarzacz nie ma przycisku „Następny”.
@@ -1234,6 +1242,9 @@ Agents|Агенти|Agenci
 Agent tab groups|Групи вкладок агентів|Grupy kart agentów
 Toggle agent tab groups|Показати або сховати групи вкладок агентів|Pokaż lub ukryj grupy kart agentów
 Close all agent tabs|Закрити всі вкладки агентів|Zamknij wszystkie karty agentów
+Return tabs and close {0}|Повернути вкладки й закрити {0}|Przywróć karty i zamknij {0}
+Return {0} tabs to where they were and close this agent group|Повернути вкладки ({0}) на їхні місця й закрити цю групу агента|Przywróć karty ({0}) na ich miejsca i zamknij tę grupę agenta
+Choose an agent group.|Виберіть групу агента.|Wybierz grupę agenta.
 Agent tabs closed.|Вкладки агентів закрито.|Zamknięto karty agentów.
 {0} agent tabs were closed. They are in Recently removed.|Закрито вкладок агентів: {0}. Вони в «Нещодавно видалених».|Zamknięto kart agentów: {0}. Są w „Ostatnio usuniętych”.
 Move to Agents|Перемістити до агентів|Przenieś do agentów
@@ -1241,7 +1252,7 @@ Move out of Agents|Прибрати з агентів|Zabierz z agentów
 List tab groups opened by AI agents in their own Agents section below the tree.|Показувати групи вкладок, відкриті ШІ-агентами, в окремій секції «Агенти» під деревом.|Pokazuj grupy kart otwarte przez agentów AI w osobnej sekcji „Agenci” pod drzewem.
 A Chrome tab group counts as an agent group when its name starts with an emoji, like the ✅ and ⌛ groups Claude opens. Right-click a folder to move it into or out of Agents yourself.|Група вкладок Chrome вважається агентською, якщо її назва починається з емодзі, як групи ✅ і ⌛, що їх відкриває Claude. Клацніть теку правою кнопкою, щоб самостійно перемістити її до агентів або прибрати звідти.|Grupa kart Chrome jest uznawana za grupę agenta, gdy jej nazwa zaczyna się od emoji, jak grupy ✅ i ⌛ otwierane przez Claude. Kliknij folder prawym przyciskiem, aby samodzielnie przenieść go do agentów lub z nich zabrać.
 Close idle agent groups|Закривати неактивні групи агентів|Zamykaj nieaktywne grupy agentów
-Close the tabs of an agent group once nothing changed in it for this long.|Закривати вкладки групи агента, якщо в ній нічого не змінювалося стільки часу.|Zamykaj karty grupy agenta, gdy nic się w niej nie zmieniło przez ten czas.
+Close the tabs of an agent group once nothing changed in it for this long. Tabs the agent took from your folders go back there.|Закривати вкладки групи агента, якщо в ній нічого не змінювалося стільки часу. Вкладки, які агент забрав із ваших тек, повертаються туди.|Zamykaj karty grupy agenta, gdy nic się w niej nie zmieniło przez ten czas. Karty, które agent zabrał z Twoich folderów, wracają na miejsce.
 The clock restarts whenever the agent renames the group or opens, closes or navigates a tab in it, and when you look at one of its tabs. Closed tabs go to Recently removed; saved links, tabs playing sound, tabs set to Keep open and the tab you are viewing stay. Off by default.|Відлік починається заново, коли агент перейменовує групу, відкриває, закриває чи переходить у вкладці, а також коли ви переглядаєте одну з її вкладок. Закриті вкладки потрапляють до «Нещодавно видалених»; збережені посилання, вкладки зі звуком, вкладки «Не закривати» і вкладка, яку ви переглядаєте, залишаються. Типово вимкнено.|Odliczanie zaczyna się od nowa, gdy agent zmienia nazwę grupy, otwiera, zamyka lub przechodzi na inną stronę w karcie oraz gdy oglądasz jedną z jej kart. Zamknięte karty trafiają do „Ostatnio usuniętych”; zapisane linki, karty z dźwiękiem, karty „Nie zamykaj” i oglądana karta zostają. Domyślnie wyłączone.
 Close agent groups idle for|Закривати групи агентів, неактивні протягом|Zamykaj grupy agentów nieaktywne przez
 Off|Вимкнено|Wyłączone

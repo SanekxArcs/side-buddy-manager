@@ -25,6 +25,7 @@ import {
   Plus,
   Pin,
   FolderUp,
+  Undo2,
   X,
 } from 'lucide-react';
 import { Button } from './ui/button';
@@ -102,6 +103,9 @@ type RowProps = {
   onMoveBack?: () => void;
   /** Folders: how many open tabs inside sit in other windows. */
   separated?: number;
+  /** Agent groups holding tabs an agent took from your folders: puts them back, closes the group. */
+  onReturnBorrowed?: () => void;
+  borrowed?: number;
   /** Chrome unloaded this open tab; it reloads when you switch to it. */
   sleeping?: boolean;
   /** Open tabs playing sound: this tab (0/1), or everything inside a folder. */
@@ -226,6 +230,8 @@ export function Row({
   statusTint,
   onMoveBack,
   separated = 0,
+  onReturnBorrowed,
+  borrowed = 0,
   sleeping,
   audible = 0,
   tabId,
@@ -637,6 +643,22 @@ export function Row({
                   tabIndex={tabIndex}
                 >
                   <Plus className="size-3.5" />
+                </Button>
+              )}
+              {/* An agent took tabs from your folders: send them home and close its group. */}
+              {n.type === 'folder' && onReturnBorrowed && borrowed > 0 && (
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  className="text-primary hover:text-primary"
+                  aria-label={t('Return tabs and close {0}', [n.title])}
+                  title={t('Return {0} tabs to where they were and close this agent group', [
+                    borrowed,
+                  ])}
+                  onClick={onReturnBorrowed}
+                  tabIndex={tabIndex}
+                >
+                  <Undo2 className="size-3.5" />
                 </Button>
               )}
               {/* Down = leaves Chrome into the tree; folder-up = everything back into Chrome. */}

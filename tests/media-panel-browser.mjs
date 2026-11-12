@@ -198,6 +198,43 @@ try {
     await page.screenshot({ path: process.env.MEDIA_SHOT + '/sound-list.png' });
   await page.keyboard.press('Escape');
 
+  // Settings → Always show the sound panel: the list stays open under the header, with a
+  // mute switch that mutes the Chrome tab itself, and the header speaker steps aside.
+  await behaviour();
+  await page.getByRole('switch', { name: 'Always show the sound panel' }).click();
+  await page.keyboard.press('Escape');
+  const soundPanel = page.getByRole('region', { name: 'Playing sound' });
+  await soundPanel.getByRole('slider', { name: 'Volume for Song video' }).waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Show tabs playing sound' }).count(), 0);
+  const mutedNow = async () =>
+    (await worker.evaluate((id) => chrome.tabs.get(id), tabId)).mutedInfo?.muted;
+  const until = async (want, message) => {
+    for (let i = 0; i < 50 && (await mutedNow()) !== want; i++) await page.waitForTimeout(50);
+    assert.equal(await mutedNow(), want, message);
+  };
+  // The speaker popover muted the tab earlier; the panel picks that up from Chrome.
+  const unmute = soundPanel.getByRole('button', { name: 'Unmute Song video', exact: true });
+  const mute = soundPanel.getByRole('button', { name: 'Mute Song video', exact: true });
+  await unmute.waitFor();
+  assert.equal(await unmute.getAttribute('aria-pressed'), 'true');
+  await unmute.click();
+  await until(false, 'unmuting from the panel');
+  await mute.click();
+  await until(true, 'the panel mutes the Chrome tab');
+  await unmute.waitFor();
+  if (process.env.MEDIA_SHOT)
+    await page.screenshot({
+      path: process.env.MEDIA_SHOT + '/sound-panel.png',
+      clip: { x: 0, y: 0, width: 320, height: 260 },
+    });
+  await unmute.click();
+  await until(false, 'unmuting from the panel');
+  await behaviour();
+  await page.getByRole('switch', { name: 'Always show the sound panel' }).click();
+  await page.keyboard.press('Escape');
+  await soundPanel.waitFor({ state: 'detached' });
+  await page.getByRole('button', { name: 'Show tabs playing sound' }).waitFor();
+
   // Pinned: the tile carries a speaker badge and its right-click menu opens with controls.
   const reconcile = () =>
     page.evaluate(() =>

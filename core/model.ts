@@ -40,6 +40,11 @@ export interface TreeNode {
   archived?: boolean;
   /** Folders: listed under Agents (true) or kept in the tree (false); unset follows the title. */
   agentGroup?: boolean;
+  /**
+   * Tabs an agent pulled into its Chrome group: the folder the tab came from and the
+   * entry it sat before, so closing the agent group puts the tab back instead.
+   */
+  borrowedFrom?: { parentId: string; beforeId?: string };
   autoRouteDisabled?: boolean;
   /** Parent the user dropped this tab into; with folders on top it may sit between folders there. */
   placedIn?: string;
@@ -65,6 +70,8 @@ export interface Binding {
   active?: boolean;
   discarded?: boolean;
   audible?: boolean;
+  /** Chrome's tab mute; it stays on through reloads and new playback until unmuted. */
+  muted?: boolean;
 }
 export interface FolderRule {
   id: string;

@@ -146,4 +146,104 @@ describe('agent tab groups', () => {
     expect(s.nodes.some((n) => n.title === 'Research')).toBe(true);
     expect(s.error).toBeUndefined();
   });
+
+  /** The agent moves a tab into a new group of its own, the way Claude in Chrome does. */
+  function borrow(h: ReturnType<typeof harness>, tabId: number, groupId: number, title: string) {
+    group(h, groupId, title);
+    h.tabs.find((t) => t.id === tabId)!.groupId = groupId;
+    for (let i = h.groups.length - 1; i >= 0; i--)
+      if (!h.tabs.some((t) => t.groupId === h.groups[i]!.id)) h.groups.splice(i, 1);
+  }
+
+  it('returns a tab an agent took from a group to its place when the agent group closes', async () => {
+    const h = harness();
+    group(h, 9, 'Research');
+    h.addTab(1, 'https://a.test', 1, 9);
+    h.addTab(2, 'https://b.test', 1, 9);
+    h.addTab(3, 'https://c.test', 1, 9);
+    const e = new Engine(h.api, h.repo);
+    let s = (await e.execute({ type: 'read' })) as State;
+    const research = s.nodes.find((n) => n.title === 'Research')!;
+    const nodeOf = (tabId: number) => s.bindings.find((b) => b.tabId === tabId)!.nodeId;
+    const [a, b, c] = [nodeOf(1), nodeOf(2), nodeOf(3)];
+
+    borrow(h, 2, 20, '⌛ Task');
+    h.addTab(4, 'https://agent.test', 1, 20); // a tab the agent opened itself
+    s = (await e.execute({ type: 'reconcile' })) as State;
+    const task = s.nodes.find((n) => n.title === '⌛ Task')!;
+    expect(agentGroups(s).map((n) => n.id)).toEqual([task.id]);
+    expect(s.nodes.find((n) => n.id === b)).toMatchObject({
+      parentId: task.id,
+      borrowedFrom: { parentId: research.id, beforeId: c },
+    });
+    expect(s.nodes.find((n) => n.url === 'https://agent.test')!.borrowedFrom).toBeUndefined();
+
+    s = (await e.execute({ type: 'closeAgentGroups', id: task.id })) as State;
+    const order = s.nodes
+      .filter((n) => n.parentId === research.id)
+      .sort((x, y) => x.position - y.position)
+      .map((n) => n.id);
+    expect(order).toEqual([a, b, c]);
+    expect(s.nodes.find((n) => n.id === b)!.borrowedFrom).toBeUndefined();
+    expect(h.tabs.map((t) => [t.id, t.groupId])).toEqual([
+      [1, 9],
+      [2, 9],
+      [3, 9],
+    ]);
+    s = (await e.execute({ type: 'reconcile' })) as State;
+    expect(s.nodes.some((n) => n.id === task.id)).toBe(false);
+    expect(s.nodes.find((n) => n.id === b)!.parentId).toBe(research.id);
+  });
+
+  it('keeps the folder of a single borrowed tab and returns it when the idle group closes', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const start = Date.now();
+    const h = harness();
+    group(h, 9, 'Research');
+    accessed(h.addTab(1, 'https://a.test', 1, 9), start);
+    const e = new Engine(h.api, h.repo);
+    let s = (await e.execute({ type: 'preferences', agentCloseAfterMinutes: 30 })) as State;
+    const research = s.nodes.find((n) => n.title === 'Research')!;
+
+    // Chrome drops the emptied Research group; its folder must not adopt the agent's group.
+    borrow(h, 1, 20, '⌛ Task');
+    s = (await e.execute({ type: 'reconcile' })) as State;
+    const task = s.nodes.find((n) => n.title === '⌛ Task')!;
+    expect(task.id).not.toBe(research.id);
+    expect(s.nodes.find((n) => n.id === research.id)?.title).toBe('Research');
+    expect(h.groups.find((g) => g.id === 20)!.title).toBe('⌛ Task');
+    await e.execute({ type: 'autoCloseAgents' });
+
+    vi.setSystemTime(start + 31 * MINUTE);
+    s = (await e.execute({ type: 'autoCloseAgents' })) as State;
+    expect(h.mocks.tabs.remove).not.toHaveBeenCalled();
+    expect(s.nodes.find((n) => n.url === 'https://a.test')!.parentId).toBe(research.id);
+    const regrouped = h.groups.find((g) => g.id === h.tabs[0]!.groupId)!;
+    expect(regrouped.title).toBe('Research');
+    expect(s.lastAutoClose).toBeUndefined();
+  });
+
+  it('forgets where a borrowed tab came from once you move it yourself', async () => {
+    const h = harness();
+    group(h, 9, 'Research');
+    h.addTab(1, 'https://a.test', 1, 9);
+    h.addTab(2, 'https://b.test', 1, 9);
+    const e = new Engine(h.api, h.repo);
+    await e.execute({ type: 'read' });
+    borrow(h, 2, 20, '✅ Task');
+    let s = (await e.execute({ type: 'reconcile' })) as State;
+    const id = s.bindings.find((b) => b.tabId === 2)!.nodeId;
+    expect(s.nodes.find((n) => n.id === id)!.borrowedFrom).toBeDefined();
+    s = (await e.execute({ type: 'move', id, parentId: INBOX })) as State;
+    expect(s.nodes.find((n) => n.id === id)!.borrowedFrom).toBeUndefined();
+
+    // Dragged out of the agent group in Chrome: forgotten as well.
+    borrow(h, 1, 21, '⌛ Other');
+    s = (await e.execute({ type: 'reconcile' })) as State;
+    const other = s.bindings.find((b) => b.tabId === 1)!.nodeId;
+    expect(s.nodes.find((n) => n.id === other)!.borrowedFrom).toBeDefined();
+    h.tabs.find((t) => t.id === 1)!.groupId = -1;
+    s = (await e.execute({ type: 'reconcile' })) as State;
+    expect(s.nodes.find((n) => n.id === other)!.borrowedFrom).toBeUndefined();
+  });
 });

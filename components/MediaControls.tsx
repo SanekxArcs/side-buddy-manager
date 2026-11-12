@@ -94,9 +94,13 @@ export function MediaButtons(props: {
 }
 
 /** A tab's mute state and page volume, read while `active` (a popup or menu is open). */
-function useTabSound(tabId: number, controls: boolean, active: boolean) {
+function useTabSound(tabId: number, controls: boolean, active: boolean, knownMuted?: boolean) {
   const [volume, setVolume] = useState<number>();
-  const [muted, setMuted] = useState(false);
+  const [muted, setMuted] = useState(!!knownMuted);
+  // The tree's binding follows Chrome, so a mute from the tab strip shows here too.
+  useEffect(() => {
+    if (knownMuted !== undefined) setMuted(knownMuted);
+  }, [knownMuted]);
   const sendTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => {
     if (!active) return;
@@ -134,19 +138,27 @@ function VolumeBar(props: {
   sound: ReturnType<typeof useTabSound>;
   title: string;
   controls: boolean;
+  /** False when the row shows its own mute button. */
+  mute?: boolean;
+  /** False hides the "no volume" and "turn on Media controls" notes. */
+  hint?: boolean;
 }) {
   const { volume, muted, changeVolume, toggleMute } = props.sound;
+  const bar = props.controls && volume !== undefined;
+  if (!bar && props.hint === false && props.mute === false) return null;
   return (
     <span className="flex min-w-0 flex-1 items-center gap-2">
-      <button
-        className={cn(iconButton, 'size-6', muted && 'text-destructive')}
-        title={muted ? t('Unmute tab') : t('Mute tab')}
-        aria-label={muted ? t('Unmute tab') : t('Mute tab')}
-        onClick={toggleMute}
-      >
-        {muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
-      </button>
-      {props.controls && volume !== undefined ? (
+      {props.mute !== false && (
+        <button
+          className={cn(iconButton, 'size-6', muted && 'text-destructive')}
+          title={muted ? t('Unmute tab') : t('Mute tab')}
+          aria-label={muted ? t('Unmute tab') : t('Mute tab')}
+          onClick={toggleMute}
+        >
+          {muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
+        </button>
+      )}
+      {bar ? (
         <>
           <input
             type="range"
@@ -161,7 +173,7 @@ function VolumeBar(props: {
             {Math.round(volume * 100)}
           </span>
         </>
-      ) : (
+      ) : props.hint === false ? null : (
         <span className="text-[11px] leading-snug text-muted-foreground">
           {props.controls
             ? t('No volume control on this page.')
@@ -172,12 +184,56 @@ function VolumeBar(props: {
   );
 }
 
-/** Inline volume control for one player in the header's sound list. */
-export function TabVolumeBar(props: { tabId: number; title: string; controls: boolean }) {
-  const sound = useTabSound(props.tabId, props.controls, true);
+/**
+ * One player in the header's sound list: the tab (`children`), its media buttons, a mute
+ * switch and the volume bar. Mute is Chrome's tab mute, so the tab stays silent even when
+ * it starts playing again, until it is unmuted.
+ */
+export function PlayerControls(props: {
+  tabId: number;
+  title: string;
+  playing: boolean;
+  muted?: boolean;
+  controls: boolean;
+  /** Leaves out the setup hints, for the list that stays open under the header. */
+  quiet?: boolean;
+  onError?: (message: string) => void;
+  children: React.ReactNode;
+}) {
+  const sound = useTabSound(props.tabId, props.controls, true, props.muted);
+  const { muted, toggleMute } = sound;
   return (
-    <div className="flex min-w-0 items-center px-1 pb-1">
-      <VolumeBar sound={sound} title={props.title} controls={props.controls} />
+    <div className="flex flex-col gap-0.5" data-player={props.tabId}>
+      <div className="flex items-center gap-1">
+        {props.children}
+        {props.controls && (
+          <span className="media-always">
+            <MediaButtons tabId={props.tabId} playing={props.playing} onError={props.onError} />
+          </span>
+        )}
+        <button
+          className={cn(
+            iconButton,
+            'size-6',
+            muted && 'bg-destructive/10 text-destructive hover:bg-destructive/15 hover:text-destructive',
+          )}
+          title={muted ? t('Muted · stays silent until you unmute it') : t('Mute this tab, even when it plays again')}
+          aria-label={muted ? t('Unmute {0}', [props.title]) : t('Mute {0}', [props.title])}
+          aria-pressed={muted}
+          onClick={toggleMute}
+        >
+          {muted ? <VolumeX className="size-3.5" /> : <Volume2 className="size-3.5" />}
+        </button>
+      </div>
+      <div className="flex min-w-0 items-center px-1 empty:hidden">
+        <VolumeBar
+          sound={sound}
+          title={props.title}
+          controls={props.controls}
+          mute={false}
+          hint={!props.quiet}
+        />
+      </div>
     </div>
   );
 }

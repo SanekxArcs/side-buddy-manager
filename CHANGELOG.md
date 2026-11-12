@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.45 — 2026-11-12
+
+- **Sound panel that stays open:** turn on *Settings → Behaviour → Always show the sound panel* and tabs playing sound appear under the header as soon as one starts, with the same controls as the speaker popup (switch to tab, play/pause, previous/next and volume with Media controls on). The panel hides again when nothing is playing, paused or muted.
+- **Mute a tab for good:** every player in the sound list has its own mute switch. It uses Chrome's tab mute, so the tab stays silent even if it starts playing again or reloads, until you unmute it. Muted tabs stay in the list so you can unmute them there.
+- **Agents give your tabs back:** when an agent such as Claude in Chrome pulls one of your tabs into its own group, the panel remembers the folder and the spot it came from. An agent group holding such tabs shows a return button in the Agents section: it puts them back in place, closes the agent's own tabs and the group. Closing all agent tabs and closing idle agent groups return them the same way instead of closing them. A Chrome group whose only tab the agent took is no longer taken over and renamed by the agent's group.
+
 ## 0.8.44 — 2026-11-10
 
 - **Media buttons stay put:** on tabs playing audio, play/pause no longer jumps sideways when you hover the row, so the button stays under your pointer.

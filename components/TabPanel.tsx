@@ -90,8 +90,8 @@ import { request } from '../lib/panel-request';
 import { useFollowActive } from '../lib/use-follow-active';
 import { IconButton, CompactSelect } from './CompactControls';
 import { Row, RootDrop, RowPointerSensor, TabFavicon } from './TreeRow';
-import { MediaButtons, MediaMenu, TabVolumeBar } from './MediaControls';
-import { useMediaControls, useMediaTabs } from '../lib/media';
+import { MediaButtons, MediaMenu, PlayerControls } from './MediaControls';
+import { useMediaControls, useMediaPanel, useMediaTabs } from '../lib/media';
 import { PinnedTab } from './PinnedTab';
 import { PinnedFolder, PinFolderView, PinPane } from './PinnedFolder';
 import { ItemDetails } from './ItemDetails';
@@ -326,6 +326,7 @@ export default function TabPanel() {
   const [soundOpen, setSoundOpen] = useState(false);
   const mediaControls = useMediaControls();
   const mediaTabs = useMediaTabs();
+  const mediaPanel = useMediaPanel();
   const mediaError = (message: string) => setToast({ id: Date.now(), message, undo: false });
   const actionQueue = useRef<Promise<unknown>>(Promise.resolve());
   const pendingActions = useRef(0);
@@ -548,9 +549,12 @@ export default function TabPanel() {
     .filter((b) => b.audible)
     .map((b) => indexed!.byId.get(b.nodeId))
     .filter((n): n is TreeNode => !!n);
-  /** Playing tabs plus paused players, listed in the header with their controls. */
+  /**
+   * Playing tabs plus paused players, listed in the header with their controls. Muted tabs
+   * stay listed so they can be unmuted from there.
+   */
   const players = state.bindings
-    .filter((b) => b.audible || (mediaControls && mediaTabs.has(b.tabId)))
+    .filter((b) => b.audible || b.muted || (mediaControls && mediaTabs.has(b.tabId)))
     .map((b) => ({ n: indexed!.byId.get(b.nodeId), b }))
     .filter((p): p is { n: TreeNode; b: (typeof state.bindings)[number] } => !!p.n);
   /** The player the header controls: the one playing, else the last one paused. */
@@ -559,6 +563,33 @@ export default function TabPanel() {
     setSoundOpen(false);
     void run({ type: 'reveal', id }).then(() => run({ type: 'open', id }));
   };
+  /** Each player with its buttons, mute and volume: in the speaker popover or kept open. */
+  const soundList = (quiet: boolean) =>
+    players.map(({ n, b }) => (
+      <PlayerControls
+        key={b.tabId}
+        tabId={b.tabId}
+        title={n.title}
+        playing={!!b.audible}
+        muted={b.muted}
+        controls={mediaControls}
+        quiet={quiet}
+        onError={mediaError}
+      >
+        <Button
+          variant="ghost"
+          size="xs"
+          className="h-auto min-w-0 flex-1 justify-start gap-2 py-1 text-[11px]"
+          onClick={() => goToSound(n.id)}
+        >
+          <TabFavicon node={n} />
+          <span className="min-w-0 flex-1 truncate text-left">{n.title}</span>
+          <span className="shrink-0 text-[10px] text-muted-foreground">
+            {workspace(state, n.id).title}
+          </span>
+        </Button>
+      </PlayerControls>
+    ));
   const pending = state.nodes.filter((n) => n.pending);
   const liveCount = scope.filter((n) => bindings.has(n.id)).length;
   const savedCount = scope.filter(
@@ -610,6 +641,13 @@ export default function TabPanel() {
   const agentGuides = treeGuides(
     folderLists.agents.map((r) => ({ id: `agents:${r.n.id}`, depth: r.depth })),
   );
+  // Per agent group: how many of its tabs an agent took from your folders.
+  const borrowedIn = new Map<string, number>();
+  for (const n of state.nodes) {
+    if (!n.borrowedFrom) continue;
+    for (let p = n.parentId; p; p = indexed!.byId.get(p)?.parentId ?? null)
+      borrowedIn.set(p, (borrowedIn.get(p) ?? 0) + 1);
+  }
   const agentTabs = folderLists.agentRoots.reduce(
     (sum, n) => sum + (indexed!.live.get(n.id) ?? 0),
     0,
@@ -1050,6 +1088,12 @@ export default function TabPanel() {
         windowId={bindings.get(n.id)?.windowId}
         onMoveBack={n.type === 'tab' ? moveBack(n.id) : moveBackTree(n.id)}
         separated={n.type === 'tab' ? 0 : separatedInside(n.id)}
+        borrowed={view === 'agents' ? (borrowedIn.get(n.id) ?? 0) : 0}
+        onReturnBorrowed={
+          view === 'agents' && depth === 0
+            ? () => void run({ type: 'closeAgentGroups', id: n.id })
+            : undefined
+        }
         sleeping={!!bindings.get(n.id)?.discarded}
         audible={indexed!.audible.get(n.id) ?? 0}
         tabId={bindings.get(n.id)?.tabId}
@@ -1321,7 +1365,7 @@ export default function TabPanel() {
                     run={run}
                   />
                 )}
-                {players.length > 0 && (
+                {players.length > 0 && !mediaPanel && (
                   <span className="media-host flex shrink-0 items-center">
                     {mediaControls && lead && (
                       <MediaButtons
@@ -1367,38 +1411,7 @@ export default function TabPanel() {
                         className="flex max-h-[min(28rem,var(--radix-popover-content-available-height))] w-72 flex-col gap-1 overflow-y-auto p-2"
                       >
                         <p className="text-[11px] font-medium">{t('Playing sound')}</p>
-                        {players.map(({ n, b }) => (
-                          <div key={b.tabId} className="flex flex-col gap-0.5">
-                            <div className="flex items-center gap-1">
-                              <Button
-                                variant="ghost"
-                                size="xs"
-                                className="h-auto min-w-0 flex-1 justify-start gap-2 py-1 text-[11px]"
-                                onClick={() => goToSound(n.id)}
-                              >
-                                <TabFavicon node={n} />
-                                <span className="min-w-0 flex-1 truncate text-left">{n.title}</span>
-                                <span className="shrink-0 text-[10px] text-muted-foreground">
-                                  {workspace(state, n.id).title}
-                                </span>
-                              </Button>
-                              {mediaControls && (
-                                <span className="media-always">
-                                  <MediaButtons
-                                    tabId={b.tabId}
-                                    playing={!!b.audible}
-                                    onError={mediaError}
-                                  />
-                                </span>
-                              )}
-                            </div>
-                            <TabVolumeBar
-                              tabId={b.tabId}
-                              title={n.title}
-                              controls={mediaControls}
-                            />
-                          </div>
-                        ))}
+                        {soundList(false)}
                       </PopoverContent>
                     </Popover>
                   </span>
@@ -1462,6 +1475,16 @@ export default function TabPanel() {
                   </PopoverContent>
                 </Popover>
               </div>
+              {/* Settings → Media panel keeps the sound list open here while anything plays. */}
+              <Collapse open={mediaPanel && players.length > 0} className="shrink-0">
+                <div
+                  role="region"
+                  aria-label={t('Playing sound')}
+                  className="mx-2 mt-1 flex max-h-48 flex-col gap-0.5 overflow-y-auto rounded-md border bg-muted/40 p-1"
+                >
+                  {soundList(true)}
+                </div>
+              </Collapse>
             </section>
 
             <Collapse open={menuHint && rows.length > 0} className="shrink-0">

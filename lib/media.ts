@@ -185,3 +185,30 @@ export function useMediaTabs() {
   }, []);
   return ids;
 }
+
+const PANEL_SETTING = 'mediaPanel';
+
+/** Whether the sound list stays open under the header instead of behind the speaker. */
+export function useMediaPanel() {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    let live = true;
+    const read = () =>
+      chrome.storage.local
+        .get(PANEL_SETTING)
+        .then((v) => live && setOn(v[PANEL_SETTING] === true))
+        .catch(() => {});
+    void read();
+    const changed = (changes: Record<string, unknown>, area: string) => {
+      if (area === 'local' && PANEL_SETTING in changes) void read();
+    };
+    chrome.storage.onChanged.addListener(changed);
+    return () => {
+      live = false;
+      chrome.storage.onChanged.removeListener(changed);
+    };
+  }, []);
+  return on;
+}
+
+export const setMediaPanel = (on: boolean) => chrome.storage.local.set({ [PANEL_SETTING]: on });

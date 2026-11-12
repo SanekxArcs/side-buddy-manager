@@ -71,6 +71,10 @@ export const nodeSchema = z
     keepAwake: z.boolean().optional(),
     archived: z.boolean().optional(),
     agentGroup: z.boolean().optional(),
+    borrowedFrom: z
+      .object({ parentId: z.string().max(128), beforeId: z.string().max(128).optional() })
+      .strict()
+      .optional(),
     autoRouteDisabled: z.boolean().optional(),
     placedIn: z.string().max(128).optional(),
     lastAccessed: z.number().finite().optional(),
@@ -208,6 +212,8 @@ export function importBackup(s: State, text: string): void {
 }
 /** Points openedFrom, pinSource and placedIn at the imported ids; drops links outside the file. */
 function remapLinks(n: TreeNode, ids: Map<string, string>): void {
+  // Imported entries are not open tabs, so there is no agent group to return them from.
+  delete n.borrowedFrom;
   for (const key of ['openedFrom', 'pinSource', 'placedIn'] as const) {
     const id = n[key];
     if (!id) continue;

@@ -18,7 +18,7 @@ import {
 } from './ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Switch } from './ui/switch';
-import { setMediaControls, useMediaControls } from '../lib/media';
+import { setMediaControls, setMediaPanel, useMediaControls, useMediaPanel } from '../lib/media';
 import { AISettings } from './AISettings';
 import { BookmarkSettings } from './bookmarks/BookmarkSettings';
 import { type Theme } from '../lib/theme';
@@ -220,6 +220,7 @@ export function GeneralSettings(props: Props) {
     action();
   };
   const mediaControls = useMediaControls();
+  const mediaPanel = useMediaPanel();
   const setError = (message: string) => props.onError?.(message);
   const changeMediaControls = async (value: boolean) => {
     try {
@@ -595,7 +596,7 @@ export function GeneralSettings(props: Props) {
                     id="settings-agent-close"
                     label={t('Close idle agent groups')}
                     summary={t(
-                      'Close the tabs of an agent group once nothing changed in it for this long.',
+                      'Close the tabs of an agent group once nothing changed in it for this long. Tabs the agent took from your folders go back there.',
                     )}
                     more={t(
                       'The clock restarts whenever the agent renames the group or opens, closes or navigates a tab in it, and when you look at one of its tabs. Closed tabs go to Recently removed; saved links, tabs playing sound, tabs set to Keep open and the tab you are viewing stay. Off by default.',
@@ -689,6 +690,27 @@ export function GeneralSettings(props: Props) {
                         id="settings-media-controls"
                         checked={mediaControls}
                         onCheckedChange={(value) => void changeMediaControls(value)}
+                      />
+                    }
+                  />
+                  <Setting
+                    id="settings-media-panel"
+                    label={t('Always show the sound panel')}
+                    summary={t(
+                      'Tabs playing sound appear under the header with their controls and a mute switch, without clicking the speaker.',
+                    )}
+                    more={t(
+                      'The panel opens by itself as soon as a tab makes sound and closes when nothing is playing, paused or muted. Mute is Chrome’s own tab mute: the tab stays silent even if it starts playing again or reloads, until you unmute it. Play/pause, next and the volume bar need Media controls.',
+                    )}
+                    control={
+                      <Switch
+                        id="settings-media-panel"
+                        checked={mediaPanel}
+                        onCheckedChange={(value) =>
+                          void setMediaPanel(value).catch(() =>
+                            setError('Could not change the sound panel. Please try again.'),
+                          )
+                        }
                       />
                     }
                   />

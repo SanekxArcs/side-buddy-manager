@@ -40,7 +40,7 @@ import {
 import { exportBackup, importBackup } from './backup';
 import { parseCommand } from './commands';
 import { leavesHistoryUntouched } from './history-policy';
-import { agentActivityKey, agentGroups } from './agent-groups';
+import { agentActivityKey, agentGroups, isAgentGroup } from './agent-groups';
 import { applyPlan, type AIPlan } from './ai';
 import { normalizePattern, ruleDestination, routingFingerprint } from './rules';
 import {
@@ -193,7 +193,7 @@ export type Command =
     }
   /** Timer-driven housekeeping; each returns without changes when its setting is off. */
   | { type: 'autoSleep' | 'autoSaveClose' | 'autoSnapshot' | 'autoCloseAgents' }
-  /** Closes the tabs of every agent group, or of the agent groups in one workspace. */
+  /** Closes the tabs of every agent group, of those in one workspace, or of one group. */
   | { type: 'closeAgentGroups'; id?: string }
   | { type: 'sleepWindow'; windowId: number };
 
@@ -561,6 +561,9 @@ export class Engine {
                   n.id === [...parentIds][0] &&
                   n.type === 'folder' &&
                   n.nativeEnabled &&
+                  // A group named differently is someone else's (an agent grouping the
+                  // folder's only tab), not this folder's group coming back after a restart.
+                  (!g.title || g.title === n.title) &&
                   !s.mappings.some((m) => m.folderId === n.id && m.windowId === g.windowId),
               )
             : undefined;
@@ -595,11 +598,16 @@ export class Engine {
       }
     }
     const shifted = new Map<string, { parentId: string | null; windowId: number }>();
+    const wasOpen = new Set(oldBindings.map((b) => b.tabId));
     for (const t of tabs) {
       const b = byTab.get(t.id!)!;
       const n = node(b.nodeId);
       const mapped = s.mappings.find((m) => m.groupId === t.groupId && m.windowId === t.windowId);
-      if (mapped) n.parentId = mapped.folderId;
+      if (mapped) {
+        if (n.parentId !== mapped.folderId && wasOpen.has(t.id!))
+          this.noteBorrowed(s, n, node(mapped.folderId), byId);
+        n.parentId = mapped.folderId;
+      }
       else if (b.groupId !== -1 && t.groupId === -1 && node(n.parentId!).nativeEnabled && !t.pinned)
         n.parentId = INBOX;
       // External ordering affects live siblings in the same physical window only.
@@ -617,6 +625,7 @@ export class Engine {
         active: t.active,
         discarded: t.discarded,
         audible: t.audible,
+        muted: !!t.mutedInfo?.muted,
       });
       if (n.keepAwake && t.autoDiscardable)
         void this.api.tabs.update(t.id!, { autoDiscardable: false }).catch(() => {});
@@ -645,13 +654,18 @@ export class Engine {
       // Already in its rule folder: keep its place instead of moving it to the end.
       if (target && target !== n.parentId) moveNode(s, id, target);
     }
+    for (const n of s.nodes)
+      if (n.borrowedFrom && !byId.get(n.parentId!)?.importedGroup) delete n.borrowedFrom;
     // Only disposable Chrome imports and emptied pin folders are pruned. Saved/pending
-    // tabs, nested folders, rules and user metadata make a folder worth retaining.
+    // tabs, nested folders, rules and user metadata make a folder worth retaining, and so
+    // does a tab an agent borrowed from it, which goes back there later.
     const parents = new Set(s.nodes.map((n) => n.parentId));
+    const returnTargets = new Set(s.nodes.map((n) => n.borrowedFrom?.parentId));
     const mappedFolders = new Set(s.mappings.map((m) => m.folderId));
     const ruleFolders = new Set(s.rules?.map((r) => r.folderId));
     const keepsContent = (n: TreeNode) =>
       parents.has(n.id) ||
+      returnTargets.has(n.id) ||
       mappedFolders.has(n.id) ||
       ruleFolders.has(n.id) ||
       !!(
@@ -718,16 +732,52 @@ export class Engine {
   }
 
   /**
-   * Closes the open tabs of agent groups. Tabs go to Recently removed, saved links and
-   * Keep open tabs stay, and a Chrome-made group left empty goes with its tabs.
+   * Chrome moved an existing tab into a group made outside the panel (an agent such as
+   * Claude in Chrome takes the tab it works on into its own group). Remember the folder
+   * and the entry after it, once, so the tab can go back when the group closes.
    */
-  private async closeAgentTabs(s: State, folders: TreeNode[]): Promise<number> {
+  private noteBorrowed(s: State, n: TreeNode, to: TreeNode, byId: Map<string, TreeNode>) {
+    if (n.type !== 'tab' || n.borrowedFrom || !to.importedGroup || !n.parentId) return;
+    const from = byId.get(n.parentId);
+    if (!from || from.type === 'tab' || isAgentGroup(s, from, byId)) return;
+    const siblings = children(s, from.id);
+    const next = siblings[siblings.findIndex((x) => x.id === n.id) + 1];
+    n.borrowedFrom = { parentId: from.id, ...(next ? { beforeId: next.id } : {}) };
+  }
+  /**
+   * Puts the tabs agents borrowed back where they were. A folder that no longer exists
+   * sends the tab to the workspace instead. Chrome regroups them when the tree is applied.
+   */
+  private returnBorrowed(s: State, folders: TreeNode[]): number {
+    const inside = new Set(folders.flatMap((f) => subtree(s, f.id).map((n) => n.id)));
+    let count = 0;
+    for (const n of s.nodes.filter((n) => inside.has(n.id) && n.borrowedFrom)) {
+      const { parentId, beforeId } = n.borrowedFrom!;
+      delete n.borrowedFrom;
+      const home = s.nodes.find((x) => x.id === parentId && x.type !== 'tab');
+      const target = home && !inside.has(home.id) ? home.id : workspace(s, n.id).id;
+      const before = children(s, target).some((x) => x.id === beforeId) ? beforeId : undefined;
+      moveNode(s, n.id, target, before);
+      count++;
+    }
+    return count;
+  }
+  /**
+   * Closes the open tabs of agent groups. Tabs the agent borrowed go back to their folders
+   * first. Closed tabs go to Recently removed, saved links and Keep open tabs stay, and a
+   * Chrome-made group left empty goes with its tabs.
+   */
+  private async closeAgentTabs(
+    s: State,
+    folders: TreeNode[],
+  ): Promise<{ closed: number; returned: number }> {
+    const returned = this.returnBorrowed(s, folders);
     const byId = new Map(s.nodes.map((n) => [n.id, n]));
     const inside = new Set(folders.flatMap((f) => subtree(s, f.id).map((n) => n.id)));
     const closing = s.bindings.filter(
       (b) => inside.has(b.nodeId) && !b.pinned && !byId.get(b.nodeId)?.keepOpen,
     );
-    if (!closing.length) return 0;
+    if (!closing.length && !returned) return { closed: 0, returned };
     await this.keepWindowsOpen(closing.map((b) => b.tabId));
     for (const b of closing) {
       await this.api.tabs.remove(b.tabId).catch(() => {
@@ -743,7 +793,7 @@ export class Engine {
     s.mappings = s.mappings.filter((m) => !emptied.has(m.folderId));
     for (const id of emptied) delete s.agentActivity?.[id];
     this.invalidate();
-    return closing.length;
+    return { closed: closing.length, returned };
   }
 
   private savePlace(s: State, n: TreeNode) {
@@ -1282,6 +1332,7 @@ export class Engine {
         moveNode(s, c.id, c.parentId, c.beforeId);
         const moved = getNode(s, c.id);
         moved.autoRouteDisabled = true;
+        delete moved.borrowedFrom;
         if (s.foldersFirst && moved.type === 'tab') moved.placedIn = c.parentId;
       } else if (c.type === 'native') {
         const n = getNode(s, c.id);
@@ -1455,6 +1506,7 @@ export class Engine {
           s.nodes = trial.nodes;
           for (const n of s.nodes.filter((n) => ids.has(n.id))) {
             n.autoRouteDisabled = true;
+            delete n.borrowedFrom;
             if (s.foldersFirst && n.type === 'tab') n.placedIn = n.parentId!;
           }
         } else {
@@ -1773,12 +1825,20 @@ export class Engine {
         }
         const changed = JSON.stringify(activity) !== JSON.stringify(seen);
         if (changed) s.agentActivity = activity;
-        const count = idle.length ? await this.closeAgentTabs(s, idle) : 0;
-        if (count) s.lastAutoClose = { at: now, count, agents: true };
-        if (!changed && !count) skip = true;
+        const { closed, returned } = idle.length
+          ? await this.closeAgentTabs(s, idle)
+          : { closed: 0, returned: 0 };
+        if (closed) s.lastAutoClose = { at: now, count: closed, agents: true };
+        if (!changed && !closed && !returned) skip = true;
       } else if (c.type === 'closeAgentGroups') {
-        if (c.id && getNode(s, c.id).type !== 'workspace') throw Error('Choose a workspace.');
-        await this.closeAgentTabs(s, agentGroups(s, c.id));
+        // A workspace closes all its agent groups; an agent group closes just itself.
+        const target = c.id ? getNode(s, c.id) : undefined;
+        if (target?.type === 'folder') {
+          if (!isAgentGroup(s, target, new Map(s.nodes.map((n) => [n.id, n]))))
+            throw Error('Choose an agent group.');
+          await this.closeAgentTabs(s, [target]);
+        } else if (target && target.type !== 'workspace') throw Error('Choose a workspace.');
+        else await this.closeAgentTabs(s, agentGroups(s, c.id));
       } else if (c.type === 'autoSnapshot') {
         // A timer copy of the whole library, only when something changed since the last one.
         const automatic = (s.snapshots ?? []).filter((x) => x.automatic);

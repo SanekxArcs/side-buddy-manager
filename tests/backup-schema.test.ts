@@ -41,6 +41,7 @@ describe('backup node schema', () => {
       keepAwake: false,
       archived: false,
       agentGroup: true,
+      borrowedFrom: { parentId: INBOX, beforeId: 'b' },
       autoRouteDisabled: false,
       placedIn: INBOX,
       lastAccessed: 1,
