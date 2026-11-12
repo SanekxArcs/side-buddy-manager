@@ -73,7 +73,7 @@ export function Weekdays({
           key={i}
           type="button"
           aria-pressed={value.includes(i)}
-          className="h-7 min-w-0 flex-1 rounded-md border text-[10px] text-muted-foreground aria-pressed:border-primary/70 aria-pressed:bg-primary/15 aria-pressed:text-foreground"
+          className="h-6 min-w-0 flex-1 rounded-md border text-[11px] text-muted-foreground aria-pressed:border-primary/70 aria-pressed:bg-primary/15 aria-pressed:text-foreground"
           onClick={() =>
             onChange(
               value.includes(i)

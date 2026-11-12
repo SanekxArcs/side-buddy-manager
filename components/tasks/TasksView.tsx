@@ -654,7 +654,7 @@ export function TasksView({
               <div
                 ref={chipsRef}
                 style={fadeMask(chipsFade)}
-                className="habit-scroll flex gap-1 overflow-x-auto px-0.5 pb-1.5"
+                className="habit-scroll -mx-0.5 -mt-1 flex scroll-px-8 gap-1 overflow-x-auto px-1 pt-1 pb-1.5"
                 role="group"
                 aria-label={t('Category')}
                 data-habit-categories

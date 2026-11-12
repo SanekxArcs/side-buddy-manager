@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.60 — 2026-11-13
+
+- **Category chips:** the keyboard focus ring shows in full. When Tab scrolls the row, the focused chip stops clear of the faded edge.
+- **Habit editor:** *Delete* sits exactly on the field edge, and the weekday buttons are the same size as the other chips.
+
 ## 0.8.59 — 2026-11-12
 
 - **Keyboard focus you can see:** buttons, switches and drop-down menus now show the same focus ring as every other control when you move with Tab. Before, they showed none.
