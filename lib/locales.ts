@@ -1743,6 +1743,9 @@ Removing a category leaves its habits as they are.|Видалення катег
 Any time|Будь-коли|Dowolna pora
 Layout: {0}. Switch to {1}|Вигляд: {0}. Перемкнути на {1}|Układ: {0}. Przełącz na {1}
 Habit view options|Параметри вигляду звичок|Opcje widoku nawyków
+% done|% виконано|% zrobione
+{0} wk|{0} тиж.|{0} tyg.
+{0} mo|{0} міс.|{0} mies.
 {0}% done|{0}% виконано|{0}% zrobione
 Weekdays|Будні|Dni robocze
 Weekends|Вихідні|Weekendy

@@ -197,7 +197,7 @@ export function ColorPicker({
   const current = taskColor(value);
   return (
     <div className="space-y-2" data-color-picker>
-      <div className="grid grid-cols-8 justify-items-center gap-y-2">
+      <div className="grid grid-cols-[repeat(8,1.25rem)] justify-between gap-y-2">
         {swatches.map((color) => swatch(color, color.startsWith('#') ? color : t(color)))}
         <label
           className={cn(
@@ -340,9 +340,9 @@ export function habitPatch(form: HabitForm): TaskPatch {
 const barName = (item: HabitBarItem) =>
   ({
     streak: t('Streak'),
-    rate: t('Success rate'),
+    rate: t('% done'),
     total: t('Times done'),
-    best: t('Best streak'),
+    best: t('Best'),
     last: t('Last done'),
   })[item];
 

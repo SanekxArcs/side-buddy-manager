@@ -488,7 +488,14 @@ export function habitStats(task: Task, range: number, today: string): HabitStats
       at = periodAfter(at, unit)
     )
       periods++;
-    scheduled = Math.max(done, Math.max(1, periods) * target);
+    scheduled = Math.max(1, periods) * target;
+    done = 0;
+    for (
+      let at = periodStart(first, unit), n = 0;
+      at <= until && n < 600;
+      at = periodAfter(at, unit), n++
+    )
+      done += Math.min(target, periodDone(task, at, unit));
   }
   let best = 0,
     run = 0;

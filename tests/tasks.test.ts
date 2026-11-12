@@ -174,6 +174,13 @@ describe('habits', () => {
       weekDone: 2,
     });
     expect(habitPending(gym, TODAY)).toBe(false);
+    // A week over its target does not cover for a week that missed it.
+    const run = habit({
+      start: '2026-11-02',
+      weekly: 2,
+      log: { '2026-11-02': 1, '2026-11-03': 1, '2026-11-04': 1, '2026-11-05': 1 },
+    });
+    expect(habitStats(run, 30, TODAY)).toMatchObject({ done: 2, expected: 4, rate: 50 });
   });
   it('draws whole weeks, Monday first, ending with this week', () => {
     const weeks = habitWeeks(habit(), 30, TODAY);

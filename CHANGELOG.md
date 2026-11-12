@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.57 — 2026-11-12
+
+- **Honest “% done” for weekly and monthly habits:** a week that beats its target no longer makes up for a week that missed it, so “Done” and “% done” agree with the streak and the grid.
+- **Streaks say their unit:** weekly and monthly runs read “3 wk” or “2 mo” beside the grid, so they aren't read as days. The tooltip for a monthly streak now says “Months in a row”.
+- **Even cards:** in Tiles the numbers column runs to the card's right edge. In Grid, a two-line title is the same height as the tick, so every info bar in a row lines up.
+- **One name per number:** the editor's info-bar choices read “% done” and “Best”, the same words the habit shows.
+- **Habit editor:** the colour palette lines up with the edges of the fields, and the close button lines up with the title.
+- **View options:** a taller fade and a thin scrollbar show there is more to scroll, even in a narrow panel. *Order* and *Show* line up with the other rows.
+- Screen readers announce the picked day with its date (“Today, Thu 12”), and the welcome text wraps evenly.
+
 ## 0.8.56 — 2026-11-12
 
 - **Clearer ticks:** a habit that isn't done yet shows an empty ring, like a task's checkbox, so "+" only ever means "add". Every tick sits in a fixed-width place, so the **⋯** buttons form one straight column.

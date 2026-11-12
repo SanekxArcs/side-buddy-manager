@@ -439,7 +439,7 @@ function Title({ task, onEdit, clamp, children }: { task: Task; onEdit: () => vo
       title={t('Edit')}
       onClick={onEdit}
     >
-      <p className={cn('text-xs font-medium decoration-muted-foreground underline-offset-2 group-hover/title:underline', clamp ? 'line-clamp-2 leading-tight text-balance' : 'truncate')}>
+      <p className={cn('text-xs font-medium decoration-muted-foreground underline-offset-2 group-hover/title:underline', clamp ? 'line-clamp-2 leading-[14px] text-balance' : 'truncate')}>
         {task.title}
       </p>
       {children}
@@ -538,7 +538,7 @@ export function DayPicker({
             key={day}
             type="button"
             aria-pressed={value === day}
-            aria-label={day === today ? t('Today') : dateLabel(day, Date.now())}
+            aria-label={day === today ? `${t('Today')}, ${dateLabel(day, Date.now())}` : dateLabel(day, Date.now())}
             className={cn(
               'flex h-9 min-w-0 flex-1 flex-col items-center justify-center rounded-md bg-muted text-[10px] leading-tight text-muted-foreground hover:text-foreground',
               SEGMENT_ON,
@@ -655,7 +655,7 @@ function SelectRow<T extends string>({
 }) {
   return (
     <div className="flex items-center justify-between gap-3 py-1 text-xs">
-      <span className="min-w-0 pl-3 text-muted-foreground">{label}</span>
+      <span className="min-w-0 text-muted-foreground">{label}</span>
       <CompactSelect label={label} value={value} onChange={(v) => onChange(v as T)} items={items} className="w-36" />
     </div>
   );

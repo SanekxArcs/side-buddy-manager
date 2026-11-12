@@ -472,12 +472,12 @@ export function TasksView({
               <PopoverContent
                 align="end"
                 collisionPadding={8}
-                className="max-h-[min(75vh,var(--radix-popover-content-available-height))] w-72 overflow-y-auto overscroll-contain p-3 pb-0"
+                className="max-h-[min(75vh,var(--radix-popover-content-available-height))] w-72 overflow-y-auto overscroll-contain p-3 pb-0 [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin]"
               >
                 <HabitViewOptions view={view} onError={setError} range={range} onRange={setRange} />
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none sticky bottom-0 -mx-3 h-4 bg-gradient-to-t from-popover to-transparent"
+                  className="pointer-events-none sticky bottom-0 -mx-3 h-8 bg-gradient-to-t from-popover to-transparent"
                 />
               </PopoverContent>
             </Popover>
@@ -588,7 +588,7 @@ export function TasksView({
         ) : habits.length === 0 ? (
           <div className="flex flex-col items-center gap-2 px-6 py-12 text-center" data-habits-empty>
             <p className="text-sm font-medium">{t('No habits yet')}</p>
-            <p className="text-[11px] leading-relaxed text-muted-foreground">
+            <p className="text-[11px] leading-relaxed text-balance text-muted-foreground">
               {t('Add something you want to do regularly, and tick it off day by day.')}
             </p>
             <Button

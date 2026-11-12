@@ -23,6 +23,11 @@ const PAD = 4;
 /** Width kept for the numbers shown beside a grid too short to fill the card. */
 const SIDE = 96;
 
+/** Weekly and monthly runs say their unit, so "1" is not read as one day. */
+function inUnit(value: number, unit: 'day' | 'week' | 'month') {
+  return unit === 'week' ? t('{0} wk', [value]) : unit === 'month' ? t('{0} mo', [value]) : value;
+}
+
 function cellStyle(cell: HabitCell, color: string, faint: boolean): React.CSSProperties {
   switch (cell.state) {
     case 'done':
@@ -250,17 +255,21 @@ export function HabitGrid({
         {side && (
           <dl
             data-habit-side
-            className={cn('grid w-24 flex-none auto-rows-fr gap-1', monthLabels && 'pt-4')}
+            className={cn('grid min-w-24 flex-1 auto-rows-fr gap-1', monthLabels && 'pt-4')}
             style={{ paddingBottom: PAD }}
           >
             {(
               [
                 [
                   t('Streak'),
-                  stats.streak,
-                  stats.streakUnit === 'week' ? t('Weeks in a row') : t('Days in a row'),
+                  inUnit(stats.streak, stats.streakUnit),
+                  stats.streakUnit === 'week'
+                    ? t('Weeks in a row')
+                    : stats.streakUnit === 'month'
+                      ? t('Months in a row')
+                      : t('Days in a row'),
                 ],
-                [t('Best'), stats.best, t('The longest run so far')],
+                [t('Best'), inUnit(stats.best, stats.streakUnit), t('The longest run so far')],
                 [t('Done'), `${stats.done}/${stats.expected}`, t('Done in this period')],
               ] as const
             ).map(([name, value, title]) => (
