@@ -1743,6 +1743,13 @@ Removing a category leaves its habits as they are.|Видалення катег
 Any time|Будь-коли|Dowolna pora
 Layout: {0}. Switch to {1}|Вигляд: {0}. Перемкнути на {1}|Układ: {0}. Przełącz na {1}
 Habit view options|Параметри вигляду звичок|Opcje widoku nawyków
+Each tick completes the next step.|Кожна відмітка завершує наступний крок.|Każde odhaczenie kończy kolejny krok.
+Give the habit a name.|Дайте звичці назву.|Nadaj nawykowi nazwę.
+Days shown|Показано днів|Pokazane dni
+View|Вигляд звичок|Widok
+Shade {0} of {1}|Відтінок {0} з {1}|Odcień {0} z {1}
+Click a square to mark it; right-click or press S to skip it.|Клацніть квадратик, щоб відмітити день; клацніть правою кнопкою або натисніть S, щоб пропустити.|Kliknij kwadrat, aby oznaczyć dzień; kliknij prawym przyciskiem lub naciśnij S, aby go pominąć.
+Dictate a task or habit|Надиктувати завдання або звичку|Podyktuj zadanie lub nawyk
 {0} of {1} this month|{0} із {1} цього місяця|{0} z {1} w tym miesiącu
 More for {0}|Більше для {0}|Więcej dla {0}
 Show the past week to tick earlier days|Показувати минулий тиждень, щоб відмічати попередні дні|Pokazuj miniony tydzień, aby odhaczać wcześniejsze dni

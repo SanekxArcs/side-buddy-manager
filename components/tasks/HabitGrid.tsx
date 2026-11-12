@@ -78,6 +78,8 @@ export function HabitGrid({
   beforeStart = true,
   sideStats = true,
   fit = false,
+  marked,
+  onSide,
 }: {
   task: Task;
   range: number;
@@ -90,6 +92,10 @@ export function HabitGrid({
   sideStats?: boolean;
   /** A compact card: the latest weeks that fit, without scrolling or numbers beside them. */
   fit?: boolean;
+  /** The day the tick button marks, outlined instead of today when another day is picked. */
+  marked?: string;
+  /** Told whether the numbers beside the grid are shown, so the card does not repeat them. */
+  onSide?: (shown: boolean) => void;
   /** Sets the amount for a day; 0 clears it, SKIPPED marks a skip. */
   onLog: (day: string, value: number) => void;
 }) {
@@ -120,6 +126,8 @@ export function HabitGrid({
     : side
       ? Math.max(base, Math.min(MAX, fill(width - SIDE - 8)))
       : Math.max(base, Math.min(fit ? MAX : Infinity, fill(width)));
+  useEffect(() => onSide?.(side), [side, onSide]);
+  const outlined = marked ?? today;
   useEffect(() => {
     const el = scroller.current;
     if (el) el.scrollLeft = el.scrollWidth;
@@ -145,7 +153,7 @@ export function HabitGrid({
         <div
           aria-hidden="true"
           className={cn(
-            'grid shrink-0 content-start text-[9px] leading-none text-muted-foreground',
+            'grid shrink-0 content-start text-[10px] leading-none text-muted-foreground',
             monthLabels && 'pt-4',
           )}
           style={{ gridTemplateRows: `repeat(7, ${size}px)`, rowGap: GAP }}
@@ -175,7 +183,7 @@ export function HabitGrid({
                 day && (
                   <span
                     key={day}
-                    className="absolute top-0 text-[9px] leading-4 whitespace-nowrap text-muted-foreground"
+                    className="absolute top-0 text-[10px] leading-4 whitespace-nowrap text-muted-foreground"
                     style={{ left: i * step }}
                   >
                     {monthLabel(day)}
@@ -197,12 +205,12 @@ export function HabitGrid({
                       data-day={cell.day}
                       data-state={cell.state}
                       // One tab stop for the whole grid; a year of buttons would trap the Tab key.
-                      tabIndex={cell.day === today ? 0 : -1}
+                      tabIndex={cell.day === outlined ? 0 : -1}
                       title={cellTitle(task, cell)}
                       aria-label={cellTitle(task, cell)}
                       className={cn(
                         'shrink-0 rounded-[3px] transition-transform outline-none hover:scale-125 focus-visible:ring-2 focus-visible:ring-ring',
-                        cell.day === today && 'ring-1 ring-foreground/60',
+                        cell.day === outlined && 'ring-1 ring-foreground/60',
                       )}
                       style={{ width: size, height: size, ...cellStyle(cell, color, beforeStart) }}
                       onClick={() => onLog(cell.day, next(cell))}
@@ -242,7 +250,7 @@ export function HabitGrid({
         {side && (
           <dl
             data-habit-side
-            className={cn('grid min-w-0 flex-1 auto-rows-fr gap-1', monthLabels && 'pt-4')}
+            className={cn('ml-auto grid w-24 flex-none auto-rows-fr gap-1', monthLabels && 'pt-4')}
             style={{ paddingBottom: PAD }}
           >
             {(
@@ -255,19 +263,14 @@ export function HabitGrid({
                 [t('Best'), stats.best, t('The longest run so far')],
                 [t('Done'), `${stats.done}/${stats.expected}`, t('Done in this period')],
               ] as const
-            ).map(([name, value, title], i) => (
+            ).map(([name, value, title]) => (
               <div
                 key={name}
-                className="flex min-w-0 flex-col items-center justify-center rounded-md bg-muted/60 px-2 py-1 text-center"
+                className="flex min-w-0 flex-col-reverse items-center justify-center rounded-md bg-muted/60 px-2 py-1 text-center"
                 title={title}
               >
-                <dd
-                  className="truncate text-sm leading-tight font-semibold tabular-nums"
-                  style={i === 0 && stats.streak > 0 ? { color } : undefined}
-                >
-                  {value}
-                </dd>
-                <dt className="truncate text-[9px] leading-tight text-muted-foreground">{name}</dt>
+                <dt className="truncate text-[10px] leading-tight text-muted-foreground">{name}</dt>
+                <dd className="truncate text-sm leading-tight font-semibold tabular-nums">{value}</dd>
               </div>
             ))}
           </dl>

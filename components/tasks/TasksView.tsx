@@ -431,7 +431,7 @@ export function TasksView({
                 <ProgressRing done={progress.done} total={progress.total} />
               )}
               {count && (
-                <span className="text-[10px] tabular-nums opacity-70">
+                <span className="text-[10px] tabular-nums">
                   {count}
                   {value === 'habits' && (
                     <span className="sr-only">
@@ -483,7 +483,7 @@ export function TasksView({
             </Popover>
           </>
         )}
-        <IconButton label={t('Dictate a task')} onClick={() => setVoice(true)}>
+        <IconButton label={mode === 'habits' ? t('Dictate a task or habit') : t('Dictate a task')} onClick={() => setVoice(true)}>
           <Mic className="size-3.5" />
         </IconButton>
         {/* With no habits yet, the empty state's button is the one way to add. */}
@@ -671,7 +671,7 @@ export function TasksView({
                       type="button"
                       role="radio"
                       aria-checked={activeCategory === name}
-                      className="flex h-6 shrink-0 items-center gap-1 rounded-md border px-2 text-[11px] text-muted-foreground aria-checked:border-primary aria-checked:bg-primary/15 aria-checked:text-foreground"
+                      className="flex h-6 shrink-0 items-center gap-1 rounded-md border px-2 text-[11px] text-muted-foreground aria-checked:border-primary/70 aria-checked:bg-primary/15 aria-checked:text-foreground"
                       onClick={() => setCategory(name)}
                     >
                       {icon && <span aria-hidden="true">{icon}</span>}

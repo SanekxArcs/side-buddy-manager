@@ -77,6 +77,8 @@ export function TaskEditor({
   const [icon, setIcon] = useState('');
   const [links, setLinks] = useState<NonNullable<Task['links']>>([]);
   const [error, setError] = useState('');
+  const [nameMissing, setNameMissing] = useState(false);
+  const nameRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [iconOpen, setIconOpen] = useState(false);
@@ -102,10 +104,11 @@ export function TaskEditor({
     setAlarmDays(from?.alarm?.days ?? WORKDAYS);
     setRepeat(repeatValue(from?.repeat));
     setForm(habitForm(from));
-    setColor(from?.color);
+    setColor(from?.color ?? (draft.kind === 'habit' && !task ? 'green' : undefined));
     setIcon(from?.icon ?? '');
     setLinks(from?.links ?? draft.links ?? []);
     setError('');
+    setNameMissing(false);
     setConfirmDelete(false);
   }, [draft]);
 
@@ -163,7 +166,8 @@ export function TaskEditor({
   };
   const save = async () => {
     if (!title.trim()) {
-      setError(t('Give the task a name.'));
+      setNameMissing(true);
+      nameRef.current?.focus();
       return;
     }
     const formError = habit ? habitFormError(form) : undefined;
@@ -225,7 +229,7 @@ export function TaskEditor({
   const colourField = (
     <div className={label}>
       {t('Colour')}
-      <ColorPicker value={color} onChange={setColor} />
+      <ColorPicker value={color} onChange={setColor} required={habit} />
     </div>
   );
   const notesField = (
@@ -339,14 +343,26 @@ export function TaskEditor({
               }}
             />
             <Input
+              ref={nameRef}
               autoFocus
               value={title}
               maxLength={500}
               aria-label={habit ? t('Habit name') : t('Task name')}
               placeholder={habit ? t('Habit name') : t('Task name')}
-              onChange={(event) => setTitle(event.target.value)}
+              aria-invalid={nameMissing || undefined}
+              aria-describedby={nameMissing ? 'task-name-error' : undefined}
+              className={cn(nameMissing && 'border-destructive')}
+              onChange={(event) => {
+                setTitle(event.target.value);
+                if (event.target.value.trim()) setNameMissing(false);
+              }}
             />
           </div>
+          {nameMissing && (
+            <p id="task-name-error" role="alert" className="-mt-1 text-[11px] text-destructive">
+              {habit ? t('Give the habit a name.') : t('Give the task a name.')}
+            </p>
+          )}
           {!habit && projectField}
           {habit ? (
             <HabitFields
@@ -565,7 +581,7 @@ export function TaskEditor({
               {error}
             </p>
           )}
-          <div className="sticky -bottom-4 z-10 -mx-4 -mb-4 flex items-center gap-2 border-t border-border bg-popover px-4 py-3">
+          <div className="sticky -bottom-6 z-10 -mx-6 -mb-6 flex items-center gap-2 border-t border-border bg-popover px-6 py-3">
             {task && (
               <Button
                 type="button"

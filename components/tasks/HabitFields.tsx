@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Check, ChevronDown, Plus, Trash2, X } from 'lucide-react';
 import { t } from '../../lib/i18n';
 import { cn } from '../../lib/utils';
@@ -73,7 +73,7 @@ export function Weekdays({
           key={i}
           type="button"
           aria-pressed={value.includes(i)}
-          className="h-7 min-w-0 flex-1 rounded-md border text-[10px] text-muted-foreground aria-pressed:border-primary aria-pressed:bg-primary/15 aria-pressed:text-foreground"
+          className="h-7 min-w-0 flex-1 rounded-md border text-[10px] text-muted-foreground aria-pressed:border-primary/70 aria-pressed:bg-primary/15 aria-pressed:text-foreground"
           onClick={() =>
             onChange(
               value.includes(i)
@@ -107,7 +107,7 @@ function Chip({
       type="button"
       aria-pressed={pressed}
       className={cn(
-        'flex h-6 shrink-0 items-center gap-1 rounded-md border px-2 text-[11px] text-muted-foreground aria-pressed:border-primary aria-pressed:bg-primary/15 aria-pressed:text-foreground',
+        'flex h-6 shrink-0 items-center gap-1 rounded-md border px-2 text-[11px] text-muted-foreground aria-pressed:border-primary/70 aria-pressed:bg-primary/15 aria-pressed:text-foreground',
         className,
       )}
       onClick={onClick}
@@ -156,34 +156,50 @@ const SHADES = [0.6, 0.35, 0, -0.25, -0.45];
 export function ColorPicker({
   value,
   onChange,
+  required,
 }: {
   value?: Task['color'];
   onChange: (color: Task['color']) => void;
+  /** A colour is always chosen, so clicking the chosen swatch keeps it. */
+  required?: boolean;
 }) {
   const swatches: NonNullable<Task['color']>[] = [
     ...(Object.keys(COLOR_HEX) as (keyof typeof COLOR_HEX)[]),
     ...MORE_COLORS,
   ];
-  const hex = taskColor(value);
-  const custom = !!value && !swatches.includes(value);
-  const swatch = (color: NonNullable<Task['color']>, name: string, key = color) => (
+  // Shades are worked out from the colour picked last, so choosing one never moves the strip.
+  const [base, setBase] = useState(value);
+  const baseHex = taskColor(base);
+  const shades = baseHex ? SHADES.map((amount) => (amount === 0 ? baseHex : shade(baseHex, amount))) : [];
+  const ofBase = value !== undefined && (value === base || shades.includes(taskColor(value) ?? ''));
+  useEffect(() => {
+    if (!ofBase) setBase(value);
+  }, [value, ofBase]);
+  const shown = ofBase ? base : value;
+  const hex = taskColor(shown);
+  const strip = ofBase ? shades : hex ? SHADES.map((amount) => (amount === 0 ? hex : shade(hex, amount))) : [];
+  const custom = !!shown && !swatches.includes(shown);
+  const pick = (color: Task['color']) => {
+    setBase(color);
+    onChange(color);
+  };
+  const swatch = (color: NonNullable<Task['color']>, name: string) => (
     <button
-      key={key}
+      key={color}
       type="button"
       aria-label={name}
       title={name}
-      aria-pressed={value === color}
+      aria-pressed={shown === color}
       className="size-5 rounded-full ring-offset-2 ring-offset-popover aria-pressed:ring-2 aria-pressed:ring-foreground"
       style={{ backgroundColor: taskColor(color) }}
-      onClick={() => onChange(value === color ? undefined : color)}
+      onClick={() => pick(shown === color ? (required ? color : undefined) : color)}
     />
   );
+  const current = taskColor(value);
   return (
-    <div className="space-y-1.5" data-color-picker>
-      <div className="flex flex-wrap gap-1.5">
-        {swatches.map((color) =>
-          swatch(color, color.startsWith('#') ? color : t(color)),
-        )}
+    <div className="space-y-2" data-color-picker>
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(1.5rem,1fr))] justify-items-center gap-y-1.5">
+        {swatches.map((color) => swatch(color, color.startsWith('#') ? color : t(color)))}
         <label
           className={cn(
             'relative flex size-5 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-dashed border-muted-foreground ring-offset-2 ring-offset-popover',
@@ -198,28 +214,24 @@ export function ColorPicker({
             aria-label={t('Custom colour')}
             className="absolute inset-0 cursor-pointer opacity-0"
             value={hex && hex.startsWith('#') ? hex : '#6b91d0'}
-            onChange={(event) => onChange(event.target.value.toLowerCase())}
+            onChange={(event) => pick(event.target.value.toLowerCase())}
           />
         </label>
       </div>
-      {hex && (
+      {strip.length > 0 && (
         <div className="flex items-center gap-1.5" role="group" aria-label={t('Shades')}>
-          <span className="w-12 text-[10px] font-normal">{t('Shades')}</span>
-          {SHADES.map((amount) => {
-            const color = amount === 0 ? hex : shade(hex, amount);
-            return (
-              <button
-                key={amount}
-                type="button"
-                aria-label={color}
-                title={color}
-                aria-pressed={amount === 0}
-                className="h-4 flex-1 rounded-sm ring-offset-1 ring-offset-popover aria-pressed:ring-2 aria-pressed:ring-foreground"
-                style={{ backgroundColor: color }}
-                onClick={() => amount !== 0 && onChange(color)}
-              />
-            );
-          })}
+          {strip.map((color, i) => (
+            <button
+              key={i}
+              type="button"
+              aria-label={t('Shade {0} of {1}', [i + 1, strip.length])}
+              title={color}
+              aria-pressed={i === 2 ? value === shown || current === color : current === color}
+              className="h-4 flex-1 rounded-sm ring-offset-1 ring-offset-popover aria-pressed:ring-2 aria-pressed:ring-foreground"
+              style={{ backgroundColor: color }}
+              onClick={() => onChange(i === 2 ? shown : color)}
+            />
+          ))}
         </div>
       )}
     </div>
@@ -472,7 +484,7 @@ export function HabitFields({
       {form.goalType === 'steps' && (
         <div className="space-y-1.5 rounded-lg border border-border p-2" data-habit-steps>
           <p className="text-[10px] leading-snug text-muted-foreground">
-            {t('Each tick marks the next step; the day is done when all are.')}
+            {t('Each tick completes the next step.')}
           </p>
           <ol className="space-y-1">
             {form.steps.map((step, i) => (
@@ -496,6 +508,7 @@ export function HabitFields({
                   variant="ghost"
                   aria-label={t('Remove step {0}', [i + 1])}
                   disabled={form.steps.length <= 2}
+                  className="text-muted-foreground hover:text-destructive"
                   onClick={() => set({ steps: form.steps.filter((_, j) => j !== i) })}
                 >
                   <Trash2 />
@@ -653,8 +666,8 @@ export function HabitFields({
       </div>
       <div className={label}>
         {t('Part of the day')}
-        <div className="flex flex-wrap gap-1" role="group" aria-label={t('Part of the day')}>
-          <Chip pressed={!form.timeOfDay.length} onClick={() => set({ timeOfDay: [] })}>
+        <div className="grid grid-cols-2 gap-1" role="group" aria-label={t('Part of the day')}>
+          <Chip className="h-7 w-full" pressed={!form.timeOfDay.length} onClick={() => set({ timeOfDay: [] })}>
             {t('Any time')}
           </Chip>
           {DAY_PARTS.map((part) => {
@@ -663,6 +676,7 @@ export function HabitFields({
             return (
               <Chip
                 key={part}
+                className="h-7 w-full"
                 pressed={on}
                 onClick={() =>
                   set({

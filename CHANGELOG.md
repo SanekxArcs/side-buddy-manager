@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.55 — 2026-11-12
+
+- **Even tick buttons:** an amount habit's button shows just the count (“5/8”), and the unit moves to its tooltip. Every row's **⋯** and tick now line up, and grid card titles no longer wrap.
+- **No repeated numbers:** when the streak, best run and share done sit beside a short grid, the info bar leaves them out. The tiles beside the grid stay narrow at any width.
+- **Picked day is outlined:** with the past-week row on, the grid outlines the day the tick buttons will mark, instead of today.
+- **View options, regrouped:** *View* (layout, tick button), then *Day grid*, which now holds *Days shown* (30, 60, 90, 180, 365) and the hint on clicking and skipping squares. *Order* and *Show* appear here only while their controls are hidden from above the habits, so each setting has one place.
+- **Habit editor:** a new habit starts with a colour already chosen. Picking a shade keeps the strip and the chosen swatch where they are. Part of the day is an even 2×2 set of buttons. The palette spans the full width. A missing name is flagged right under the name field.
+- Small text in the day grid is now at least 10px, the tab counts are easier to read, and the **⋯** menu shows a clear keyboard focus.
+
 ## 0.8.54 — 2026-11-12
 
 - **Cleaner habits:** each habit shows its icon, its title (click it to edit), a **⋯** menu (*Skip this day*, *One less*, *Edit*) and the tick button, always last and the same size. The pencil, skip and minus buttons are gone.

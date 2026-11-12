@@ -176,7 +176,7 @@ try {
     await page.locator('[data-habit-options-button]').click();
     await page
       .locator('[data-habit-options]')
-      .getByRole('radio', { name: range === '365' ? '1 year' : `${range} days`, exact: true })
+      .getByRole('radio', { name: range, exact: true })
       .click();
     await page.keyboard.press('Escape');
     await page.locator('[data-habit-options]').waitFor({ state: 'detached' });
