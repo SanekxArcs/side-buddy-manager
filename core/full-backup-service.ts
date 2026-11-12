@@ -5,6 +5,8 @@ import { Engine, type Repository } from './engine';
 import { TransferDatabase } from '../db/transfers';
 import { AI_ORIGIN } from './ai';
 import { BUILD_VERSION } from '../shared/protocol';
+import { parseTaskStore, TASKS_KEY } from './tasks';
+import { ICON_KEY, ICON_REF, TASKS_ENABLED, TASKS_PLACE, VOICE_LANGUAGE } from './task-service';
 import { uid, INBOX, PREFERENCE_KEYS, type State, reopenable } from './model';
 import {
   fullBackupCounts,
@@ -19,6 +21,9 @@ import {
 } from './full-backup-format';
 
 const OWNED_SETTINGS = ['nestedAI', 'nestedAIModels', 'nestedPendingPreferences'];
+const TASK_SETTINGS = [TASKS_KEY, TASKS_ENABLED, TASKS_PLACE, VOICE_LANGUAGE];
+const voices = ['auto', 'en', 'uk', 'pl'] as const;
+const places = ['off', 'before', 'after'] as const;
 const jobId = z.string().uuid();
 export const isFullBackupCommand = (type: string) => type.startsWith('fullBackup');
 export function restoredTree(backup: FullBackup, current: State): State {
@@ -90,8 +95,19 @@ export class FullBackupService {
     this.queue = task.catch(() => undefined);
     return task;
   }
+  /** Everything in local storage a restore replaces: AI settings, tasks and task pictures. */
+  private async owned(): Promise<Record<string, unknown>> {
+    const all = await chrome.storage.local.get(null);
+    return Object.fromEntries(
+      Object.entries(all).filter(
+        ([key]) =>
+          OWNED_SETTINGS.includes(key) || TASK_SETTINGS.includes(key) || key.startsWith(ICON_KEY),
+      ),
+    );
+  }
   private async settingsReplace(next: Record<string, unknown>) {
-    await chrome.storage.local.remove(OWNED_SETTINGS);
+    const old = Object.keys(await this.owned());
+    if (old.length) await chrome.storage.local.remove(old);
     if (Object.keys(next).length) await chrome.storage.local.set(next);
   }
   async recover() {
@@ -152,7 +168,10 @@ export class FullBackupService {
           .parse(raw);
         const { text, bytes } = await this.activity.withBackup((activity) =>
           this.engine.withBackup(async (tree) => {
-            const stored = await chrome.storage.local.get(['nestedAI', 'nestedAIModels']);
+            const stored = await this.owned();
+            const store = parseTaskStore(stored[TASKS_KEY]);
+            const used = new Set(store.tasks.map((task) => task.icon));
+            const place = places.find((p) => p === stored[TASKS_PLACE]) ?? 'off';
             const ai = stored.nestedAI
               ? { ...(stored.nestedAI as { apiKey?: string; model: string }) }
               : null;
@@ -171,6 +190,20 @@ export class FullBackupService {
               },
               library: portableLibrary(tree),
               activity,
+              tasks: {
+                enabled: stored[TASKS_ENABLED] === true,
+                place,
+                voiceLanguage: voices.find((v) => v === stored[VOICE_LANGUAGE]) ?? 'auto',
+                store,
+                // Only pictures a task still uses travel with the file.
+                icons: Object.fromEntries(
+                  Object.entries(stored).flatMap(([key, value]) =>
+                    key.startsWith(ICON_KEY) && used.has(ICON_REF + key.slice(ICON_KEY.length))
+                      ? [[key.slice(ICON_KEY.length), value]]
+                      : [],
+                  ),
+                ),
+              },
             };
             const result = JSON.stringify(data),
               size = new TextEncoder().encode(result).byteLength;
@@ -277,7 +310,7 @@ export class FullBackupService {
         delete memo.data;
         await this.activity.withBackup((oldActivity, replaceActivity) =>
           this.engine.withBackup(async (oldTree, replaceTree) => {
-            const oldSettings = await chrome.storage.local.get(OWNED_SETTINGS);
+            const oldSettings = await this.owned();
             const nextTree = restoredTree(data, oldTree),
               nextSettings: Record<string, unknown> = {};
             if (data.settings.ai)
@@ -291,6 +324,20 @@ export class FullBackupService {
                   : {}),
               };
             if (data.settings.models) nextSettings.nestedAIModels = data.settings.models;
+            if (data.tasks) {
+              nextSettings[TASKS_KEY] = data.tasks.store;
+              nextSettings[TASKS_ENABLED] = data.tasks.enabled;
+              nextSettings[TASKS_PLACE] = data.tasks.place;
+              if (data.tasks.voiceLanguage)
+                nextSettings[VOICE_LANGUAGE] = data.tasks.voiceLanguage;
+              for (const [id, icon] of Object.entries(data.tasks.icons))
+                nextSettings[ICON_KEY + id] = icon;
+            } else {
+              // A file from before tasks existed leaves this device's tasks alone.
+              for (const [key, value] of Object.entries(oldSettings))
+                if (TASK_SETTINGS.includes(key) || key.startsWith(ICON_KEY))
+                  nextSettings[key] = value;
+            }
             nextSettings.nestedPendingPreferences = { id: c.id, preferences: data.preferences };
             await this.db.journal.put({
               id: 'restore',

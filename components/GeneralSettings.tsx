@@ -18,7 +18,36 @@ import {
 } from './ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Switch } from './ui/switch';
-import { setMediaControls, setMediaPanel, useMediaControls, useMediaPanel } from '../lib/media';
+import {
+  setMediaControls,
+  setMediaPanel,
+  setVolumeMode,
+  setVolumeSnap,
+  setVolumeTenths,
+  useMediaControls,
+  useMediaPanel,
+  useVolumeMode,
+  useVolumeSnap,
+  useVolumeTenths,
+} from '../lib/media';
+import { VOLUME_MODES, type VolumeMode } from '../lib/volume-scale';
+import {
+  LANGUAGE_NAMES,
+  setTaskListPlace,
+  setTasksEnabled,
+  setVoiceLanguage,
+  useTaskListPlace,
+  useTasksEnabled,
+  useVoiceLanguage,
+  type TaskListPlace,
+  type VoiceLanguage,
+} from '../lib/use-tasks';
+
+const VOLUME_MODE_LABELS: Record<VolumeMode, string> = {
+  linear: 'Linear',
+  fine: 'Custom',
+  perceptual: 'Perceptual',
+};
 import { AISettings } from './AISettings';
 import { BookmarkSettings } from './bookmarks/BookmarkSettings';
 import { type Theme } from '../lib/theme';
@@ -221,7 +250,13 @@ export function GeneralSettings(props: Props) {
   };
   const mediaControls = useMediaControls();
   const mediaPanel = useMediaPanel();
+  const volumeSnap = useVolumeSnap();
+  const volumeTenths = useVolumeTenths();
+  const volumeMode = useVolumeMode();
   const setError = (message: string) => props.onError?.(message);
+  const tasksEnabled = useTasksEnabled();
+  const taskPlace = useTaskListPlace();
+  const voiceLanguage = useVoiceLanguage();
   const changeMediaControls = async (value: boolean) => {
     try {
       // False only when Chrome's site-access prompt was declined; the switch stays off.
@@ -499,6 +534,26 @@ export function GeneralSettings(props: Props) {
                       />
                     }
                   />
+                  <Setting
+                    id="settings-prevent-duplicates"
+                    label={t('Prevent duplicates')}
+                    summary={t(
+                      'A page you open that is already open or saved in the tree goes to that tab and its workspace instead of opening a second copy.',
+                    )}
+                    more={t(
+                      'Works for links, bookmarks, pages opened from other apps and addresses typed in a new tab. An open copy is shown and the new tab closes; a saved link becomes the new tab, in its own folder. Duplicate tab, pinned tabs, archived folders and tabs Chrome restores at startup are left alone. Turn off to open every page as a new tab next to the one it came from.',
+                    )}
+                    control={
+                      <Switch
+                        id="settings-prevent-duplicates"
+                        checked={props.state.preventDuplicates !== false}
+                        disabled={saving}
+                        onCheckedChange={(value) =>
+                          void preference({ type: 'preferences', preventDuplicates: value })
+                        }
+                      />
+                    }
+                  />
                 </div>
                 <div className="settings-card">
                   <Setting
@@ -677,6 +732,98 @@ export function GeneralSettings(props: Props) {
                 </p>
                 <div className="settings-card">
                   <Setting
+                    id="settings-tasks"
+                    label={t('Tasks and habits')}
+                    summary={t(
+                      'A Tasks view next to Tabs, Bookmarks and Tracker: to-dos with deadlines and reminders, and habits you tick off day by day.',
+                    )}
+                    more={t(
+                      'Tasks can belong to a workspace, a folder or a tab, or to nothing at all. Folders show how many open tasks they hold. Reminders use Chrome notifications, which Chrome asks about the first time you set one. Turning this off hides the view and stops reminders; your tasks are kept.',
+                    )}
+                    control={
+                      <Switch
+                        id="settings-tasks"
+                        checked={tasksEnabled}
+                        onCheckedChange={(value) =>
+                          void setTasksEnabled(value).catch(() =>
+                            setError('Could not change Tasks. Please try again.'),
+                          )
+                        }
+                      />
+                    }
+                  />
+                  {tasksEnabled && (
+                    <Setting
+                      id="settings-tasks-place"
+                      label={t('Today’s tasks in the tabs view')}
+                      summary={t(
+                        'Lists overdue and due-today tasks of the open workspace and habits not yet ticked, before or after the pinned tabs.',
+                      )}
+                      control={
+                        <Select
+                          value={taskPlace}
+                          onValueChange={(value) =>
+                            void setTaskListPlace(value as TaskListPlace).catch(() =>
+                              setError('Could not change Tasks. Please try again.'),
+                            )
+                          }
+                        >
+                          <SelectTrigger
+                            id="settings-tasks-place"
+                            aria-label={t('Today’s tasks in the tabs view')}
+                            className="compact-select w-36"
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="off">{t('Off')}</SelectItem>
+                            <SelectItem value="before">{t('Before pinned tabs')}</SelectItem>
+                            <SelectItem value="after">{t('After pinned tabs')}</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      }
+                    />
+                  )}
+                  {tasksEnabled && (
+                    <Setting
+                      id="settings-voice-language"
+                      label={t('Dictation language')}
+                      summary={t(
+                        'The language you speak when dictating a task. It can differ from the language of the interface.',
+                      )}
+                      control={
+                        <Select
+                          value={voiceLanguage}
+                          onValueChange={(value) =>
+                            void setVoiceLanguage(value as VoiceLanguage).catch(() =>
+                              setError('Could not change Tasks. Please try again.'),
+                            )
+                          }
+                        >
+                          <SelectTrigger
+                            id="settings-voice-language"
+                            aria-label={t('Dictation language')}
+                            className="compact-select w-36"
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="auto">{t('Same as the interface')}</SelectItem>
+                            {(Object.keys(LANGUAGE_NAMES) as (keyof typeof LANGUAGE_NAMES)[]).map(
+                              (code) => (
+                                <SelectItem key={code} value={code}>
+                                  {LANGUAGE_NAMES[code]}
+                                </SelectItem>
+                              ),
+                            )}
+                          </SelectContent>
+                        </Select>
+                      }
+                    />
+                  )}
+                </div>
+                <div className="settings-card">
+                  <Setting
                     id="settings-media-controls"
                     label={t('Media controls')}
                     summary={t(
@@ -712,6 +859,77 @@ export function GeneralSettings(props: Props) {
                           )
                         }
                       />
+                    }
+                  />
+                  <Setting
+                    id="settings-volume-snap"
+                    label={t('Snap volume to marks')}
+                    summary={t('The volume bar stops at 0, 1 and every 5 %, or at every 1 % up to 10 and every 10 % above in Custom mode.')}
+                    more={t('Turn off to set any whole percent. Arrow keys move one mark at a time either way.')}
+                    control={
+                      <Switch
+                        id="settings-volume-snap"
+                        checked={volumeSnap}
+                        onCheckedChange={(value) =>
+                          void setVolumeSnap(value).catch(() =>
+                            setError('Could not change the volume bar. Please try again.'),
+                          )
+                        }
+                      />
+                    }
+                  />
+                  <Setting
+                    id="settings-volume-tenths"
+                    label={t('Change volume in 0.1 % steps')}
+                    summary={t('Dragging and the arrow keys move the volume by 0.1 %, and the number shows one decimal.')}
+                    more={t(
+                      'Turning this on turns off snapping to marks, and the other way round. YouTube and some other players only take whole percents, so they round to the nearest one.',
+                    )}
+                    control={
+                      <Switch
+                        id="settings-volume-tenths"
+                        checked={volumeTenths}
+                        onCheckedChange={(value) =>
+                          void setVolumeTenths(value).catch(() =>
+                            setError('Could not change the volume bar. Please try again.'),
+                          )
+                        }
+                      />
+                    }
+                  />
+                  <Setting
+                    id="settings-volume-mode"
+                    label={t('Volume bar')}
+                    summary={t(
+                      'Linear spreads 0–100 % evenly. Custom gives 0–10 % the left half. Perceptual moves evenly in loudness.',
+                    )}
+                    more={t(
+                      'Perceptual follows decibels, the way loudness is heard, and shows how far along the bar you are rather than the raw volume: half way is about −35 dB. Switching modes keeps the current volume.',
+                    )}
+                    control={
+                      <Select
+                        value={volumeMode}
+                        onValueChange={(value) =>
+                          void setVolumeMode(value as VolumeMode).catch(() =>
+                            setError('Could not change the volume bar. Please try again.'),
+                          )
+                        }
+                      >
+                        <SelectTrigger
+                          id="settings-volume-mode"
+                          aria-label={t('Volume bar mode')}
+                          className="compact-select w-32"
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {VOLUME_MODES.map((mode) => (
+                            <SelectItem key={mode} value={mode}>
+                              {t(VOLUME_MODE_LABELS[mode])}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     }
                   />
                 </div>

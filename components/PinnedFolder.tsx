@@ -201,7 +201,7 @@ export function PinnedFolder({
         <PopoverContent
           align="start"
           collisionPadding={8}
-          className="w-64 overflow-y-auto p-3"
+          className="w-72 max-w-[calc(100vw-16px)] overflow-y-auto px-3 py-0"
           style={{ maxHeight: 'min(75vh, var(--radix-popover-content-available-height))' }}
         >
           {details}

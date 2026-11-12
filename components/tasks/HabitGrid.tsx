@@ -1,0 +1,253 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { t } from '../../lib/i18n';
+import { cn } from '../../lib/utils';
+import { COLOR_HEX } from '../../core/model';
+import {
+  habitGoal,
+  habitWeeks,
+  SKIPPED,
+  type HabitCell,
+  type HabitStats,
+  type Task,
+} from '../../core/tasks';
+import { fullDate, monthLabel, weekdayLabels } from './format';
+
+/** The smallest square of a range; squares grow from here to use the width of the card. */
+const cellSize = (range: number) => (range <= 30 ? 18 : range <= 60 ? 14 : range <= 90 ? 12 : 11);
+const GAP = 2;
+/** The largest square: beyond it a short range would grow taller than it is useful. */
+const MAX = 20;
+/** Room around the squares, so today's ring and a hovered square are not cut off. */
+const PAD = 4;
+/** Width kept for the numbers shown beside a grid too short to fill the card. */
+const SIDE = 96;
+
+function cellStyle(cell: HabitCell, color: string): React.CSSProperties {
+  switch (cell.state) {
+    case 'done':
+      return { backgroundColor: color };
+    case 'partial':
+      return {
+        backgroundColor: `color-mix(in oklab, ${color} ${cell.level * 22 + 12}%, var(--muted))`,
+      };
+    case 'skipped':
+      return {
+        backgroundImage: `repeating-linear-gradient(135deg, color-mix(in oklab, ${color} 55%, transparent) 0 2px, transparent 2px 4px)`,
+        backgroundColor: 'var(--muted)',
+      };
+    case 'missed':
+      return { backgroundColor: 'color-mix(in oklab, var(--foreground) 16%, transparent)' };
+    case 'future':
+      return { visibility: 'hidden' };
+    default:
+      return { backgroundColor: 'color-mix(in oklab, var(--foreground) 6%, transparent)' };
+  }
+}
+function cellTitle(task: Task, cell: HabitCell) {
+  const goal = habitGoal(task);
+  const state =
+    cell.state === 'skipped'
+      ? t('Skipped')
+      : cell.state === 'done'
+        ? goal > 1
+          ? `${cell.value}/${goal}`
+          : t('Done')
+        : cell.state === 'partial'
+          ? `${cell.value}/${goal}`
+          : cell.state === 'missed'
+            ? t('Missed')
+            : t('Not marked');
+  return `${fullDate(cell.day)} · ${state}`;
+}
+
+/**
+ * The habit's days as squares: one column per week, Monday at the top, months labelled above.
+ * A range wider than the panel scrolls sideways and opens at today.
+ */
+export function HabitGrid({
+  task,
+  range,
+  today,
+  stats,
+  onLog,
+}: {
+  task: Task;
+  range: number;
+  today: string;
+  stats: HabitStats;
+  /** Sets the amount for a day; 0 clears it, SKIPPED marks a skip. */
+  onLog: (day: string, value: number) => void;
+}) {
+  const weeks = useMemo(() => habitWeeks(task, range, today), [task, range, today]);
+  const scroller = useRef<HTMLDivElement>(null);
+  // The width left for the squares, so they can grow into it.
+  const area = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  useLayoutEffect(() => {
+    const el = area.current;
+    if (!el) return;
+    const measure = () => setWidth(el.clientWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  const base = cellSize(range);
+  const fit = (space: number) => Math.floor((space - PAD * 2 + GAP) / weeks.length) - GAP;
+  // Squares grow until the weeks fill the card. When even the largest squares leave room,
+  // the habit's numbers take it instead of a blank strip.
+  const side = width > 0 && fit(width) > MAX;
+  const size = !width
+    ? base
+    : side
+      ? Math.max(base, Math.min(MAX, fit(width - SIDE - 8)))
+      : Math.max(base, fit(width));
+  useEffect(() => {
+    const el = scroller.current;
+    if (el) el.scrollLeft = el.scrollWidth;
+  }, [range, task.id, size]);
+  const color = task.color ? COLOR_HEX[task.color] : 'var(--primary)';
+  const goal = habitGoal(task);
+  const labels = weekdayLabels(range <= 60 ? 'short' : 'narrow');
+  // A month is named above the week that holds its first day; the opening month above the
+  // first week, unless the next month starts right after and the two names would collide.
+  const starts = weeks.map((week) => week.find((cell) => cell.day.endsWith('-01'))?.day);
+  const months = starts.map(
+    (day, i) => day ?? (i === 0 && !starts[1] && !starts[2] ? weeks[0]![0]!.day : undefined),
+  );
+  const next = (cell: HabitCell) => {
+    if (cell.state === 'skipped') return 0;
+    if (goal === 1) return cell.value >= 1 ? 0 : 1;
+    return cell.value >= goal ? 0 : cell.value + 1;
+  };
+  const step = size + GAP;
+  return (
+    <div className="flex gap-1.5">
+      <div
+        aria-hidden="true"
+        className="grid shrink-0 content-start pt-4 text-[9px] leading-none text-muted-foreground"
+        style={{ gridTemplateRows: `repeat(7, ${size}px)`, rowGap: GAP }}
+      >
+        {labels.map((label, i) => (
+          <span key={i} className="flex items-center">
+            {i % 2 === 0 ? label : ''}
+          </span>
+        ))}
+      </div>
+      <div ref={area} className="flex min-w-0 flex-1 gap-2">
+        <div
+          ref={scroller}
+          className="habit-scroll min-w-0 overflow-x-auto"
+          style={{ padding: `0 ${PAD}px ${PAD}px` }}
+          role="group"
+          aria-label={t('Days of {0}', [task.title])}
+        >
+          <div
+            className="relative h-4 overflow-hidden"
+            style={{ width: weeks.length * step - GAP }}
+          >
+            {months.map(
+              (day, i) =>
+                day && (
+                  <span
+                    key={day}
+                    className="absolute top-0 text-[9px] leading-4 whitespace-nowrap text-muted-foreground"
+                    style={{ left: i * step }}
+                  >
+                    {monthLabel(day)}
+                  </span>
+                ),
+            )}
+          </div>
+          <div className="flex" style={{ gap: GAP, width: weeks.length * step - GAP }}>
+            {weeks.map((week) => (
+              <div key={week[0]!.day} className="flex flex-col" style={{ gap: GAP }}>
+                {week.map((cell) =>
+                  cell.state === 'future' ? (
+                    <span key={cell.day} style={{ width: size, height: size }} />
+                  ) : (
+                    <button
+                      key={cell.day}
+                      type="button"
+                      data-day={cell.day}
+                      data-state={cell.state}
+                      // One tab stop for the whole grid; a year of buttons would trap the Tab key.
+                      tabIndex={cell.day === today ? 0 : -1}
+                      title={cellTitle(task, cell)}
+                      aria-label={cellTitle(task, cell)}
+                      className={cn(
+                        'shrink-0 rounded-[3px] transition-transform outline-none hover:scale-125 focus-visible:ring-2 focus-visible:ring-ring',
+                        cell.day === today && 'ring-1 ring-foreground/60',
+                      )}
+                      style={{ width: size, height: size, ...cellStyle(cell, color) }}
+                      onClick={() => onLog(cell.day, next(cell))}
+                      onContextMenu={(event) => {
+                        event.preventDefault();
+                        onLog(cell.day, cell.state === 'skipped' ? 0 : SKIPPED);
+                      }}
+                      onKeyDown={(event) => {
+                        const move =
+                          event.key === 'ArrowLeft'
+                            ? -7
+                            : event.key === 'ArrowRight'
+                              ? 7
+                              : event.key === 'ArrowUp'
+                                ? -1
+                                : event.key === 'ArrowDown'
+                                  ? 1
+                                  : 0;
+                        if (event.key === 's' || event.key === 'S')
+                          onLog(cell.day, cell.state === 'skipped' ? 0 : SKIPPED);
+                        if (!move) return;
+                        event.preventDefault();
+                        const all = [
+                          ...event.currentTarget
+                            .closest('[role=group]')!
+                            .querySelectorAll<HTMLElement>('button[data-day]'),
+                        ];
+                        all[all.indexOf(event.currentTarget) + move]?.focus();
+                      }}
+                    />
+                  ),
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+        {side && (
+          <dl
+            data-habit-side
+            className="grid min-w-0 flex-1 auto-rows-fr gap-1 pt-4"
+            style={{ paddingBottom: PAD }}
+          >
+            {(
+              [
+                [
+                  t('Streak'),
+                  stats.streak,
+                  stats.streakUnit === 'week' ? t('Weeks in a row') : t('Days in a row'),
+                ],
+                [t('Best'), stats.best, t('The longest run so far')],
+                [t('Done'), `${stats.done}/${stats.expected}`, t('Done in this period')],
+              ] as const
+            ).map(([name, value, title], i) => (
+              <div
+                key={name}
+                className="flex min-w-0 flex-col justify-center rounded-md bg-muted/60 px-2 py-1"
+                title={title}
+              >
+                <dd
+                  className="truncate text-sm leading-tight font-semibold tabular-nums"
+                  style={i === 0 && stats.streak > 0 ? { color } : undefined}
+                >
+                  {value}
+                </dd>
+                <dt className="truncate text-[9px] leading-tight text-muted-foreground">{name}</dt>
+              </div>
+            ))}
+          </dl>
+        )}
+      </div>
+    </div>
+  );
+}

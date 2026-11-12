@@ -68,6 +68,12 @@ Capture a page only when the user requests a PNG, PDF or MHTML snapshot. Attach 
 
 Evidence: `lib/bookmarks/snapshot-capture.ts`. Characters: 442.
 
+## `offscreen` — required
+
+Record a spoken search phrase only after the user presses the microphone button in the search overlay. The overlay is a frame inside the current web page, where Chrome would ask for the microphone in the name of that site; an offscreen document of the extension records instead, under the extension’s own microphone permission. It is created on that press, records at most 15 seconds, returns the audio to the overlay and closes. Nothing is recorded in the background.
+
+Evidence: `entrypoints/recorder/main.ts; lib/voice-remote.ts`. Characters: 468.
+
 ## `bookmarks` — optional
 
 After the user grants access, read and search native Chrome bookmarks and allow explicit creation, editing, moving, sorting and deletion. Optional automatic filing, disabled by default for new settings, moves eligible newly created bookmarks and provides Undo. These changes affect real Chrome bookmarks and may sync through Chrome’s own bookmark sync.

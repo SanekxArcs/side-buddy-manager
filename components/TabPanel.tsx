@@ -13,6 +13,19 @@ import { ActivityTracker } from './ActivityTracker';
 import BookmarkManager from './bookmarks/BookmarkManager';
 import { ProjectFocus } from './ProjectFocus';
 import { useActivity } from '../lib/use-activity';
+import { TasksView } from './tasks/TasksView';
+import { TaskStrip } from './tasks/TaskStrip';
+import { SHOW_TASK } from '../core/task-service';
+import type { TaskDraft } from './tasks/TaskEditor';
+import { useNow, useTaskListPlace, useTasksEnabled, useTaskStore } from '../lib/use-tasks';
+import {
+  dayKey,
+  dueState,
+  habitPending,
+  parseTaskStore,
+  taskCounts,
+  TASKS_KEY,
+} from '../core/tasks';
 import { formatActivity } from '../core/activity';
 import { temporaryHome } from '../core/home';
 import { useTheme, isDarkTheme } from '../lib/theme';
@@ -50,6 +63,7 @@ import {
   Home,
   Lightbulb,
   ListTree,
+  ListTodo,
   Check,
   Moon,
   PenLine,
@@ -100,6 +114,7 @@ import { WindowsOverview } from './WindowsOverview';
 import { TabDown } from './icons';
 import { DeleteContainersDialog, ItemFormDialog, type ItemForm } from './PanelDialogs';
 import { containerLabel } from './CompactControls';
+import { containerItems, SearchSelect } from './SearchSelect';
 
 /** The confirmation shown after a change the tree can undo. */
 function toastFor(command: Command): string | undefined {
@@ -153,13 +168,72 @@ export default function TabPanel() {
   useEffect(() => {
     localStorage.setItem('nested-archive-expanded', JSON.stringify(archiveExpanded));
   }, [archiveExpanded]);
-  const [panelView, setPanelView] = useState<'tabs' | 'tracker' | 'bookmarks'>(() =>
+  const [panelView, setPanelView] = useState<'tabs' | 'tracker' | 'bookmarks' | 'tasks'>(() =>
     location.hash.startsWith('#bookmarks')
       ? 'bookmarks'
       : location.hash.startsWith('#tracker')
         ? 'tracker'
-        : 'tabs',
+        : location.hash.startsWith('#tasks')
+          ? 'tasks'
+          : 'tabs',
   );
+  // Tasks: an optional feature with its own view, a badge on folders and a list in the tree.
+  const tasksEnabled = useTasksEnabled();
+  const taskPlace = useTaskListPlace();
+  const taskStore = useTaskStore();
+  const taskNow = useNow();
+  const [taskRequest, setTaskRequest] = useState<{ draft: TaskDraft; at: number }>();
+  // A task picked in search, here or in the on-page overlay, opens in its editor.
+  useEffect(() => {
+    const show = async () => {
+      const raw = (await chrome.storage.session.get(SHOW_TASK))[SHOW_TASK] as
+        | { id?: string; at?: number }
+        | undefined;
+      if (!raw?.id || Date.now() - (raw.at ?? 0) > 15000) return;
+      await chrome.storage.session.remove(SHOW_TASK);
+      const task = parseTaskStore(
+        (await chrome.storage.local.get(TASKS_KEY))[TASKS_KEY],
+      ).tasks.find((entry) => entry.id === raw.id);
+      if (!task) return;
+      setTaskRequest({ at: Date.now(), draft: { kind: task.kind, task } });
+      setPanelView('tasks');
+    };
+    void show().catch(() => {});
+    const changed = (changes: Record<string, unknown>, area: string) => {
+      if (area === 'session' && SHOW_TASK in changes) void show().catch(() => {});
+    };
+    chrome.storage.onChanged.addListener(changed);
+    return () => chrome.storage.onChanged.removeListener(changed);
+  }, []);
+  const taskBadges = useMemo(
+    () =>
+      tasksEnabled
+        ? taskCounts(taskStore.tasks, taskNow)
+        : new Map<string, { open: number; overdue: number }>(),
+    [tasksEnabled, taskStore, taskNow],
+  );
+  // What needs attention now: overdue and due-today tasks, and habits not yet ticked.
+  const tasksDue = useMemo(() => {
+    const today = dayKey(taskNow);
+    return taskStore.tasks.filter((task) =>
+      task.kind === 'habit'
+        ? habitPending(task, today)
+        : !task.doneAt && ['overdue', 'today'].includes(dueState(task, taskNow)),
+    ).length;
+  }, [taskStore, taskNow]);
+  const tasksOverdue = useMemo(
+    () =>
+      taskStore.tasks.some(
+        (task) => task.kind === 'task' && !task.doneAt && dueState(task, taskNow) === 'overdue',
+      ),
+    [taskStore, taskNow],
+  );
+  const tasksSeen = useRef(false);
+  useEffect(() => {
+    // The stored switch arrives a moment after mount; only a later turn-off leaves the view.
+    if (tasksEnabled) tasksSeen.current = true;
+    else if (tasksSeen.current && panelView === 'tasks') setPanelView('tabs');
+  }, [tasksEnabled, panelView]);
   const [state, setState] = useState<PanelState>();
   const [active, setActive] = useState(() => localStorage.getItem('nested-workspace') || INBOX);
   const [checked, setChecked] = useState<Set<string>>(new Set());
@@ -432,7 +506,8 @@ export default function TabPanel() {
               command.type !== 'redo' &&
               typeof value !== 'string' &&
               (value as PanelState).historyCount > 0,
-            historyCount: typeof value !== 'string' ? (value as PanelState).historyCount : undefined,
+            historyCount:
+              typeof value !== 'string' ? (value as PanelState).historyCount : undefined,
           });
         // A later change without its own toast must not leave Undo pointing at it.
         else if (!keepsUndoToast(command)) setToast(withoutUndo);
@@ -771,21 +846,30 @@ export default function TabPanel() {
   const moveDraggedTab = (id: string, target: string, targetId: string) => {
     if (target.startsWith('pin-cell:')) {
       const tile = gridLayout.tiles.get(id);
-      if (tile) {
-        const [x, y] = target.slice(9).split(':').map(Number);
-        void placePin(id, { ...tile, x: Math.min(x!, gridLayout.columns - tile.w), y: y! });
-      }
+      const [x, y] = target.slice(9).split(':').map(Number);
+      if (tile) void placePin(id, { ...tile, x: Math.min(x!, gridLayout.columns - tile.w), y: y! });
+      // A row dropped onto the grid is pinned right where it landed.
+      else if (state.nodes.some((n) => n.id === id && n.type !== 'workspace'))
+        void run({
+          type: 'pin',
+          id,
+          pinned: true,
+          cell: { x: Math.min(x!, gridLayout.columns - 1), y: y! },
+        });
       return;
     }
+    // A tile dragged out of the grid into the tree is unpinned and put where it was dropped.
+    const fromGrid = gridLayout.tiles.has(id);
+    const several = multi && checked.has(id) && !fromGrid;
     if (target.startsWith('inside:')) {
       if (id === targetId) return;
-      if (multi && checked.has(id))
+      if (several)
         void run({ type: 'bulk', ids: [...checked], action: 'move', parentId: targetId });
-      else void run({ type: 'move', id, parentId: targetId });
+      else void run({ type: 'move', id, parentId: targetId, ...(fromGrid && { unpin: true }) });
     } else if (target.startsWith('before:') || target.startsWith('after:')) {
       const destination = getNode(state, targetId);
       if (!destination.parentId || id === targetId) return;
-      const moving = multi && checked.has(id) ? new Set(checked) : new Set([id]);
+      const moving = several ? new Set(checked) : new Set([id]);
       if (moving.has(destination.id)) return;
       const siblings = children(state, destination.parentId),
         index = siblings.findIndex((n) => n.id === targetId);
@@ -800,7 +884,14 @@ export default function TabPanel() {
           parentId: destination.parentId,
           beforeId,
         });
-      else void run({ type: 'move', id, parentId: destination.parentId, beforeId });
+      else
+        void run({
+          type: 'move',
+          id,
+          parentId: destination.parentId,
+          beforeId,
+          ...(fromGrid && { unpin: true }),
+        });
     }
   };
   const exportFile = async (id?: string) => {
@@ -816,6 +907,15 @@ export default function TabPanel() {
       setError(String(e));
     }
   };
+  /** Today's tasks inside the tabs view, placed before or after the pinned grid. */
+  const taskStrip = (
+    <TaskStrip
+      state={state}
+      workspaceId={current.id}
+      onOpen={() => setPanelView('tasks')}
+      onError={(message) => setToast({ id: Date.now(), message, undo: false })}
+    />
+  );
   const errorMessage = error && (
     <div
       role="alert"
@@ -836,14 +936,17 @@ export default function TabPanel() {
   const menu = (n: TreeNode) => (
     <>
       {isPlayer(n) && (
-        <MediaMenu
-          key={bindings.get(n.id)!.tabId}
-          tabId={bindings.get(n.id)!.tabId}
-          title={n.title}
-          playing={!!bindings.get(n.id)!.audible}
-          controls={mediaControls}
-          onError={mediaError}
-        />
+        // The popover has no padding of its own: the menu's sticky bars reach its edges.
+        <div className="pt-3">
+          <MediaMenu
+            key={bindings.get(n.id)!.tabId}
+            tabId={bindings.get(n.id)!.tabId}
+            title={n.title}
+            playing={!!bindings.get(n.id)!.audible}
+            controls={mediaControls}
+            onError={mediaError}
+          />
+        </div>
       )}
       {details(n)}
     </>
@@ -857,6 +960,25 @@ export default function TabPanel() {
       pinTile={gridLayout.tiles.has(n.id)}
       error={errorMessage}
       onClose={() => setDetailsId(undefined)}
+      onAddTask={
+        tasksEnabled
+          ? () => {
+              setDetailsId(undefined);
+              // A task hung on a tab also remembers the page, so it can reopen it.
+              setTaskRequest({
+                at: Date.now(),
+                draft: {
+                  kind: 'task',
+                  nodeId: n.id,
+                  ...(n.type === 'tab' && n.url
+                    ? { links: [{ url: n.url, title: (n.customTitle || n.title).slice(0, 500) }] }
+                    : {}),
+                },
+              });
+              setPanelView('tasks');
+            }
+          : undefined
+      }
       onManageStatuses={() => {
         setDetailsId(undefined);
         setStatusRequest((value) => value + 1);
@@ -1098,6 +1220,8 @@ export default function TabPanel() {
         audible={indexed!.audible.get(n.id) ?? 0}
         tabId={bindings.get(n.id)?.tabId}
         mediaControls={mediaControls}
+        tasksOpen={taskBadges.get(n.id)?.open ?? 0}
+        tasksOverdue={taskBadges.get(n.id)?.overdue ?? 0}
         mediaButtons={
           mediaControls &&
           !!bindings.get(n.id) &&
@@ -1279,6 +1403,15 @@ export default function TabPanel() {
             </div>
             <ActivityTracker onWorkBuddy={() => setWorkBuddyRequest((n) => n + 1)} />
           </m.div>
+        ) : panelView === 'tasks' ? (
+          <m.div
+            key="tasks"
+            className="flex min-h-0 flex-1 flex-col"
+            initial={{ opacity: 0, x: 12 }}
+            animate={{ opacity: 1, x: 0 }}
+          >
+            <TasksView state={state} request={taskRequest} workspaceId={current.id} />
+          </m.div>
         ) : (
           <m.div
             key="tabs"
@@ -1329,7 +1462,7 @@ export default function TabPanel() {
                     <PopoverContent
                       align="end"
                       collisionPadding={8}
-                      className="w-64 overflow-y-auto p-3"
+                      className="w-72 max-w-[calc(100vw-16px)] overflow-y-auto px-3 py-0"
                       style={{
                         maxHeight: 'min(75vh, var(--radix-popover-content-available-height))',
                       }}
@@ -1508,12 +1641,14 @@ export default function TabPanel() {
             <Collapse open={multi && checked.size > 0} className="shrink-0">
               <div className="panel-card mx-2 mb-2 space-y-1 p-2">
                 <div className="flex gap-1">
-                  <CompactSelect
+                  <SearchSelect
                     label={t('Move selected items to')}
                     value={bulkTarget}
-                    items={state.nodes
-                      .filter((n) => n.type !== 'tab' && !checked.has(n.id))
-                      .map((n) => ({ id: n.id, label: containerLabel(state, n) }))}
+                    className="flex-1"
+                    items={containerItems(
+                      state,
+                      state.nodes.filter((n) => n.type !== 'tab' && !checked.has(n.id)),
+                    )}
                     onChange={setBulkTarget}
                   />
                   <Button
@@ -1698,18 +1833,35 @@ export default function TabPanel() {
             >
               <DndContext
                 sensors={sensors}
+                // Starting a drag shows the grid's spare rows, which pushes the tree down:
+                // keep measuring while the pointer moves, so a drop lands on the row under it.
+                measuring={{ droppable: { frequency: 120 } }}
                 collisionDetection={(args) => {
+                  const fromGrid = gridLayout.tiles.has(
+                    String(args.active.data.current?.nodeId ?? args.active.id),
+                  );
+                  const cells = args.droppableContainers.filter((c) =>
+                    String(c.id).startsWith('pin-cell:'),
+                  );
+                  // Rows can be dropped on the grid too (that pins them), but only on cells
+                  // in view: ones scrolled out of the grid still have a rect under the tree.
+                  const p = args.pointerCoordinates;
+                  const view = document
+                    .querySelector('[data-pin-grid]')
+                    ?.parentElement?.getBoundingClientRect();
                   if (
-                    gridLayout.tiles.has(String(args.active.data.current?.nodeId ?? args.active.id))
+                    p &&
+                    view &&
+                    pinned.length > 0 &&
+                    p.x >= view.left &&
+                    p.x <= view.right &&
+                    p.y >= view.top &&
+                    p.y <= view.bottom
                   ) {
-                    const cells = args.droppableContainers.filter((c) =>
-                      String(c.id).startsWith('pin-cell:'),
-                    );
                     const hits = pointerWithin({ ...args, droppableContainers: cells });
                     if (hits.length) return hits;
-                    if (!args.pointerCoordinates)
-                      return closestCenter({ ...args, droppableContainers: cells });
                   }
+                  if (fromGrid && !p) return closestCenter({ ...args, droppableContainers: cells });
                   return treeCollision(args);
                 }}
                 onDragStart={(e) => {
@@ -1729,6 +1881,7 @@ export default function TabPanel() {
                   onDragEnd(e);
                 }}
               >
+                {tasksEnabled && taskPlace === 'before' && taskStrip}
                 <Collapse open={pinned.length > 0} className="shrink-0">
                   <section aria-label={t('Pinned tabs')} className="group/pinned mx-2 mb-1 pb-1">
                     <AutoHeight>
@@ -1839,8 +1992,8 @@ export default function TabPanel() {
                               key={current.id}
                               state={state}
                               workspaceId={current.id}
-                              dragging={!!dragPin}
-                              draggedId={dragPin}
+                              dragging={!!dragPin || !!dragRow}
+                              draggedId={dragPin ?? dragRow}
                               nativeTarget={nativePinTarget}
                               editing={editPins}
                               pending={pendingPins}
@@ -1861,6 +2014,7 @@ export default function TabPanel() {
                     </AutoHeight>
                   </section>
                 </Collapse>
+                {tasksEnabled && taskPlace === 'after' && taskStrip}
                 <m.div
                   layoutScroll
                   data-testid="tab-list-scroll"
@@ -2202,6 +2356,34 @@ export default function TabPanel() {
                   {`${t('Tracked today')}: ${formatActivity(trackedMs)}`}
                 </span>
               </Button>
+              {tasksEnabled && (
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  className="relative isolate h-7 gap-1.5 rounded-md px-2 text-xs hover:bg-transparent aria-pressed:text-foreground"
+                  aria-label={t('Tasks')}
+                  aria-pressed={panelView === 'tasks'}
+                  onClick={() => setPanelView('tasks')}
+                >
+                  {panelView === 'tasks' && <Pill id="panel-view" />}
+                  <ListTodo className="size-3.5" />
+                  <span className={panelView === 'tasks' ? undefined : 'sr-only'}>
+                    {t('Tasks')}
+                  </span>
+                  {tasksDue > 0 && (
+                    <span
+                      data-tasks-due
+                      className={cn(
+                        'text-[10px] tabular-nums',
+                        tasksOverdue ? 'font-semibold text-destructive' : 'text-muted-foreground',
+                      )}
+                      title={t('{0} to do today', [tasksDue])}
+                    >
+                      {tasksDue}
+                    </span>
+                  )}
+                </Button>
+              )}
             </div>
             {busy && (
               <m.span

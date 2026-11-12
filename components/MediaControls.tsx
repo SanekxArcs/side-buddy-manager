@@ -2,7 +2,24 @@ import { useEffect, useRef, useState } from 'react';
 import { Pause, Play, SkipBack, SkipForward, Volume1, Volume2, VolumeX } from 'lucide-react';
 import { t } from '../lib/i18n';
 import { cn } from '../lib/utils';
-import { mediaAction, type MediaAction } from '../lib/media';
+import {
+  mediaAction,
+  useVolumeMode,
+  useVolumeSnap,
+  useVolumeTenths,
+  type MediaAction,
+} from '../lib/media';
+import {
+  VOLUME_TRACK,
+  stepVolume,
+  volumeAt,
+  volumePosition,
+  inTenths,
+  volumeLabel,
+  volumeRuler,
+  volumeUnit,
+  unitGain,
+} from '../lib/volume-scale';
 import { Popover, PopoverAnchor, PopoverContent } from './ui/popover';
 
 const iconButton =
@@ -133,6 +150,134 @@ function useTabSound(tabId: number, controls: boolean, active: boolean, knownMut
   return { volume, muted, changeVolume, toggleMute };
 }
 
+/**
+ * The volume slider and its percent. Its value is a position on the bar; Settings choose
+ * the mode (Linear, Custom with room for quiet volumes, or Perceptual in decibels) and
+ * whether it stops only at marks. It takes and gives the page gain (0–1) and works in the
+ * mode's units, so switching modes moves the thumb but never the volume. Keys move one mark at a time, so arrows never get stuck between marks. While the
+ * thumb is dragged a ruler slides out under the bar with its marks.
+ */
+function VolumeRange(props: { gain: number; label: string; onChange: (gain: number) => void }) {
+  const scale = { snap: useVolumeSnap(), mode: useVolumeMode(), tenths: useVolumeTenths() };
+  const unit = volumeUnit(props.gain, scale.mode);
+  /** Shown number: the volume in percent, or in Perceptual the bar position in percent. */
+  const percent = Math.round(unit);
+  const label = volumeLabel(unit, scale);
+  /** One decimal shown: the number gets a wider slot, and the ruler stops short of it. */
+  const decimal = scale.tenths && !scale.snap;
+  /** Whole percents by default; tenths with 0.1 steps or smooth Perceptual. */
+  const moved = (next: number) => (inTenths(scale) ? Math.abs(next - unit) >= 0.05 : next !== percent);
+  const send = (next: number) => moved(next) && props.onChange(unitGain(next, scale.mode));
+  const [dragging, setDragging] = useState(false);
+  useEffect(() => {
+    if (!dragging) return;
+    // The pointer can be released anywhere, even outside the bar.
+    const stop = () => setDragging(false);
+    window.addEventListener('pointerup', stop);
+    window.addEventListener('pointercancel', stop);
+    window.addEventListener('blur', stop);
+    return () => {
+      window.removeEventListener('pointerup', stop);
+      window.removeEventListener('pointercancel', stop);
+      window.removeEventListener('blur', stop);
+    };
+  }, [dragging]);
+  const keys: Record<string, number> = {
+    ArrowUp: 1,
+    ArrowRight: 1,
+    ArrowDown: -1,
+    ArrowLeft: -1,
+    PageUp: 3,
+    PageDown: -3,
+    Home: -Infinity,
+    End: Infinity,
+  };
+  const ruler = volumeRuler(scale);
+  /** Left edge of a mark: the thumb's centre runs 8px inside each end of the bar. */
+  const at = (v: number) =>
+    `calc(8px + (100% - 16px) * ${volumePosition(v, scale) / VOLUME_TRACK})`;
+  return (
+    <span className="flex min-w-0 flex-1 flex-col">
+      <span className="flex h-6 min-w-0 items-center gap-2">
+        <input
+          type="range"
+          min={0}
+          max={VOLUME_TRACK}
+          step={1}
+          value={volumePosition(unit, scale)}
+          aria-label={props.label}
+          aria-valuetext={`${label}%`}
+          className="volume-range min-w-0 flex-1"
+          onPointerDown={(e) => e.button === 0 && setDragging(true)}
+          onChange={(e) => {
+            send(volumeAt(Number(e.target.value), scale));
+          }}
+          onKeyDown={(e) => {
+            const steps = keys[e.key] as number | undefined;
+            if (steps === undefined || e.altKey || e.ctrlKey || e.metaKey) return;
+            e.preventDefault();
+            send(Number.isFinite(steps) ? stepVolume(unit, steps, scale) : steps > 0 ? 100 : 0);
+          }}
+        />
+        <span
+          className={cn(
+            'shrink-0 text-right text-[10px] tabular-nums text-muted-foreground',
+            decimal ? 'w-8' : 'w-7',
+          )}
+        >
+          {label}
+        </span>
+      </span>
+      <span
+        className={cn(
+          'volume-ruler grid transition-[grid-template-rows,opacity] duration-200 ease-out',
+          dragging ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
+          // Under the bar only: the number beside it is w-7 or w-8, plus the gap-2.
+          decimal ? 'pr-10' : 'pr-9',
+        )}
+        data-open={dragging || undefined}
+        aria-hidden
+      >
+        <span className="overflow-hidden">
+          <span
+            className={cn(
+              'relative block h-4 transition-transform duration-200 ease-out',
+              !dragging && '-translate-y-2',
+            )}
+          >
+            {ruler.ticks.map((v) => {
+              const major = ruler.labels.includes(v);
+              return (
+                <span
+                  key={v}
+                  className={cn(
+                    'absolute top-0 w-px -translate-x-1/2 rounded-full',
+                    major ? 'h-1.5' : 'h-1',
+                    v === percent ? 'bg-primary' : major ? 'bg-muted-foreground/70' : 'bg-muted-foreground/35',
+                  )}
+                  style={{ left: at(v) }}
+                />
+              );
+            })}
+            {ruler.labels.map((v) => (
+              <span
+                key={v}
+                className={cn(
+                  'absolute top-1.5 -translate-x-1/2 text-[8px] leading-none tabular-nums',
+                  v === percent ? 'font-medium text-primary' : 'text-muted-foreground',
+                )}
+                style={{ left: at(v) }}
+              >
+                {v}
+              </span>
+            ))}
+          </span>
+        </span>
+      </span>
+    </span>
+  );
+}
+
 /** Mute switch plus, with Media controls on, the page's volume bar. */
 function VolumeBar(props: {
   sound: ReturnType<typeof useTabSound>;
@@ -147,7 +292,8 @@ function VolumeBar(props: {
   const bar = props.controls && volume !== undefined;
   if (!bar && props.hint === false && props.mute === false) return null;
   return (
-    <span className="flex min-w-0 flex-1 items-center gap-2">
+    // Top-aligned so the ruler opening under the bar never moves the bar under the pointer.
+    <span className="flex min-w-0 flex-1 items-start gap-2">
       {props.mute !== false && (
         <button
           className={cn(iconButton, 'size-6', muted && 'text-destructive')}
@@ -160,21 +306,14 @@ function VolumeBar(props: {
       )}
       {bar ? (
         <>
-          <input
-            type="range"
-            min={0}
-            max={100}
-            value={Math.round(volume * 100)}
-            aria-label={t('Volume for {0}', [props.title])}
-            className="volume-range min-w-0 flex-1"
-            onChange={(e) => changeVolume(Number(e.target.value) / 100)}
+          <VolumeRange
+            gain={volume}
+            label={t('Volume for {0}', [props.title])}
+            onChange={changeVolume}
           />
-          <span className="w-7 shrink-0 text-right text-[10px] tabular-nums text-muted-foreground">
-            {Math.round(volume * 100)}
-          </span>
         </>
       ) : props.hint === false ? null : (
-        <span className="text-[11px] leading-snug text-muted-foreground">
+        <span className="self-center text-[11px] leading-snug text-muted-foreground">
           {props.controls
             ? t('No volume control on this page.')
             : t('Turn on Media controls in Settings for a volume bar.')}

@@ -1,6 +1,6 @@
 import { treeIndex } from './tree-index';
 import type { State } from './model';
-export type SearchKind = 'tab' | 'folder' | 'workspace' | 'bookmark';
+export type SearchKind = 'tab' | 'folder' | 'workspace' | 'bookmark' | 'task' | 'habit';
 export interface SearchItem {
   id: string;
   kind: SearchKind;
@@ -14,7 +14,7 @@ export interface SearchItem {
   at?: number;
   extra?: string;
 }
-export type SearchFilter = 'all' | 'tabs' | 'saved' | 'bookmarks' | 'projects';
+export type SearchFilter = 'all' | 'tabs' | 'saved' | 'bookmarks' | 'projects' | 'tasks' | 'habits';
 const norm = (s: string) => s.normalize('NFKD').replace(/\p{M}/gu, '').toLocaleLowerCase();
 // Physical Ukrainian keyboard keys, not phonetic transliteration. Convert before
 // accent folding so й and ї keep their distinct key positions.
@@ -28,7 +28,14 @@ function queryVariants(query: string): string[] {
   }).join('');
   return [...new Set([lower, corrected])];
 }
-const kindPriority: Record<SearchKind, number> = { folder: 0, workspace: 0, tab: 1, bookmark: 2 };
+const kindPriority: Record<SearchKind, number> = {
+  folder: 0,
+  workspace: 0,
+  tab: 1,
+  task: 1,
+  habit: 1,
+  bookmark: 2,
+};
 const prepared = new WeakMap<
   SearchItem,
   { source: string[]; title: string; words: string[]; url: string; path: string; extra: string }
@@ -116,7 +123,9 @@ export function rankSearch(
       (filter === 'tabs' && item.kind !== 'tab') ||
       (filter === 'saved' && (item.kind !== 'tab' || !item.homeUrl)) ||
       (filter === 'bookmarks' && item.kind !== 'bookmark') ||
-      (filter === 'projects' && !['folder', 'workspace'].includes(item.kind))
+      (filter === 'projects' && !['folder', 'workspace'].includes(item.kind)) ||
+      (filter === 'tasks' && item.kind !== 'task') ||
+      (filter === 'habits' && item.kind !== 'habit')
     )
       continue;
     const { title, words: titleWords, url, path, extra } = prepare(item);

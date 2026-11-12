@@ -262,11 +262,13 @@ export function AITools({
       <Button
         size="xs"
         variant="ghost"
-        className="h-7 gap-1 px-2 text-2xs text-muted-foreground hover:text-foreground"
+        className="size-7 p-0 text-muted-foreground hover:text-foreground"
+        title={t('Auto group')}
         onClick={() => setOpen(true)}
       >
-        <Sparkles className="size-3.5" />
-        <span className="max-[359px]:sr-only">{t('Auto group')}</span>
+        {/* An icon only: the bottom bar has no room for the words next to four views. */}
+        <Sparkles className="size-4" />
+        <span className="sr-only">{t('Auto group')}</span>
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         {/* Fills the whole panel, like Settings, so lists and previews get every pixel. */}

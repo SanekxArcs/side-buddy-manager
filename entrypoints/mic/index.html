@@ -1,0 +1,58 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Microphone · Side Buddy Manager</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: system-ui, sans-serif;
+        background: light-dark(#fafafa, #151515);
+        color: light-dark(#222, #eee);
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+      }
+      main {
+        max-width: 340px;
+        padding: 24px;
+        text-align: center;
+      }
+      h1 {
+        font-size: 17px;
+        margin: 0 0 8px;
+      }
+      p {
+        font-size: 13px;
+        line-height: 1.5;
+        margin: 0 0 16px;
+        color: light-dark(#555, #aaa);
+      }
+      button {
+        font: inherit;
+        font-size: 13px;
+        padding: 7px 16px;
+        border-radius: 8px;
+        border: 1px solid light-dark(#ccc, #444);
+        background: light-dark(#fff, #222);
+        color: inherit;
+        cursor: pointer;
+      }
+      button[hidden] {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1 id="title"></h1>
+      <p id="text"></p>
+      <button id="retry" hidden></button>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

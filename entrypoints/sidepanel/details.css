@@ -33,6 +33,45 @@
     @apply text-destructive;
   }
 
+  /* An action that is only its icon (Remove, in the closing bar). */
+  .menu-action-icon {
+    @apply w-7 shrink-0 justify-center px-0;
+  }
+
+  /* The actions at the top: two columns of buttons, a long label takes the whole row. */
+  .menu-grid {
+    @apply grid grid-flow-dense grid-cols-2 gap-1;
+  }
+  .menu-grid > .menu-action {
+    @apply bg-muted/50;
+  }
+  .menu-grid > .menu-action:hover {
+    @apply bg-accent;
+  }
+
+  /* An on/off setting as one button: lit in the accent colour when on, grey when off. */
+  .menu-toggle {
+    @apply inline-flex h-6 shrink-0 items-center gap-1 rounded-full border border-border px-2 text-[11px] font-medium text-muted-foreground transition-colors duration-150 outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50;
+  }
+  .menu-toggle > svg {
+    @apply size-3 shrink-0;
+  }
+  .menu-toggle[aria-checked='true'] {
+    @apply border-primary/40 bg-primary/15 text-primary hover:text-primary;
+  }
+
+  /*
+   * The menu scrolls inside its popover, which has side padding only. The title bar and the
+   * closing actions stay in view and carry the top and bottom padding themselves, reaching
+   * the popover's edges so nothing shows through around them.
+   */
+  .item-menu-header {
+    @apply sticky top-0 z-10 -mx-3 bg-popover px-3 pt-3 pb-1.5;
+  }
+  .item-menu-footer {
+    @apply sticky bottom-0 z-10 -mx-3 space-y-1 border-t border-border/60 bg-popover px-3 pt-1.5 pb-3;
+  }
+
   /* A setting row: label left, switch or select right. */
   .menu-row {
     @apply flex min-h-7 items-center justify-between gap-2 text-xs;

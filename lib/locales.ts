@@ -351,6 +351,20 @@ Always show the sound panel|Завжди показувати панель зв�
 Tabs playing sound appear under the header with their controls and a mute switch, without clicking the speaker.|Вкладки зі звуком з’являються під заголовком разом із керуванням і перемикачем звуку — без кліку на динамік.|Karty z dźwiękiem pojawiają się pod nagłówkiem razem ze sterowaniem i przełącznikiem wyciszenia — bez klikania głośnika.
 The panel opens by itself as soon as a tab makes sound and closes when nothing is playing, paused or muted. Mute is Chrome’s own tab mute: the tab stays silent even if it starts playing again or reloads, until you unmute it. Play/pause, next and the volume bar need Media controls.|Панель відкривається сама, щойно якась вкладка видає звук, і ховається, коли нічого не грає, не стоїть на паузі й не вимкнено. Вимкнення звуку — це вбудоване вимкнення звуку вкладки в Chrome: вкладка мовчить, навіть якщо знову почне відтворення чи перезавантажиться, доки ви не ввімкнете звук. Для відтворення/паузи, наступного й повзунка гучності потрібне «Керування медіа».|Panel otwiera się sam, gdy tylko karta wyda dźwięk, i chowa się, gdy nic nie gra, nie jest wstrzymane ani wyciszone. Wyciszenie to wbudowane wyciszenie karty w Chrome: karta milczy, nawet gdy znowu zacznie odtwarzać lub się przeładuje, dopóki nie wyłączysz wyciszenia. Odtwarzanie/pauza, następny i suwak głośności wymagają „Sterowania multimediami”.
 Could not change the sound panel. Please try again.|Не вдалося змінити панель звуку. Спробуйте ще раз.|Nie udało się zmienić panelu dźwięku. Spróbuj ponownie.
+Snap volume to marks|Прив’язувати гучність до позначок|Przyciągaj głośność do znaczników
+The volume bar stops at 0, 1 and every 5 %, or at every 1 % up to 10 and every 10 % above in Custom mode.|Повзунок гучності зупиняється на 0, 1 і кожних 5 %, а в режимі «Власний» — на кожному 1 % до 10 і кожних 10 % вище.|Suwak głośności zatrzymuje się na 0, 1 i co 5 %, a w trybie „Własny” — co 1 % do 10 i co 10 % powyżej.
+Turn off to set any whole percent. Arrow keys move one mark at a time either way.|Вимкніть, щоб ставити будь-який цілий відсоток. Стрілки в будь-якому разі рухають на одну позначку.|Wyłącz, aby ustawić dowolny pełny procent. Strzałki i tak przesuwają o jeden znacznik.
+Volume bar|Повзунок гучності|Suwak głośności
+Change volume in 0.1 % steps|Змінювати гучність кроком 0,1 %|Zmieniaj głośność co 0,1 %
+Dragging and the arrow keys move the volume by 0.1 %, and the number shows one decimal.|Перетягування і стрілки змінюють гучність на 0,1 %, а число показує один знак після коми.|Przeciąganie i strzałki zmieniają głośność o 0,1 %, a liczba pokazuje jedno miejsce po przecinku.
+Turning this on turns off snapping to marks, and the other way round. YouTube and some other players only take whole percents, so they round to the nearest one.|Увімкнення цього вимикає прив’язку до позначок, і навпаки. YouTube та деякі інші плеєри приймають лише цілі відсотки, тож округлюють до найближчого.|Włączenie tego wyłącza przyciąganie do znaczników i odwrotnie. YouTube i niektóre inne odtwarzacze przyjmują tylko pełne procenty, więc zaokrąglają do najbliższego.
+Volume bar mode|Режим повзунка гучності|Tryb suwaka głośności
+Linear|Лінійний|Liniowy
+Custom|Власний|Własny
+Perceptual|Перцептивний|Percepcyjny
+Linear spreads 0–100 % evenly. Custom gives 0–10 % the left half. Perceptual moves evenly in loudness.|Лінійний рівномірно розподіляє 0–100 %. Власний віддає 0–10 % ліву половину. Перцептивний змінюється рівномірно за гучністю на слух.|Liniowy rozkłada 0–100 % równo. Własny oddaje 0–10 % lewą połowę. Percepcyjny zmienia się równo według słyszalnej głośności.
+Perceptual follows decibels, the way loudness is heard, and shows how far along the bar you are rather than the raw volume: half way is about −35 dB. Switching modes keeps the current volume.|Перцептивний іде за децибелами — так, як ми чуємо гучність, — і показує положення на повзунку, а не сиру гучність: середина — це близько −35 дБ. Перемикання режиму не змінює поточну гучність.|Percepcyjny podąża za decybelami — tak, jak słyszymy głośność — i pokazuje położenie na suwaku, a nie surową głośność: połowa to około −35 dB. Zmiana trybu nie zmienia bieżącej głośności.
+Could not change the volume bar. Please try again.|Не вдалося змінити повзунок гучності. Спробуйте ще раз.|Nie udało się zmienić suwaka głośności. Spróbuj ponownie.
 Still saving. Try the move again in a moment.|Ще триває збереження. Повторіть переміщення за мить.|Zapisywanie nadal trwa. Ponów przeniesienie za chwilę.
 No player found on this page.|На цій сторінці не знайдено плеєра.|Nie znaleziono odtwarzacza na tej stronie.
 This player has no next button.|У цього плеєра немає кнопки «Наступний».|Ten odtwarzacz nie ma przycisku „Następny”.
@@ -410,6 +424,9 @@ The saved link stays where the tab was and reopens at its saved address. The tab
 Save and close tabs unused for|Зберігати й закривати вкладки, невикористані протягом|Zapisuj i zamykaj karty nieużywane przez
 Switch to an open copy|Переходити до відкритої копії|Przełączaj do otwartej kopii
 Opening a saved link whose address is already open switches to that tab instead of opening a second one.|Відкриття збереженого посилання, адреса якого вже відкрита, переходить до тієї вкладки замість відкриття другої.|Otwarcie zapisanego linku, którego adres jest już otwarty, przełącza do tej karty zamiast otwierać drugą.
+Prevent duplicates|Не створювати дублікатів|Zapobiegaj duplikatom
+A page you open that is already open or saved in the tree goes to that tab and its workspace instead of opening a second copy.|Сторінка, яка вже відкрита або збережена в дереві, відкривається в тій вкладці та її просторі замість другої копії.|Strona, która jest już otwarta lub zapisana w drzewie, otwiera się w tamtej karcie i jej obszarze zamiast drugiej kopii.
+Works for links, bookmarks, pages opened from other apps and addresses typed in a new tab. An open copy is shown and the new tab closes; a saved link becomes the new tab, in its own folder. Duplicate tab, pinned tabs, archived folders and tabs Chrome restores at startup are left alone. Turn off to open every page as a new tab next to the one it came from.|Працює для посилань, закладок, сторінок з інших програм і адрес, введених у новій вкладці. Відкриту копію буде показано, а нова вкладка закриється; збережене посилання стає новою вкладкою у своїй теці. «Дублювати вкладку», закріплені вкладки, архівні теки та вкладки, які Chrome відновлює під час запуску, не зачіпаються. Вимкніть, щоб кожна сторінка відкривалася новою вкладкою поруч із тією, з якої її відкрили.|Działa dla linków, zakładek, stron otwieranych z innych aplikacji i adresów wpisanych w nowej karcie. Otwarta kopia zostaje pokazana, a nowa karta się zamyka; zapisany link staje się nową kartą we własnym folderze. „Duplikuj kartę”, przypięte karty, zarchiwizowane foldery i karty przywracane przez Chrome przy starcie pozostają bez zmian. Wyłącz, aby każda strona otwierała się w nowej karcie obok tej, z której ją otwarto.
 Nest by opener|Вкладати за джерелом|Zagnieżdżaj według źródła
 Indent a tab under the tab it was opened from.|Зсувати вкладку під вкладку, з якої її відкрито.|Wcinaj kartę pod kartą, z której została otwarta.
 The tree already places a new tab next to the tab it came from. With this on, the row is also indented with a small arrow while both stay in the same folder.|Дерево вже ставить нову вкладку поруч із вкладкою, з якої вона з’явилася. З цією опцією рядок ще й зсувається зі стрілкою, доки обидві лишаються в одній теці.|Drzewo już umieszcza nową kartę obok karty, z której pochodzi. Z tą opcją wiersz jest też wcięty ze strzałką, dopóki obie pozostają w tym samym folderze.
@@ -1462,6 +1479,174 @@ Find in Side Buddy Manager|Пошук у Side Buddy Manager|Szukaj w Side Buddy 
 {0} KB|{0} КБ|{0} KB
 {0} MB|{0} МБ|{0} MB
 {0} GB|{0} ГБ|{0} GB
+Tasks and habits|Завдання і звички|Zadania i nawyki
+A Tasks view next to Tabs, Bookmarks and Tracker: to-dos with deadlines and reminders, and habits you tick off day by day.|Вкладка «Завдання» поруч із вкладками, закладками й трекером: справи з дедлайнами та нагадуваннями і звички, які ви відмічаєте день за днем.|Widok „Zadania” obok kart, zakładek i trackera: sprawy z terminami i przypomnieniami oraz nawyki odhaczane dzień po dniu.
+Tasks can belong to a workspace, a folder or a tab, or to nothing at all. Folders show how many open tasks they hold. Reminders use Chrome notifications, which Chrome asks about the first time you set one. Turning this off hides the view and stops reminders; your tasks are kept.|Завдання можна прив’язати до простору, папки чи вкладки або залишити без прив’язки. Папки показують, скільки в них відкритих завдань. Нагадування працюють через сповіщення Chrome — дозвіл Chrome запитає, коли ви вперше встановите нагадування. Якщо вимкнути, вкладка зникне й нагадування зупиняться; завдання збережуться.|Zadanie może należeć do obszaru, folderu lub karty albo do niczego. Foldery pokazują, ile mają otwartych zadań. Przypomnienia korzystają z powiadomień Chrome — Chrome zapyta o zgodę przy pierwszym przypomnieniu. Wyłączenie ukrywa widok i zatrzymuje przypomnienia; zadania zostają.
+Today’s tasks in the tabs view|Завдання на сьогодні у списку вкладок|Dzisiejsze zadania w widoku kart
+Lists overdue and due-today tasks of the open workspace and habits not yet ticked, before or after the pinned tabs.|Показує прострочені й сьогоднішні завдання відкритого простору та ще не відмічені звички — перед закріпленими вкладками або після них.|Pokazuje zaległe i dzisiejsze zadania otwartego obszaru oraz nieodhaczone nawyki — przed przypiętymi kartami lub po nich.
+Before pinned tabs|Перед закріпленими|Przed przypiętymi
+After pinned tabs|Після закріплених|Po przypiętych
+Add task|Додати завдання|Dodaj zadanie
+Tasks|Завдання|Zadania
+{0} to do today|На сьогодні: {0}|Na dziś: {0}
+Every day|Щодня|Codziennie
+Every week|Щотижня|Co tydzień
+Every month|Щомісяця|Co miesiąc
+Every {0} days|Кожні {0} дн.|Co {0} dni
+Every {0} weeks|Кожні {0} тиж.|Co {0} tyg.
+Every {0} months|Кожні {0} міс.|Co {0} mies.
+Skipped|Пропущено навмисно|Pominięto celowo
+Missed|Не виконано|Nie wykonano
+Not marked|Не відмічено|Nie oznaczono
+Days of {0}|Дні звички «{0}»|Dni nawyku „{0}”
+No project|Без проєкту|Bez projektu
+Give the task a name.|Дайте завданню назву.|Nadaj zadaniu nazwę.
+Saved. Chrome did not allow notifications, so the reminder shows only in the panel.|Збережено. Chrome не дозволив сповіщення, тому нагадування буде видно лише в панелі.|Zapisano. Chrome nie zezwolił na powiadomienia, więc przypomnienie będzie widoczne tylko w panelu.
+Edit habit|Редагувати звичку|Edytuj nawyk
+Edit task|Редагувати завдання|Edytuj zadanie
+New habit|Нова звичка|Nowy nawyk
+New task|Нове завдання|Nowe zadanie
+Something you repeat and tick off day by day.|Те, що ви повторюєте й відмічаєте день за днем.|Coś, co powtarzasz i odhaczasz dzień po dniu.
+Something to get done, with an optional deadline.|Те, що треба зробити, — за бажанням із дедлайном.|Coś do zrobienia, opcjonalnie z terminem.
+Upload a picture|Завантажити картинку|Wgraj obrazek
+Habit name|Назва звички|Nazwa nawyku
+Task name|Назва завдання|Nazwa zadania
+Emoji|Емодзі|Emoji
+Remove icon|Прибрати іконку|Usuń ikonę
+Schedule|Розклад|Harmonogram
+Chosen days|Вибрані дні|Wybrane dni
+Times a week|Разів на тиждень|Razy w tygodniu
+How many times a week|Скільки разів на тиждень|Ile razy w tygodniu
+Daily amount|Кількість на день|Ilość dziennie
+Unit|Одиниця|Jednostka
+glasses|склянок|szklanek
+Remind me at|Нагадати о|Przypomnij o
+No reminder|Без нагадування|Bez przypomnienia
+Deadline|Дедлайн|Termin
+Time|Час|Godzina
+Clear deadline|Прибрати дедлайн|Usuń termin
+Reminder|Нагадування|Przypomnienie
+At the deadline|У момент дедлайну|W chwili terminu
+10 minutes before|За 10 хвилин|10 minut wcześniej
+1 hour before|За 1 годину|1 godzinę wcześniej
+1 day before|За 1 день|1 dzień wcześniej
+2 days before|За 2 дні|2 dni wcześniej
+1 week before|За 1 тиждень|1 tydzień wcześniej
+Priority|Пріоритет|Priorytet
+No priority|Без пріоритету|Bez priorytetu
+Urgent|Терміновий|Pilny
+High|Високий|Wysoki
+Normal|Звичайний|Normalny
+Low|Низький|Niski
+Without a time, the reminder counts from 09:00 on the deadline day.|Якщо час не вказано, нагадування рахується від 09:00 у день дедлайну.|Bez godziny przypomnienie liczy się od 09:00 w dniu terminu.
+Repeat|Повтор|Powtarzanie
+Does not repeat|Не повторюється|Nie powtarza się
+Colour|Колір|Kolor
+Linked pages|Прив’язані сторінки|Powiązane strony
+Remove link|Прибрати посилання|Usuń link
+Delete for good?|Видалити назавжди?|Usunąć na dobre?
+Today’s tasks|Завдання на сьогодні|Dzisiejsze zadania
+Add one to {0}|Додати один раз до «{0}»|Dodaj jeden do „{0}”
+Complete {0}|Виконати «{0}»|Wykonaj „{0}”
+Overdue|Прострочені|Zaległe
+Upcoming|Найближчі|Nadchodzące
+No deadline|Без дедлайну|Bez terminu
+Completed|Виконані|Wykonane
+Mark {0} not done|Позначити «{0}» як невиконане|Oznacz „{0}” jako niewykonane
+Reminder set|Нагадування встановлено|Przypomnienie ustawione
+Open linked pages|Відкрити прив’язані сторінки|Otwórz powiązane strony
+Weeks in a row|Тижнів поспіль|Tygodni z rzędu
+Days in a row|Днів поспіль|Dni z rzędu
+Done in this period|Виконано за цей період|Wykonano w tym okresie
+{0} of {1} this week|{0} із {1} цього тижня|{0} z {1} w tym tygodniu
+Undo skip|Скасувати пропуск|Cofnij pominięcie
+Skip today|Пропустити сьогодні|Pomiń dziś
+One less|На один менше|O jeden mniej
+All projects|Усі проєкти|Wszystkie projekty
+Habits|Звички|Nawyki
+Period|Період|Okres
+1 year|1 рік|1 rok
+{0} days|{0} днів|{0} dni
+Add a task|Додати завдання одним рядком|Dodaj zadanie jednym wierszem
+Add a task and press Enter|Напишіть завдання й натисніть Enter|Wpisz zadanie i naciśnij Enter
+No tasks yet. Type one above, or use + for a deadline, reminder and project.|Завдань ще немає. Напишіть завдання вище або натисніть +, щоб задати дедлайн, нагадування і проєкт.|Nie ma jeszcze zadań. Wpisz zadanie powyżej albo użyj +, aby ustawić termin, przypomnienie i projekt.
+Clear completed|Очистити виконані|Wyczyść wykonane
+No habits yet. Use + to add something you want to do regularly.|Звичок ще немає. Натисніть +, щоб додати те, що хочете робити регулярно.|Nie ma jeszcze nawyków. Użyj +, aby dodać coś, co chcesz robić regularnie.
+Click a square to mark that day. Right-click to skip it without breaking the streak.|Клацніть квадратик, щоб відмітити день. Клацніть правою кнопкою, щоб пропустити його без втрати серії.|Kliknij kwadrat, aby oznaczyć dzień. Kliknij prawym przyciskiem, aby go pominąć bez przerywania serii.
+{0} open tasks, {1} overdue|Відкритих завдань: {0}, прострочених: {1}|Otwarte zadania: {0}, zaległe: {1}
+{0} open tasks|Відкритих завдань: {0}|Otwarte zadania: {0}
+This task no longer exists.|Цього завдання вже немає.|To zadanie już nie istnieje.
+Too many tasks. Delete finished ones first.|Забагато завдань. Спершу видаліть виконані.|Za dużo zadań. Najpierw usuń wykonane.
+Habits are marked per day.|Звички відмічаються по днях.|Nawyki oznacza się dzień po dniu.
+Only habits are marked per day.|По днях відмічаються лише звички.|Dzień po dniu oznacza się tylko nawyki.
+A day ahead cannot be marked yet.|Майбутній день ще не можна відмітити.|Przyszłego dnia nie można jeszcze oznaczyć.
+Choose an image file.|Виберіть файл зображення.|Wybierz plik obrazu.
+This image could not be read.|Не вдалося прочитати це зображення.|Nie udało się odczytać tego obrazu.
+Could not change Tasks. Please try again.|Не вдалося змінити налаштування завдань. Спробуйте ще раз.|Nie udało się zmienić ustawień zadań. Spróbuj ponownie.
+Did you do it today?|Ви зробили це сьогодні?|Czy zrobiłeś to dzisiaj?
+Due {0}|Дедлайн: {0}|Termin: {0}
+Task reminder|Нагадування про завдання|Przypomnienie o zadaniu
+Snooze 1 hour|Відкласти на годину|Odłóż o godzinę
+{0} tasks and habits|Завдань і звичок: {0}|Zadania i nawyki: {0}
+Dictate a task|Надиктувати завдання|Podyktuj zadanie
+Check what was understood, then create the task.|Перевірте, що вдалося зрозуміти, і створіть завдання.|Sprawdź, co zostało zrozumiane, i utwórz zadanie.
+Say it in one go; Gemini sorts out the project, the task and the deadline.|Скажіть усе одразу — Gemini сам розбере, де проєкт, де завдання, а де дедлайн.|Powiedz wszystko naraz — Gemini rozpozna projekt, zadanie i termin.
+Allow the microphone in the small window that opened.|Дозвольте мікрофон у маленькому вікні, яке щойно відкрилося.|Zezwól na mikrofon w małym oknie, które się otworzyło.
+Listening…|Слухаю…|Słucham…
+Your words will appear here.|Тут з’являться ваші слова.|Tutaj pojawią się twoje słowa.
+Working it out…|Розбираюся…|Analizuję…
+How to say it|Як казати|Jak mówić
+Project first, then the task, then the deadline:|Спочатку проєкт, потім завдання, потім дедлайн:|Najpierw projekt, potem zadanie, potem termin:
+“Project Website. Send the report to the client. Tomorrow at three, remind me an hour before.”|«Проєкт Сайт. Надіслати звіт клієнту. Завтра о третій, нагадай за годину».|„Projekt Strona. Wysłać raport klientowi. Jutro o trzeciej, przypomnij godzinę wcześniej”.
+Heard|Почуто|Usłyszano
+Understand the corrected text|Розібрати виправлений текст|Przeanalizuj poprawiony tekst
+No project like “{0}” was found, so the task has no project.|Проєкту, схожого на «{0}», не знайдено, тому завдання поки без проєкту.|Nie znaleziono projektu podobnego do „{0}”, więc zadanie nie ma projektu.
+Create project “{0}”|Створити проєкт «{0}»|Utwórz projekt „{0}”
+Say it again|Сказати ще раз|Powiedz jeszcze raz
+More options|Більше параметрів|Więcej opcji
+Habit|Звичка|Nawyk
+{0} d before|За {0} дн.|{0} d wcześniej
+{0} h before|За {0} год|{0} godz. wcześniej
+{0} min before|За {0} хв|{0} min wcześniej
+Nothing was heard. Try again a little louder.|Нічого не вдалося почути. Спробуйте ще раз трохи голосніше.|Nic nie usłyszano. Spróbuj ponownie trochę głośniej.
+The microphone is not allowed. Allow it and try again.|Мікрофон не дозволено. Дозвольте його і спробуйте ще раз.|Mikrofon nie jest dozwolony. Zezwól na niego i spróbuj ponownie.
+Microphone|Мікрофон|Mikrofon
+Ask again|Запитати ще раз|Zapytaj ponownie
+Allow the microphone|Дозвольте мікрофон|Zezwól na mikrofon
+Chrome is asking whether Side Buddy Manager may use the microphone. It is used only while you dictate a task.|Chrome запитує, чи може Side Buddy Manager користуватися мікрофоном. Він працює лише тоді, коли ви диктуєте завдання.|Chrome pyta, czy Side Buddy Manager może używać mikrofonu. Jest używany tylko podczas dyktowania zadania.
+Microphone allowed|Мікрофон дозволено|Mikrofon dozwolony
+Go back to the panel: it is listening now.|Поверніться до панелі — вона вже слухає.|Wróć do panelu — już słucha.
+The microphone is blocked|Мікрофон заблоковано|Mikrofon jest zablokowany
+Click the icon at the left of the address bar of this window, allow the microphone, then ask again.|Клацніть значок ліворуч в адресному рядку цього вікна, дозвольте мікрофон і запитайте ще раз.|Kliknij ikonę po lewej stronie paska adresu tego okna, zezwól na mikrofon i zapytaj ponownie.
+Type to search…|Почніть вводити…|Zacznij pisać…
+Nothing found|Нічого не знайдено|Nic nie znaleziono
+Streak|Серія|Seria
+Best|Рекорд|Rekord
+The longest run so far|Найдовша серія за весь час|Najdłuższa seria do tej pory
+Custom…|Власне…|Własne…
+Once|Один раз|Raz
+Day|День|Dzień
+Reminder day|День нагадування|Dzień przypomnienia
+Reminder time|Час нагадування|Godzina przypomnienia
+Choose a day and a time for the reminder.|Виберіть день і час нагадування.|Wybierz dzień i godzinę przypomnienia.
+Reminds you until the task is done.|Нагадує, доки завдання не виконано.|Przypomina, dopóki zadanie nie zostanie wykonane.
+Dictation language|Мова диктування|Język dyktowania
+The language you speak when dictating a task. It can differ from the language of the interface.|Мова, якою ви говорите, диктуючи завдання. Вона може відрізнятися від мови інтерфейсу.|Język, w którym mówisz, dyktując zadanie. Może różnić się od języka interfejsu.
+Same as the interface|Як в інтерфейсі|Jak w interfejsie
+Show less|Показати менше|Pokaż mniej
+Task|Завдання|Zadanie
+Add habit|Додати звичку|Dodaj nawyk
+Add task “{0}”|Додати завдання «{0}»|Dodaj zadanie „{0}”
+Add habit “{0}”|Додати звичку «{0}»|Dodaj nawyk „{0}”
+Task added: {0}|Завдання додано: {0}|Dodano zadanie: {0}
+Habit added: {0}|Звичку додано: {0}|Dodano nawyk: {0}
+Find a task or type a new one…|Знайдіть завдання або впишіть нове…|Znajdź zadanie lub wpisz nowe…
+Find a habit or type a new one…|Знайдіть звичку або впишіть нову…|Znajdź nawyk lub wpisz nowy…
+No open tasks. Type a name and press Enter to add one.|Відкритих завдань немає. Впишіть назву й натисніть Enter, щоб додати.|Brak otwartych zadań. Wpisz nazwę i naciśnij Enter, aby dodać.
+No habits yet. Type a name and press Enter to add one.|Звичок ще немає. Впишіть назву й натисніть Enter, щоб додати.|Nie ma jeszcze nawyków. Wpisz nazwę i naciśnij Enter, aby dodać.
+Search by voice|Шукати голосом|Szukaj głosem
+Stop and search|Зупинити й шукати|Zatrzymaj i szukaj
+The recorder did not start. Try again.|Запис не почався. Спробуйте ще раз.|Nagrywanie się nie rozpoczęło. Spróbuj ponownie.
 `;
 const seen = new Set<string>();
 export const messages: Record<string, readonly [string, string]> = Object.fromEntries(

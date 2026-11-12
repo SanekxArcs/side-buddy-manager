@@ -1,5 +1,50 @@
 # Changelog
 
+## 0.8.51 — 2026-11-12
+
+- **Item menu rearranged:** the title and the closing actions stay in view while the middle of the menu scrolls. What you do with a tab or folder — open, pin, add a task, duplicate, sleep, update or go to the saved address, move to a window — is now at the top, two buttons to a row. Favorite is a star beside the title; Keep open, Never sleep and Automatic routing are buttons that light up when on. Notes are the last section.
+- **Remove in one step:** Remove is always in the closing bar, next to Save & close and Close. On an open tab it closes the tab and removes its entry at once, so an open pinned tab no longer has to be closed first. Actions that do not apply stay in place, switched off; a tab that is kept open has all three off.
+- **Pinned tile size with − and +:** the tile's columns and rows are changed with the same steppers as the grid's own size.
+- **Drag between the tree and the pinned grid:** drop a tab or folder from the tree on a cell of the pinned grid and it is pinned there; drop a pinned tile into the tree and it is unpinned and lands where you dropped it. The grid needs at least one pin to drop onto.
+- Dragging stays on target when the pinned grid opens its spare rows and the tree below shifts.
+
+## 0.8.50 — 2026-11-12
+
+- **Tasks above the tabs, with their dates:** the list above the tabs now shows the open tasks of the workspace, not only the overdue and today's: each with its date, the nearest first, tasks without a date last. Five are listed, never fewer than everything due today; *Show more* opens the rest. Habits waiting for today stay below them.
+- **Tasks and habits in search:** the search opened by the shortcut on any page (and the one in the panel) has **Tasks** and **Habits** lists beside Tabs and Bookmarks, and finds them in *All* too. A task can be completed and a habit ticked right in the list; Enter opens the task in the panel's editor.
+- **Add a task or a habit from any page:** type a name in the search and press **Ctrl+Enter**, pick *Add task “…”* / *Add habit “…”* in the results, or press **+ Task** / **+ Habit** beside the filters. With nothing typed, those buttons open the list to type into.
+- **Search by voice:** the microphone in the search box records a phrase, stops on a pause and searches for what Gemini heard, across tabs, folders, bookmarks, tasks and habits. Site names come back in Latin letters whatever language they were said in; the rest stays in the language spoken, with *Dictation language* as the hint. It needs the Gemini key that AI search uses. On a web page the recording runs in an extension page of its own, so sites are never asked for the microphone (new `offscreen` permission, no warning).
+
+## 0.8.49 — 2026-11-12
+
+- **Project lists you can search:** wherever a workspace or folder is chosen — a task's project, the Tasks filter, *Create in*, *Move to* and moving a selection — the list now opens with a search box: type the first letters and press Enter. The list is ordered so it can be scanned: workspaces first, then folders of the first level, of the second, and so on, each level by name.
+- **Custom reminders for tasks:** *Reminder → Custom…* sets a reminder of its own, apart from the deadline: once on a chosen day and time, every day, or on chosen weekdays, repeating until the task is done. It works for tasks without a deadline too, and the task shows when it rings.
+- **Habit cards use their width:** the squares of a short range grow to fill the card, and where 30 or 60 days still leave room, the habit's streak, best run and done days sit beside the grid. Today's ring and a hovered square are no longer cut off at the edge of a scrolling grid.
+- **Dictation language:** *Settings → Behaviour → Dictation language* chooses English, Ukrainian or Polish for dictating tasks, independent of the language of the interface. The listening window says which language it hears.
+- **Bottom bar:** Auto group is an icon now, so four views and the tools fit in a narrow panel.
+
+## 0.8.48 — 2026-11-12
+
+- **Tasks and habits (optional):** turn on *Settings → Behaviour → Tasks and habits* and a Tasks view appears next to Tabs, Bookmarks and Tracker. Off by default; turning it off hides everything and keeps your tasks.
+- **Tasks:** type a task and press Enter, or use + for the full form: project (a workspace, a folder or a tab — or none), deadline with a time, reminder, priority, repeat, colour, notes and linked pages. Tasks are grouped into Overdue, Today, Upcoming, No deadline and Completed, and deadlines change colour as they get close. A repeating task moves to its next date when you complete it. Folders show how many open tasks they hold, in red when one is overdue, and *Add task* in a folder's or tab's menu files a task under it (a tab's task keeps a link to the page).
+- **Reminders:** a reminder is a Chrome notification with **Done** and **Snooze 1 hour** buttons. Chrome asks for the notification permission the first time you set one.
+- **Habits:** something you tick off day by day, every day, on chosen weekdays or a number of times a week, with an optional daily amount (8 glasses) and a time to be reminded. Each habit has a GitHub-style grid, Monday at the top, for the last 30, 60, 90, 180 days or a year; a range wider than the panel scrolls sideways. Click a square to mark a past day, right-click to skip a day without breaking the streak.
+- **Today's tasks in the tabs view:** *Settings → Behaviour → Today's tasks in the tabs view* lists overdue and due-today tasks of the open workspace and habits not yet ticked, before or after the pinned tabs.
+- **Your own icons:** give a task or habit an emoji or upload a picture.
+- **Dictate a task:** the microphone button in the Tasks view listens, shows your words as you speak and asks Gemini (your key from AI settings) to sort them into project, task, deadline, reminder, priority and repeat. Say the project first, then the task, then the deadline. Gemini sees your workspaces and folders and picks the closest one even when the name is said imprecisely; when nothing fits, the task is left without a project and you can create that project in one click. You check the result before the task is created. The first time, a small window asks for the microphone, because Chrome cannot ask inside the side panel.
+- **Backup:** full backups include tasks, habits, their pictures and the task settings. Older backups restore as before and leave your tasks untouched.
+
+## 0.8.47 — 2026-11-12
+
+- **Prevent duplicates:** opening a page that is already open — from a link, a bookmark, another app or an address typed in a new tab — switches to that tab and its workspace instead of opening a second copy; the new tab closes. A page saved in the tree reopens as that saved link, in its own folder, so it doesn't land in the Inbox a second time. On by default; turn it off in *Settings → Behaviour → Prevent duplicates* to open pages as new tabs next to the one they came from. Duplicate tab, pinned tabs, archived folders and tabs Chrome restores at startup are left alone.
+
+## 0.8.46 — 2026-11-12
+
+- **Volume bar snaps to marks:** the volume bar stops at 0, 1 and every 5 %, and arrow keys move one mark at a time. Turn it off in *Settings → Behaviour → Snap volume to marks* to set any whole percent.
+- **0.1 % volume steps:** turn on *Settings → Behaviour → Change volume in 0.1 % steps* and dragging and the arrow keys move the volume by 0.1 %, with one decimal shown. It turns snapping off, and turning snapping on turns it off. YouTube and some other players only take whole percents and round to the nearest one.
+- **Volume bar modes:** *Settings → Behaviour → Volume bar* picks how the bar maps to the page volume. **Linear** spreads 0–100 % evenly. **Custom** gives the left half of the bar to 0–10 % (every 1 %) and the right half to 10–100 % (every 10 % with snapping), so quiet volumes are easy to set precisely. **Perceptual** moves evenly in loudness: the bar runs from −70 dB to 0 dB, the far left is true silence, and the number shows how far along the bar you are instead of the raw volume. Switching modes keeps the current volume.
+- **Ruler while dragging:** grab the volume thumb and a small ruler slides out under the bar with its marks and numbers, the current mark lit; it slides back up when you let go.
+
 ## 0.8.45 — 2026-11-12
 
 - **Sound panel that stays open:** turn on *Settings → Behaviour → Always show the sound panel* and tabs playing sound appear under the header as soon as one starts, with the same controls as the speaker popup (switch to tab, play/pause, previous/next and volume with Media controls on). The panel hides again when nothing is playing, paused or muted.

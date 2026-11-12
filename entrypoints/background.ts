@@ -1,4 +1,8 @@
-import { startBookmarkAutomation, saveSuggestedBookmark, recordFiling } from '../lib/bookmarks/automation';
+import {
+  startBookmarkAutomation,
+  saveSuggestedBookmark,
+  recordFiling,
+} from '../lib/bookmarks/automation';
 import { WorkBuddySync } from '../core/workbuddy-sync';
 import { ActivityService } from '../core/activity-service';
 import { Engine } from '../core/engine';
@@ -12,6 +16,8 @@ import { ancestors, INBOX } from '../core/model';
 import { trackMediaTabs } from '../lib/media';
 import { registerSnapshotCapture } from '../lib/bookmarks/snapshot-capture';
 import { ensureAlarms } from '../lib/alarms';
+import { SHOW_TASK, TaskService } from '../core/task-service';
+import { isTaskCommand } from '../core/tasks';
 import { currentLanguage, t } from '../lib/i18n-core';
 import { languageReady, startWorkerLanguage } from '../lib/worker-language';
 import { createMenuScheduler, MENU_ROOT } from '../lib/context-menus';
@@ -31,6 +37,9 @@ export default defineBackground(() => {
   // The worker alone writes the auto-sort bypass marks; panels ask it by message.
   ownSelfCreatedStore();
   startBookmarkAutomation();
+  // Tasks keep their own store and a single alarm for the next reminder.
+  const tasks = new TaskService();
+  tasks.start();
   const repository = new Database();
   const engine = new Engine(chrome, repository);
   const activity = new ActivityService(engine);
@@ -87,7 +96,8 @@ export default defineBackground(() => {
     if (navigationWatched || !chrome.webNavigation) return;
     navigationWatched = true;
     chrome.webNavigation.onCommitted.addListener((d) => {
-      if (d.frameId === 0) activity.noteNavigation(d.tabId, d.transitionType, d.transitionQualifiers);
+      if (d.frameId === 0)
+        activity.noteNavigation(d.tabId, d.transitionType, d.transitionQualifiers);
     });
   };
   watchNavigation();
@@ -124,6 +134,8 @@ export default defineBackground(() => {
     if (!tab.incognito && tab.id != null && (tab.pendingUrl || tab.url))
       engine.observeTabUrl(tab.id, tab.pendingUrl || tab.url!);
     if (!tab.incognito && tab.id != null) engine.observeOpener(tab.id, tab.openerTabId);
+    // Tabs restored or created asleep are not new pages the user just asked for.
+    if (!tab.incognito && tab.id != null && !tab.discarded) engine.observeNewTab(tab.id);
     reconcile();
   });
   chrome.tabs.onUpdated.addListener(reconcile);
@@ -150,9 +162,7 @@ export default defineBackground(() => {
   chrome.runtime.onStartup.addListener(reconcile);
   chrome.runtime.onInstalled.addListener(reconcile);
   // Timer housekeeping: each engine command returns untouched when its setting is off.
-  const housekeeping = (
-    type: 'autoSleep' | 'autoSaveClose' | 'autoSnapshot' | 'autoCloseAgents',
-  ) =>
+  const housekeeping = (type: 'autoSleep' | 'autoSaveClose' | 'autoSnapshot' | 'autoCloseAgents') =>
     void activityReady
       .then(() => engine.execute({ type }))
       .then((value) => {
@@ -224,6 +234,54 @@ export default defineBackground(() => {
         );
       return true;
     }
+    const answer = (work: Promise<unknown>) =>
+      void work
+        .then((value) => sendResponse({ ok: true, value: value ?? null }))
+        .catch((error) =>
+          sendResponse({
+            ok: false,
+            error: error instanceof Error ? error.message : String(error),
+          }),
+        );
+    // A task picked in search: the panel opens inside the click and shows it in its editor.
+    if (message.command.type === 'showTask') {
+      if (sender.tab?.windowId != null)
+        void chrome.sidePanel.open({ windowId: sender.tab.windowId }).catch(console.error);
+      answer(
+        chrome.storage.session.set({
+          [SHOW_TASK]: { id: String(message.command.id), at: Date.now() },
+        }),
+      );
+      return true;
+    }
+    // The page that records a voice search for the on-page overlay.
+    if (message.command.type === 'voiceRecorder') {
+      answer(
+        chrome.offscreen.hasDocument().then((open) =>
+          open
+            ? undefined
+            : chrome.offscreen.createDocument({
+                url: 'recorder.html',
+                reasons: [chrome.offscreen.Reason.USER_MEDIA],
+                justification:
+                  'Records a spoken search phrase when the user presses the microphone.',
+              }),
+        ),
+      );
+      return true;
+    }
+    if (isTaskCommand(message.command.type)) {
+      void tasks
+        .command(message.command)
+        .then((value) => sendResponse({ ok: true, value }))
+        .catch((error) =>
+          sendResponse({
+            ok: false,
+            error: error instanceof Error ? error.message : String(error),
+          }),
+        );
+      return true;
+    }
     if (isFullBackupCommand(message.command.type)) {
       if (sender.url?.split(/[?#]/)[0] !== chrome.runtime.getURL('/sidepanel.html')) {
         sendResponse({ ok: false, error: 'Open backup settings in the side panel.' });
@@ -233,7 +291,11 @@ export default defineBackground(() => {
         .then(() => backup.command(message.command))
         .then((value) => {
           sendResponse({ ok: true, value });
-          if (message.command.type === 'fullBackupRestore') notify();
+          if (message.command.type === 'fullBackupRestore') {
+            notify();
+            // Restored tasks bring their own reminders.
+            void tasks.tick().catch((e) => console.error('Tasks:', e));
+          }
         })
         .catch((error) =>
           sendResponse({
@@ -421,7 +483,11 @@ export default defineBackground(() => {
     const id = String(info.menuItemId);
     if (id === 'bookmark-save-page' || id === 'bookmark-save-link') {
       const url = id === 'bookmark-save-link' ? info.linkUrl : info.pageUrl;
-      if (url) void saveSuggestedBookmark(url, (id === 'bookmark-save-link' ? info.selectionText : tab?.title) || url).catch(e => recordFiling({ title: 'Could not save bookmark', message: String(e) }));
+      if (url)
+        void saveSuggestedBookmark(
+          url,
+          (id === 'bookmark-save-link' ? info.selectionText : tab?.title) || url,
+        ).catch((e) => recordFiling({ title: 'Could not save bookmark', message: String(e) }));
       return;
     }
     if (!id.startsWith(MENU_ROOT + ':')) return;

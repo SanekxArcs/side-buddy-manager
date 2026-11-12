@@ -95,6 +95,7 @@ The tab library lives in the extension's local IndexedDB; settings use local Chr
 | `activeTab`, `scripting` | Open bundled search after a user action; run optional media controls after site access is granted.                        |
 | `contextMenus`           | "Save page to…" and "Save link to…" in the right-click menu.                |
 | `debugger`               | Capture a requested page as full-page PNG, PDF or MHTML in a temporary tab. Chrome shows a debugging banner while capturing. |
+| `offscreen`              | Record a spoken search phrase for the on-page search after the microphone button is pressed. |
 | `bookmarks` — optional   | Read, search, create, edit, move and delete real Chrome bookmarks after permission is granted. |
 
 | `notifications` — optional | Local bookmark-filing notifications, optionally with Undo. |

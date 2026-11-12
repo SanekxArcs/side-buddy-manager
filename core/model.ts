@@ -154,6 +154,8 @@ export interface State {
   agentActivity?: Record<string, { key: string; at: number }>;
   /** Opening a saved link whose address is already open switches to that tab. Default on. */
   switchToExisting?: boolean;
+  /** A tab opened at an address already open or saved goes to that entry instead. Default on. */
+  preventDuplicates?: boolean;
   /** Indent tabs under the tab they were opened from. Default off. */
   nestByOpener?: boolean;
   /** Tabs opened from a pinned tab gather in a folder named after the pin. Default on. */
@@ -174,6 +176,7 @@ export const PREFERENCE_KEYS = [
   'agentGroups',
   'agentCloseAfterMinutes',
   'switchToExisting',
+  'preventDuplicates',
   'nestByOpener',
   'groupFromPins',
   'showWorkspacePicker',

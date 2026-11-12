@@ -110,9 +110,10 @@ try {
   await tree.getByRole('button', { name: 'Pause' }).waitFor();
   // Previous/next slide open on the left of play/pause, which must not move under the pointer.
   const rowPause = tree.getByRole('button', { name: 'Pause' });
-  assert.equal(await tree.getByRole('button', { name: 'Next' }).count(), 0);
+  // The pointer is still where Settings was clicked; move it off the rows first.
   await page.mouse.move(5, 845);
   await page.waitForTimeout(300);
+  assert.equal(await tree.getByRole('button', { name: 'Next' }).count(), 0);
   const before = await rowPause.boundingBox();
   await rowPause.hover();
   await tree.getByRole('button', { name: 'Previous' }).waitFor();
@@ -136,7 +137,8 @@ try {
   await speaker.hover();
   const volume = page.getByRole('slider', { name: 'Volume for Song video' });
   await volume.waitFor();
-  await volume.fill('30');
+  // The bar runs 0–1000 positions; linear, so 300 is 30 %.
+  await volume.fill('300');
   await music.waitForFunction(() => window.player.volume === 30);
   // Keyboard: focus inside the popover keeps it open when the pointer leaves, and Tab past
   // either end closes it back onto the speaker instead of leaving the panel.
@@ -187,16 +189,117 @@ try {
     .filter({ has: page.getByText('Playing sound', { exact: true }) });
   const listVolume = soundList.getByRole('slider', { name: 'Volume for Song video' });
   await listVolume.waitFor();
-  assert.equal(await listVolume.inputValue(), '30');
-  await listVolume.fill('65');
+  assert.equal(await listVolume.inputValue(), '300');
+  await listVolume.fill('650');
   await music.waitForFunction(() => window.player.volume === 65);
   assert.equal(await soundList.isVisible(), true, 'adjusting volume keeps the sound list open');
   await listVolume.focus();
+  // Snapping is on by default: arrows move to the next 5 % mark.
   await page.keyboard.press('ArrowLeft');
-  await music.waitForFunction(() => window.player.volume === 64);
+  await music.waitForFunction(() => window.player.volume === 60);
+  // Dragging the thumb slides a ruler out under the bar; letting go slides it back.
+  const dragRuler = async (from, to, shot) => {
+    const box = await listVolume.boundingBox();
+    const y = box.y + box.height / 2;
+    const ruler = soundList.locator('.volume-ruler[data-open]');
+    assert.equal(await ruler.count(), 0, 'no ruler before dragging');
+    await page.mouse.move(box.x + 8 + (box.width - 16) * from, y);
+    await page.mouse.down();
+    await ruler.waitFor();
+    await page.mouse.move(box.x + 8 + (box.width - 16) * to, y, { steps: 5 });
+    await page.waitForTimeout(250);
+    if (process.env.MEDIA_SHOT)
+      await soundList.screenshot({ path: process.env.MEDIA_SHOT + '/' + shot, scale: 'device' });
+    const moved = (await listVolume.boundingBox()).y;
+    assert.equal(moved, box.y, 'the ruler opens below without moving the bar');
+    await page.mouse.up();
+    await ruler.waitFor({ state: 'detached' });
+  };
+  await dragRuler(0.6, 0.5, 'ruler-linear.png');
+  await music.waitForFunction(() => window.player.volume === 50);
   if (process.env.MEDIA_SHOT)
     await page.screenshot({ path: process.env.MEDIA_SHOT + '/sound-list.png' });
   await page.keyboard.press('Escape');
+
+  // Snapping off and Custom mode: the left half covers 0–10 %, every percent counts.
+  const settings = async (step) => {
+    await behaviour();
+    await step();
+    await page.keyboard.press('Escape');
+    await page.getByRole('navigation', { name: 'Settings sections' }).waitFor({ state: 'detached' });
+  };
+  const toggleSnap = () => page.getByRole('switch', { name: 'Snap volume to marks' }).click();
+  const chooseMode = async (name) => {
+    await page.getByRole('combobox', { name: 'Volume bar mode' }).click();
+    await page.getByRole('option', { name, exact: true }).click();
+    await page.getByRole('listbox').waitFor({ state: 'detached' });
+  };
+  const openList = async () => {
+    await page.getByRole('button', { name: 'Show tabs playing sound' }).click();
+    await listVolume.waitFor();
+  };
+  const shown = () => listVolume.getAttribute('aria-valuetext');
+  await settings(async () => {
+    await toggleSnap();
+    await chooseMode('Custom');
+  });
+  await openList();
+  await listVolume.fill('250');
+  await music.waitForFunction(() => window.player.volume === 5);
+  await listVolume.focus();
+  await page.keyboard.press('ArrowRight');
+  await music.waitForFunction(() => window.player.volume === 6);
+  await listVolume.fill('760');
+  await music.waitForFunction(() => window.player.volume === 57);
+  await dragRuler(0.57, 0.25, 'ruler-fine.png');
+  await music.waitForFunction(() => window.player.volume === 5);
+  await page.keyboard.press('Escape');
+
+  // Perceptual: switching keeps the page volume and shows the bar position instead.
+  // 5 % gain is −26 dB, 63 % of the way from −70 dB to 0 dB.
+  await settings(() => chooseMode('Perceptual'));
+  await openList();
+  assert.equal(await shown(), '63%', 'Perceptual shows the bar position');
+  assert.equal(await listVolume.inputValue(), '628');
+  await page.waitForTimeout(150);
+  assert.equal(await music.evaluate(() => window.player.volume), 5, 'switching modes keeps the volume');
+  // 85.7 % of the bar is −10 dB: a gain of 0.316, so the player gets 32 %.
+  await listVolume.fill('857');
+  await music.waitForFunction(() => window.player.volume === 32);
+  assert.equal(await shown(), '86%');
+  await listVolume.fill('0');
+  await music.waitForFunction(() => window.player.volume === 0);
+  await listVolume.fill('857');
+  await music.waitForFunction(() => window.player.volume === 32);
+  await page.keyboard.press('Escape');
+  await settings(() => chooseMode('Linear'));
+  await openList();
+  assert.equal(await shown(), '32%', 'back in Linear the same volume shows as gain');
+  assert.equal(await music.evaluate(() => window.player.volume), 32);
+  await page.keyboard.press('Escape');
+
+  // 0.1 % steps: dragging and keys move by tenths; this player rounds to whole percents.
+  const tenthsSwitch = page.getByRole('switch', { name: 'Change volume in 0.1 % steps' });
+  const snapSwitch = page.getByRole('switch', { name: 'Snap volume to marks' });
+  await settings(() => tenthsSwitch.click());
+  await openList();
+  await listVolume.fill('374');
+  assert.equal(await shown(), '37.4%');
+  await music.waitForFunction(() => window.player.volume === 37);
+  await listVolume.focus();
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await shown(), '37.5%');
+  await music.waitForFunction(() => window.player.volume === 38);
+  await page.keyboard.press('Escape');
+  // Snapping and 0.1 % steps turn each other off.
+  await settings(async () => {
+    assert.equal(await tenthsSwitch.getAttribute('aria-checked'), 'true');
+    await toggleSnap();
+    await page.waitForFunction(
+      () => document.querySelector('#settings-volume-tenths')?.getAttribute('aria-checked') === 'false',
+    );
+    assert.equal(await snapSwitch.getAttribute('aria-checked'), 'true');
+  });
 
   // Settings → Always show the sound panel: the list stays open under the header, with a
   // mute switch that mutes the Chrome tab itself, and the header speaker steps aside.
@@ -254,7 +357,7 @@ try {
   await music.waitForFunction(() => window.player.state === 2);
   await controls.getByRole('button', { name: 'Play', exact: true }).click();
   await music.waitForFunction(() => window.player.state === 1);
-  await controls.getByRole('slider', { name: 'Volume for Song video' }).fill('55');
+  await controls.getByRole('slider', { name: 'Volume for Song video' }).fill('550');
   await music.waitForFunction(() => window.player.volume === 55);
   if (process.env.MEDIA_SHOT)
     await page.screenshot({

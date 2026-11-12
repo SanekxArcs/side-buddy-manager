@@ -238,6 +238,7 @@ it('keeps every current tree preference on restore', () => {
     agentGroups: false,
     agentCloseAfterMinutes: 44,
     switchToExisting: true,
+    preventDuplicates: false,
     nestByOpener: false,
     groupFromPins: false,
     showWorkspacePicker: false,
@@ -299,9 +300,9 @@ describe('full portable backup', () => {
       unrelated: 'preserve',
     };
     const local = {
-      get: vi.fn(async (keys: string | string[]) =>
+      get: vi.fn(async (keys: string | string[] | null) =>
         Object.fromEntries(
-          (typeof keys === 'string' ? [keys] : keys)
+          (keys === null ? Object.keys(stored) : typeof keys === 'string' ? [keys] : keys)
             .filter((k) => k in stored)
             .map((k) => [k, structuredClone(stored[k])]),
         ),
@@ -434,6 +435,59 @@ describe('full portable backup', () => {
         await restarted.command({ type: 'fullBackupChunk', id: keyless.id, index }),
       );
     expect(parseFullBackup(keylessChunks.join('')).settings.ai?.apiKey).toBeUndefined();
+  });
+  it('carries tasks, their pictures and task settings; older files leave tasks alone', async () => {
+    const x = await setup(),
+      data = fixture();
+    const task = { id: 'task', kind: 'task' as const, title: 'Звіт', icon: 'img:pic', createdAt: 1, updatedAt: 1 };
+    data.tasks = {
+      enabled: true,
+      place: 'before',
+      voiceLanguage: 'uk',
+      store: { version: 1, tasks: [task] },
+      icons: { pic: { data: 'data:image/webp;base64,AA', at: 1 } },
+    };
+    x.stored.sideBuddyTasks = { version: 1, tasks: [{ ...task, id: 'local', title: 'Local' }] };
+    x.stored['taskIcon:stale'] = { data: 'x', at: 1 };
+    const id = await upload(x.service, data);
+    expect(await x.service.command({ type: 'fullBackupPreview', id })).toMatchObject({ tasks: 1 });
+    await x.service.command({
+      type: 'fullBackupRestore',
+      id,
+      confirmed: true,
+      currentPreferences: preferences,
+    });
+    expect(x.stored.sideBuddyTasks).toEqual(data.tasks.store);
+    expect(x.stored.tasksEnabled).toBe(true);
+    expect(x.stored.tasksInTree).toBe('before');
+    expect(x.stored.taskVoiceLanguage).toBe('uk');
+    expect(x.stored['taskIcon:pic']).toEqual(data.tasks.icons.pic);
+    expect(x.stored['taskIcon:stale']).toBeUndefined();
+    // Exported again, the unused picture stays behind and the used one travels.
+    x.stored['taskIcon:unused'] = { data: 'y', at: 1 };
+    const out = (await x.service.command({
+      type: 'fullBackupExport',
+      includeApiKey: true,
+      preferences,
+    })) as { id: string; parts: number };
+    let text = '';
+    for (let index = 0; index < out.parts; index++)
+      text += (await x.service.command({ type: 'fullBackupChunk', id: out.id, index })) as string;
+    expect(parseFullBackup(text).tasks).toEqual(data.tasks);
+    // A file written before tasks existed has no `tasks`: this device keeps its own.
+    const old = fixture();
+    delete old.tasks;
+    const oldId = await upload(x.service, old);
+    await x.service.command({ type: 'fullBackupPreview', id: oldId });
+    await x.service.command({
+      type: 'fullBackupRestore',
+      id: oldId,
+      confirmed: true,
+      currentPreferences: preferences,
+    });
+    expect(x.stored.sideBuddyTasks).toEqual(data.tasks.store);
+    expect(x.stored['taskIcon:pic']).toEqual(data.tasks.icons.pic);
+    expect(x.stored.tasksEnabled).toBe(true);
   });
   it('rolls back library, tracker and credentials on a storage failure', async () => {
     const x = await setup(),

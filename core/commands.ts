@@ -89,7 +89,7 @@ const shapes = {
   },
   statusDelete: item,
   statusMove: { id, direction: z.enum(['up', 'down']) },
-  move: { id, parentId: id, beforeId: id.optional() },
+  move: { id, parentId: id, beforeId: id.optional(), unpin: z.boolean().optional() },
   native: { id, enabled: z.boolean() },
   open: item,
   close: item,
@@ -99,7 +99,14 @@ const shapes = {
   deleteContainer: { id, withContents: z.boolean().optional() },
   resolve: { id, decision: z.enum(['save', 'remove']) },
   replace: { added: z.number().int().nonnegative(), removed: z.number().int().nonnegative() },
-  pin: { id, pinned: z.boolean() },
+  pin: {
+    id,
+    pinned: z.boolean(),
+    cell: z
+      .object({ x: z.number().int().min(0).max(11), y: z.number().int().min(0).max(9999) })
+      .strict()
+      .optional(),
+  },
   reorderPin: { id, targetId: id, placement: z.enum(['before', 'after']) },
   pinGrid: {
     id,
@@ -170,6 +177,7 @@ const shapes = {
     agentGroups: z.boolean().optional(),
     agentCloseAfterMinutes: z.number().int().min(0).max(43200).optional(),
     switchToExisting: z.boolean().optional(),
+    preventDuplicates: z.boolean().optional(),
     nestByOpener: z.boolean().optional(),
     groupFromPins: z.boolean().optional(),
     showWorkspacePicker: z.boolean().optional(),

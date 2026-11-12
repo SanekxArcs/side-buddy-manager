@@ -83,6 +83,8 @@ export async function generateJSON(
   prompt: string,
   schema: unknown,
   fetcher: typeof fetch = fetch,
+  /** A recording sent along with the prompt, as base64. */
+  audio?: { mimeType: string; data: string },
 ): Promise<unknown> {
   if (!settings.apiKey.trim()) throw Error('Add a Gemini API key in AI settings.');
   if (!/^[a-zA-Z0-9_.-]+$/.test(settings.model)) throw Error('Choose a valid Gemini model.');
@@ -92,7 +94,12 @@ export async function generateJSON(
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': settings.apiKey },
       body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        contents: [
+          {
+            role: 'user',
+            parts: [...(audio ? [{ inlineData: audio }] : []), { text: prompt }],
+          },
+        ],
         generationConfig: {
           responseMimeType: 'application/json',
           responseJsonSchema: schema,

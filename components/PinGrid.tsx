@@ -7,7 +7,6 @@ import { workspace, type State, type TreeNode } from '../core/model';
 import type { Command } from '../core/engine';
 import { Button } from './ui/button';
 import { Switch } from './ui/switch';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { m } from './motion';
 function Cell({
@@ -207,13 +206,15 @@ export function PinGrid({
   }, [resizeGone]);
   const draggedKey = active ? String(active.data.current?.nodeId ?? active.id) : draggedId;
   const draggedTile = draggedKey ? layout.tiles.get(draggedKey) : undefined;
+  // A tree row dragged over the grid: it would be pinned as a 1×1 tile in that cell.
+  const moving = draggedTile ?? (draggedKey ? { x: 0, y: 0, w: 1, h: 1 } : undefined);
   const cell = String(over?.id ?? nativeTarget ?? '').match(/^pin-cell:(\d+):(\d+)$/);
   const preview = resizing
     ? resizing.tile
-    : draggedTile && cell
+    : moving && cell
       ? {
-          ...draggedTile,
-          x: Math.min(Number(cell[1]), layout.columns - draggedTile.w),
+          ...moving,
+          x: Math.min(Number(cell[1]), layout.columns - moving.w),
           y: Number(cell[2]),
         }
       : undefined;
@@ -500,10 +501,12 @@ export function PinTileSettings({
   node,
   state,
   run,
+  busy,
 }: {
   node: TreeNode;
   state: State;
   run: (c: Command) => Promise<boolean>;
+  busy?: boolean;
 }) {
   const ws = workspace(state, node.id),
     layout = pinLayout(state, ws.id),
@@ -516,27 +519,44 @@ export function PinTileSettings({
   };
   return (
     <div className="grid grid-cols-2 gap-2">
-      {(['w', 'h'] as const).map((key) => (
-        <label key={key} className="min-w-0">
-          {key === 'w' ? t('Columns') : t('Rows')}
-          <Select value={String(tile[key])} onValueChange={(v) => resize(key, Number(v))}>
-            <SelectTrigger
-              size="sm"
-              aria-label={key === 'w' ? t('Tile columns') : t('Tile rows')}
-              className="mt-1 h-7! w-full text-xs"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {Array.from({ length: key === 'w' ? layout.columns : 8 }, (_, i) => (
-                <SelectItem key={i} value={String(i + 1)}>
-                  {i + 1}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </label>
-      ))}
+      {(['w', 'h'] as const).map((key) => {
+        const max = key === 'w' ? layout.columns : 8;
+        return (
+          <div
+            key={key}
+            role="group"
+            aria-label={key === 'w' ? t('Tile columns') : t('Tile rows')}
+            className="min-w-0 space-y-1"
+          >
+            <p>{key === 'w' ? t('Columns') : t('Rows')}</p>
+            <div className="flex items-center justify-between gap-1 rounded-md border border-input p-0.5">
+              <Button
+                type="button"
+                size="icon-xs"
+                variant="ghost"
+                disabled={busy || tile[key] <= 1}
+                aria-label={t(key === 'w' ? 'Decrease columns' : 'Decrease rows')}
+                onClick={() => resize(key, tile[key] - 1)}
+              >
+                <Minus className="size-3.5" />
+              </Button>
+              <output className="min-w-5 text-center tabular-nums" aria-live="polite">
+                {tile[key]}
+              </output>
+              <Button
+                type="button"
+                size="icon-xs"
+                variant="ghost"
+                disabled={busy || tile[key] >= max}
+                aria-label={t(key === 'w' ? 'Increase columns' : 'Increase rows')}
+                onClick={() => resize(key, tile[key] + 1)}
+              >
+                <Plus className="size-3.5" />
+              </Button>
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }

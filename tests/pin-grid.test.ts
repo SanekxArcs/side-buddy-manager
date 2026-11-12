@@ -243,3 +243,35 @@ describe('saving the previewed pinned layout', () => {
     expect(next.get('x')).toEqual(tiles.get('x'));
   });
 });
+describe('dragging between the tree and the pinned grid', () => {
+  it('pins a row into the cell it was dropped on and unpins a tile dropped into the tree', async () => {
+    const h = harness();
+    h.addTab(1, 'https://pin.test/a', 1, -1, true);
+    h.addTab(2, 'https://pin.test/b', 1, -1, true);
+    h.addTab(3, 'https://row.test/', 1);
+    const e = new Engine(h.api, h.repo);
+    let s = (await e.execute({ type: 'read' })) as State;
+    const row = s.nodes.find((n) => n.url === 'https://row.test/')!.id;
+    const first = pinnedNodes(s)[0]!.id;
+    expect(pinLayout(s, INBOX).tiles.get(first)).toEqual({ x: 0, y: 0, w: 1, h: 1 });
+
+    // Dropped on an occupied cell: the row takes it, the tile that was there makes room.
+    s = (await e.execute({ type: 'pin', id: row, pinned: true, cell: { x: 0, y: 0 } })) as State;
+    expect(s.bindings.find((b) => b.nodeId === row)!.pinned).toBe(true);
+    expect(pinLayout(s, INBOX).tiles.get(row)).toEqual({ x: 0, y: 0, w: 1, h: 1 });
+    expect(pinLayout(s, INBOX).tiles.size).toBe(3);
+    collisionFree(s);
+
+    // A cell beyond the last column is brought back inside the grid.
+    s = (await e.execute({ type: 'pin', id: row, pinned: false })) as State;
+    s = (await e.execute({ type: 'pin', id: row, pinned: true, cell: { x: 11, y: 1 } })) as State;
+    expect(pinLayout(s, INBOX).tiles.get(row)).toEqual({ x: 6, y: 1, w: 1, h: 1 });
+
+    s = (await e.execute({ type: 'create', kind: 'folder', title: 'Target' })) as State;
+    const folder = s.nodes.find((n) => n.title === 'Target')!.id;
+    s = (await e.execute({ type: 'move', id: first, parentId: folder, unpin: true })) as State;
+    expect(s.bindings.find((b) => b.nodeId === first)!.pinned).toBe(false);
+    expect(s.nodes.find((n) => n.id === first)!.parentId).toBe(folder);
+    expect(pinEntries(s).some((n) => n.id === first)).toBe(false);
+  });
+});

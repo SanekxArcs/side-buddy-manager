@@ -1,0 +1,451 @@
+import { useEffect, useRef, useState } from 'react';
+import { FolderPlus, Mic, RotateCcw, Square } from 'lucide-react';
+import { currentLanguage, errorOf, t } from '../../lib/i18n';
+import { request } from '../../lib/panel-request';
+import type { PanelState } from '../../core/model';
+import { understandSpeech, voiceProjects, type VoiceTask as Heard } from '../../core/task-voice';
+import type { TaskInput } from '../../core/tasks';
+import {
+  ensureNotifications,
+  LANGUAGE_NAMES,
+  taskRequest,
+  useNow,
+  useVoiceLanguage,
+} from '../../lib/use-tasks';
+import { askForMic, micAccess, record, voiceSettings, type Recording } from '../../lib/voice';
+import { containerItems, SearchSelect, type SearchItem } from '../SearchSelect';
+import { Button } from '../ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../ui/dialog';
+import { Input } from '../ui/input';
+import { dueLabel, remindLabel, repeatLabel } from './format';
+import type { TaskDraft } from './TaskEditor';
+
+type Phase = 'starting' | 'access' | 'listening' | 'thinking' | 'review' | 'failed';
+const NONE = 'none';
+const priorityName = (priority: number) =>
+  priority === 4
+    ? t('Urgent')
+    : priority === 3
+      ? t('High')
+      : priority === 2
+        ? t('Normal')
+        : t('Low');
+
+/**
+ * Dictating a task: listens, shows the words as they are heard, asks Gemini to split them
+ * into project, task and deadline, and creates the task once the user agrees with the result.
+ */
+export function VoiceTask({
+  open,
+  state,
+  workspaceId,
+  onClose,
+  onMore,
+}: {
+  open: boolean;
+  state: PanelState;
+  /** Where a project that does not exist yet is created. */
+  workspaceId?: string;
+  onClose: () => void;
+  /** Hands the understood task to the full editor. */
+  onMore: (draft: TaskDraft) => void;
+}) {
+  const now = useNow();
+  const [phase, setPhase] = useState<Phase>('starting');
+  const [live, setLive] = useState('');
+  const [level, setLevel] = useState(0);
+  const [error, setError] = useState('');
+  const [heard, setHeard] = useState<Heard>();
+  const [text, setText] = useState('');
+  const [title, setTitle] = useState('');
+  const [nodeId, setNodeId] = useState(NONE);
+  const [busy, setBusy] = useState(false);
+  const recording = useRef<Recording | undefined>(undefined);
+  const liveRef = useRef('');
+  /** Bumped on every start and close, so a late answer from an older attempt is dropped. */
+  const attempt = useRef(0);
+  const abort = useRef<AbortController | undefined>(undefined);
+  // The language spoken can differ from the language of the interface.
+  const chosen = useVoiceLanguage();
+  const language = chosen === 'auto' ? currentLanguage() : chosen;
+  const spoken = useRef(language);
+  spoken.current = language;
+
+  const fail = (e: unknown) => {
+    setError(errorOf(e));
+    setPhase('failed');
+  };
+  const understand = async (audio: Awaited<ReturnType<Recording['stop']>>, typed?: string) => {
+    const run = ++attempt.current;
+    setPhase('thinking');
+    setError('');
+    try {
+      const result = await understandSpeech(await voiceSettings(), {
+        projects: voiceProjects(state),
+        now: Date.now(),
+        language: spoken.current,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        text: typed ?? liveRef.current,
+        audio,
+      });
+      if (run !== attempt.current) return;
+      setHeard(result);
+      setText(result.transcript);
+      setTitle(result.task.title);
+      setNodeId(result.task.nodeId ?? NONE);
+      setPhase('review');
+    } catch (e) {
+      if (run === attempt.current) fail(e);
+    }
+  };
+  const finish = async () => {
+    const current = recording.current;
+    recording.current = undefined;
+    if (!current) return;
+    setPhase('thinking');
+    const audio = await current.stop().catch(() => undefined);
+    if (!audio && !liveRef.current) {
+      fail(Error('Nothing was heard. Try again a little louder.'));
+      return;
+    }
+    await understand(audio);
+  };
+  const listen = async () => {
+    const run = ++attempt.current;
+    abort.current?.abort();
+    const control = (abort.current = new AbortController());
+    recording.current?.cancel();
+    recording.current = undefined;
+    liveRef.current = '';
+    setLive('');
+    setLevel(0);
+    setError('');
+    setHeard(undefined);
+    setPhase('starting');
+    try {
+      // Checked first, so a missing key is said before the microphone is asked for.
+      await voiceSettings();
+      if ((await micAccess()) !== 'granted') {
+        setPhase('access');
+        if (!(await askForMic(control.signal))) {
+          if (run === attempt.current)
+            fail(Error('The microphone is not allowed. Allow it and try again.'));
+          return;
+        }
+      }
+      if (run !== attempt.current) return;
+      const started = await record({
+        language: spoken.current,
+        onLevel: setLevel,
+        onText: (value) => {
+          liveRef.current = value;
+          setLive(value);
+        },
+        onLimit: () => void finish(),
+      });
+      if (run !== attempt.current) {
+        started.cancel();
+        return;
+      }
+      recording.current = started;
+      setPhase('listening');
+    } catch (e) {
+      if (run !== attempt.current) return;
+      fail(
+        e instanceof DOMException
+          ? Error('The microphone is not allowed. Allow it and try again.')
+          : e,
+      );
+    }
+  };
+  useEffect(() => {
+    if (open) void listen();
+    return () => {
+      attempt.current++;
+      abort.current?.abort();
+      recording.current?.cancel();
+      recording.current = undefined;
+    };
+  }, [open]);
+
+  const containers = state.nodes.filter((n) => n.type !== 'tab' && !n.archived);
+  const projects: SearchItem[] = [
+    { id: NONE, label: t('No project') },
+    ...containerItems(state, containers),
+  ];
+  const project = projects.some((p) => p.id === nodeId) ? nodeId : NONE;
+  const task = (): TaskInput => {
+    const { nodeId: _, ...rest } = heard!.task;
+    return { ...rest, title: title.trim(), ...(project !== NONE ? { nodeId: project } : {}) };
+  };
+  const createProject = async () => {
+    const name = heard?.missingProject;
+    if (!name || !workspaceId) return;
+    setBusy(true);
+    setError('');
+    try {
+      const before = new Set(state.nodes.map((n) => n.id));
+      const next = await request({
+        type: 'create',
+        kind: 'folder',
+        parentId: workspaceId,
+        title: name,
+      });
+      const made =
+        typeof next === 'object'
+          ? next.nodes.find((n) => !before.has(n.id) && n.type === 'folder' && n.title === name)
+          : undefined;
+      if (made) setNodeId(made.id);
+      setHeard((old) => old && { ...old, missingProject: undefined });
+    } catch (e) {
+      setError(errorOf(e));
+    }
+    setBusy(false);
+  };
+  const create = async () => {
+    if (!title.trim()) {
+      setError(t('Give the task a name.'));
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      const input = task();
+      // Asked inside the click, as Chrome requires; the task is saved either way.
+      if (input.remind !== undefined || input.remindAt) await ensureNotifications();
+      await taskRequest({ type: 'taskCreate', task: input });
+      onClose();
+    } catch (e) {
+      setError(errorOf(e));
+    }
+    setBusy(false);
+  };
+  const details = heard
+    ? [
+        heard.task.kind === 'habit' ? t('Habit') : '',
+        heard.task.due ? dueLabel({ due: heard.task.due, dueTime: heard.task.dueTime }, now) : '',
+        heard.task.remindAt ? t('Remind me at') + ' ' + heard.task.remindAt : '',
+        heard.task.remind !== undefined ? remindLabel(heard.task.remind) : '',
+        heard.task.repeat ? repeatLabel(heard.task.repeat) : '',
+        heard.task.priority ? priorityName(heard.task.priority) : '',
+      ].filter(Boolean)
+    : [];
+  const hint = (
+    <div className="rounded-lg bg-muted px-2.5 py-2 text-[11px] leading-relaxed text-muted-foreground">
+      <p className="font-medium text-foreground">{t('How to say it')}</p>
+      <p>{t('Project first, then the task, then the deadline:')}</p>
+      <p className="italic">
+        {t(
+          '“Project Website. Send the report to the client. Tomorrow at three, remind me an hour before.”',
+        )}
+      </p>
+    </div>
+  );
+  return (
+    <Dialog open={open} onOpenChange={(value) => !value && onClose()}>
+      <DialogContent
+        className="compact-dialog max-h-[calc(100%-24px)] overflow-y-auto"
+        data-voice={phase}
+      >
+        <DialogHeader className="gap-1 text-left">
+          <DialogTitle className="text-sm">{t('Dictate a task')}</DialogTitle>
+          <DialogDescription className="text-[11px]">
+            {phase === 'review'
+              ? t('Check what was understood, then create the task.')
+              : t('Say it in one go; Gemini sorts out the project, the task and the deadline.')}
+          </DialogDescription>
+        </DialogHeader>
+        {phase === 'starting' && (
+          <p className="py-4 text-center text-xs text-muted-foreground" role="status">
+            {t('Loading…')}
+          </p>
+        )}
+        {phase === 'access' && (
+          <p className="py-4 text-center text-xs text-muted-foreground" role="status">
+            {t('Allow the microphone in the small window that opened.')}
+          </p>
+        )}
+        {phase === 'listening' && (
+          <>
+            <div className="flex flex-col items-center gap-2 py-1">
+              <div className="relative flex size-16 items-center justify-center" aria-hidden="true">
+                <span
+                  className="absolute inset-0 rounded-full bg-destructive/25 transition-transform duration-100"
+                  style={{ transform: `scale(${0.7 + Math.min(1, level * 2.5) * 0.5})` }}
+                />
+                <span className="relative flex size-10 items-center justify-center rounded-full bg-destructive text-white">
+                  <Mic className="size-5" />
+                </span>
+              </div>
+              <p className="text-[11px] font-medium" role="status">
+                {t('Listening…')}
+                <span className="ml-1 font-normal text-muted-foreground" data-voice-language>
+                  {LANGUAGE_NAMES[language]}
+                </span>
+              </p>
+            </div>
+            <p
+              data-voice-live
+              aria-live="polite"
+              className="min-h-14 rounded-lg border px-2.5 py-2 text-xs leading-relaxed"
+            >
+              {live || (
+                <span className="text-muted-foreground">{t('Your words will appear here.')}</span>
+              )}
+            </p>
+            {hint}
+            <div className="flex justify-end gap-1.5">
+              <Button size="sm" variant="ghost" onClick={onClose}>
+                {t('Cancel')}
+              </Button>
+              <Button size="sm" onClick={() => void finish()}>
+                <Square className="size-3" /> {t('Done')}
+              </Button>
+            </div>
+          </>
+        )}
+        {phase === 'thinking' && (
+          <div className="space-y-2 py-2" role="status">
+            <p className="text-center text-xs text-muted-foreground">{t('Working it out…')}</p>
+            {live && (
+              <p className="rounded-lg border px-2.5 py-2 text-xs leading-relaxed">{live}</p>
+            )}
+          </div>
+        )}
+        {phase === 'failed' && (
+          <>
+            <p role="alert" className="text-xs text-destructive">
+              {error}
+            </p>
+            {hint}
+            <div className="flex justify-end gap-1.5">
+              <Button size="sm" variant="ghost" onClick={onClose}>
+                {t('Cancel')}
+              </Button>
+              <Button size="sm" onClick={() => void listen()}>
+                <Mic className="size-3" /> {t('Try again')}
+              </Button>
+            </div>
+          </>
+        )}
+        {phase === 'review' && heard && (
+          <form
+            className="space-y-2.5"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void create();
+            }}
+          >
+            <label className="block space-y-1 text-[11px] font-medium text-muted-foreground">
+              {t('Heard')}
+              <textarea
+                value={text}
+                rows={2}
+                maxLength={2000}
+                aria-label={t('Heard')}
+                className="block w-full resize-none rounded-md border bg-transparent px-2 py-1.5 text-xs font-normal text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                onChange={(event) => setText(event.target.value)}
+              />
+            </label>
+            {text.trim() !== heard.transcript && text.trim() && (
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                onClick={() => void understand(undefined, text.trim())}
+              >
+                {t('Understand the corrected text')}
+              </Button>
+            )}
+            <label className="block space-y-1 text-[11px] font-medium text-muted-foreground">
+              {heard.task.kind === 'habit' ? t('Habit name') : t('Task name')}
+              <Input
+                value={title}
+                maxLength={500}
+                aria-label={heard.task.kind === 'habit' ? t('Habit name') : t('Task name')}
+                onChange={(event) => setTitle(event.target.value)}
+              />
+            </label>
+            <label className="block space-y-1 text-[11px] font-medium text-muted-foreground">
+              {t('Project')}
+              <SearchSelect
+                label={t('Project')}
+                value={project}
+                onChange={setNodeId}
+                items={projects}
+                className="w-full"
+              />
+            </label>
+            {heard.missingProject && project === NONE && (
+              <div
+                data-voice-missing
+                className="space-y-1.5 rounded-lg bg-warning/10 px-2.5 py-2 text-[11px] leading-relaxed"
+              >
+                <p>
+                  {t('No project like “{0}” was found, so the task has no project.', [
+                    heard.missingProject,
+                  ])}
+                </p>
+                {workspaceId && (
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => void createProject()}
+                  >
+                    <FolderPlus className="size-3" />
+                    {t('Create project “{0}”', [heard.missingProject])}
+                  </Button>
+                )}
+              </div>
+            )}
+            <p className="flex flex-wrap gap-1 text-[10px]" data-voice-details>
+              {details.length ? (
+                details.map((item) => (
+                  <span key={item} className="rounded bg-muted px-1.5 py-0.5 text-muted-foreground">
+                    {item}
+                  </span>
+                ))
+              ) : (
+                <span className="text-muted-foreground">{t('No deadline')}</span>
+              )}
+            </p>
+            {error && (
+              <p role="alert" className="text-[11px] text-destructive">
+                {error}
+              </p>
+            )}
+            <div className="flex flex-wrap justify-end gap-1.5">
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="mr-auto"
+                title={t('Say it again')}
+                aria-label={t('Say it again')}
+                onClick={() => void listen()}
+              >
+                <RotateCcw className="size-3" />
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  const input = task();
+                  onMore({ kind: input.kind ?? 'task', preset: input });
+                }}
+              >
+                {t('More options')}
+              </Button>
+              <Button type="submit" size="sm" disabled={busy}>
+                {t('Create')}
+              </Button>
+            </div>
+          </form>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

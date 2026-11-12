@@ -107,8 +107,10 @@ try {
   await contextMenu(target);
   await expandSection(page, 'Pinned tile size');
   for (const label of ['Tile columns', 'Tile rows']) {
-    await page.getByRole('combobox', { name: label, exact: true }).click();
-    await page.getByRole('option', { name: '2', exact: true }).click();
+    await page
+      .getByRole('group', { name: label, exact: true })
+      .getByRole('button', { name: /^Increase / })
+      .click();
     if (label === 'Tile columns')
       await page.waitForFunction(async (id) => {
         const r = await chrome.runtime.sendMessage({
@@ -259,7 +261,7 @@ try {
     animations: 'disabled',
   });
   await contextMenu(target);
-  await page.getByRole('combobox', { name: 'Tile rows', exact: true }).scrollIntoViewIfNeeded();
+  await page.getByRole('group', { name: 'Tile rows', exact: true }).scrollIntoViewIfNeeded();
   await page.screenshot({
     path: path.join(root, 'screenshots/pin-grid-menu.png'),
     animations: 'disabled',

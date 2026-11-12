@@ -22,6 +22,7 @@ import {
   StickyNote,
   Volume2,
   MoreHorizontal,
+  ListTodo,
   Plus,
   Pin,
   FolderUp,
@@ -116,6 +117,9 @@ type RowProps = {
   mediaButtons?: boolean;
   mediaControls?: boolean;
   onMediaError?: (message: string) => void;
+  /** Open tasks tied to this entry, and how many of them are overdue. */
+  tasksOpen?: number;
+  tasksOverdue?: number;
 };
 export function TabFavicon({
   node,
@@ -238,6 +242,8 @@ export function Row({
   mediaButtons,
   mediaControls = false,
   onMediaError,
+  tasksOpen = 0,
+  tasksOverdue = 0,
 }: RowProps) {
   const rowElement = useRef<HTMLDivElement>(null);
   // New tabs and pages that cannot be saved get a plain close button instead of Save & close.
@@ -561,6 +567,25 @@ export function Row({
                 <title>{n.notes.split('\n')[0]}</title>
               </StickyNote>
             )}
+            {tasksOpen > 0 && (
+              <span
+                data-task-badge
+                className={cn(
+                  'inline-flex shrink-0 items-center gap-0.5 rounded px-1 text-[10px] font-medium tabular-nums',
+                  tasksOverdue > 0
+                    ? 'bg-destructive/15 text-destructive'
+                    : 'bg-muted text-muted-foreground',
+                )}
+                title={
+                  tasksOverdue > 0
+                    ? t('{0} open tasks, {1} overdue', [tasksOpen, tasksOverdue])
+                    : t('{0} open tasks', [tasksOpen])
+                }
+              >
+                <ListTodo className="size-2.5" aria-hidden="true" />
+                {tasksOpen}
+              </span>
+            )}
             {n.pending && (
               <Clock3 className="size-3 shrink-0 text-warning" aria-label={t('Pending closure')} />
             )}
@@ -763,7 +788,7 @@ export function Row({
             align="end"
             sideOffset={3}
             collisionPadding={{ top: 8, right: 8, bottom: 12, left: 8 }}
-            className="w-64 overflow-y-auto p-3"
+            className="w-72 max-w-[calc(100vw-16px)] overflow-y-auto px-3 py-0"
             style={{ maxHeight: 'min(440px, var(--radix-popover-content-available-height))' }}
           >
             {details}

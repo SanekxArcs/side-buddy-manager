@@ -76,7 +76,12 @@ try {
   await menu.getByRole('switch', { name: 'Keep open', exact: true }).click();
   await menu.getByRole('switch', { name: 'Never sleep', exact: true }).click();
   await menu.getByText('Kept open. Turn off Keep open to close it.').waitFor();
-  assert.equal(await menu.getByRole('button', { name: 'Close', exact: true }).count(), 0);
+  for (const name of ['Close', 'Save & close', 'Remove'])
+    assert.equal(
+      await menu.getByRole('button', { name, exact: true }).isDisabled(),
+      true,
+      `${name} is off for a kept-open tab`,
+    );
   await menu.getByRole('button', { name: 'Close item details', exact: true }).click();
   await row.getByRole('img', { name: /^Kept open / }).waitFor();
   assert.equal(await row.getByRole('button', { name: /^Close and remove / }).count(), 0);

@@ -1,7 +1,7 @@
 import { t, errorText, readLanguage } from '../lib/i18n';
 import { HomeEditor } from './HomeEditor';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Home, BookmarkCheck, RotateCcw, X, Upload } from 'lucide-react';
+import { RotateCcw, X, Upload } from 'lucide-react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Switch } from './ui/switch';
@@ -153,35 +153,16 @@ export function HomeFields({ node: n, run }: { node: TreeNode; run: Run }) {
           )
         )}
       </p>
-      <div className="flex flex-wrap gap-1">
+      {/* Saving, updating and returning to the address are actions at the top of the menu. */}
+      {n.home && (
         <button
           type="button"
-          className="menu-chip"
-          onClick={() => void run({ type: 'savePlace', id: n.id })}
+          className="menu-chip menu-chip-destructive"
+          onClick={() => void run({ type: 'forgetPlace', id: n.id })}
         >
-          <BookmarkCheck />
-          {n.home ? t('Update address') : t('Save address')}
+          {t('Forget saved address')}
         </button>
-        {n.home && (
-          <button
-            type="button"
-            className="menu-chip"
-            onClick={() => void run({ type: 'returnHome', id: n.id })}
-          >
-            <Home />
-            {t('Go to saved address')}
-          </button>
-        )}
-        {n.home && (
-          <button
-            type="button"
-            className="menu-chip menu-chip-destructive"
-            onClick={() => void run({ type: 'forgetPlace', id: n.id })}
-          >
-            {t('Forget saved address')}
-          </button>
-        )}
-      </div>
+      )}
       <HomeEditor key={`${n.id}:${n.home?.at}`} node={n} run={run} />
     </>
   );

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { librarySchema, nodeSchema, ruleSchema, validateTree } from './backup';
 import { activityRuleSchema, trackerSettingsSchema, validDay } from './activity';
 import { AUTO_SNAPSHOT_LIMIT, MANUAL_SNAPSHOT_LIMIT, MAX_URL_CHARS, type State } from './model';
+import { taskStoreSchema, TASK_LIMIT } from './tasks';
 import { accentIds, CUSTOM_ACCENT, darkThemeIds, lightThemeIds, themeIds } from './themes';
 export const MAX_FULL_BACKUP_BYTES = 256 * 1024 * 1024;
 export const TRANSFER_CHARS = 512 * 1024;
@@ -146,6 +147,22 @@ const settingsSchema = z
       .nullable(),
   })
   .strict();
+/** Tasks, habits and their uploaded pictures. Absent in files written before tasks existed. */
+const tasksBackupSchema = z
+  .object({
+    enabled: z.boolean(),
+    place: z.enum(['off', 'before', 'after']),
+    /** Absent in files written before dictation had its own language. */
+    voiceLanguage: z.enum(['auto', 'en', 'uk', 'pl']).optional(),
+    store: taskStoreSchema,
+    icons: z
+      .record(
+        z.string().min(1).max(64),
+        z.object({ data: z.string().max(400000), at: time }).strict(),
+      )
+      .refine((v) => Object.keys(v).length <= TASK_LIMIT),
+  })
+  .strict();
 export const fullBackupSchema = z
   .object({
     kind: z.literal('nested-tabs-full-backup'),
@@ -166,6 +183,7 @@ export const fullBackupSchema = z
       })
       .strict(),
     activity: activityBackupSchema,
+    tasks: tasksBackupSchema.optional(),
   })
   .strict();
 /** Read-only: files written before path and background history joined the backup. */
@@ -249,6 +267,7 @@ export function fullBackupCounts(data: FullBackup) {
     history: data.library.history.length + data.library.redo.length,
     intervals: data.activity.intervals.length,
     summaries: data.activity.summaries.length,
+    tasks: data.tasks?.store.tasks.length ?? 0,
     hasApiKey: !!data.settings.ai?.apiKey,
   };
 }

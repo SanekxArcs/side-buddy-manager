@@ -1,0 +1,185 @@
+import {
+  applyTaskCommand,
+  dayKey,
+  habitGoal,
+  parseTaskStore,
+  reminders,
+  TASKS_KEY,
+  type Task,
+  type TaskCommand,
+  type TaskStore,
+} from './tasks';
+import { t } from '../lib/i18n-core';
+import { languageReady } from '../lib/worker-language';
+
+/** The feature switch; off by default. With it off nothing is scheduled or shown. */
+export const TASKS_ENABLED = 'tasksEnabled';
+/** Where today's tasks are listed in the tabs view: 'off', 'before' or 'after' the pinned tabs. */
+export const TASKS_PLACE = 'tasksInTree';
+/** The language dictation listens for: 'auto' follows the interface, or 'en', 'uk', 'pl'. */
+export const VOICE_LANGUAGE = 'taskVoiceLanguage';
+/** Session storage: a task picked in search, for the side panel to open in its editor. */
+export const SHOW_TASK = 'sideBuddyShowTask';
+export const TASK_ALARM = 'task-reminder';
+const NOTE = 'task:';
+/** Uploaded pictures: `taskIcon:<id>` in storage, `img:<id>` in the task. */
+export const ICON_KEY = 'taskIcon:';
+export const ICON_REF = 'img:';
+
+type Api = Pick<typeof chrome, 'storage' | 'alarms' | 'permissions'> & {
+  notifications?: typeof chrome.notifications;
+};
+
+/**
+ * Background side of tasks: the only writer of the task store, so two panels cannot overwrite
+ * each other, and the owner of the single alarm that wakes the worker for the next reminder.
+ */
+export class TaskService {
+  private queue: Promise<unknown> = Promise.resolve();
+  constructor(
+    private api: Api = chrome,
+    private clock: () => number = Date.now,
+  ) {}
+
+  async read(): Promise<TaskStore> {
+    return parseTaskStore((await this.api.storage.local.get(TASKS_KEY))[TASKS_KEY]);
+  }
+  private serial<T>(work: () => Promise<T>): Promise<T> {
+    const run = this.queue.then(work, work);
+    this.queue = run.catch(() => {});
+    return run;
+  }
+  /** Applies a command and reschedules the reminder alarm. */
+  command(raw: TaskCommand): Promise<TaskStore> {
+    return this.serial(async () => {
+      const next = applyTaskCommand(await this.read(), raw, this.clock());
+      await this.api.storage.local.set({ [TASKS_KEY]: next });
+      await this.schedule(next);
+      if (['taskDelete', 'taskEdit', 'taskClearDone'].includes(raw.type))
+        await this.dropUnusedIcons(next).catch((e) => console.error('Task icons:', e));
+      return next;
+    });
+  }
+  /**
+   * Removes uploaded pictures no task uses any more. A fresh upload is kept for an hour: the
+   * panel stores the picture first and names it in the task a moment later.
+   */
+  private async dropUnusedIcons(store: TaskStore) {
+    const used = new Set(store.tasks.map((task) => task.icon));
+    const all = await this.api.storage.local.get(null);
+    const stale = Object.entries(all)
+      .filter(
+        ([key, value]) =>
+          key.startsWith(ICON_KEY) &&
+          !used.has(ICON_REF + key.slice(ICON_KEY.length)) &&
+          this.clock() - ((value as { at?: number })?.at ?? 0) > 3600000,
+      )
+      .map(([key]) => key);
+    if (stale.length) await this.api.storage.local.remove(stale);
+  }
+  /** Replaces everything, for a backup restore. */
+  replace(store: TaskStore): Promise<void> {
+    return this.serial(async () => {
+      await this.api.storage.local.set({ [TASKS_KEY]: parseTaskStore(store) });
+      await this.schedule(await this.read());
+    });
+  }
+  private async enabled() {
+    return (await this.api.storage.local.get(TASKS_ENABLED))[TASKS_ENABLED] === true;
+  }
+  private async schedule(store: TaskStore) {
+    const next = (await this.enabled()) ? reminders(store, this.clock()).next : undefined;
+    if (next === undefined) await this.api.alarms.clear(TASK_ALARM);
+    else await this.api.alarms.create(TASK_ALARM, { when: next });
+  }
+  /** Shows every reminder that has come due and sets the alarm for the next one. */
+  tick(): Promise<void> {
+    return this.serial(async () => {
+      let store = await this.read();
+      if (!(await this.enabled())) {
+        await this.api.alarms.clear(TASK_ALARM);
+        return;
+      }
+      const now = this.clock();
+      const { due } = reminders(store, now);
+      if (due.length) {
+        const allowed =
+          !!this.api.notifications &&
+          (await this.api.permissions.contains({ permissions: ['notifications'] }));
+        if (allowed) {
+          await languageReady();
+          for (const reminder of due) {
+            const task = store.tasks.find((x) => x.id === reminder.id);
+            if (task) await this.show(task).catch((e) => console.error('Task reminder:', e));
+          }
+        }
+        // Marked even without permission: the panel still shows what is due, and the same
+        // reminder must not come back on every worker start.
+        store = applyTaskCommand(
+          store,
+          { type: 'taskNotified', marks: due.map((r) => ({ id: r.id, key: r.key })) },
+          now,
+        );
+        await this.api.storage.local.set({ [TASKS_KEY]: store });
+      }
+      await this.schedule(store);
+    });
+  }
+  private async show(task: Task) {
+    const habit = task.kind === 'habit';
+    const when = task.due
+      ? `${task.due}${task.dueTime ? ' ' + task.dueTime : ''}`
+      : '';
+    await this.api.notifications!.create(NOTE + task.id, {
+      type: 'basic',
+      iconUrl: 'icons/icon-128.png',
+      title: task.title,
+      message: habit ? t('Did you do it today?') : when ? t('Due {0}', [when]) : t('Task reminder'),
+      buttons: [{ title: t('Done') }, { title: t('Snooze 1 hour') }],
+      requireInteraction: true,
+    });
+  }
+  /** A button on a reminder: 0 marks it done, 1 snoozes it for an hour. */
+  async button(notificationId: string, index: number) {
+    if (!notificationId.startsWith(NOTE)) return;
+    const id = notificationId.slice(NOTE.length);
+    const task = (await this.read()).tasks.find((x) => x.id === id);
+    if (task) {
+      if (index === 1) await this.command({ type: 'taskSnooze', id, minutes: 60 });
+      else if (task.kind === 'habit')
+        await this.command({
+          type: 'habitLog',
+          id,
+          day: dayKey(this.clock()),
+          value: habitGoal(task),
+        });
+      else await this.command({ type: 'taskDone', id, done: true });
+    }
+    await this.api.notifications?.clear(notificationId);
+  }
+  /** Wires the alarm, the notification buttons and the feature switch. Call once at start. */
+  start() {
+    const run = () => void this.tick().catch((e) => console.error('Tasks:', e));
+    this.api.alarms.onAlarm.addListener((alarm) => {
+      if (alarm.name === TASK_ALARM) run();
+    });
+    this.api.storage.onChanged.addListener((changes, area) => {
+      if (area === 'local' && TASKS_ENABLED in changes) run();
+    });
+    // notifications is an optional permission: attach its handlers once it exists.
+    let attached = false;
+    const attach = () => {
+      if (attached || !this.api.notifications) return;
+      attached = true;
+      this.api.notifications.onButtonClicked.addListener((id, index) => {
+        void this.button(id, index).catch((e) => console.error('Task reminder:', e));
+      });
+      this.api.notifications.onClicked.addListener((id) => {
+        if (id.startsWith(NOTE)) void this.api.notifications?.clear(id);
+      });
+    };
+    attach();
+    this.api.permissions.onAdded.addListener(attach);
+    run();
+  }
+}

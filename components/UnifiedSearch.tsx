@@ -1,6 +1,17 @@
 import { t, useLanguage, errorText } from '../lib/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Search, Folder, Bookmark, FileText, Layers3, Sparkles, X, Settings2 } from 'lucide-react';
+import {
+  Search,
+  Folder,
+  Bookmark,
+  FileText,
+  Layers3,
+  Sparkles,
+  X,
+  Settings2,
+  Mic,
+  Plus,
+} from 'lucide-react';
 import { Input } from './ui/input';
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from './ui/dialog';
@@ -16,6 +27,25 @@ import { useBookmarks } from '../lib/use-bookmarks';
 import { featureRequest } from '../shared/features';
 import { AISettings } from './AISettings';
 import { m, Pill } from './motion';
+import { cn } from '../lib/utils';
+import { compareTasks, dayKey, dueState, habitGoal, type Task } from '../core/tasks';
+import { taskRequest, useNow, useTaskStore, useTasksEnabled } from '../lib/use-tasks';
+import { useVoiceSearch } from '../lib/use-voice-search';
+import { dueClass, TaskCheck } from './tasks/TasksView';
+import { HabitTick } from './tasks/TaskStrip';
+import { dueLabel } from './tasks/format';
+/** A search result, or the offer to add what was typed as a new task or habit. */
+type Row = SearchItem & { add?: 'task' | 'habit' };
+const BASE_FILTERS: SearchFilter[] = ['all', 'tabs', 'saved', 'bookmarks', 'projects'];
+const FILTER_NAMES: Record<SearchFilter, string> = {
+  all: 'All',
+  tabs: 'Tabs',
+  saved: 'Saved',
+  bookmarks: 'Bookmarks',
+  projects: 'Workspaces',
+  tasks: 'Tasks',
+  habits: 'Habits',
+};
 export function Mark({ text, query }: { text: string; query: string }) {
   return (
     <>
@@ -30,7 +60,14 @@ export function Mark({ text, query }: { text: string; query: string }) {
 const key = (n: SearchItem) => `${n.kind}:${n.id}`;
 export async function activateResult(n: SearchItem) {
   return featureRequest({
-    type: n.kind === 'bookmark' ? 'openBookmark' : n.kind === 'tab' ? 'open' : 'reveal',
+    type:
+      n.kind === 'bookmark'
+        ? 'openBookmark'
+        : n.kind === 'tab'
+          ? 'open'
+          : n.kind === 'task' || n.kind === 'habit'
+            ? 'showTask'
+            : 'reveal',
     id: n.id,
   });
 }
@@ -112,26 +149,89 @@ export function UnifiedSearch({
       window.removeEventListener('focus', focus);
     };
   }, []);
+  const tree = useMemo(() => (state ? searchItems(state) : []), [state]);
   const all = useMemo(
-    () => [
-      ...(state
-        ? searchItems(state).filter((n) => !n.url.startsWith(chrome.runtime.getURL('/')))
-        : []),
-      ...bm.items,
-    ],
-    [state, bm.items],
+    () => [...tree.filter((n) => !n.url.startsWith(chrome.runtime.getURL('/'))), ...bm.items],
+    [tree, bm.items],
   );
-  const local = useMemo(() => rankSearch(query, all, filter, 80), [query, all, filter]);
+  // Tasks and habits join the search once the feature is on.
+  const tasksOn = useTasksEnabled();
+  const taskStore = useTaskStore();
+  const now = useNow();
+  const today = dayKey(now);
+  const [note, setNote] = useState('');
+  const taskById = useMemo(
+    () => new Map(taskStore.tasks.map((task) => [task.id, task])),
+    [taskStore],
+  );
+  const entries = useMemo(() => {
+    if (!tasksOn) return { tasks: [] as SearchItem[], habits: [] as SearchItem[] };
+    const paths = new Map(tree.map((n) => [n.id, n.path]));
+    const item = (task: Task): SearchItem => ({
+      id: task.id,
+      kind: task.kind,
+      title: task.title,
+      url: '',
+      path: (task.nodeId && paths.get(task.nodeId)) || '',
+      at: task.updatedAt,
+      extra: task.notes ?? '',
+    });
+    return {
+      // Open tasks, the nearest deadline first.
+      tasks: taskStore.tasks
+        .filter((task) => task.kind === 'task' && !task.doneAt)
+        .sort(compareTasks)
+        .map(item),
+      habits: taskStore.tasks.filter((task) => task.kind === 'habit').map(item),
+    };
+  }, [tasksOn, tree, taskStore]);
+  const filters = useMemo<SearchFilter[]>(
+    () => (tasksOn ? [...BASE_FILTERS, 'tasks', 'habits'] : BASE_FILTERS),
+    [tasksOn],
+  );
+  useEffect(() => {
+    if (!filters.includes(filter)) setFilter('all');
+  }, [filters, filter]);
+  const local = useMemo(() => {
+    const blank = !query.trim();
+    // With nothing typed the Tasks and Habits lists keep their own order.
+    if (blank && filter === 'tasks') return entries.tasks.slice(0, 80);
+    if (blank && filter === 'habits') return entries.habits.slice(0, 80);
+    return rankSearch(
+      query,
+      blank && filter === 'all' ? all : [...all, ...entries.tasks, ...entries.habits],
+      filter,
+      80,
+    );
+  }, [query, all, entries, filter]);
   const extra =
     ai?.query === query && ai.filter === filter
       ? ai.items.filter(
           (n) => (n.kind !== 'bookmark' || bm.enabled) && !local.some((x) => key(x) === key(n)),
         )
       : [];
-  const results = [...local, ...extra];
+  const typed = query.trim().slice(0, 500);
+  const adds: Row[] =
+    tasksOn && typed
+      ? (['task', 'habit'] as const)
+          .filter((kind) => filter === 'all' || filter === (kind === 'task' ? 'tasks' : 'habits'))
+          .map((kind) => ({ id: 'new', kind, title: typed, url: '', path: '', add: kind }))
+      : [];
+  const results: Row[] = [...local, ...extra, ...adds];
   useEffect(() => {
     setIndex(0);
   }, [query, filter]);
+  useEffect(() => {
+    if (query) setNote('');
+  }, [query]);
+  const voice = useVoiceSearch(
+    (heard) => {
+      setError('');
+      setQuery(heard);
+      input.current?.focus();
+    },
+    (message) => setError(message),
+  );
   useEffect(() => {
     resultsRef.current
       ?.querySelector(`[data-result="${index}"]`)
@@ -139,7 +239,31 @@ export function UnifiedSearch({
   }, [index]);
   // A held or double Enter must not open the same result twice.
   const choosing = useRef(false);
-  const choose = async (n: SearchItem) => {
+  /** Adds what is typed as a task or a habit; with nothing typed, shows that list to type into. */
+  const add = async (kind: 'task' | 'habit') => {
+    const list = kind === 'task' ? 'tasks' : 'habits';
+    if (!typed) {
+      setFilter(list);
+      input.current?.focus();
+      return;
+    }
+    if (choosing.current) return;
+    choosing.current = true;
+    setError('');
+    try {
+      await taskRequest({ type: 'taskCreate', task: { kind, title: typed } });
+      setQuery('');
+      setFilter(list);
+      setNote(kind === 'task' ? t('Task added: {0}', [typed]) : t('Habit added: {0}', [typed]));
+      input.current?.focus();
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      choosing.current = false;
+    }
+  };
+  const choose = async (n: Row) => {
+    if (n.add) return add(n.add);
     if (choosing.current) return;
     choosing.current = true;
     try {
@@ -160,7 +284,14 @@ export function UnifiedSearch({
         if (e.nativeEvent.isComposing || settingsOpen) return;
         if (e.key === 'Escape' && !settingsOpen) {
           e.preventDefault();
-          onClose?.();
+          // The first Escape stops listening; the next one closes the search.
+          if (voice.phase !== 'idle') voice.cancel();
+          else onClose?.();
+        }
+        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && tasksOn && typed) {
+          e.preventDefault();
+          if (!e.repeat) void add(filter === 'habits' ? 'habit' : 'task');
+          return;
         }
         if (e.key === 'Tab') {
           const focusable = Array.from(
@@ -200,7 +331,6 @@ export function UnifiedSearch({
             (target === field || target.closest('[data-search-filters], [role=option]'))
           ) {
             e.preventDefault();
-            const filters: SearchFilter[] = ['all', 'tabs', 'saved', 'bookmarks', 'projects'];
             const next =
               filters[
                 (filters.indexOf(filter) + (e.key === 'ArrowRight' ? 1 : -1) + filters.length) %
@@ -238,11 +368,45 @@ export function UnifiedSearch({
           aria-controls="search-results"
           aria-activedescendant={results[index] ? `search-${key(results[index]!)}` : undefined}
           aria-label={t('Find a workspace, folder or tab')}
-          placeholder={t('Tabs, folders and bookmarks…')}
+          placeholder={
+            voice.phase === 'listening'
+              ? t('Listening…')
+              : voice.phase === 'thinking'
+                ? t('Working it out…')
+                : voice.phase === 'access'
+                  ? t('Allow the microphone in the small window that opened.')
+                  : filter === 'tasks'
+                    ? t('Find a task or type a new one…')
+                    : filter === 'habits'
+                      ? t('Find a habit or type a new one…')
+                      : t('Tabs, folders and bookmarks…')
+          }
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           className="h-8 min-w-0 border-0 bg-transparent text-sm! shadow-none focus-visible:ring-0"
         />
+        {aiReady && (
+          <Button
+            size="icon-xs"
+            variant="ghost"
+            data-voice-search={voice.phase}
+            aria-pressed={voice.phase !== 'idle'}
+            aria-label={voice.phase === 'listening' ? t('Stop and search') : t('Search by voice')}
+            title={voice.phase === 'listening' ? t('Stop and search') : t('Search by voice')}
+            disabled={voice.phase === 'thinking'}
+            className={cn('relative shrink-0', voice.phase !== 'idle' && 'text-destructive')}
+            onClick={voice.toggle}
+          >
+            {voice.phase === 'listening' && (
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 rounded-full bg-destructive/25 transition-transform duration-100"
+                style={{ transform: `scale(${0.8 + Math.min(1, voice.level * 2.5) * 0.6})` }}
+              />
+            )}
+            <Mic className={cn('relative size-4', voice.phase === 'thinking' && 'animate-pulse')} />
+          </Button>
+        )}
         {onClose && (
           <Button size="icon-xs" variant="ghost" aria-label={t('Close search')} onClick={onClose}>
             <X className="size-4" />
@@ -253,15 +417,7 @@ export function UnifiedSearch({
         data-search-filters
         className="flex shrink-0 flex-wrap items-center gap-0.5 border-b px-2 py-1"
       >
-        {(
-          [
-            ['all', 'All'],
-            ['tabs', 'Tabs'],
-            ['saved', 'Saved'],
-            ['bookmarks', 'Bookmarks'],
-            ['projects', 'Workspaces'],
-          ] as const
-        ).map(([id, label]) => (
+        {filters.map((id) => (
           <Button
             key={id}
             data-search-filter={id}
@@ -272,10 +428,42 @@ export function UnifiedSearch({
             onClick={() => setFilter(id)}
           >
             {filter === id && <Pill id="search-filter" className="rounded-full" />}
-            {t(label)}
+            {t(FILTER_NAMES[id])}
           </Button>
         ))}
+        {tasksOn && (
+          <span data-quick-add className="ml-auto flex items-center gap-0.5">
+            {(['task', 'habit'] as const).map((kind) => (
+              <Button
+                key={kind}
+                size="xs"
+                variant="ghost"
+                data-quick-add-kind={kind}
+                aria-label={kind === 'task' ? t('Add task') : t('Add habit')}
+                title={
+                  typed
+                    ? kind === 'task'
+                      ? t('Add task “{0}”', [typed])
+                      : t('Add habit “{0}”', [typed])
+                    : kind === 'task'
+                      ? t('Add task')
+                      : t('Add habit')
+                }
+                className="h-6 gap-0.5 rounded-full px-1.5 text-[11px] text-primary"
+                onClick={() => void add(kind)}
+              >
+                <Plus className="size-3" />
+                {kind === 'task' ? t('Task') : t('Habit')}
+              </Button>
+            ))}
+          </span>
+        )}
       </div>
+      {note && !error && !bm.error && (
+        <p role="status" data-search-note className="shrink-0 px-3 pt-2 text-[11px] text-primary">
+          {note}
+        </p>
+      )}
       {(error || bm.error) && (
         <p role="alert" className="shrink-0 break-words px-3 py-2 text-[11px] text-destructive">
           {errorText(error || bm.error)}
@@ -290,75 +478,136 @@ export function UnifiedSearch({
       >
         {!results.length && (
           <p className="px-3 py-8 text-center text-xs text-muted-foreground">
-            {state ? t('No matching items. Try another term or Ask AI.') : t('Loading…')}
+            {!state
+              ? t('Loading…')
+              : filter === 'tasks'
+                ? t('No open tasks. Type a name and press Enter to add one.')
+                : filter === 'habits'
+                  ? t('No habits yet. Type a name and press Enter to add one.')
+                  : t('No matching items. Try another term or Ask AI.')}
           </p>
         )}
-        {results.map((n, i) => (
-          <m.div
-            key={key(n)}
-            role="presentation"
-            initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.16, delay: Math.min(i, 8) * 0.015 }}
-          >
-            {i === local.length && extra.length > 0 && (
-              <p
-                role="presentation"
-                aria-hidden="true"
-                className="px-2 py-2 text-[11px] text-primary"
-              >
-                {t('Suggested by AI')}
-              </p>
-            )}
-            <button
-              role="option"
-              aria-selected={i === index}
-              aria-description={i >= local.length ? t('Suggested by AI') : undefined}
-              id={`search-${key(n)}`}
-              data-result={i}
-              className={`relative isolate flex w-full items-center gap-2 rounded-md px-2 py-2 text-left ${index === i ? '' : 'hover:bg-muted/50'}`}
-              onMouseMove={() => setIndex(i)}
-              onFocus={() => setIndex(i)}
-              onClick={() => void choose(n)}
+        {results.map((n, i) => {
+          const task =
+            n.add || (n.kind !== 'task' && n.kind !== 'habit') ? undefined : taskById.get(n.id);
+          const due = task?.kind === 'task' && task.due ? dueState(task, now) : undefined;
+          const sub = n.add ? '' : n.path + (n.homeUrl || n.url ? ` · ${n.homeUrl || n.url}` : '');
+          return (
+            <m.div
+              key={key(n)}
+              role="presentation"
+              className="flex items-center"
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.16, delay: Math.min(i, 8) * 0.015 }}
             >
-              {index === i && <Pill id="search-highlight" className="bg-accent" />}
-              {n.kind === 'bookmark' ? (
-                <Bookmark className="size-3.5 shrink-0 text-primary" />
-              ) : n.kind === 'workspace' ? (
-                <Layers3 className="size-3.5 shrink-0 text-primary" />
-              ) : n.kind === 'folder' ? (
-                <Folder className="size-3.5 shrink-0 text-primary" />
-              ) : (
-                <FileText className="size-3.5 shrink-0 text-muted-foreground" />
+              {i === local.length && extra.length > 0 && (
+                <p
+                  role="presentation"
+                  aria-hidden="true"
+                  className="w-full px-2 py-2 text-[11px] text-primary"
+                >
+                  {t('Suggested by AI')}
+                </p>
               )}
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-xs">
-                  <Mark text={n.title} query={query} />
+              {task && (
+                <span className="shrink-0 pl-2">
+                  {task.kind === 'task' ? (
+                    <TaskCheck
+                      task={task}
+                      onToggle={() =>
+                        void taskRequest({ type: 'taskDone', id: task.id, done: true }).catch((e) =>
+                          setError(String(e)),
+                        )
+                      }
+                    />
+                  ) : (
+                    <HabitTick habit={task} today={today} onError={setError} />
+                  )}
                 </span>
-                <span className="block truncate text-[11px] text-muted-foreground">
-                  <Mark
-                    text={n.path + (n.homeUrl || n.url ? ` · ${n.homeUrl || n.url}` : '')}
-                    query={query}
-                  />
+              )}
+              <button
+                role="option"
+                aria-selected={i === index}
+                aria-description={!n.add && i >= local.length ? t('Suggested by AI') : undefined}
+                id={`search-${key(n)}`}
+                data-result={i}
+                data-add={n.add}
+                className={`relative isolate flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-2 text-left ${index === i ? '' : 'hover:bg-muted/50'}`}
+                onMouseMove={() => setIndex(i)}
+                onFocus={() => setIndex(i)}
+                onClick={() => void choose(n)}
+              >
+                {index === i && <Pill id="search-highlight" className="bg-accent" />}
+                {n.add ? (
+                  <Plus className="size-3.5 shrink-0 text-primary" />
+                ) : task ? null : n.kind === 'bookmark' ? (
+                  <Bookmark className="size-3.5 shrink-0 text-primary" />
+                ) : n.kind === 'workspace' ? (
+                  <Layers3 className="size-3.5 shrink-0 text-primary" />
+                ) : n.kind === 'folder' ? (
+                  <Folder className="size-3.5 shrink-0 text-primary" />
+                ) : (
+                  <FileText className="size-3.5 shrink-0 text-muted-foreground" />
+                )}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-xs">
+                    {n.add === 'task' ? (
+                      t('Add task “{0}”', [n.title])
+                    ) : n.add === 'habit' ? (
+                      t('Add habit “{0}”', [n.title])
+                    ) : (
+                      <Mark text={n.title} query={query} />
+                    )}
+                  </span>
+                  {sub && (
+                    <span className="block truncate text-[11px] text-muted-foreground">
+                      <Mark text={sub} query={query} />
+                    </span>
+                  )}
                 </span>
-              </span>
-              <span className="shrink-0 text-[10px] text-muted-foreground">
-                {n.archived && t('Archived · ')}
-                {n.kind === 'bookmark'
-                  ? t('Bookmark')
-                  : n.kind === 'tab'
-                    ? n.live
-                      ? t('Live')
-                      : n.homeUrl
-                        ? t('Saved')
-                        : t('Tab')
-                    : n.kind === 'folder'
-                      ? t('Folder')
-                      : t('Workspace')}
-              </span>
-            </button>
-          </m.div>
-        ))}
+                {due && task && (
+                  <span
+                    data-due={due}
+                    className={cn(
+                      'shrink-0 rounded px-1 py-px text-[10px] font-medium tabular-nums',
+                      dueClass(due),
+                    )}
+                  >
+                    {dueLabel(task, now)}
+                  </span>
+                )}
+                {task?.kind === 'habit' && habitGoal(task) > 1 && (
+                  <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">
+                    {Math.max(0, task.log?.[today] ?? 0)}/{habitGoal(task)}
+                  </span>
+                )}
+                <span className="shrink-0 text-[10px] text-muted-foreground">
+                  {n.archived && t('Archived · ')}
+                  {n.add
+                    ? n.add === (filter === 'habits' ? 'habit' : 'task')
+                      ? 'Ctrl+Enter'
+                      : ''
+                    : n.kind === 'task'
+                      ? t('Task')
+                      : n.kind === 'habit'
+                        ? t('Habit')
+                        : n.kind === 'bookmark'
+                          ? t('Bookmark')
+                          : n.kind === 'tab'
+                            ? n.live
+                              ? t('Live')
+                              : n.homeUrl
+                                ? t('Saved')
+                                : t('Tab')
+                            : n.kind === 'folder'
+                              ? t('Folder')
+                              : t('Workspace')}
+                </span>
+              </button>
+            </m.div>
+          );
+        })}
       </m.div>
       <div className="flex shrink-0 flex-wrap items-center gap-1 border-t px-2 py-1">
         <Button
@@ -387,7 +636,7 @@ export function UnifiedSearch({
             size="xs"
             variant="ghost"
             className="ml-auto h-6 px-1 text-[11px]"
-            disabled={busy || query.trim().length < 2}
+            disabled={busy || query.trim().length < 2 || filter === 'tasks' || filter === 'habits'}
             onClick={async () => {
               setBusy(true);
               setError('');

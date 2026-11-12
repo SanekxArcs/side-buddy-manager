@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { control, type MediaAction, type MediaState } from './media-script';
+import { VOLUME_MODES, type VolumeMode } from './volume-scale';
 
 export type { MediaAction, MediaState };
 
@@ -186,21 +187,78 @@ export function useMediaTabs() {
   return ids;
 }
 
-const PANEL_SETTING = 'mediaPanel';
-
-/** Whether the sound list stays open under the header instead of behind the speaker. */
-export function useMediaPanel() {
-  const [on, setOn] = useState(false);
+/** A switch kept in local storage that follows changes from other views. */
+function useStoredFlag(key: string, fallback: boolean) {
+  const [on, setOn] = useState(fallback);
   useEffect(() => {
     let live = true;
     const read = () =>
       chrome.storage.local
-        .get(PANEL_SETTING)
-        .then((v) => live && setOn(v[PANEL_SETTING] === true))
+        .get(key)
+        .then((v) => live && setOn(typeof v[key] === 'boolean' ? v[key] : fallback))
         .catch(() => {});
     void read();
     const changed = (changes: Record<string, unknown>, area: string) => {
-      if (area === 'local' && PANEL_SETTING in changes) void read();
+      if (area === 'local' && key in changes) void read();
+    };
+    chrome.storage.onChanged.addListener(changed);
+    return () => {
+      live = false;
+      chrome.storage.onChanged.removeListener(changed);
+    };
+  }, [key, fallback]);
+  return on;
+}
+
+const PANEL_SETTING = 'mediaPanel';
+const SNAP_SETTING = 'volumeSnap';
+const TENTHS_SETTING = 'volumeTenths';
+const MODE_SETTING = 'volumeMode';
+/** Unreleased switch from before the three modes: true meant Custom. */
+const LEGACY_FINE_SETTING = 'volumeFine';
+
+/** Whether the sound list stays open under the header instead of behind the speaker. */
+export const useMediaPanel = () => useStoredFlag(PANEL_SETTING, false);
+export const setMediaPanel = (on: boolean) => chrome.storage.local.set({ [PANEL_SETTING]: on });
+
+/** Whether the volume bar stops only at marks (on by default). */
+export const useVolumeSnap = () => useStoredFlag(SNAP_SETTING, true);
+
+/** Snapping to marks and 0.1 % steps exclude each other: turning one on turns the other off. */
+function setExclusive(key: string, other: string, on: boolean) {
+  const values: Record<string, boolean> = { [key]: on };
+  if (on) values[other] = false;
+  return chrome.storage.local.set(values);
+}
+export const setVolumeSnap = (on: boolean) => setExclusive(SNAP_SETTING, TENTHS_SETTING, on);
+
+/** Whether the volume bar and its keys move in 0.1 % steps (off by default). */
+export const useVolumeTenths = () => useStoredFlag(TENTHS_SETTING, false);
+export const setVolumeTenths = (on: boolean) => setExclusive(TENTHS_SETTING, SNAP_SETTING, on);
+
+/** How the volume bar maps to the page volume: Linear (default), Custom or Perceptual. */
+export function useVolumeMode(): VolumeMode {
+  const [mode, setMode] = useState<VolumeMode>('linear');
+  useEffect(() => {
+    let live = true;
+    const read = () =>
+      chrome.storage.local
+        .get([MODE_SETTING, LEGACY_FINE_SETTING])
+        .then((v) => {
+          if (!live) return;
+          const stored = v[MODE_SETTING];
+          setMode(
+            VOLUME_MODES.includes(stored as VolumeMode)
+              ? (stored as VolumeMode)
+              : v[LEGACY_FINE_SETTING] === true
+                ? 'fine'
+                : 'linear',
+          );
+        })
+        .catch(() => {});
+    void read();
+    const changed = (changes: Record<string, unknown>, area: string) => {
+      if (area === 'local' && (MODE_SETTING in changes || LEGACY_FINE_SETTING in changes)) void read();
     };
     chrome.storage.onChanged.addListener(changed);
     return () => {
@@ -208,7 +266,9 @@ export function useMediaPanel() {
       chrome.storage.onChanged.removeListener(changed);
     };
   }, []);
-  return on;
+  return mode;
 }
-
-export const setMediaPanel = (on: boolean) => chrome.storage.local.set({ [PANEL_SETTING]: on });
+export const setVolumeMode = (mode: VolumeMode) =>
+  chrome.storage.local.set({ [MODE_SETTING]: mode }).then(() =>
+    chrome.storage.local.remove(LEGACY_FINE_SETTING),
+  );

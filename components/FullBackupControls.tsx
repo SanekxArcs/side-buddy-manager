@@ -20,6 +20,7 @@ type Preview = {
   history: number;
   intervals: number;
   summaries: number;
+  tasks?: number;
   hasApiKey: boolean;
   createdAt: number;
   appVersion: string;
@@ -227,6 +228,7 @@ export function FullBackupControls({
           <p>
             {t('{0} tracker intervals · {1} AI recaps', [preview.intervals, preview.summaries])}
           </p>
+          {!!preview.tasks && <p>{t('{0} tasks and habits', [preview.tasks])}</p>}
           <p>{preview.hasApiKey ? t('API key included') : t('No API key in this file')}</p>
           <p className="text-muted-foreground">
             {t(

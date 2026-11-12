@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { t } from '../lib/i18n';
 import type { PanelState } from '../core/model';
 import type { Command } from '../core/engine';
-import { CompactSelect, containerLabel } from './CompactControls';
+import { containerItems, SearchSelect } from './SearchSelect';
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
 import { Input } from './ui/input';
@@ -91,14 +91,15 @@ export function ItemFormDialog({
             {(form.kind === 'folder' || form.kind === 'tab') && (
               <label className="block space-y-1 text-[11px]">
                 {t('Create in')}
-                <CompactSelect
+                <SearchSelect
                   label={t('Create in')}
                   value={form.parentId ?? defaultParentId}
                   onChange={(parentId) => onChange({ ...form, parentId })}
                   className="w-full"
-                  items={state.nodes
-                    .filter((n) => n.type !== 'tab')
-                    .map((n) => ({ id: n.id, label: containerLabel(state, n) }))}
+                  items={containerItems(
+                    state,
+                    state.nodes.filter((n) => n.type !== 'tab'),
+                  )}
                 />
                 {form.kind === 'folder' &&
                   state.nodes.some(

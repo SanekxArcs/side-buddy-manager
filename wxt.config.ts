@@ -21,6 +21,8 @@ export default defineConfig({
       'scripting',
       'contextMenus',
       'debugger',
+      // Records a voice search for the on-page overlay; shows no permission warning.
+      'offscreen',
     ],
     optional_permissions: ['bookmarks', 'notifications', 'webNavigation'],
     // Sites stay off-limits until Media controls is turned on and Chrome asks the user.

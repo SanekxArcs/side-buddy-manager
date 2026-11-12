@@ -1,4 +1,4 @@
-import { configureGrid, placeTile, type Tile } from './pin-grid';
+import { configureGrid, gridConfig, placeTile, type Tile } from './pin-grid';
 import { temporaryHome } from './home';
 import { transientTabs } from './transient-tabs';
 import {
@@ -49,6 +49,7 @@ import {
   type DuplicateMode,
   type DuplicateReport,
 } from './duplicates';
+import { treeIndex } from './tree-index';
 
 /** The host of a web address, or '' for anything else. */
 function siteOf(url: string) {
@@ -110,7 +111,14 @@ export type Command =
       keepOpen?: boolean;
       keepAwake?: boolean;
     }
-  | { type: 'move'; id: string; parentId: string; beforeId?: string }
+  | {
+      type: 'move';
+      id: string;
+      parentId: string;
+      beforeId?: string;
+      /** Dragged out of the pinned grid: unpin first, then place it in the tree. */
+      unpin?: boolean;
+    }
   | { type: 'native'; id: string; enabled: boolean }
   | {
       type: 'open' | 'close' | 'saveClose' | 'closeRemove' | 'remove';
@@ -119,7 +127,8 @@ export type Command =
   | { type: 'deleteContainer'; id: string; withContents?: boolean }
   | { type: 'resolve'; id: string; decision: 'save' | 'remove' }
   | { type: 'replace'; added: number; removed: number }
-  | { type: 'pin'; id: string; pinned: boolean }
+  /** `cell` is where a row dropped onto the pinned grid lands. */
+  | { type: 'pin'; id: string; pinned: boolean; cell?: { x: number; y: number } }
   | { type: 'import'; text: string }
   | { type: 'setHome'; id: string; url: string; allowTemporary?: boolean }
   | {
@@ -186,6 +195,7 @@ export type Command =
       agentGroups?: boolean;
       agentCloseAfterMinutes?: number;
       switchToExisting?: boolean;
+      preventDuplicates?: boolean;
       nestByOpener?: boolean;
       groupFromPins?: boolean;
       showWorkspacePicker?: boolean;
@@ -196,6 +206,21 @@ export type Command =
   /** Closes the tabs of every agent group, of those in one workspace, or of one group. */
   | { type: 'closeAgentGroups'; id?: string }
   | { type: 'sleepWindow'; windowId: number };
+
+/** How long after Chrome opens a tab (or it leaves a blank page) it counts as new. */
+const NEW_TAB_WINDOW = 5000;
+interface NewTab {
+  until: number;
+  /** The entry the panel made for this tab; another entry means it is the user's. */
+  nodeId?: string;
+  /** The address already checked, so each is looked up once. */
+  checked?: string;
+}
+interface Dropped {
+  tabId: number;
+  to: Binding;
+  active: boolean;
+}
 
 export class Engine {
   private tail: Promise<unknown> = Promise.resolve();
@@ -221,9 +246,20 @@ export class Engine {
     this.observedOpeners.set(tabId, openerTabId);
     this.invalidate();
   }
+  /**
+   * Tabs Chrome just opened (a link, a bookmark, another app or a blank new tab). With
+   * Prevent duplicates on, each is checked once it shows a web address: an address that is
+   * already open or saved in the tree goes to that entry instead of a second copy.
+   */
+  private newTabs = new Map<number, NewTab>();
+  observeNewTab(tabId: number): void {
+    this.newTabs.set(tabId, { until: Date.now() + NEW_TAB_WINDOW });
+    this.invalidate();
+  }
   forgetTab(tabId: number): void {
     this.observedUrls.delete(tabId);
     this.observedOpeners.delete(tabId);
+    this.newTabs.delete(tabId);
     this.invalidate();
   }
   /** Chrome listeners call this synchronously, before their debounced refresh. */
@@ -467,8 +503,32 @@ export class Engine {
       if (!n) throw Error('This item no longer exists.');
       return n;
     };
+    // Session restore reopens many tabs at once; they rebind to their entries instead.
+    const preventing =
+      s.preventDuplicates !== false && !this.fresh && Date.now() >= (s.recoveryUntil ?? 0);
+    if (!preventing) this.newTabs.clear();
+    const dropped: Dropped[] = [];
+    let archived: Set<string> | undefined;
     for (const t of tabs) {
       let b = byTab.get(t.id!);
+      let reuse: TreeNode | undefined;
+      const fresh = this.newTabs.get(t.id!);
+      if (fresh) {
+        const url = t.pendingUrl || this.observedUrls.get(t.id!) || t.url || '';
+        const copy = this.copyCheck(s, t, url, fresh, b, tabs, byId, used, dropped, () =>
+          (archived ??= treeIndex(s).archived),
+        );
+        if (copy === 'dropped') continue;
+        if (copy && b) {
+          // A blank new tab that went to a saved address takes over that entry.
+          s.nodes = s.nodes.filter((n) => n.id !== b!.nodeId);
+          byId.delete(b.nodeId);
+          used.delete(b.nodeId);
+          b.nodeId = copy.id;
+          used.add(copy.id);
+          changed.add(copy.id);
+        } else if (copy) reuse = copy;
+      }
       if (!b) {
         const url = t.pendingUrl || this.observedUrls.get(t.id!) || t.url || 'about:blank';
         const recovering = Date.now() < (s.recoveryUntil ?? 0);
@@ -485,6 +545,7 @@ export class Engine {
             a.position - b.position,
         );
         let n =
+          reuse ??
           candidates[0] ??
           (this.fresh || recovering
             ? this.formerOnSameSite(s, t, url, used, exactUrls)
@@ -513,6 +574,7 @@ export class Engine {
             n.openedFrom = opener.id;
             inherited.add(n.id);
           }
+          if (fresh) fresh.nodeId = n.id;
         }
         this.observedOpeners.delete(t.id!);
         b = {
@@ -544,6 +606,20 @@ export class Engine {
       // Pinning makes a durable place; retain it after Chrome closes the tab.
       if (t.pinned && !n.home && n.url && reopenable(n.url)) this.savePlace(s, n);
       if (n.home) n.home.pinned = t.pinned;
+    }
+    if (dropped.length) {
+      for (const d of dropped) {
+        await this.api.tabs.remove(d.tabId).catch(() => {
+          // Already closed.
+        });
+        if (!d.active) continue;
+        await this.api.windows.update(d.to.windowId, { focused: true }).catch(() => {});
+        await this.api.tabs.update(d.to.tabId, { active: true }).catch(() => {});
+        const target = byId.get(d.to.nodeId);
+        if (target) target.lastAccessed = Date.now();
+      }
+      const closed = new Set(dropped.map((d) => d.tabId));
+      tabs.splice(0, tabs.length, ...tabs.filter((t) => !closed.has(t.id!)));
     }
     // Recover physical group mappings using member identity, never group titles.
     for (const g of groups) {
@@ -685,6 +761,109 @@ export class Engine {
     );
     initializePinOrder(s);
   }
+  /**
+   * Prevent duplicates, for a tab Chrome just opened: 'dropped' when the address is open in
+   * another tab (that tab is shown instead and this one closes), the saved entry the tab
+   * should become, or nothing. Each address is checked once; blank tabs wait for one.
+   */
+  private copyCheck(
+    s: State,
+    t: chrome.tabs.Tab,
+    url: string,
+    fresh: NewTab,
+    b: Binding | undefined,
+    tabs: chrome.tabs.Tab[],
+    byId: Map<string, TreeNode>,
+    used: Set<string>,
+    dropped: Dropped[],
+    archived: () => Set<string>,
+  ): 'dropped' | TreeNode | undefined {
+    const now = Date.now();
+    const forget = () => void this.newTabs.delete(t.id!);
+    const web = /^https?:\/\//i.test(url);
+    // A new tab page or a blank tab: the clock starts when it goes somewhere.
+    if (!web) fresh.until = now + NEW_TAB_WINDOW;
+    else if (now > fresh.until) return forget();
+    // Only the entry made for this tab here; anything else came from the user or a command.
+    if (b && b.nodeId !== fresh.nodeId) return forget();
+    if (!web || fresh.checked === url) return;
+    fresh.checked = url;
+    if (t.pinned) return forget();
+    // Chrome's Duplicate puts the copy right after the original, without an opener.
+    if (!b && (t.openerTabId ?? this.observedOpeners.get(t.id!)) == null) {
+      const left = tabs.find((x) => x.windowId === t.windowId && x.index === t.index - 1);
+      if (left && left.groupId === t.groupId && (left.pendingUrl || left.url) === url)
+        return forget();
+    }
+    // The entry made for a blank tab goes with it, unless the user already changed it.
+    const own = b ? byId.get(b.nodeId) : undefined;
+    if (
+      own &&
+      (own.home ||
+        own.notes ||
+        own.customTitle ||
+        own.status ||
+        own.icon ||
+        own.favorite ||
+        own.essential ||
+        own.keepOpen ||
+        s.nodes.some((n) => n.parentId === own.id))
+    )
+      return forget();
+    const live = new Set(tabs.map((x) => x.id));
+    const gone = new Set(dropped.map((d) => d.tabId));
+    const open = s.bindings
+      .filter(
+        (x) =>
+          x.tabId !== t.id &&
+          live.has(x.tabId) &&
+          !gone.has(x.tabId) &&
+          byId.get(x.nodeId)?.url === url,
+      )
+      .sort(
+        (a, c) =>
+          Number(c.windowId === t.windowId) - Number(a.windowId === t.windowId) ||
+          (byId.get(c.nodeId)!.lastAccessed ?? 0) - (byId.get(a.nodeId)!.lastAccessed ?? 0),
+      )[0];
+    if (open) {
+      forget();
+      dropped.push({ tabId: t.id!, to: open, active: !!t.active });
+      if (b) {
+        s.bindings = s.bindings.filter((x) => x !== b);
+        s.nodes = s.nodes.filter((n) => n.id !== b.nodeId);
+        byId.delete(b.nodeId);
+        used.delete(b.nodeId);
+      }
+      if (t.active) this.focus(s, open.nodeId);
+      return 'dropped';
+    }
+    const hidden = archived();
+    const saved = s.nodes
+      .filter(
+        (n) =>
+          n.type === 'tab' &&
+          !used.has(n.id) &&
+          !n.home?.pinned &&
+          !hidden.has(n.id) &&
+          (n.url === url || n.home?.url === url),
+      )
+      .sort(
+        (a, c) =>
+          Number(!!a.pending) - Number(!!c.pending) ||
+          (c.lastAccessed ?? 0) - (a.lastAccessed ?? 0),
+      )[0];
+    if (!saved) return;
+    forget();
+    saved.pending = false;
+    saved.lastAccessed = now;
+    if (t.active) this.focus(s, saved.id);
+    return saved;
+  }
+  /** Shows an entry in the panel: its workspace, the folders above it and the row. */
+  private focus(s: State, id: string) {
+    for (const n of ancestors(s, id)) n.expanded = true;
+    s.focusRequest = { id, token: uid(), at: Date.now() };
+  }
   /** The folder gathering tabs opened from a pin; created first in the pin's workspace. */
   private pinFolder(s: State, pin: TreeNode): TreeNode {
     const existing = s.nodes.find(
@@ -796,6 +975,37 @@ export class Engine {
     return { closed: closing.length, returned };
   }
 
+  /** Pins or unpins a tab (in Chrome too, when it is open) or a folder. */
+  private async setPinned(s: State, id: string, pinned: boolean) {
+    const n = getNode(s, id);
+    if (n.type === 'folder') return setFolderPinned(s, id, pinned);
+    if (n.type !== 'tab') throw new Error('Choose a tab or folder.');
+    const b = s.bindings.find((b) => b.nodeId === id);
+    if (!b) {
+      if (!n.home) this.savePlace(s, n);
+      n.home!.pinned = pinned;
+      return;
+    }
+    // Avoid projecting a grouped tab back into its native group while Chrome
+    // moves it into the pinned strip. Keep its logical folder unchanged.
+    if (pinned && b.groupId !== -1) {
+      await this.api.tabs.ungroup(b.tabId);
+      b.groupId = -1;
+    }
+    await this.api.tabs.update(b.tabId, { pinned });
+    const tab = await this.api.tabs.get(b.tabId);
+    if (tab.pinned !== pinned)
+      throw new Error(
+        pinned
+          ? 'Chrome did not pin the tab. Try again after finishing any tab drag.'
+          : 'Chrome did not unpin the tab. Try again after finishing any tab drag.',
+      );
+    b.pinned = tab.pinned;
+    b.groupId = tab.groupId;
+    b.index = tab.index;
+    if (pinned && !n.home) this.savePlace(s, n);
+    if (n.home) n.home.pinned = pinned;
+  }
   private savePlace(s: State, n: TreeNode) {
     if (n.type !== 'tab' || !n.url || !reopenable(n.url))
       throw new Error('This address cannot be saved.');
@@ -1329,6 +1539,7 @@ export class Engine {
         if (n.type !== 'folder') throw Error('Choose a folder.');
         n.reviewedAt = Date.now();
       } else if (c.type === 'move') {
+        if (c.unpin) await this.setPinned(s, c.id, false);
         moveNode(s, c.id, c.parentId, c.beforeId);
         const moved = getNode(s, c.id);
         moved.autoRouteDisabled = true;
@@ -1338,35 +1549,11 @@ export class Engine {
         const n = getNode(s, c.id);
         if (n.type !== 'folder') throw new Error('Only folders support native groups.');
         n.nativeEnabled = c.enabled;
-      } else if (c.type === 'pin' && getNode(s, c.id).type === 'folder') {
-        setFolderPinned(s, c.id, c.pinned);
       } else if (c.type === 'pin') {
-        const n = getNode(s, c.id);
-        if (n.type !== 'tab') throw new Error('Choose a tab or folder.');
-        const b = s.bindings.find((b) => b.nodeId === c.id);
-        if (!b) {
-          if (!n.home) this.savePlace(s, n);
-          n.home!.pinned = c.pinned;
-        } else {
-          // Avoid projecting a grouped tab back into its native group while Chrome
-          // moves it into the pinned strip. Keep its logical folder unchanged.
-          if (c.pinned && b.groupId !== -1) {
-            await this.api.tabs.ungroup(b.tabId);
-            b.groupId = -1;
-          }
-          await this.api.tabs.update(b.tabId, { pinned: c.pinned });
-          const tab = await this.api.tabs.get(b.tabId);
-          if (tab.pinned !== c.pinned)
-            throw new Error(
-              c.pinned
-                ? 'Chrome did not pin the tab. Try again after finishing any tab drag.'
-                : 'Chrome did not unpin the tab. Try again after finishing any tab drag.',
-            );
-          b.pinned = tab.pinned;
-          b.groupId = tab.groupId;
-          b.index = tab.index;
-          if (c.pinned && !n.home) this.savePlace(s, n);
-          if (n.home) n.home.pinned = c.pinned;
+        await this.setPinned(s, c.id, c.pinned);
+        if (c.pinned && c.cell) {
+          const columns = gridConfig(workspace(s, c.id)).columns;
+          placeTile(s, c.id, { x: Math.min(c.cell.x, columns - 1), y: c.cell.y, w: 1, h: 1 });
         }
       } else if (c.type === 'open') {
         await this.openTab(s, getNode(s, c.id));
