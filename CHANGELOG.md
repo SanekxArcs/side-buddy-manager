@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.59 — 2026-11-12
+
+- **Keyboard focus you can see:** buttons, switches and drop-down menus now show the same focus ring as every other control when you move with Tab. Before, they showed none.
+- **Tiles:** the numbers beside the grid run to the card's right edge again, in line with the info bar and the tick.
+- **Grid cards:** the day grid is centred in its card.
+- **Habit editor:** *Delete* lines up with the edge of the fields.
+- With no habit matching the filters, the list just says “No habits match.”
+
 ## 0.8.58 — 2026-11-12
 
 - **Streak units everywhere:** a weekly or monthly habit's streak and best run read “1 wk” or “2 mo” in the info bar too, not only beside the grid. Only the flame is orange; the number stays plain.

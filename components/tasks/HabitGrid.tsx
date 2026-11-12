@@ -170,7 +170,7 @@ export function HabitGrid({
           ))}
         </div>
       )}
-      <div ref={area} className="flex min-w-0 flex-1 gap-2">
+      <div ref={area} className={cn('flex min-w-0 flex-1 gap-2', fit && 'justify-center')}>
         <div
           ref={scroller}
           className={cn('habit-scroll min-w-0', fit ? 'overflow-hidden' : 'overflow-x-auto')}
@@ -255,7 +255,7 @@ export function HabitGrid({
         {side && (
           <dl
             data-habit-side
-            className={cn('grid max-w-40 min-w-24 flex-1 auto-rows-fr gap-1', monthLabels && 'pt-4')}
+            className={cn('grid min-w-24 flex-1 auto-rows-fr gap-1', monthLabels && 'pt-4')}
             style={{ paddingBottom: PAD }}
           >
             {(

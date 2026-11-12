@@ -161,7 +161,12 @@ try {
   await page.getByRole('tab', { name: /^Habits/ }).click();
   await page.getByRole('button', { name: 'New habit' }).click();
   await page.getByLabel('Habit name').fill('Read 20 pages');
-  await page.getByRole('button', { name: 'Create', exact: true }).click();
+  // Keyboard focus shows the shared ring on the dialog's buttons too.
+  await page.getByLabel('Habit name').press('Tab');
+  const create = page.getByRole('button', { name: 'Create', exact: true });
+  await create.focus();
+  assert.equal(await create.evaluate((el) => getComputedStyle(el).outlineStyle), 'solid');
+  await create.click();
   const habit = page.locator('[data-task-id]', { hasText: 'Read 20 pages' });
   await habit.waitFor();
   await habit.locator('[data-habit-check]').click();
@@ -230,7 +235,7 @@ try {
   await shot(page, 'habit-options');
   await page.keyboard.press('Escape');
   await page.getByLabel('Search habits').fill('nothing like this');
-  await page.getByText('No habits match. Change the filter or the search.').waitFor();
+  await page.getByText('No habits match.').waitFor();
   await page.getByLabel('Search habits').fill('');
   // The list layout, from the same options.
   await page.locator('[data-habit-options-button]').click();

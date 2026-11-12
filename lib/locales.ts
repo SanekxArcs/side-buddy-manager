@@ -1743,6 +1743,7 @@ Removing a category leaves its habits as they are.|Видалення катег
 Any time|Будь-коли|Dowolna pora
 Layout: {0}. Switch to {1}|Вигляд: {0}. Перемкнути на {1}|Układ: {0}. Przełącz na {1}
 Habit view options|Параметри вигляду звичок|Opcje widoku nawyków
+No habits match.|Немає відповідних звичок.|Brak pasujących nawyków.
 % done|% виконано|% zrobione
 {0} wk|{0} тиж.|{0} tyg.
 {0} mo|{0} міс.|{0} mies.
@@ -1767,7 +1768,6 @@ Icon|Значок|Ikona
 No habits yet|Ще немає звичок|Brak nawyków
 Add something you want to do regularly, and tick it off day by day.|Додайте те, що хочете робити регулярно, і відмічайте день за днем.|Dodaj coś, co chcesz robić regularnie, i odhaczaj to dzień po dniu.
 Search habits|Пошук звичок|Szukaj nawyków
-No habits match. Change the filter or the search.|Немає відповідних звичок. Змініть фільтр або пошук.|Brak pasujących nawyków. Zmień filtr lub wyszukiwanie.
 Health|Здоров’я|Zdrowie
 Fitness|Спорт|Fitness
 Study|Навчання|Nauka

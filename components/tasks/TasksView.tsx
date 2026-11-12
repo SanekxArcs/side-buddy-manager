@@ -687,7 +687,7 @@ export function TasksView({
             {view.dayPicker && <DayPicker today={today} value={markDay} onChange={setMarkDay} />}
             {shownHabits.length === 0 && (
               <p className="px-3 py-6 text-center text-[11px] leading-relaxed text-muted-foreground">
-                {t('No habits match. Change the filter or the search.')}
+                {t('No habits match.')}
               </p>
             )}
             {sections.map((section) => (
