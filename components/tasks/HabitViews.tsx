@@ -184,9 +184,7 @@ export function HabitCheck({
         )
       ) : view.check === 'classic' ? (
         <Check className="size-3.5 opacity-70" />
-      ) : (
-        <Plus className="size-3.5" />
-      )}
+      ) : null}
     </button>
   );
 }
@@ -242,7 +240,7 @@ export function HabitInfo({
           </>
         ),
       });
-    if (item === 'rate') items.push({ key: item, title: t('Done in this period'), node: `${stats.rate}%` });
+    if (item === 'rate') items.push({ key: item, title: t('Done in this period'), node: t('{0}% done', [stats.rate]) });
     if (item === 'total')
       items.push({
         key: item,
@@ -278,7 +276,8 @@ export function HabitInfo({
       });
   }
   if (!compact) {
-    if (view.showSchedule)
+    const everyDay = !task.weekly && !task.monthly && !task.interval && (!task.days?.length || task.days.length === 7);
+    if (view.showSchedule && !everyDay)
       items.push({
         key: 'schedule',
         title: t('Schedule'),
@@ -425,6 +424,11 @@ interface CardProps {
   onEdit: () => void;
 }
 
+/** A fixed-width place for the tick, so the controls beside it stay in one column. */
+function TickSlot({ left, children }: { left: boolean; children: ReactNode }) {
+  return <div className={cn('flex w-9 shrink-0', left ? 'justify-start' : 'justify-end')}>{children}</div>;
+}
+
 /** The name, which opens the editor. */
 function Title({ task, onEdit, clamp, children }: { task: Task; onEdit: () => void; clamp?: boolean; children?: ReactNode }) {
   return (
@@ -435,7 +439,7 @@ function Title({ task, onEdit, clamp, children }: { task: Task; onEdit: () => vo
       title={t('Edit')}
       onClick={onEdit}
     >
-      <p className={cn('text-xs font-medium decoration-muted-foreground underline-offset-2 group-hover/title:underline', clamp ? 'line-clamp-2 leading-tight' : 'truncate')}>
+      <p className={cn('text-xs font-medium decoration-muted-foreground underline-offset-2 group-hover/title:underline', clamp ? 'line-clamp-2 leading-tight text-balance' : 'truncate')}>
         {task.title}
       </p>
       {children}
@@ -450,7 +454,7 @@ export function HabitCard({ task, range, today, day, now, view, icons, act, onEd
   const log = (on: string, value: number) => act({ type: 'habitLog', id: task.id, day: on, value });
   const [side, setSide] = useState(false);
   return (
-    <li data-task-id={task.id} data-habit-layout={view.layout} className="panel-card min-w-0 space-y-1.5 p-2">
+    <li data-task-id={task.id} data-habit-layout={view.layout} className="panel-card flex min-w-0 flex-col gap-1.5 p-2">
       <div className={cn('flex items-center gap-1.5', view.checkLeft && 'flex-row-reverse')}>
         <TaskIcon icon={task.icon} icons={icons} className={compact ? 'size-6 text-base' : 'size-7 text-xl'} />
         <Title task={task} onEdit={onEdit} clamp={compact}>
@@ -459,7 +463,9 @@ export function HabitCard({ task, range, today, day, now, view, icons, act, onEd
           )}
         </Title>
         <HabitMenu task={task} day={day} log={log} onEdit={onEdit} />
-        <HabitCheck task={task} day={day} view={view} log={log} size={compact ? 'sm' : 'md'} />
+        <TickSlot left={view.checkLeft}>
+          <HabitCheck task={task} day={day} view={view} log={log} size={compact ? 'sm' : 'md'} />
+        </TickSlot>
       </div>
       <HabitInfo
         task={task}
@@ -469,6 +475,7 @@ export function HabitCard({ task, range, today, day, now, view, icons, act, onEd
         compact={compact}
         without={side ? SIDE_NUMBERS : undefined}
       />
+      <div className={cn(compact && 'mt-auto')}>
       <HabitGrid
         task={task}
         range={range}
@@ -483,6 +490,7 @@ export function HabitCard({ task, range, today, day, now, view, icons, act, onEd
         marked={day}
         onSide={setSide}
       />
+      </div>
     </li>
   );
 }
@@ -502,7 +510,9 @@ export function HabitRow({ task, range, today, day, now, view, icons, act, onEdi
         <HabitInfo task={task} stats={stats} view={view} now={now} plain className="mt-0.5" />
       </Title>
       <HabitMenu task={task} day={day} log={log} onEdit={onEdit} />
-      <HabitCheck task={task} day={day} view={view} log={log} />
+      <TickSlot left={view.checkLeft}>
+        <HabitCheck task={task} day={day} view={view} log={log} />
+      </TickSlot>
     </li>
   );
 }
@@ -520,17 +530,19 @@ export function DayPicker({
   const names = weekdayLabels('short');
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
   return (
-    <div className="flex gap-1 px-0.5 pb-1.5" role="radiogroup" aria-label={t('Day to mark')} data-day-picker>
+    <div className="flex gap-1 px-0.5 pb-1.5" role="group" aria-label={t('Day to mark')} data-day-picker>
       {days.map((day) => {
         const weekday = (new Date(day + 'T12:00').getDay() + 6) % 7;
         return (
           <button
             key={day}
             type="button"
-            role="radio"
-            aria-checked={value === day}
+            aria-pressed={value === day}
             aria-label={day === today ? t('Today') : dateLabel(day, Date.now())}
-            className="flex h-9 min-w-0 flex-1 flex-col items-center justify-center rounded-md border border-transparent bg-muted text-[10px] leading-tight text-muted-foreground hover:text-foreground aria-checked:border-primary/70 aria-checked:bg-primary/15 aria-checked:text-foreground"
+            className={cn(
+              'flex h-9 min-w-0 flex-1 flex-col items-center justify-center rounded-md bg-muted text-[10px] leading-tight text-muted-foreground hover:text-foreground',
+              SEGMENT_ON,
+            )}
             onClick={() => onChange(day)}
           >
             <span>{names[weekday]}</span>
@@ -554,7 +566,7 @@ export function ProgressRing({ done, total }: { done: number; total: number }) {
       aria-hidden="true"
       data-habit-progress={`${done}/${total}`}
     >
-      <circle cx="12" cy="12" r={r} fill="none" strokeWidth="4" className="stroke-foreground/15" />
+      <circle cx="12" cy="12" r={r} fill="none" strokeWidth="4" className="stroke-foreground/25" />
       <circle
         cx="12"
         cy="12"
@@ -608,15 +620,14 @@ function Choice<T extends string>({
       {!hideLabel && <p className="text-[11px] text-muted-foreground">{label}</p>}
       <div
         className="grid auto-cols-fr grid-flow-col gap-0.5 rounded-lg border border-border bg-muted p-0.5"
-        role="radiogroup"
+        role="group"
         aria-label={label}
       >
         {items.map(([id, name]) => (
           <button
             key={id}
             type="button"
-            role="radio"
-            aria-checked={value === id}
+            aria-pressed={value === id}
             className={cn(
               'h-6 min-w-0 truncate rounded-md px-1.5 text-[11px] text-muted-foreground hover:text-foreground',
               SEGMENT_ON,
@@ -704,7 +715,6 @@ export function HabitViewOptions({
         />
         <Toggle label={t('Tick button on the left')} checked={view.checkLeft} onChange={(checkLeft) => set({ checkLeft })} />
         <Toggle label={t('Today’s progress ring')} checked={view.progressRing} onChange={(progressRing) => set({ progressRing })} />
-        <Toggle label={t('Show the past week to tick earlier days')} checked={view.dayPicker} onChange={(dayPicker) => set({ dayPicker })} />
       </Section>
       <Section title={t('Day grid')}>
         <p className="pb-1 text-[10px] leading-snug text-muted-foreground">
@@ -752,6 +762,7 @@ export function HabitViewOptions({
           />
         )}
         <Toggle label={t('Category filters')} checked={view.showCategories} onChange={(showCategories) => set({ showCategories })} />
+        <Toggle label={t('Show the past week to tick earlier days')} checked={view.dayPicker} onChange={(dayPicker) => set({ dayPicker })} />
         <Choice
           label={t('Groups')}
           value={view.group}

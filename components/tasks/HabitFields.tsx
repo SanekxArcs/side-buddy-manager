@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Check, ChevronDown, Plus, Trash2, X } from 'lucide-react';
+import { Check, ChevronDown, Clock, Plus, Trash2, X } from 'lucide-react';
 import { t } from '../../lib/i18n';
 import { cn } from '../../lib/utils';
 import { COLOR_HEX } from '../../core/model';
@@ -132,7 +132,6 @@ const MORE_COLORS = [
   '#ffb74d',
   '#ff8a65',
   '#a1887f',
-  '#90a4ae',
   '#5c6bc0',
   '#26a69a',
   '#ef5350',
@@ -198,7 +197,7 @@ export function ColorPicker({
   const current = taskColor(value);
   return (
     <div className="space-y-2" data-color-picker>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(1.5rem,1fr))] justify-items-center gap-y-1.5">
+      <div className="grid grid-cols-8 justify-items-center gap-y-2">
         {swatches.map((color) => swatch(color, color.startsWith('#') ? color : t(color)))}
         <label
           className={cn(
@@ -227,7 +226,7 @@ export function ColorPicker({
               aria-label={t('Shade {0} of {1}', [i + 1, strip.length])}
               title={color}
               aria-pressed={i === 2 ? value === shown || current === color : current === color}
-              className="h-4 flex-1 rounded-sm ring-offset-1 ring-offset-popover aria-pressed:ring-2 aria-pressed:ring-foreground"
+              className="h-5 flex-1 rounded-sm ring-offset-1 ring-offset-popover aria-pressed:ring-2 aria-pressed:ring-foreground"
               style={{ backgroundColor: color }}
               onClick={() => onChange(i === 2 ? shown : color)}
             />
@@ -244,7 +243,8 @@ type Schedule = 'daily' | 'days' | 'weekly' | 'monthly' | 'interval';
 type GoalType = 'once' | 'amount' | 'steps';
 const WORKDAYS = [0, 1, 2, 3, 4];
 /** An empty date or time field shows its placeholder muted, like any other empty field. */
-const unset = (value: string) => (value ? undefined : 'text-muted-foreground');
+const unset = (value: string) =>
+  value ? undefined : 'text-muted-foreground [&::-webkit-datetime-edit]:text-muted-foreground';
 export interface HabitForm {
   schedule: Schedule;
   days: number[];
@@ -668,6 +668,7 @@ export function HabitFields({
         {t('Part of the day')}
         <div className="grid grid-cols-2 gap-1" role="group" aria-label={t('Part of the day')}>
           <Chip className="h-7 w-full" pressed={!form.timeOfDay.length} onClick={() => set({ timeOfDay: [] })}>
+            <Clock className="size-3" aria-hidden="true" />
             {t('Any time')}
           </Chip>
           {DAY_PARTS.map((part) => {
@@ -686,11 +687,7 @@ export function HabitFields({
                   })
                 }
               >
-                {on ? (
-                  <Check className="size-3" aria-hidden="true" />
-                ) : (
-                  <Icon className="size-3" aria-hidden="true" />
-                )}
+                <Icon className="size-3" aria-hidden="true" />
                 {partName(part)}
               </Chip>
             );
@@ -748,7 +745,7 @@ export function HabitFields({
         className="flex h-7 w-full items-center gap-1 border-t border-border pt-1 text-[11px] font-medium text-muted-foreground hover:text-foreground"
         onClick={() => setMore(!more)}
       >
-        {more ? t('Fewer options') : t('More options')}
+        {t('More options')}
         <ChevronDown
           className={cn('ml-auto size-3.5 transition-transform', more && 'rotate-180')}
           aria-hidden="true"

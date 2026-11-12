@@ -176,7 +176,7 @@ try {
     await page.locator('[data-habit-options-button]').click();
     await page
       .locator('[data-habit-options]')
-      .getByRole('radio', { name: range, exact: true })
+      .getByRole('button', { name: range, exact: true })
       .click();
     await page.keyboard.press('Escape');
     await page.locator('[data-habit-options]').waitFor({ state: 'detached' });
@@ -219,12 +219,12 @@ try {
   });
   // One of two steps done: today's tick is not full yet, and the category filter appears.
   assert.equal(await habit.locator('[data-habit-check]').getAttribute('aria-pressed'), 'false');
-  await page.locator('[data-habit-categories]').getByRole('radio', { name: /Study/ }).waitFor();
+  await page.locator('[data-habit-categories]').getByRole('button', { name: /Study/ }).waitFor();
 
   // View options: the grid layout, then search above the habits.
   await page.locator('[data-habit-options-button]').click();
   const viewOptions = page.locator('[data-habit-options]');
-  await viewOptions.getByRole('radio', { name: 'Grid', exact: true }).click();
+  await viewOptions.getByRole('button', { name: 'Grid', exact: true }).click();
   await page.locator('[data-habit-layout="grid"]').waitFor();
   await viewOptions.getByRole('switch', { name: 'Search', exact: true }).click();
   await shot(page, 'habit-options');
@@ -234,7 +234,7 @@ try {
   await page.getByLabel('Search habits').fill('');
   // The list layout, from the same options.
   await page.locator('[data-habit-options-button]').click();
-  await viewOptions.getByRole('radio', { name: 'List', exact: true }).click();
+  await viewOptions.getByRole('button', { name: 'List', exact: true }).click();
   await page.keyboard.press('Escape');
   await page.locator('[data-habit-layout="list"]').waitFor();
   await shot(page, 'habits-list');

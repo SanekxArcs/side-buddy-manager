@@ -425,7 +425,7 @@ export function TasksView({
               className="relative isolate flex h-6 items-center gap-1 rounded-md px-2 text-[11px] whitespace-nowrap text-muted-foreground aria-selected:text-foreground"
               onClick={() => setMode(value)}
             >
-              {mode === value && <Pill id="tasks-mode" />}
+              {mode === value && <Pill id="tasks-mode" className="bg-primary/15 ring-1 ring-primary/70 ring-inset" />}
               {name}
               {value === 'habits' && view.progressRing && progress.total > 0 && (
                 <ProgressRing done={progress.done} total={progress.total} />
@@ -655,7 +655,7 @@ export function TasksView({
                 ref={chipsRef}
                 style={fadeMask(chipsFade)}
                 className="habit-scroll flex gap-1 overflow-x-auto px-0.5 pb-1.5"
-                role="radiogroup"
+                role="group"
                 aria-label={t('Category')}
                 data-habit-categories
               >
@@ -669,9 +669,8 @@ export function TasksView({
                     <button
                       key={name ?? '*'}
                       type="button"
-                      role="radio"
-                      aria-checked={activeCategory === name}
-                      className="flex h-6 shrink-0 items-center gap-1 rounded-md border px-2 text-[11px] text-muted-foreground aria-checked:border-primary/70 aria-checked:bg-primary/15 aria-checked:text-foreground"
+                      aria-pressed={activeCategory === name}
+                      className="flex h-6 shrink-0 items-center gap-1 rounded-md border px-2 text-[11px] text-muted-foreground aria-pressed:border-primary/70 aria-pressed:bg-primary/15 aria-pressed:text-foreground"
                       onClick={() => setCategory(name)}
                     >
                       {icon && <span aria-hidden="true">{icon}</span>}

@@ -1743,6 +1743,9 @@ Removing a category leaves its habits as they are.|Видалення катег
 Any time|Будь-коли|Dowolna pora
 Layout: {0}. Switch to {1}|Вигляд: {0}. Перемкнути на {1}|Układ: {0}. Przełącz na {1}
 Habit view options|Параметри вигляду звичок|Opcje widoku nawyków
+{0}% done|{0}% виконано|{0}% zrobione
+Weekdays|Будні|Dni robocze
+Weekends|Вихідні|Weekendy
 Each tick completes the next step.|Кожна відмітка завершує наступний крок.|Każde odhaczenie kończy kolejny krok.
 Give the habit a name.|Дайте звичці назву.|Nadaj nawykowi nazwę.
 Days shown|Показано днів|Pokazane dni

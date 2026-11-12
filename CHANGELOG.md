@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.56 — 2026-11-12
+
+- **Clearer ticks:** a habit that isn't done yet shows an empty ring, like a task's checkbox, so "+" only ever means "add". Every tick sits in a fixed-width place, so the **⋯** buttons form one straight column.
+- **Plainer info bars:** the rate reads “83% done”, Monday to Friday reads “Weekdays” (and Saturday plus Sunday “Weekends”), and “Every day” is no longer repeated on each habit.
+- **Tidier cards:** in Tiles the numbers sit right beside the grid. In Grid, titles wrap evenly and the day grids line up across a row.
+- **One look for “selected”:** the Tasks/Habits tab, category chips, the day row and every segmented control use the same mint outline. Screen readers now hear them as toggle buttons, so they no longer promise arrow keys that don't work.
+- **View options:** *Show the past week to tick earlier days* moved to *Above the habits*, next to the other rows shown there.
+- **Habit editor:** 23 colours in three even rows, with bigger shade buttons. Each part of the day keeps its icon. The *Schedule* value reads as a value, not as a label. Empty dates are muted like the empty time. *Delete* stays quiet until you point at it. *More options* keeps its name when opened.
+
 ## 0.8.55 — 2026-11-12
 
 - **Even tick buttons:** an amount habit's button shows just the count (“5/8”), and the unit moves to its tooltip. Every row's **⋯** and tick now line up, and grid card titles no longer wrap.

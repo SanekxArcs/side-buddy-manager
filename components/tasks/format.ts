@@ -90,6 +90,9 @@ export function scheduleLabel(
   if (task.weekly) return t('{0}× a week', [task.weekly]);
   if (task.interval) return t('Every {0} days', [task.interval]);
   if (task.days?.length && task.days.length < 7) {
+    const days = [...task.days].sort().join();
+    if (days === '0,1,2,3,4') return t('Weekdays');
+    if (days === '5,6') return t('Weekends');
     const names = weekdayLabels('short');
     return task.days.map((d) => names[d]).join(', ');
   }

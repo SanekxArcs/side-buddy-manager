@@ -495,6 +495,10 @@
     min-width: 0;
     max-width: 100%;
   }
+  /* A chosen value reads as a value, not in the muted tone of the label around it. */
+  .compact-dialog .compact-select {
+    @apply font-normal text-foreground;
+  }
   /* The calm card: a lifted surface without a border, used by hints, toasts and panels. */
   .panel-card {
     @apply rounded-lg bg-card text-xs ring-1 ring-foreground/[0.06];

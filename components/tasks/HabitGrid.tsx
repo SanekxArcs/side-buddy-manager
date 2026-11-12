@@ -209,7 +209,7 @@ export function HabitGrid({
                       title={cellTitle(task, cell)}
                       aria-label={cellTitle(task, cell)}
                       className={cn(
-                        'shrink-0 rounded-[3px] transition-transform outline-none hover:scale-125 focus-visible:ring-2 focus-visible:ring-ring',
+                        'shrink-0 rounded-[3px] transition-transform outline-none hover:scale-125 focus-visible:ring-2 focus-visible:ring-foreground',
                         cell.day === outlined && 'ring-1 ring-foreground/60',
                       )}
                       style={{ width: size, height: size, ...cellStyle(cell, color, beforeStart) }}
@@ -250,7 +250,7 @@ export function HabitGrid({
         {side && (
           <dl
             data-habit-side
-            className={cn('ml-auto grid w-24 flex-none auto-rows-fr gap-1', monthLabels && 'pt-4')}
+            className={cn('grid w-24 flex-none auto-rows-fr gap-1', monthLabels && 'pt-4')}
             style={{ paddingBottom: PAD }}
           >
             {(
