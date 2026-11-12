@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.61 — 2026-11-13
+
+- **Drop-down menus:** when you move through the options with the arrow keys, the highlighted one now has the same focus outline as other controls. In the AMOLED theme you could barely see it before.
+- **Habit editor:** in a step-by-step goal, the helper text, the step numbers and *Add a step* share one left edge.
+
 ## 0.8.60 — 2026-11-13
 
 - **Category chips:** the keyboard focus ring shows in full. When Tab scrolls the row, the focused chip stops clear of the faded edge.

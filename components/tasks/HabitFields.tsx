@@ -489,7 +489,7 @@ export function HabitFields({
           <ol className="space-y-1">
             {form.steps.map((step, i) => (
               <li key={i} className="flex items-center gap-1">
-                <span className="w-4 text-right text-[10px] text-muted-foreground tabular-nums">
+                <span className="w-4 text-left text-[10px] text-muted-foreground tabular-nums">
                   {i + 1}
                 </span>
                 <Input
@@ -521,7 +521,7 @@ export function HabitFields({
               type="button"
               size="xs"
               variant="ghost"
-              className="h-6 gap-1 px-1.5 text-[11px]"
+              className="-ml-1.5 h-6 gap-1 px-1.5 text-[11px]"
               onClick={() => set({ steps: [...form.steps, ''] })}
             >
               <Plus className="size-3" />
