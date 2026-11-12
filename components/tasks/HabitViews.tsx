@@ -52,7 +52,7 @@ import { setHabitView } from '../../lib/use-tasks';
 import { CompactSelect, IconButton } from '../CompactControls';
 import { Input } from '../ui/input';
 import { Switch } from '../ui/switch';
-import { HabitGrid } from './HabitGrid';
+import { HabitGrid, inUnit } from './HabitGrid';
 import { TaskIcon } from './TaskIcon';
 import { categoryLabel, dateLabel, scheduleLabel, taskColor, weekdayLabels } from './format';
 
@@ -232,11 +232,10 @@ export function HabitInfo({
       items.push({
         key: item,
         title: unitName,
-        className: stats.streak > 0 ? 'text-warning' : undefined,
         node: (
           <>
-            <Flame className={icon} aria-hidden="true" />
-            {stats.streak}
+            <Flame className={cn(icon, stats.streak > 0 && 'text-warning')} aria-hidden="true" />
+            {inUnit(stats.streak, stats.streakUnit)}
           </>
         ),
       });
@@ -259,7 +258,7 @@ export function HabitInfo({
         node: (
           <>
             <Trophy className={icon} aria-hidden="true" />
-            {stats.best}
+            {inUnit(stats.best, stats.streakUnit)}
           </>
         ),
       });
@@ -425,8 +424,10 @@ interface CardProps {
 }
 
 /** A fixed-width place for the tick, so the controls beside it stay in one column. */
-function TickSlot({ left, children }: { left: boolean; children: ReactNode }) {
-  return <div className={cn('flex w-9 shrink-0', left ? 'justify-start' : 'justify-end')}>{children}</div>;
+function TickSlot({ left, narrow, children }: { left: boolean; narrow?: boolean; children: ReactNode }) {
+  return (
+    <div className={cn('flex shrink-0', narrow ? 'w-7' : 'w-9', left ? 'justify-start' : 'justify-end')}>{children}</div>
+  );
 }
 
 /** The name, which opens the editor. */
@@ -463,7 +464,7 @@ export function HabitCard({ task, range, today, day, now, view, icons, act, onEd
           )}
         </Title>
         <HabitMenu task={task} day={day} log={log} onEdit={onEdit} />
-        <TickSlot left={view.checkLeft}>
+        <TickSlot left={view.checkLeft} narrow={compact}>
           <HabitCheck task={task} day={day} view={view} log={log} size={compact ? 'sm' : 'md'} />
         </TickSlot>
       </div>

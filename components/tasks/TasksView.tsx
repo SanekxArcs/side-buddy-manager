@@ -472,7 +472,7 @@ export function TasksView({
               <PopoverContent
                 align="end"
                 collisionPadding={8}
-                className="max-h-[min(75vh,var(--radix-popover-content-available-height))] w-72 overflow-y-auto overscroll-contain p-3 pb-0 [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin]"
+                className="max-h-[min(75vh,var(--radix-popover-content-available-height))] w-72 overflow-y-auto overscroll-contain p-3 pb-0 [scrollbar-color:color-mix(in_oklab,var(--muted-foreground)_50%,transparent)_transparent] [scrollbar-width:thin]"
               >
                 <HabitViewOptions view={view} onError={setError} range={range} onRange={setRange} />
                 <div

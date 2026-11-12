@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.58 — 2026-11-12
+
+- **Streak units everywhere:** a weekly or monthly habit's streak and best run read “1 wk” or “2 mo” in the info bar too, not only beside the grid. Only the flame is orange; the number stays plain.
+- **Switches you can read:** a switched-on toggle shows a dark knob on the mint track in dark themes, so on and off are easy to tell apart.
+- **View options:** the scrollbar is visible against the popover, so it's clear there is more below.
+- **Grid cards:** titles get more room, so fewer of them wrap. In Tiles the numbers column no longer stretches into wide empty blocks.
+- **Habit editor:** the *Part of the day* buttons are the same height as the other chips.
+
 ## 0.8.57 — 2026-11-12
 
 - **Honest “% done” for weekly and monthly habits:** a week that beats its target no longer makes up for a week that missed it, so “Done” and “% done” agree with the streak and the grid.

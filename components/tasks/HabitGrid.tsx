@@ -24,7 +24,7 @@ const PAD = 4;
 const SIDE = 96;
 
 /** Weekly and monthly runs say their unit, so "1" is not read as one day. */
-function inUnit(value: number, unit: 'day' | 'week' | 'month') {
+export function inUnit(value: number, unit: 'day' | 'week' | 'month') {
   return unit === 'week' ? t('{0} wk', [value]) : unit === 'month' ? t('{0} mo', [value]) : value;
 }
 
@@ -255,7 +255,7 @@ export function HabitGrid({
         {side && (
           <dl
             data-habit-side
-            className={cn('grid min-w-24 flex-1 auto-rows-fr gap-1', monthLabels && 'pt-4')}
+            className={cn('grid max-w-40 min-w-24 flex-1 auto-rows-fr gap-1', monthLabels && 'pt-4')}
             style={{ paddingBottom: PAD }}
           >
             {(

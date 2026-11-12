@@ -667,7 +667,7 @@ export function HabitFields({
       <div className={label}>
         {t('Part of the day')}
         <div className="grid grid-cols-2 gap-1" role="group" aria-label={t('Part of the day')}>
-          <Chip className="h-7 w-full" pressed={!form.timeOfDay.length} onClick={() => set({ timeOfDay: [] })}>
+          <Chip className="h-6 w-full" pressed={!form.timeOfDay.length} onClick={() => set({ timeOfDay: [] })}>
             <Clock className="size-3" aria-hidden="true" />
             {t('Any time')}
           </Chip>
@@ -677,7 +677,7 @@ export function HabitFields({
             return (
               <Chip
                 key={part}
-                className="h-7 w-full"
+                className="h-6 w-full"
                 pressed={on}
                 onClick={() =>
                   set({
