@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import { defaultHabitView } from '../core/habit-view';
 import { z } from 'zod';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Engine } from '../core/engine';
@@ -445,6 +446,7 @@ describe('full portable backup', () => {
       place: 'before',
       voiceLanguage: 'uk',
       store: { version: 1, tasks: [task] },
+      habitView: { ...defaultHabitView(), layout: 'grid', categories: [{ name: 'Дім', icon: '🏠' }] },
       icons: { pic: { data: 'data:image/webp;base64,AA', at: 1 } },
     };
     x.stored.sideBuddyTasks = { version: 1, tasks: [{ ...task, id: 'local', title: 'Local' }] };
@@ -461,6 +463,7 @@ describe('full portable backup', () => {
     expect(x.stored.tasksEnabled).toBe(true);
     expect(x.stored.tasksInTree).toBe('before');
     expect(x.stored.taskVoiceLanguage).toBe('uk');
+    expect(x.stored.habitView).toEqual(data.tasks.habitView);
     expect(x.stored['taskIcon:pic']).toEqual(data.tasks.icons.pic);
     expect(x.stored['taskIcon:stale']).toBeUndefined();
     // Exported again, the unused picture stays behind and the used one travels.
@@ -488,6 +491,7 @@ describe('full portable backup', () => {
     expect(x.stored.sideBuddyTasks).toEqual(data.tasks.store);
     expect(x.stored['taskIcon:pic']).toEqual(data.tasks.icons.pic);
     expect(x.stored.tasksEnabled).toBe(true);
+    expect(x.stored.habitView).toEqual(data.tasks.habitView);
   });
   it('rolls back library, tracker and credentials on a storage failure', async () => {
     const x = await setup(),

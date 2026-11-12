@@ -8,13 +8,17 @@ import {
   emptyTaskStore,
   groupTasks,
   habitCell,
+  habitGoal,
+  habitNext,
   habitPending,
   habitStats,
   habitWeeks,
   nextDue,
   nextReminder,
+  nextScheduled,
   parseTaskStore,
   reminders,
+  scheduledOn,
   SKIPPED,
   taskCounts,
   TASKS_KEY,
@@ -24,6 +28,14 @@ import {
   type TaskCommand,
   type TaskStore,
 } from '../core/tasks';
+import {
+  arrangeHabits,
+  dayPartAt,
+  defaultHabitView,
+  groupHabits,
+  parseHabitView,
+  todayProgress,
+} from '../core/habit-view';
 import { ICON_KEY, TASK_ALARM, TASKS_ENABLED, TaskService } from '../core/task-service';
 
 /** Thursday 12 November 2026, 10:00 local time. */
@@ -170,6 +182,154 @@ describe('habits', () => {
     expect(weeks.at(-1)![6]!.day).toBe('2026-11-15');
     expect(weeks[0]![0]!.day).toBe(weekStart(addDays(TODAY, -29)));
     expect(habitWeeks(habit(), 365, TODAY).length).toBeGreaterThanOrEqual(52);
+  });
+  it('counts monthly targets and every-few-days schedules', () => {
+    const budget = habit({
+      monthly: 2,
+      log: { '2026-10-05': 1, '2026-10-20': 1, '2026-11-03': 1, '2026-11-10': 1 },
+    });
+    expect(habitStats(budget, 60, TODAY)).toMatchObject({
+      streak: 2,
+      streakUnit: 'month',
+      weekDone: 2,
+    });
+    expect(habitPending(budget, TODAY)).toBe(false);
+    const plants = habit({ interval: 3, start: '2026-11-02' });
+    expect(scheduledOn(plants, '2026-11-11')).toBe(true);
+    expect(scheduledOn(plants, TODAY)).toBe(false);
+    expect(nextScheduled(plants, TODAY, 3)).toEqual(['2026-11-14', '2026-11-17', '2026-11-20']);
+  });
+  it('asks nothing before the start date or after the end date', () => {
+    const course = habit({ start: '2026-11-10', end: '2026-11-20', log: { '2026-11-11': 1 } });
+    expect(scheduledOn(course, '2026-11-09')).toBe(false);
+    expect(scheduledOn(course, '2026-11-21')).toBe(false);
+    expect(habitCell(course, '2026-11-09', TODAY).state).toBe('before');
+    expect(nextScheduled(course, '2026-11-19', 5)).toEqual(['2026-11-19', '2026-11-20']);
+    // An ended habit is judged up to its last day.
+    const ended = habit({ end: '2026-11-10', log: { '2026-11-09': 1, '2026-11-10': 1 } });
+    expect(habitStats(ended, 30, TODAY)).toMatchObject({ streak: 2, last: '2026-11-10' });
+    expect(habitPending(ended, TODAY)).toBe(false);
+  });
+  it('ticks by step, through named steps, and starts over once the goal is met', () => {
+    const routine = habit({ steps: ['Stretch', 'Run', 'Shower'], log: { [TODAY]: 2 } });
+    expect(habitGoal(routine)).toBe(3);
+    expect(habitNext(routine, 2)).toBe(3);
+    expect(habitNext(routine, 3)).toBe(0);
+    expect(habitCell(routine, TODAY, TODAY).state).toBe('partial');
+    const water = { goal: 10, step: 4 };
+    expect(habitNext(water, 0)).toBe(4);
+    expect(habitNext(water, 8)).toBe(10);
+    expect(habitNext(water, 10)).toBe(0);
+    expect(habitNext(water, SKIPPED)).toBe(4);
+    expect(habitNext({}, 0)).toBe(1);
+  });
+  it('keeps one schedule and one kind of goal at a time', () => {
+    let store = run([
+      { type: 'taskCreate', task: { kind: 'habit', title: 'Gym', days: [0, 2], goal: 3, step: 2 } },
+    ]);
+    store = run([{ type: 'taskEdit', id: 't1', patch: { monthly: 5 } }], store);
+    expect(store.tasks[0]).toMatchObject({ monthly: 5 });
+    expect(store.tasks[0]!.days).toBeUndefined();
+    store = run([{ type: 'taskEdit', id: 't1', patch: { interval: 4 } }], store);
+    expect(store.tasks[0]!.monthly).toBeUndefined();
+    store = run([{ type: 'taskEdit', id: 't1', patch: { steps: ['a', 'b'] } }], store);
+    expect(store.tasks[0]).toMatchObject({ steps: ['a', 'b'], interval: 4 });
+    expect(store.tasks[0]!.goal).toBeUndefined();
+    expect(store.tasks[0]!.step).toBeUndefined();
+    store = run(
+      [
+        {
+          type: 'taskEdit',
+          id: 't1',
+          patch: { category: 'Health', timeOfDay: ['morning'], color: '#12ab34', bar: [] },
+        },
+      ],
+      store,
+    );
+    expect(store.tasks[0]).toMatchObject({ category: 'Health', color: '#12ab34', bar: [] });
+    expect(() =>
+      run([{ type: 'taskEdit', id: 't1', patch: { color: 'not-a-colour' as never } }], store),
+    ).toThrow();
+  });
+});
+
+describe('habit view', () => {
+  const read = habit({ id: 'read', title: 'Read', createdAt: 1, category: 'Study', timeOfDay: ['evening'] });
+  const run1 = habit({
+    id: 'run',
+    title: 'Run',
+    createdAt: 2,
+    category: 'Fitness',
+    timeOfDay: ['morning'],
+    log: { '2026-11-10': 1, '2026-11-11': 1, [TODAY]: 1 },
+  });
+  const tea = habit({ id: 'tea', title: 'Apple tea', createdAt: 3, days: [0] });
+  const all = [run1, tea, read];
+  it('reads damaged settings with defaults', () => {
+    expect(parseHabitView(undefined)).toEqual(defaultHabitView());
+    const view = parseHabitView({
+      layout: 'grid',
+      check: 'oval',
+      dayParts: { morning: '13:00', afternoon: '12:00', evening: '18:00' },
+    });
+    expect(view.layout).toBe('grid');
+    expect(view.check).toBe('circle');
+    expect(view.dayParts).toEqual({ morning: '05:00', afternoon: '12:00', evening: '18:00' });
+    expect(view.categories.length).toBeGreaterThan(0);
+  });
+  it('finds the part of the day, with the evening running past midnight', () => {
+    const parts = defaultHabitView().dayParts;
+    const at = (h: number) => new Date(2026, 10, 12, h, 30).getTime();
+    expect(dayPartAt(parts, at(7))).toBe('morning');
+    expect(dayPartAt(parts, at(12))).toBe('afternoon');
+    expect(dayPartAt(parts, at(20))).toBe('evening');
+    expect(dayPartAt(parts, at(2))).toBe('evening');
+  });
+  it('filters, searches and sorts habits', () => {
+    const ids = (habits: Task[]) => habits.map((h) => h.id);
+    expect(ids(arrangeHabits(all, { sort: 'created', filter: 'all' }, TODAY))).toEqual([
+      'read',
+      'run',
+      'tea',
+    ]);
+    expect(ids(arrangeHabits(all, { sort: 'name', filter: 'all' }, TODAY))).toEqual([
+      'tea',
+      'read',
+      'run',
+    ]);
+    expect(ids(arrangeHabits(all, { sort: 'streak', filter: 'all' }, TODAY))[0]).toBe('run');
+    // Thursday: the Monday-only tea is not due, and the run is already done.
+    expect(ids(arrangeHabits(all, { sort: 'created', filter: 'today' }, TODAY))).toEqual([
+      'read',
+      'run',
+    ]);
+    expect(ids(arrangeHabits(all, { sort: 'created', filter: 'pending' }, TODAY))).toEqual([
+      'read',
+    ]);
+    // A habit without a part of the day shows in every part.
+    expect(
+      ids(arrangeHabits(all, { sort: 'created', filter: 'now', part: 'morning' }, TODAY)),
+    ).toEqual(['run', 'tea']);
+    expect(ids(arrangeHabits(all, { sort: 'created', filter: 'all', text: 'STUDY' }, TODAY))).toEqual([
+      'read',
+    ]);
+    expect(
+      ids(arrangeHabits(all, { sort: 'created', filter: 'all', category: '' }, TODAY)),
+    ).toEqual(['tea']);
+  });
+  it('groups habits by part of the day or category, in list order', () => {
+    const byPart = groupHabits(all, 'timeOfDay', []);
+    expect(byPart.map((s) => [s.key, s.habits.map((h) => h.id)])).toEqual([
+      ['morning', ['run']],
+      ['evening', ['read']],
+      ['', ['tea']],
+    ]);
+    const byCategory = groupHabits(all, 'category', [{ name: 'Fitness' }]);
+    expect(byCategory.map((s) => s.key)).toEqual(['Fitness', 'Study', '']);
+    expect(groupHabits(all, 'none', [])).toEqual([{ key: '', habits: all }]);
+  });
+  it('counts today’s habits for the progress ring', () => {
+    expect(todayProgress(all, TODAY)).toEqual({ done: 1, total: 2 });
   });
 });
 

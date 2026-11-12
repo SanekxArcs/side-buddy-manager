@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.8.53 — 2026-11-12
+
+- **Three habit layouts:** *Tiles* (one habit per row with its full day grid), *Grid* (compact cards side by side, showing as many recent weeks as fit) and *List* (one line per habit, no grid). The button beside *Period* switches between them.
+- **Habit view options:** the sliders button next to it opens the settings for the Habits view. You can choose:
+  - the tick button: circle, square or classic, and on the left for left-handed use;
+  - weekday and month labels, faint squares before a habit starts, and the numbers beside a short grid;
+  - a tinted info bar in the habit's colour, with icons for schedule, reminder, part of the day and category;
+  - search, sorting (oldest first, by name, by streak, waiting first) and a filter (all, due today, not done yet, this part of the day) above the habits;
+  - category chips, and sections by part of the day or by category;
+  - a ring with today's progress, and a row of the last seven days for marking earlier days;
+  - when the morning, afternoon and evening begin, and your list of categories.
+- **Richer habit editor:**
+  - **Goal:** done once, an amount (with a unit, how much one tick adds, and an optional countdown of what is left), or named steps ticked one after another.
+  - **Schedule:** every day, chosen days, times a week, times a month, or every few days, with a preview of the next days it asks for.
+  - **Category and part of the day:** picked as chips, and a new category can be added right in the editor.
+  - **Reminder:** shows when it next rings.
+  - **Under *More options*:** start and end dates, your own reminder text, and which numbers the info bar shows (streak, success rate, times done, best streak, last done).
+- **24 colours and a custom one:** tasks and habits can use 15 more colours besides the panel's nine, any colour from the picker, and lighter or darker shades of it.
+- The habit view settings and categories travel with a full backup. Restoring an older file keeps this device's settings.
+
 ## 0.8.52 — 2026-11-12
 
 - **Tasks above the tabs no longer push the tabs away:** the list is at most 40% of the panel's height and scrolls inside itself, so with *Show more* open and many tasks the tabs, *New tab* and *New folder* stay in view. *Show more* / *Show less* is now the last line of the list, below the habits, and always visible.

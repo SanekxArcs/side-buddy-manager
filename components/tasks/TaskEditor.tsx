@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { ImagePlus, Trash2, X } from 'lucide-react';
 import { errorOf, t } from '../../lib/i18n';
 import { cn } from '../../lib/utils';
-import { COLOR_HEX, type Color, type PanelState } from '../../core/model';
+import { type PanelState } from '../../core/model';
 import { dayKey, type Task, type TaskInput, type TaskPatch } from '../../core/tasks';
-import { ensureNotifications, taskRequest } from '../../lib/use-tasks';
+import { ensureNotifications, taskRequest, useNow } from '../../lib/use-tasks';
 import { saveTaskIcon } from '../../lib/task-icons';
 import { CompactSelect } from '../CompactControls';
 import { containerItems, SearchSelect, type SearchItem } from '../SearchSelect';
@@ -12,7 +12,18 @@ import { Button } from '../ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../ui/dialog';
 import { Input } from '../ui/input';
 import { TaskIcon } from './TaskIcon';
-import { remindLabel, repeatLabel, weekdayLabels } from './format';
+import { remindLabel, repeatLabel } from './format';
+import {
+  ColorPicker,
+  HabitFields,
+  habitForm,
+  habitFormError,
+  habitPatch,
+  label,
+  Segmented,
+  Weekdays,
+  type HabitForm,
+} from './HabitFields';
 
 /** What the dialog edits: an existing task, or the starting values of a new one. */
 export type TaskDraft = {
@@ -24,7 +35,6 @@ export type TaskDraft = {
   /** Starting values of a new task, e.g. what dictation understood. */
   preset?: TaskInput;
 };
-type Schedule = 'daily' | 'days' | 'weekly';
 /** A custom reminder rings once on a day, every day, or on chosen weekdays. */
 type AlarmMode = 'once' | 'daily' | 'days';
 const NONE = 'none';
@@ -32,61 +42,8 @@ const CUSTOM = 'custom';
 const WORKDAYS = [0, 1, 2, 3, 4];
 
 const repeatValue = (repeat?: Task['repeat']) => (repeat ? `${repeat.unit}:${repeat.every}` : NONE);
-const label = 'block space-y-1 text-[11px] font-medium text-muted-foreground';
 /** Fixed width of a time field that sits beside a date: fits a 12-hour value ("10:48 PM", "오후 10:48"). */
 const timeWidth = 'w-28 shrink-0';
-
-function Segmented<T extends string>({
-  value,
-  onChange,
-  items,
-}: {
-  value: T;
-  onChange: (value: T) => void;
-  items: readonly (readonly [T, string])[];
-}) {
-  return (
-    <div className="flex gap-0.5 rounded-lg bg-muted p-0.5">
-      {items.map(([id, name]) => (
-        <button
-          key={id}
-          type="button"
-          aria-pressed={value === id}
-          className="h-6 min-w-0 flex-1 truncate rounded-md px-1.5 text-[11px] text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm"
-          onClick={() => onChange(id)}
-        >
-          {name}
-        </button>
-      ))}
-    </div>
-  );
-}
-/** Weekday toggles, Monday first; at least one day stays chosen. */
-function Weekdays({ value, onChange }: { value: number[]; onChange: (days: number[]) => void }) {
-  return (
-    <div className="flex gap-1" role="group" aria-label={t('Chosen days')}>
-      {weekdayLabels('short').map((name, i) => (
-        <button
-          key={i}
-          type="button"
-          aria-pressed={value.includes(i)}
-          className="h-7 min-w-0 flex-1 rounded-md border text-[10px] text-muted-foreground aria-pressed:border-primary aria-pressed:bg-primary/15 aria-pressed:text-foreground"
-          onClick={() =>
-            onChange(
-              value.includes(i)
-                ? value.length > 1
-                  ? value.filter((d) => d !== i)
-                  : value
-                : [...value, i],
-            )
-          }
-        >
-          {name}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 export function TaskEditor({
   draft,
@@ -109,17 +66,13 @@ export function TaskEditor({
   const [dueTime, setDueTime] = useState('');
   const [remind, setRemind] = useState(NONE);
   const [repeat, setRepeat] = useState(NONE);
-  const [remindAt, setRemindAt] = useState('');
   const [alarmMode, setAlarmMode] = useState<AlarmMode>('once');
   const [alarmDay, setAlarmDay] = useState('');
   const [alarmTime, setAlarmTime] = useState('');
   const [alarmDays, setAlarmDays] = useState<number[]>(WORKDAYS);
-  const [schedule, setSchedule] = useState<Schedule>('daily');
-  const [days, setDays] = useState<number[]>(WORKDAYS);
-  const [weekly, setWeekly] = useState(3);
-  const [goal, setGoal] = useState('1');
-  const [unit, setUnit] = useState('');
-  const [color, setColor] = useState<Color | undefined>();
+  const [form, setForm] = useState<HabitForm>(() => habitForm());
+  const [color, setColor] = useState<Task['color'] | undefined>();
+  const now = useNow();
   const [icon, setIcon] = useState('');
   const [links, setLinks] = useState<NonNullable<Task['links']>>([]);
   const [error, setError] = useState('');
@@ -146,12 +99,7 @@ export function TaskEditor({
     setAlarmTime(from?.alarm?.time ?? '');
     setAlarmDays(from?.alarm?.days ?? WORKDAYS);
     setRepeat(repeatValue(from?.repeat));
-    setRemindAt(from?.remindAt ?? '');
-    setSchedule(from?.weekly ? 'weekly' : from?.days?.length ? 'days' : 'daily');
-    setDays(from?.days?.length ? from.days : WORKDAYS);
-    setWeekly(from?.weekly ?? 3);
-    setGoal(String(from?.goal ?? 1));
-    setUnit(from?.unit ?? '');
+    setForm(habitForm(from));
     setColor(from?.color);
     setIcon(from?.icon ?? '');
     setLinks(from?.links ?? draft.links ?? []);
@@ -172,7 +120,6 @@ export function TaskEditor({
   const values = (): { input?: TaskInput; patch?: TaskPatch } => {
     const clean = <T,>(value: T | undefined | '') =>
       value === '' || value === undefined ? null : value;
-    const goalNumber = Math.max(1, Math.min(100000, Math.round(Number(goal)) || 1));
     const [unitName, every] = repeat.split(':');
     const patch: TaskPatch = {
       title: title.trim(),
@@ -182,13 +129,7 @@ export function TaskEditor({
       color: color ?? null,
       links: links.length ? links : null,
       ...(habit
-        ? {
-            remindAt: clean(remindAt),
-            days: schedule === 'days' && days.length && days.length < 7 ? [...days].sort() : null,
-            weekly: schedule === 'weekly' ? weekly : null,
-            goal: goalNumber > 1 ? goalNumber : null,
-            unit: goalNumber > 1 ? clean(unit.trim()) : null,
-          }
+        ? habitPatch(form)
         : {
             priority: priority === NONE ? null : Number(priority),
             due: clean(due),
@@ -223,6 +164,11 @@ export function TaskEditor({
       setError(t('Give the task a name.'));
       return;
     }
+    const formError = habit ? habitFormError(form) : undefined;
+    if (formError) {
+      setError(formError);
+      return;
+    }
     if (!habit && custom && !alarmReady) {
       setError(t('Choose a day and a time for the reminder.'));
       return;
@@ -231,7 +177,7 @@ export function TaskEditor({
     setError('');
     try {
       const { input, patch } = values();
-      const wantsReminder = habit ? !!remindAt : custom || (!!due && remind !== NONE);
+      const wantsReminder = habit ? !!form.remindAt : custom || (!!due && remind !== NONE);
       // Asked inside the click, as Chrome requires; the task is saved either way.
       const allowed = wantsReminder ? await ensureNotifications() : true;
       if (task) await taskRequest({ type: 'taskEdit', id: task.id, patch: patch! });
@@ -349,79 +295,14 @@ export function TaskEditor({
             />
           </label>
           {habit ? (
-            <>
-              <div className={label}>
-                {t('Schedule')}
-                <Segmented
-                  value={schedule}
-                  onChange={setSchedule}
-                  items={[
-                    ['daily', t('Every day')],
-                    ['days', t('Chosen days')],
-                    ['weekly', t('Times a week')],
-                  ]}
-                />
-              </div>
-              {schedule === 'days' && <Weekdays value={days} onChange={setDays} />}
-              {schedule === 'weekly' && (
-                <label className={label}>
-                  {t('How many times a week')}
-                  <CompactSelect
-                    label={t('How many times a week')}
-                    value={String(weekly)}
-                    onChange={(value) => setWeekly(Number(value))}
-                    items={[1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: String(n), label: String(n) }))}
-                    className="w-full"
-                  />
-                </label>
-              )}
-              <div className="flex gap-2">
-                <label className={cn(label, 'flex-1')}>
-                  {t('Daily amount')}
-                  <Input
-                    type="number"
-                    min={1}
-                    max={100000}
-                    value={goal}
-                    aria-label={t('Daily amount')}
-                    onChange={(event) => setGoal(event.target.value)}
-                  />
-                </label>
-                <label className={cn(label, 'flex-1')}>
-                  {t('Unit')}
-                  <Input
-                    value={unit}
-                    maxLength={24}
-                    disabled={!(Number(goal) > 1)}
-                    placeholder={t('glasses')}
-                    aria-label={t('Unit')}
-                    onChange={(event) => setUnit(event.target.value)}
-                  />
-                </label>
-              </div>
-              <label className={label}>
-                {t('Remind me at')}
-                <div className="flex items-center gap-1">
-                  <Input
-                    type="time"
-                    value={remindAt}
-                    aria-label={t('Remind me at')}
-                    onChange={(event) => setRemindAt(event.target.value)}
-                  />
-                  {remindAt && (
-                    <Button
-                      type="button"
-                      size="icon-xs"
-                      variant="ghost"
-                      aria-label={t('No reminder')}
-                      onClick={() => setRemindAt('')}
-                    >
-                      <X />
-                    </Button>
-                  )}
-                </div>
-              </label>
-            </>
+            <HabitFields
+              form={form}
+              onChange={setForm}
+              task={task}
+              today={dayKey(now)}
+              now={now}
+              onError={setError}
+            />
           ) : (
             <>
               <div className="flex gap-2">
@@ -591,19 +472,7 @@ export function TaskEditor({
           )}
           <div className={label}>
             {t('Colour')}
-            <div className="flex flex-wrap gap-1.5">
-              {(Object.keys(COLOR_HEX) as Color[]).map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-label={t(value)}
-                  aria-pressed={color === value}
-                  className="size-5 rounded-full ring-offset-2 ring-offset-popover aria-pressed:ring-2 aria-pressed:ring-foreground"
-                  style={{ backgroundColor: COLOR_HEX[value] }}
-                  onClick={() => setColor(color === value ? undefined : value)}
-                />
-              ))}
-            </div>
+            <ColorPicker value={color} onChange={setColor} />
           </div>
           <label className={label}>
             {t('Notes')}

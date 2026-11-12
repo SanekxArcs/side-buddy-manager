@@ -134,7 +134,7 @@ export class TaskService {
       type: 'basic',
       iconUrl: 'icons/icon-128.png',
       title: task.title,
-      message: habit ? t('Did you do it today?') : when ? t('Due {0}', [when]) : t('Task reminder'),
+      message: habit ? (task.remindText ?? t('Did you do it today?')) : when ? t('Due {0}', [when]) : t('Task reminder'),
       buttons: [{ title: t('Done') }, { title: t('Snooze 1 hour') }],
       requireInteraction: true,
     });

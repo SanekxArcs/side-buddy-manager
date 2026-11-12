@@ -2,12 +2,13 @@ import { useMemo, useState } from 'react';
 import { Check, ListTodo, Plus } from 'lucide-react';
 import { errorOf, t } from '../../lib/i18n';
 import { cn } from '../../lib/utils';
-import { COLOR_HEX, type PanelState } from '../../core/model';
+import { type PanelState } from '../../core/model';
 import {
   compareTasks,
   dayKey,
   dueState,
   habitGoal,
+  habitNext,
   habitPending,
   type Task,
 } from '../../core/tasks';
@@ -15,7 +16,7 @@ import { taskRequest, useNow, useTaskStore } from '../../lib/use-tasks';
 import { useTaskIcons } from '../../lib/task-icons';
 import { TaskIcon } from './TaskIcon';
 import { dueClass, TaskCheck } from './TasksView';
-import { dueLabel } from './format';
+import { dueLabel, taskColor } from './format';
 
 /** How many tasks the strip lists before "Show more"; overdue and today's are never cut. */
 export const STRIP_LIMIT = 5;
@@ -34,7 +35,7 @@ export function HabitTick({
   const goal = habitGoal(habit);
   const value = Math.max(0, habit.log?.[today] ?? 0);
   const done = value >= goal;
-  const color = habit.color ? COLOR_HEX[habit.color] : 'var(--primary)';
+  const color = taskColor(habit.color) ?? 'var(--primary)';
   return (
     <button
       type="button"
@@ -54,7 +55,7 @@ export function HabitTick({
           type: 'habitLog',
           id: habit.id,
           day: today,
-          value: done ? 0 : Math.min(goal, value + 1),
+          value: habitNext(habit, value),
         }).catch((e) => onError(errorOf(e)));
       }}
     >

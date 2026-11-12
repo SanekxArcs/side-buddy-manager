@@ -192,6 +192,50 @@ try {
   });
   assert.ok(scroll.max > 100 && scroll.left >= scroll.max - 2, JSON.stringify(scroll));
 
+  // The habit editor: named steps as the goal, a category and a part of the day.
+  await habit.getByRole('button', { name: 'Edit', exact: true }).click();
+  await page.getByRole('button', { name: 'Steps', exact: true }).click();
+  await page.getByLabel('Step 1', { exact: true }).fill('Open the book');
+  await page.getByLabel('Step 2', { exact: true }).fill('Read');
+  await page.locator('[data-habit-category-choice]').getByRole('button', { name: /Study/ }).click();
+  await page.getByRole('button', { name: 'Evening', exact: true }).click();
+  await page.getByRole('button', { name: 'More options' }).click();
+  await shot(page, 'habit-editor');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.waitForFunction(async () => {
+    const { sideBuddyTasks } = await chrome.storage.local.get('sideBuddyTasks');
+    const read = sideBuddyTasks.tasks.find((t) => t.title === 'Read 20 pages');
+    return (
+      read.steps?.join() === 'Open the book,Read' &&
+      read.category === 'Study' &&
+      read.timeOfDay?.join() === 'evening'
+    );
+  });
+  // One of two steps done: today's tick is not full yet, and the category filter appears.
+  assert.equal(await habit.locator('[data-habit-check]').getAttribute('aria-pressed'), 'false');
+  await page.locator('[data-habit-categories]').getByRole('radio', { name: /Study/ }).waitFor();
+
+  // View options: the grid layout, then search above the habits.
+  await page.locator('[data-habit-options-button]').click();
+  const viewOptions = page.locator('[data-habit-options]');
+  await viewOptions.getByRole('radio', { name: 'Grid', exact: true }).click();
+  await page.locator('[data-habit-layout="grid"]').waitFor();
+  await viewOptions.getByRole('switch', { name: 'Search', exact: true }).click();
+  await shot(page, 'habit-options');
+  await page.keyboard.press('Escape');
+  await page.getByLabel('Search habits').fill('nothing like this');
+  await page.getByText('No habits match. Change the filter or the search.').waitFor();
+  await page.getByLabel('Search habits').fill('');
+  // The layout button steps on to the list.
+  await page.getByRole('button', { name: /^Layout: Grid/ }).click();
+  await page.locator('[data-habit-layout="list"]').waitFor();
+  await shot(page, 'habits-list');
+  const view = await worker.evaluate(() => chrome.storage.local.get('habitView'));
+  assert.equal(view.habitView.layout, 'list');
+  assert.equal(view.habitView.showSearch, true);
+  await worker.evaluate(() => chrome.storage.local.remove('habitView'));
+  await page.locator('[data-habit-layout="tile"]').waitFor();
+
   // Dictation: listens, Gemini's answer is shown for review, the unknown project is offered.
   // It listens in the language chosen for dictation, not the language of the interface.
   await worker.evaluate(() => chrome.storage.local.set({ taskVoiceLanguage: 'uk' }));

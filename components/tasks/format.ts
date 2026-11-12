@@ -1,5 +1,14 @@
 import { currentLanguage, t } from '../../lib/i18n';
+import { COLOR_HEX } from '../../core/model';
+import { DEFAULT_CATEGORIES } from '../../core/habit-view';
 import { dayDate, dayDiff, dayKey, type Task } from '../../core/tasks';
+
+/** A task's colour as CSS: a panel colour by name, or the hex picked freely. */
+export const taskColor = (color?: Task['color']) =>
+  !color ? undefined : color.startsWith('#') ? color : COLOR_HEX[color as keyof typeof COLOR_HEX];
+/** The built-in categories are named in the interface language; ones you add keep your name. */
+export const categoryLabel = (name: string) =>
+  DEFAULT_CATEGORIES.some((c) => c.name === name) ? t(name) : name;
 
 const capital = (text: string) =>
   text.charAt(0).toLocaleUpperCase(currentLanguage()) + text.slice(1);
@@ -72,4 +81,17 @@ export function repeatLabel(repeat: NonNullable<Task['repeat']>) {
     : repeat.unit === 'week'
       ? t('Every {0} weeks', [repeat.every])
       : t('Every {0} months', [repeat.every]);
+}
+/** "Every day", "Mon, Wed", "3× a week", "5× a month" or "Every 3 days". */
+export function scheduleLabel(
+  task: Pick<Task, 'days' | 'weekly' | 'monthly' | 'interval'>,
+): string {
+  if (task.monthly) return t('{0}× a month', [task.monthly]);
+  if (task.weekly) return t('{0}× a week', [task.weekly]);
+  if (task.interval) return t('Every {0} days', [task.interval]);
+  if (task.days?.length && task.days.length < 7) {
+    const names = weekdayLabels('short');
+    return task.days.map((d) => names[d]).join(', ');
+  }
+  return t('Every day');
 }

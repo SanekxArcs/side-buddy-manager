@@ -65,7 +65,13 @@ try {
     s.nodes.some((n) => /Claude|Luma/.test(n.title)),
     false,
   );
-  const open = await worker.evaluate(async () => (await chrome.tabs.query({})).map((t) => t.url));
+  // Chrome closes the tabs after the tree drops them, so give it a moment.
+  let open = [];
+  for (let i = 0; i < 50; i++) {
+    open = await worker.evaluate(async () => (await chrome.tabs.query({})).map((t) => t.url));
+    if (!open.some((url) => /done|working/.test(url))) break;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
   assert.equal(
     open.some((url) => /done|working/.test(url)),
     false,

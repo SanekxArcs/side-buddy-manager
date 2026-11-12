@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { t } from '../../lib/i18n';
 import { cn } from '../../lib/utils';
-import { COLOR_HEX } from '../../core/model';
 import {
   habitGoal,
   habitWeeks,
@@ -10,8 +9,10 @@ import {
   type HabitStats,
   type Task,
 } from '../../core/tasks';
-import { fullDate, monthLabel, weekdayLabels } from './format';
+import { fullDate, monthLabel, taskColor, weekdayLabels } from './format';
 
+/** The smallest square a compact card shrinks to before it drops older weeks. */
+const MIN = 9;
 /** The smallest square of a range; squares grow from here to use the width of the card. */
 const cellSize = (range: number) => (range <= 30 ? 18 : range <= 60 ? 14 : range <= 90 ? 12 : 11);
 const GAP = 2;
@@ -22,7 +23,7 @@ const PAD = 4;
 /** Width kept for the numbers shown beside a grid too short to fill the card. */
 const SIDE = 96;
 
-function cellStyle(cell: HabitCell, color: string): React.CSSProperties {
+function cellStyle(cell: HabitCell, color: string, faint: boolean): React.CSSProperties {
   switch (cell.state) {
     case 'done':
       return { backgroundColor: color };
@@ -39,6 +40,8 @@ function cellStyle(cell: HabitCell, color: string): React.CSSProperties {
       return { backgroundColor: 'color-mix(in oklab, var(--foreground) 16%, transparent)' };
     case 'future':
       return { visibility: 'hidden' };
+    case 'before':
+      return faint ? { backgroundColor: 'color-mix(in oklab, var(--foreground) 6%, transparent)' } : {};
     default:
       return { backgroundColor: 'color-mix(in oklab, var(--foreground) 6%, transparent)' };
   }
@@ -70,15 +73,27 @@ export function HabitGrid({
   today,
   stats,
   onLog,
+  dayLabels = true,
+  monthLabels = true,
+  beforeStart = true,
+  sideStats = true,
+  fit = false,
 }: {
   task: Task;
   range: number;
   today: string;
   stats: HabitStats;
+  dayLabels?: boolean;
+  monthLabels?: boolean;
+  /** Days before the habit began drawn as faint squares. */
+  beforeStart?: boolean;
+  sideStats?: boolean;
+  /** A compact card: the latest weeks that fit, without scrolling or numbers beside them. */
+  fit?: boolean;
   /** Sets the amount for a day; 0 clears it, SKIPPED marks a skip. */
   onLog: (day: string, value: number) => void;
 }) {
-  const weeks = useMemo(() => habitWeeks(task, range, today), [task, range, today]);
+  const all = useMemo(() => habitWeeks(task, range, today), [task, range, today]);
   const scroller = useRef<HTMLDivElement>(null);
   // The width left for the squares, so they can grow into it.
   const area = useRef<HTMLDivElement>(null);
@@ -92,21 +107,24 @@ export function HabitGrid({
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
-  const base = cellSize(range);
-  const fit = (space: number) => Math.floor((space - PAD * 2 + GAP) / weeks.length) - GAP;
+  // A compact card keeps only the weeks that fit at the smallest square.
+  const room = Math.max(1, Math.floor((width - PAD * 2 + GAP) / (MIN + GAP)));
+  const weeks = fit && width ? all.slice(-room) : all;
+  const base = fit ? MIN : cellSize(range);
+  const fill = (space: number) => Math.floor((space - PAD * 2 + GAP) / weeks.length) - GAP;
   // Squares grow until the weeks fill the card. When even the largest squares leave room,
   // the habit's numbers take it instead of a blank strip.
-  const side = width > 0 && fit(width) > MAX;
+  const side = sideStats && !fit && width > 0 && fill(width) > MAX;
   const size = !width
     ? base
     : side
-      ? Math.max(base, Math.min(MAX, fit(width - SIDE - 8)))
-      : Math.max(base, fit(width));
+      ? Math.max(base, Math.min(MAX, fill(width - SIDE - 8)))
+      : Math.max(base, Math.min(fit ? MAX : Infinity, fill(width)));
   useEffect(() => {
     const el = scroller.current;
     if (el) el.scrollLeft = el.scrollWidth;
-  }, [range, task.id, size]);
-  const color = task.color ? COLOR_HEX[task.color] : 'var(--primary)';
+  }, [range, task.id, size, weeks.length]);
+  const color = taskColor(task.color) ?? 'var(--primary)';
   const goal = habitGoal(task);
   const labels = weekdayLabels(range <= 60 ? 'short' : 'narrow');
   // A month is named above the week that holds its first day; the opening month above the
@@ -123,25 +141,31 @@ export function HabitGrid({
   const step = size + GAP;
   return (
     <div className="flex gap-1.5">
-      <div
-        aria-hidden="true"
-        className="grid shrink-0 content-start pt-4 text-[9px] leading-none text-muted-foreground"
-        style={{ gridTemplateRows: `repeat(7, ${size}px)`, rowGap: GAP }}
-      >
-        {labels.map((label, i) => (
-          <span key={i} className="flex items-center">
-            {i % 2 === 0 ? label : ''}
-          </span>
-        ))}
-      </div>
+      {dayLabels && (
+        <div
+          aria-hidden="true"
+          className={cn(
+            'grid shrink-0 content-start text-[9px] leading-none text-muted-foreground',
+            monthLabels && 'pt-4',
+          )}
+          style={{ gridTemplateRows: `repeat(7, ${size}px)`, rowGap: GAP }}
+        >
+          {labels.map((label, i) => (
+            <span key={i} className="flex items-center">
+              {i % 2 === 0 ? label : ''}
+            </span>
+          ))}
+        </div>
+      )}
       <div ref={area} className="flex min-w-0 flex-1 gap-2">
         <div
           ref={scroller}
-          className="habit-scroll min-w-0 overflow-x-auto"
+          className={cn('habit-scroll min-w-0', fit ? 'overflow-hidden' : 'overflow-x-auto')}
           style={{ padding: `0 ${PAD}px ${PAD}px` }}
           role="group"
           aria-label={t('Days of {0}', [task.title])}
         >
+          {monthLabels && (
           <div
             className="relative h-4 overflow-hidden"
             style={{ width: weeks.length * step - GAP }}
@@ -159,6 +183,7 @@ export function HabitGrid({
                 ),
             )}
           </div>
+          )}
           <div className="flex" style={{ gap: GAP, width: weeks.length * step - GAP }}>
             {weeks.map((week) => (
               <div key={week[0]!.day} className="flex flex-col" style={{ gap: GAP }}>
@@ -179,7 +204,7 @@ export function HabitGrid({
                         'shrink-0 rounded-[3px] transition-transform outline-none hover:scale-125 focus-visible:ring-2 focus-visible:ring-ring',
                         cell.day === today && 'ring-1 ring-foreground/60',
                       )}
-                      style={{ width: size, height: size, ...cellStyle(cell, color) }}
+                      style={{ width: size, height: size, ...cellStyle(cell, color, beforeStart) }}
                       onClick={() => onLog(cell.day, next(cell))}
                       onContextMenu={(event) => {
                         event.preventDefault();
@@ -217,7 +242,7 @@ export function HabitGrid({
         {side && (
           <dl
             data-habit-side
-            className="grid min-w-0 flex-1 auto-rows-fr gap-1 pt-4"
+            className={cn('grid min-w-0 flex-1 auto-rows-fr gap-1', monthLabels && 'pt-4')}
             style={{ paddingBottom: PAD }}
           >
             {(

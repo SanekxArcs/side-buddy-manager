@@ -1,0 +1,760 @@
+import { useState } from 'react';
+import { Plus, Trash2, X } from 'lucide-react';
+import { t } from '../../lib/i18n';
+import { cn } from '../../lib/utils';
+import { COLOR_HEX } from '../../core/model';
+import { CATEGORY_LIMIT, DAY_PARTS, type DayPart } from '../../core/habit-view';
+import {
+  addDays,
+  DEFAULT_BAR,
+  HABIT_BAR,
+  nextScheduled,
+  type HabitBarItem,
+  type Task,
+  type TaskPatch,
+} from '../../core/tasks';
+import { setHabitView, useHabitView } from '../../lib/use-tasks';
+import { CompactSelect } from '../CompactControls';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+import { categoryLabel, dateLabel, taskColor, weekdayLabels } from './format';
+import { PART_ICON, partName } from './HabitViews';
+
+export const label = 'block space-y-1 text-[11px] font-medium text-muted-foreground';
+
+export function Segmented<T extends string>({
+  value,
+  onChange,
+  items,
+  name,
+}: {
+  value: T;
+  onChange: (value: T) => void;
+  items: readonly (readonly [T, string])[];
+  /** Names the group for screen readers when no visible label wraps it. */
+  name?: string;
+}) {
+  return (
+    <div className="flex flex-wrap gap-0.5 rounded-lg bg-muted p-0.5" role="group" aria-label={name}>
+      {items.map(([id, text]) => (
+        <button
+          key={id}
+          type="button"
+          aria-pressed={value === id}
+          className="h-6 min-w-0 flex-1 truncate rounded-md px-1.5 text-[11px] text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm"
+          onClick={() => onChange(id)}
+        >
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+}
+/** Weekday toggles, Monday first; at least one day stays chosen. */
+export function Weekdays({
+  value,
+  onChange,
+}: {
+  value: number[];
+  onChange: (days: number[]) => void;
+}) {
+  return (
+    <div className="flex gap-1" role="group" aria-label={t('Chosen days')}>
+      {weekdayLabels('short').map((name, i) => (
+        <button
+          key={i}
+          type="button"
+          aria-pressed={value.includes(i)}
+          className="h-7 min-w-0 flex-1 rounded-md border text-[10px] text-muted-foreground aria-pressed:border-primary aria-pressed:bg-primary/15 aria-pressed:text-foreground"
+          onClick={() =>
+            onChange(
+              value.includes(i)
+                ? value.length > 1
+                  ? value.filter((d) => d !== i)
+                  : value
+                : [...value, i],
+            )
+          }
+        >
+          {name}
+        </button>
+      ))}
+    </div>
+  );
+}
+/** A pressed-or-not chip, for choices that can be combined. */
+function Chip({
+  pressed,
+  onClick,
+  children,
+  className,
+}: {
+  pressed: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      className={cn(
+        'flex h-6 shrink-0 items-center gap-1 rounded-md border px-2 text-[11px] text-muted-foreground aria-pressed:border-primary aria-pressed:bg-primary/15 aria-pressed:text-foreground',
+        className,
+      )}
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
+}
+
+// ---------- colour ----------
+
+/** Colours beyond the panel's nine, so 24 in all; any other one comes from the custom picker. */
+const MORE_COLORS = [
+  '#e57373',
+  '#f06292',
+  '#ba68c8',
+  '#7986cb',
+  '#4fc3f7',
+  '#4db6ac',
+  '#81c784',
+  '#c0ca33',
+  '#ffb74d',
+  '#ff8a65',
+  '#a1887f',
+  '#90a4ae',
+  '#5c6bc0',
+  '#26a69a',
+  '#ef5350',
+];
+const hexChannels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+/** The colour moved towards white (amount > 0) or black (amount < 0). */
+function shade(hex: string, amount: number) {
+  const target = amount > 0 ? 255 : 0;
+  return (
+    '#' +
+    hexChannels(hex)
+      .map((c) =>
+        Math.round(c + (target - c) * Math.abs(amount))
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('')
+  );
+}
+const SHADES = [0.6, 0.35, 0, -0.25, -0.45];
+export function ColorPicker({
+  value,
+  onChange,
+}: {
+  value?: Task['color'];
+  onChange: (color: Task['color']) => void;
+}) {
+  const swatches: NonNullable<Task['color']>[] = [
+    ...(Object.keys(COLOR_HEX) as (keyof typeof COLOR_HEX)[]),
+    ...MORE_COLORS,
+  ];
+  const hex = taskColor(value);
+  const custom = !!value && !swatches.includes(value);
+  const swatch = (color: NonNullable<Task['color']>, name: string, key = color) => (
+    <button
+      key={key}
+      type="button"
+      aria-label={name}
+      title={name}
+      aria-pressed={value === color}
+      className="size-5 rounded-full ring-offset-2 ring-offset-popover aria-pressed:ring-2 aria-pressed:ring-foreground"
+      style={{ backgroundColor: taskColor(color) }}
+      onClick={() => onChange(value === color ? undefined : color)}
+    />
+  );
+  return (
+    <div className="space-y-1.5" data-color-picker>
+      <div className="flex flex-wrap gap-1.5">
+        {swatches.map((color) =>
+          swatch(color, color.startsWith('#') ? color : t(color)),
+        )}
+        <label
+          className={cn(
+            'relative flex size-5 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-dashed border-muted-foreground ring-offset-2 ring-offset-popover',
+            custom && 'border-solid ring-2 ring-foreground',
+          )}
+          title={t('Custom colour')}
+          style={custom ? { backgroundColor: hex } : undefined}
+        >
+          {!custom && <Plus className="size-3" aria-hidden="true" />}
+          <input
+            type="color"
+            aria-label={t('Custom colour')}
+            className="absolute inset-0 cursor-pointer opacity-0"
+            value={hex && hex.startsWith('#') ? hex : '#6b91d0'}
+            onChange={(event) => onChange(event.target.value.toLowerCase())}
+          />
+        </label>
+      </div>
+      {hex && (
+        <div className="flex items-center gap-1.5" role="group" aria-label={t('Shades')}>
+          <span className="w-12 text-[10px] font-normal">{t('Shades')}</span>
+          {SHADES.map((amount) => {
+            const color = amount === 0 ? hex : shade(hex, amount);
+            return (
+              <button
+                key={amount}
+                type="button"
+                aria-label={color}
+                title={color}
+                aria-pressed={amount === 0}
+                className="h-4 flex-1 rounded-sm ring-offset-1 ring-offset-popover aria-pressed:ring-2 aria-pressed:ring-foreground"
+                style={{ backgroundColor: color }}
+                onClick={() => amount !== 0 && onChange(color)}
+              />
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------- habit form ----------
+
+type Schedule = 'daily' | 'days' | 'weekly' | 'monthly' | 'interval';
+type GoalType = 'once' | 'amount' | 'steps';
+const WORKDAYS = [0, 1, 2, 3, 4];
+export interface HabitForm {
+  schedule: Schedule;
+  days: number[];
+  weekly: number;
+  monthly: number;
+  interval: number;
+  goalType: GoalType;
+  goal: string;
+  unit: string;
+  step: string;
+  countdown: boolean;
+  steps: string[];
+  remindAt: string;
+  remindText: string;
+  category: string;
+  timeOfDay: DayPart[];
+  start: string;
+  end: string;
+  bar: HabitBarItem[];
+}
+/** The form's starting values: the habit's, or those of a new one. */
+export function habitForm(from?: Partial<Task>): HabitForm {
+  return {
+    schedule: from?.monthly
+      ? 'monthly'
+      : from?.weekly
+        ? 'weekly'
+        : from?.interval
+          ? 'interval'
+          : from?.days?.length
+            ? 'days'
+            : 'daily',
+    days: from?.days?.length ? from.days : WORKDAYS,
+    weekly: from?.weekly ?? 3,
+    monthly: from?.monthly ?? 10,
+    interval: from?.interval ?? 2,
+    goalType: from?.steps?.length ? 'steps' : (from?.goal ?? 1) > 1 ? 'amount' : 'once',
+    goal: String(from?.goal ?? 8),
+    unit: from?.unit ?? '',
+    step: String(from?.step ?? 1),
+    countdown: !!from?.countdown,
+    steps: from?.steps?.length ? from.steps : ['', ''],
+    remindAt: from?.remindAt ?? '',
+    remindText: from?.remindText ?? '',
+    category: from?.category ?? '',
+    timeOfDay: from?.timeOfDay ?? [],
+    start: from?.start ?? '',
+    end: from?.end ?? '',
+    bar: from?.bar ?? DEFAULT_BAR,
+  };
+}
+const whole = (text: string, min: number, max: number, fallback: number) =>
+  Math.max(min, Math.min(max, Math.round(Number(text)) || fallback));
+const stepNames = (form: HabitForm) => form.steps.map((s) => s.trim()).filter(Boolean);
+/** Why the form cannot be saved yet, if it cannot. */
+export function habitFormError(form: HabitForm) {
+  if (form.goalType === 'steps' && stepNames(form).length < 2)
+    return t('Name at least two steps.');
+  if (form.start && form.end && form.end < form.start)
+    return t('The end date comes before the start date.');
+  return undefined;
+}
+/** The habit fields of a save; cleared fields are `null`. */
+export function habitPatch(form: HabitForm): TaskPatch {
+  const clean = (value: string) => value.trim() || null;
+  const goal = whole(form.goal, 1, 100000, 1);
+  const amount = form.goalType === 'amount' && goal > 1;
+  const step = whole(form.step, 1, 100000, 1);
+  const same = (a: readonly string[], b: readonly string[]) =>
+    a.length === b.length && a.every((x, i) => x === b[i]);
+  return {
+    remindAt: form.remindAt || null,
+    remindText: form.remindAt ? clean(form.remindText) : null,
+    days:
+      form.schedule === 'days' && form.days.length < 7 ? [...form.days].sort() : null,
+    weekly: form.schedule === 'weekly' ? form.weekly : null,
+    monthly: form.schedule === 'monthly' ? form.monthly : null,
+    interval: form.schedule === 'interval' ? form.interval : null,
+    goal: amount ? goal : null,
+    unit: amount ? clean(form.unit) : null,
+    step: amount && step > 1 ? Math.min(step, goal) : null,
+    countdown: amount && form.countdown ? true : null,
+    steps: form.goalType === 'steps' ? stepNames(form).slice(0, 20) : null,
+    category: clean(form.category),
+    timeOfDay: form.timeOfDay.length ? DAY_PARTS.filter((p) => form.timeOfDay.includes(p)) : null,
+    start: form.start || null,
+    end: form.end || null,
+    // The usual pair is left unset, so it follows if the default changes.
+    bar: same(form.bar, DEFAULT_BAR) ? null : HABIT_BAR.filter((b) => form.bar.includes(b)),
+  };
+}
+
+const barName = (item: HabitBarItem) =>
+  ({
+    streak: t('Streak'),
+    rate: t('Success rate'),
+    total: t('Times done'),
+    best: t('Best streak'),
+    last: t('Last done'),
+  })[item];
+
+/** The habit part of the editor: goal, schedule, category, part of the day, reminder and more. */
+export function HabitFields({
+  form,
+  onChange,
+  task,
+  today,
+  now,
+  onError,
+}: {
+  form: HabitForm;
+  onChange: (form: HabitForm) => void;
+  task?: Task;
+  today: string;
+  now: number;
+  onError: (message: string) => void;
+}) {
+  const set = (patch: Partial<HabitForm>) => onChange({ ...form, ...patch });
+  const view = useHabitView();
+  const [adding, setAdding] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newIcon, setNewIcon] = useState('');
+  const [more, setMore] = useState(
+    () => !!(form.start || form.end || form.remindText || task?.bar),
+  );
+  const addCategory = () => {
+    const name = newName.trim().slice(0, 40);
+    if (!name) return;
+    if (!view.categories.some((c) => c.name === name))
+      void setHabitView({
+        categories: [
+          ...view.categories,
+          { name, ...(newIcon.trim() ? { icon: newIcon.trim() } : {}) },
+        ],
+      }).catch(() => onError(t('Could not change Tasks. Please try again.')));
+    set({ category: name });
+    setNewName('');
+    setNewIcon('');
+    setAdding(false);
+  };
+  const patch = habitPatch(form);
+  // The schedule as saved, to preview the next days it asks for.
+  const shape = {
+    days: patch.days ?? undefined,
+    weekly: patch.weekly ?? undefined,
+    monthly: patch.monthly ?? undefined,
+    interval: patch.interval ?? undefined,
+    start: patch.start ?? undefined,
+    end: patch.end ?? undefined,
+    createdAt: task?.createdAt ?? now,
+    log: task?.log,
+  };
+  const upcoming = nextScheduled(shape, today, 5);
+  const clock = new Date(now);
+  const time = `${String(clock.getHours()).padStart(2, '0')}:${String(clock.getMinutes()).padStart(2, '0')}`;
+  // The reminder rings on scheduled days the habit is not yet done.
+  const nextRing = form.remindAt
+    ? nextScheduled(shape, today, 2).find((day) => day !== today || form.remindAt > time)
+    : undefined;
+  const categories = [
+    ...view.categories,
+    ...(form.category && !view.categories.some((c) => c.name === form.category)
+      ? [{ name: form.category, icon: undefined }]
+      : []),
+  ];
+  return (
+    <div className="space-y-2.5" data-habit-fields>
+      <div className={label}>
+        {t('Goal')}
+        <Segmented
+          name={t('Goal')}
+          value={form.goalType}
+          onChange={(goalType) => set({ goalType })}
+          items={[
+            ['once', t('Done once')],
+            ['amount', t('An amount')],
+            ['steps', t('Steps')],
+          ]}
+        />
+      </div>
+      {form.goalType === 'amount' && (
+        <div className="space-y-2 rounded-lg bg-muted/50 p-2" data-habit-amount>
+          <div className="flex gap-2">
+            <label className={cn(label, 'flex-1')}>
+              {t('Daily amount')}
+              <Input
+                type="number"
+                min={2}
+                max={100000}
+                value={form.goal}
+                aria-label={t('Daily amount')}
+                onChange={(event) => set({ goal: event.target.value })}
+              />
+            </label>
+            <label className={cn(label, 'flex-1')}>
+              {t('Unit')}
+              <Input
+                value={form.unit}
+                maxLength={24}
+                placeholder={t('glasses')}
+                aria-label={t('Unit')}
+                onChange={(event) => set({ unit: event.target.value })}
+              />
+            </label>
+            <label className={cn(label, 'w-16 shrink-0')}>
+              {t('Per tick')}
+              <Input
+                type="number"
+                min={1}
+                max={100000}
+                value={form.step}
+                aria-label={t('Per tick')}
+                onChange={(event) => set({ step: event.target.value })}
+              />
+            </label>
+          </div>
+          <label className="flex items-center gap-2 text-[11px] text-foreground">
+            <input
+              type="checkbox"
+              checked={form.countdown}
+              className="accent-primary"
+              onChange={(event) => set({ countdown: event.target.checked })}
+            />
+            {t('Count down: show what is left')}
+          </label>
+        </div>
+      )}
+      {form.goalType === 'steps' && (
+        <div className="space-y-1 rounded-lg bg-muted/50 p-2" data-habit-steps>
+          <p className="text-[10px] leading-snug text-muted-foreground">
+            {t('Each tick marks the next step; the day is done when all are.')}
+          </p>
+          <ol className="space-y-1">
+            {form.steps.map((step, i) => (
+              <li key={i} className="flex items-center gap-1">
+                <span className="w-4 text-right text-[10px] text-muted-foreground tabular-nums">
+                  {i + 1}
+                </span>
+                <Input
+                  value={step}
+                  maxLength={100}
+                  aria-label={t('Step {0}', [i + 1])}
+                  placeholder={t('Step {0}', [i + 1])}
+                  className="h-7 text-xs"
+                  onChange={(event) =>
+                    set({ steps: form.steps.map((s, j) => (j === i ? event.target.value : s)) })
+                  }
+                />
+                <Button
+                  type="button"
+                  size="icon-xs"
+                  variant="ghost"
+                  aria-label={t('Remove step {0}', [i + 1])}
+                  disabled={form.steps.length <= 2}
+                  onClick={() => set({ steps: form.steps.filter((_, j) => j !== i) })}
+                >
+                  <Trash2 />
+                </Button>
+              </li>
+            ))}
+          </ol>
+          {form.steps.length < 20 && (
+            <Button
+              type="button"
+              size="xs"
+              variant="ghost"
+              className="h-6 gap-1 px-1.5 text-[11px]"
+              onClick={() => set({ steps: [...form.steps, ''] })}
+            >
+              <Plus className="size-3" />
+              {t('Add a step')}
+            </Button>
+          )}
+        </div>
+      )}
+      <div className={label}>
+        {t('Schedule')}
+        <CompactSelect
+          label={t('Schedule')}
+          value={form.schedule}
+          onChange={(schedule) => set({ schedule: schedule as Schedule })}
+          items={[
+            { id: 'daily', label: t('Every day') },
+            { id: 'days', label: t('Chosen days') },
+            { id: 'weekly', label: t('Times a week') },
+            { id: 'monthly', label: t('Times a month') },
+            { id: 'interval', label: t('Every few days') },
+          ]}
+          className="w-full"
+        />
+      </div>
+      {form.schedule === 'days' && (
+        <Weekdays value={form.days} onChange={(days) => set({ days })} />
+      )}
+      {form.schedule === 'weekly' && (
+        <label className={label}>
+          {t('How many times a week')}
+          <CompactSelect
+            label={t('How many times a week')}
+            value={String(form.weekly)}
+            onChange={(value) => set({ weekly: Number(value) })}
+            items={[1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: String(n), label: String(n) }))}
+            className="w-full"
+          />
+        </label>
+      )}
+      {form.schedule === 'monthly' && (
+        <label className={label}>
+          {t('How many times a month')}
+          <Input
+            type="number"
+            min={1}
+            max={31}
+            value={form.monthly}
+            aria-label={t('How many times a month')}
+            onChange={(event) => set({ monthly: whole(event.target.value, 1, 31, 1) })}
+          />
+        </label>
+      )}
+      {form.schedule === 'interval' && (
+        <label className={label}>
+          {t('Every how many days')}
+          <Input
+            type="number"
+            min={2}
+            max={365}
+            value={form.interval}
+            aria-label={t('Every how many days')}
+            onChange={(event) => set({ interval: whole(event.target.value, 2, 365, 2) })}
+          />
+          <span className="block text-[10px] font-normal">
+            {t('Counted from the start date, or from the day the habit was made.')}
+          </span>
+        </label>
+      )}
+      {(form.schedule === 'days' || form.schedule === 'interval' || form.start || form.end) && (
+        <p className="text-[10px] leading-snug text-muted-foreground" data-habit-next-days>
+          {upcoming.length
+            ? t('Next: {0}', [upcoming.map((day) => dateLabel(day, now)).join(', ')])
+            : t('No days left in this schedule.')}
+        </p>
+      )}
+      <div className={label}>
+        {t('Category')}
+        <div className="flex flex-wrap gap-1" data-habit-category-choice>
+          <Chip pressed={!form.category} onClick={() => set({ category: '' })}>
+            {t('No category')}
+          </Chip>
+          {categories.map((c) => (
+            <Chip
+              key={c.name}
+              pressed={form.category === c.name}
+              onClick={() => set({ category: form.category === c.name ? '' : c.name })}
+            >
+              {c.icon && <span aria-hidden="true">{c.icon}</span>}
+              {categoryLabel(c.name)}
+            </Chip>
+          ))}
+          {!adding && view.categories.length < CATEGORY_LIMIT && (
+            <Chip pressed={false} onClick={() => setAdding(true)} className="border-dashed">
+              <Plus className="size-3" aria-hidden="true" />
+              {t('New category')}
+            </Chip>
+          )}
+        </div>
+        {adding && (
+          <div className="flex items-center gap-1">
+            <Input
+              value={newIcon}
+              maxLength={8}
+              placeholder="🙂"
+              aria-label={t('Category emoji')}
+              className="h-7 w-10 px-1 text-center text-xs"
+              onChange={(event) => setNewIcon(event.target.value)}
+            />
+            <Input
+              autoFocus
+              value={newName}
+              maxLength={40}
+              placeholder={t('New category')}
+              aria-label={t('New category')}
+              className="h-7 text-xs"
+              onChange={(event) => setNewName(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  addCategory();
+                }
+                if (event.key === 'Escape') {
+                  event.stopPropagation();
+                  setAdding(false);
+                }
+              }}
+            />
+            <Button type="button" size="xs" className="h-7 px-2 text-xs" onClick={addCategory}>
+              {t('Add')}
+            </Button>
+            <Button
+              type="button"
+              size="icon-xs"
+              variant="ghost"
+              aria-label={t('Cancel')}
+              onClick={() => setAdding(false)}
+            >
+              <X />
+            </Button>
+          </div>
+        )}
+      </div>
+      <div className={label}>
+        {t('Part of the day')}
+        <div className="flex gap-1" role="group" aria-label={t('Part of the day')}>
+          {DAY_PARTS.map((part) => {
+            const Icon = PART_ICON[part];
+            const on = form.timeOfDay.includes(part);
+            return (
+              <Chip
+                key={part}
+                pressed={on}
+                className="flex-1 justify-center"
+                onClick={() =>
+                  set({
+                    timeOfDay: on
+                      ? form.timeOfDay.filter((p) => p !== part)
+                      : [...form.timeOfDay, part],
+                  })
+                }
+              >
+                <Icon className="size-3" aria-hidden="true" />
+                {partName(part)}
+              </Chip>
+            );
+          })}
+        </div>
+        <span className="block text-[10px] font-normal">
+          {t('None chosen means any time of the day.')}
+        </span>
+      </div>
+      <label className={label}>
+        {t('Remind me at')}
+        <div className="flex items-center gap-1">
+          <Input
+            type="time"
+            value={form.remindAt}
+            aria-label={t('Remind me at')}
+            onChange={(event) => set({ remindAt: event.target.value })}
+          />
+          {form.remindAt && (
+            <Button
+              type="button"
+              size="icon-xs"
+              variant="ghost"
+              aria-label={t('No reminder')}
+              onClick={() => set({ remindAt: '' })}
+            >
+              <X />
+            </Button>
+          )}
+        </div>
+        {form.remindAt && (
+          <span className="block text-[10px] font-normal" data-habit-next-reminder>
+            {nextRing
+              ? t('On the days of the schedule. Next: {0}', [
+                  `${nextRing === today ? t('Today') : nextRing === addDays(today, 1) ? t('Tomorrow') : dateLabel(nextRing, now)} · ${form.remindAt}`,
+                ])
+              : t('No days left in this schedule.')}
+          </span>
+        )}
+      </label>
+      <button
+        type="button"
+        aria-expanded={more}
+        className="text-[11px] font-medium text-primary hover:underline"
+        onClick={() => setMore(!more)}
+      >
+        {more ? t('Fewer options') : t('More options')}
+      </button>
+      {more && (
+        <div className="space-y-2.5" data-habit-more>
+          <div className="flex gap-2">
+            <label className={cn(label, 'min-w-0 flex-1')}>
+              {t('Start date')}
+              <Input
+                type="date"
+                value={form.start}
+                aria-label={t('Start date')}
+                onChange={(event) => set({ start: event.target.value })}
+              />
+            </label>
+            <label className={cn(label, 'min-w-0 flex-1')}>
+              {t('End date')}
+              <Input
+                type="date"
+                value={form.end}
+                min={form.start || undefined}
+                aria-label={t('End date')}
+                onChange={(event) => set({ end: event.target.value })}
+              />
+            </label>
+          </div>
+          <label className={label}>
+            {t('Reminder text')}
+            <Input
+              value={form.remindText}
+              maxLength={200}
+              disabled={!form.remindAt}
+              placeholder={t('Did you do it today?')}
+              aria-label={t('Reminder text')}
+              onChange={(event) => set({ remindText: event.target.value })}
+            />
+          </label>
+          <div className={label}>
+            {t('Numbers in the info bar')}
+            <div className="flex flex-wrap gap-1" data-habit-bar-choice>
+              {HABIT_BAR.map((item) => {
+                const on = form.bar.includes(item);
+                return (
+                  <Chip
+                    key={item}
+                    pressed={on}
+                    onClick={() =>
+                      set({ bar: on ? form.bar.filter((b) => b !== item) : [...form.bar, item] })
+                    }
+                  >
+                    {barName(item)}
+                  </Chip>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

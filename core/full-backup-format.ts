@@ -3,6 +3,7 @@ import { librarySchema, nodeSchema, ruleSchema, validateTree } from './backup';
 import { activityRuleSchema, trackerSettingsSchema, validDay } from './activity';
 import { AUTO_SNAPSHOT_LIMIT, MANUAL_SNAPSHOT_LIMIT, MAX_URL_CHARS, type State } from './model';
 import { taskStoreSchema, TASK_LIMIT } from './tasks';
+import { habitViewSchema } from './habit-view';
 import { accentIds, CUSTOM_ACCENT, darkThemeIds, lightThemeIds, themeIds } from './themes';
 export const MAX_FULL_BACKUP_BYTES = 256 * 1024 * 1024;
 export const TRANSFER_CHARS = 512 * 1024;
@@ -155,6 +156,8 @@ const tasksBackupSchema = z
     /** Absent in files written before dictation had its own language. */
     voiceLanguage: z.enum(['auto', 'en', 'uk', 'pl']).optional(),
     store: taskStoreSchema,
+    /** How habits are shown, their categories and parts of the day; absent in older files. */
+    habitView: habitViewSchema.optional(),
     icons: z
       .record(
         z.string().min(1).max(64),

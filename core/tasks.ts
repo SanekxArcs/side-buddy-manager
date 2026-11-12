@@ -12,6 +12,10 @@ export type HabitRange = (typeof HABIT_RANGES)[number];
 /** A day logged with this value was skipped on purpose: it neither counts nor breaks a streak. */
 export const SKIPPED = -1;
 
+export const HABIT_BAR = ['streak', 'rate', 'total', 'best', 'last'] as const;
+export type HabitBarItem = (typeof HABIT_BAR)[number];
+/** What a habit's info bar shows when it was never chosen. */
+export const DEFAULT_BAR: HabitBarItem[] = ['streak', 'rate'];
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const repeatSchema = z.object({
@@ -50,7 +54,11 @@ const fields = {
   links: z.array(linkSchema).max(50),
   /** An emoji, or `img:<id>` for an uploaded picture. */
   icon: z.string().min(1).max(64),
-  color: z.enum(['grey', 'blue', 'red', 'yellow', 'green', 'pink', 'purple', 'cyan', 'orange']),
+  /** A named colour of the panel, or `#rrggbb` picked freely. */
+  color: z.union([
+    z.enum(['grey', 'blue', 'red', 'yellow', 'green', 'pink', 'purple', 'cyan', 'orange']),
+    z.string().regex(/^#[0-9a-f]{6}$/i),
+  ]),
   /** Habits: scheduled weekdays, 0 Monday … 6 Sunday. Unset means every day. */
   days: z.array(z.number().int().min(0).max(6)).min(1).max(7),
   /** Habits: how many times a week, on any days; replaces `days`. */
@@ -58,6 +66,26 @@ const fields = {
   /** Habits: the amount that completes a day (8 glasses); 1 when unset. */
   goal: z.number().int().min(1).max(100000),
   unit: z.string().trim().min(1).max(24),
+  /** Habits: times a month, on any days; replaces `days` and `weekly`. */
+  monthly: z.number().int().min(1).max(31),
+  /** Habits: every this many days, counted from the first day. */
+  interval: z.number().int().min(2).max(365),
+  /** Habits: how much one tick adds towards the goal. */
+  step: z.number().int().min(1).max(100000),
+  /** Habits: show what is left of the goal instead of what is done. */
+  countdown: z.boolean(),
+  /** Habits: named parts of a day; the goal is doing all of them. */
+  steps: z.array(z.string().trim().min(1).max(100)).min(2).max(20),
+  /** Habits: a free label used to group and filter, e.g. Health. */
+  category: z.string().trim().min(1).max(40),
+  timeOfDay: z.array(z.enum(['morning', 'afternoon', 'evening'])).min(1).max(3),
+  /** Habits: the first day it counts, and the last; days outside are neither expected nor missed. */
+  start: day,
+  end: day,
+  /** Habits: the text of the reminder instead of "Did you do it today?". */
+  remindText: z.string().trim().min(1).max(200),
+  /** Habits: the numbers its info bar shows. */
+  bar: z.array(z.enum(HABIT_BAR)).max(HABIT_BAR.length),
 };
 export const taskInputSchema = z.object({
   kind: z.enum(['task', 'habit']).default('task'),
@@ -78,6 +106,17 @@ export const taskInputSchema = z.object({
   weekly: fields.weekly.optional(),
   goal: fields.goal.optional(),
   unit: fields.unit.optional(),
+  monthly: fields.monthly.optional(),
+  interval: fields.interval.optional(),
+  step: fields.step.optional(),
+  countdown: fields.countdown.optional(),
+  steps: fields.steps.optional(),
+  category: fields.category.optional(),
+  timeOfDay: fields.timeOfDay.optional(),
+  start: fields.start.optional(),
+  end: fields.end.optional(),
+  remindText: fields.remindText.optional(),
+  bar: fields.bar.optional(),
 });
 /** An edit: a field left out is kept, `null` clears it. */
 export const taskPatchSchema = z.object({
@@ -98,6 +137,17 @@ export const taskPatchSchema = z.object({
   weekly: fields.weekly.nullable().optional(),
   goal: fields.goal.nullable().optional(),
   unit: fields.unit.nullable().optional(),
+  monthly: fields.monthly.nullable().optional(),
+  interval: fields.interval.nullable().optional(),
+  step: fields.step.nullable().optional(),
+  countdown: fields.countdown.nullable().optional(),
+  steps: fields.steps.nullable().optional(),
+  category: fields.category.nullable().optional(),
+  timeOfDay: fields.timeOfDay.nullable().optional(),
+  start: fields.start.nullable().optional(),
+  end: fields.end.nullable().optional(),
+  remindText: fields.remindText.nullable().optional(),
+  bar: fields.bar.nullable().optional(),
 });
 export const taskSchema = taskInputSchema.extend({
   id: z.string().min(1).max(64),
@@ -283,10 +333,56 @@ export function taskCounts(tasks: Task[], now: number) {
 
 // ---------- habits ----------
 
-export const habitGoal = (task: Pick<Task, 'goal'>) => task.goal ?? 1;
-/** Whether the habit is expected on that day. A times-a-week habit can be done any day. */
-export const scheduledOn = (task: Pick<Task, 'days' | 'weekly'>, key: string) =>
-  task.weekly ? true : !task.days?.length || task.days.includes(weekday(key));
+type HabitShape = Pick<
+  Task,
+  'days' | 'weekly' | 'monthly' | 'interval' | 'start' | 'end' | 'createdAt' | 'log'
+>;
+/** The amount that completes a day: every named step, or the goal, or one. */
+export const habitGoal = (task: Pick<Task, 'goal' | 'steps'>) =>
+  task.steps?.length ?? task.goal ?? 1;
+/** How much one tick adds; a step-by-step habit ticks one step at a time. */
+export const habitStep = (task: Pick<Task, 'step' | 'steps'>) =>
+  task.steps ? 1 : (task.step ?? 1);
+/** What a tick on that day writes: the next amount, or back to nothing once the goal is met. */
+export function habitNext(task: Pick<Task, 'goal' | 'steps' | 'step'>, value: number) {
+  const goal = habitGoal(task);
+  const current = Math.max(0, value);
+  return current >= goal ? 0 : Math.min(goal, current + habitStep(task));
+}
+/** The first day the habit is judged: its start, else its creation day or an earlier back-filled day. */
+export function habitStart(task: Pick<Task, 'createdAt' | 'log' | 'start'>) {
+  if (task.start) return task.start;
+  let first = dayKey(task.createdAt);
+  for (const key of Object.keys(task.log ?? {})) if (key < first) first = key;
+  return first;
+}
+/** A habit counted per week or per month instead of per day. */
+export type HabitPeriod = 'week' | 'month';
+export const habitPeriod = (task: Pick<Task, 'weekly' | 'monthly'>): HabitPeriod | undefined =>
+  task.monthly ? 'month' : task.weekly ? 'week' : undefined;
+export const periodTarget = (task: Pick<Task, 'weekly' | 'monthly'>) =>
+  task.monthly ?? task.weekly ?? 0;
+export const periodStart = (key: string, unit: HabitPeriod) =>
+  unit === 'week' ? weekStart(key) : key.slice(0, 8) + '01';
+const periodAfter = (start: string, unit: HabitPeriod) =>
+  unit === 'week' ? addDays(start, 7) : periodStart(addDays(start, 31), 'month');
+const periodBefore = (start: string, unit: HabitPeriod) =>
+  unit === 'week' ? addDays(start, -7) : periodStart(addDays(start, -1), 'month');
+/** Whether the habit is expected on that day. A times-a-week or -month habit can be done any day. */
+export function scheduledOn(task: HabitShape, key: string) {
+  if (key < habitStart(task) || (task.end && key > task.end)) return false;
+  if (task.weekly || task.monthly) return true;
+  if (task.interval)
+    return dayDiff(task.start ?? dayKey(task.createdAt), key) % task.interval === 0;
+  return !task.days?.length || task.days.includes(weekday(key));
+}
+/** The next days the habit is expected, from `from` on; for the editor's preview. */
+export function nextScheduled(task: HabitShape, from: string, count = 5) {
+  const days: string[] = [];
+  for (let key = from, guard = 0; days.length < count && guard < 800; key = addDays(key, 1), guard++)
+    if (scheduledOn(task, key)) days.push(key);
+  return days;
+}
 export type CellState = 'done' | 'partial' | 'missed' | 'skipped' | 'off' | 'future' | 'before';
 export interface HabitCell {
   day: string;
@@ -294,12 +390,6 @@ export interface HabitCell {
   value: number;
   /** 0–4, how full the day is; a yes/no habit is 0 or 4. */
   level: number;
-}
-/** The first day the habit can be judged: its creation day, or an earlier back-filled day. */
-export function habitStart(task: Pick<Task, 'createdAt' | 'log'>) {
-  let first = dayKey(task.createdAt);
-  for (const key of Object.keys(task.log ?? {})) if (key < first) first = key;
-  return first;
 }
 export function habitCell(task: Task, key: string, today: string): HabitCell {
   const value = task.log?.[key] ?? 0;
@@ -310,7 +400,7 @@ export function habitCell(task: Task, key: string, today: string): HabitCell {
   if (value >= goal) return cell('done', 4);
   if (value > 0) return cell('partial', Math.max(1, Math.min(3, Math.ceil((value / goal) * 3))));
   if (key < habitStart(task)) return cell('before');
-  if (!scheduledOn(task, key) || task.weekly) return cell('off');
+  if (!scheduledOn(task, key) || habitPeriod(task)) return cell('off');
   return cell(key === today ? 'off' : 'missed');
 }
 /**
@@ -326,17 +416,21 @@ export function habitWeeks(task: Task, range: number, today: string): HabitCell[
   return weeks;
 }
 const doneOn = (task: Task, key: string) => (task.log?.[key] ?? 0) >= habitGoal(task);
-/** Completed days in the week that starts on `monday`. */
-const weekDone = (task: Task, monday: string) =>
-  Array.from({ length: 7 }, (_, i) => addDays(monday, i)).filter((key) => doneOn(task, key)).length;
+/** Completed days in the week or month that starts on `start`. */
+function periodDone(task: Task, start: string, unit: HabitPeriod) {
+  let done = 0;
+  for (let key = start, end = periodAfter(start, unit); key < end; key = addDays(key, 1))
+    if (doneOn(task, key)) done++;
+  return done;
+}
 export interface HabitStats {
-  /** Consecutive scheduled days done, or consecutive weeks that met the weekly target. */
+  /** Consecutive scheduled days done, or consecutive weeks or months that met their target. */
   streak: number;
-  streakUnit: 'day' | 'week';
+  streakUnit: 'day' | HabitPeriod;
   /** Share of scheduled days done within the range, 0–100; skipped days are left out. */
   rate: number;
   doneToday: boolean;
-  /** Times a week habits: completed days this week. */
+  /** Times-a-week and -month habits: completed days in the current week or month. */
   weekDone: number;
   total: number;
   /** The longest run so far, in the streak's unit. */
@@ -344,22 +438,28 @@ export interface HabitStats {
   /** Days done within the range, and how many were expected. */
   done: number;
   expected: number;
+  /** The last day it was done, if ever. */
+  last?: string;
 }
 export function habitStats(task: Task, range: number, today: string): HabitStats {
   const start = habitStart(task);
+  // An ended habit is judged up to its last day.
+  const until = task.end && task.end < today ? task.end : today;
+  const unit = habitPeriod(task);
+  const target = periodTarget(task);
   let streak = 0;
-  if (task.weekly) {
-    // This week counts once it meets the target; until then it does not break the run.
-    let monday = weekStart(today);
-    if (weekDone(task, monday) >= task.weekly) streak++;
+  if (unit) {
+    // The current period counts once it meets the target; until then it does not break the run.
+    let at = periodStart(until, unit);
+    if (periodDone(task, at, unit) >= target) streak++;
     for (let guard = 0; guard < 520; guard++) {
-      monday = addDays(monday, -7);
-      if (addDays(monday, 6) < start || weekDone(task, monday) < task.weekly) break;
+      at = periodBefore(at, unit);
+      if (periodAfter(at, unit) <= start || periodDone(task, at, unit) < target) break;
       streak++;
     }
   } else {
     for (
-      let key = today, guard = 0;
+      let key = until, guard = 0;
       key >= start && guard < 3660;
       key = addDays(key, -1), guard++
     ) {
@@ -371,56 +471,68 @@ export function habitStats(task: Task, range: number, today: string): HabitStats
   let scheduled = 0,
     done = 0;
   const from = addDays(today, -(range - 1));
-  for (let key = from < start ? start : from; key <= today; key = addDays(key, 1)) {
+  const first = from < start ? start : from;
+  for (let key = first; key <= until; key = addDays(key, 1)) {
     if (task.log?.[key] === SKIPPED) continue;
     if (doneOn(task, key)) {
       done++;
       scheduled++;
-    } else if (!task.weekly && scheduledOn(task, key) && key !== today) scheduled++;
+    } else if (!unit && scheduledOn(task, key) && key !== today) scheduled++;
   }
-  if (task.weekly) {
-    // Expected completions: the weekly target for every week the range touches.
-    const weeks = Math.max(1, Math.ceil((dayDiff(from < start ? start : from, today) + 1) / 7));
-    scheduled = Math.max(done, weeks * task.weekly);
+  if (unit) {
+    // Expected completions: the target for every period the range touches.
+    let periods = 0;
+    for (
+      let at = periodStart(first, unit);
+      at <= until && periods < 600;
+      at = periodAfter(at, unit)
+    )
+      periods++;
+    scheduled = Math.max(done, Math.max(1, periods) * target);
   }
   let best = 0,
     run = 0;
-  if (task.weekly) {
-    const thisWeek = weekStart(today);
+  if (unit) {
+    const current = periodStart(until, unit);
     for (
-      let monday = weekStart(start), guard = 0;
-      monday <= thisWeek && guard < 520;
-      monday = addDays(monday, 7), guard++
+      let at = periodStart(start, unit), guard = 0;
+      at <= current && guard < 600;
+      at = periodAfter(at, unit), guard++
     ) {
-      if (weekDone(task, monday) >= task.weekly) best = Math.max(best, ++run);
-      else if (monday !== thisWeek) run = 0;
+      if (periodDone(task, at, unit) >= target) best = Math.max(best, ++run);
+      else if (at !== current) run = 0;
     }
   } else {
-    for (let key = start, guard = 0; key <= today && guard < 3660; key = addDays(key, 1), guard++) {
+    for (let key = start, guard = 0; key <= until && guard < 3660; key = addDays(key, 1), guard++) {
       if (!scheduledOn(task, key) || task.log?.[key] === SKIPPED) continue;
       if (doneOn(task, key)) best = Math.max(best, ++run);
       else if (key !== today) run = 0;
     }
   }
+  const goal = habitGoal(task);
+  let last: string | undefined;
+  for (const [key, value] of Object.entries(task.log ?? {}))
+    if (value >= goal && key <= today && (!last || key > last)) last = key;
   return {
     best: Math.max(best, streak),
     done,
     expected: scheduled,
     streak,
-    streakUnit: task.weekly ? 'week' : 'day',
+    streakUnit: unit ?? 'day',
     rate: scheduled ? Math.round((done / scheduled) * 100) : 0,
     doneToday: doneOn(task, today),
-    weekDone: weekDone(task, weekStart(today)),
-    total: Object.values(task.log ?? {}).filter((v) => v >= habitGoal(task)).length,
+    weekDone: unit ? periodDone(task, periodStart(today, unit), unit) : 0,
+    total: Object.values(task.log ?? {}).filter((v) => v >= goal).length,
+    ...(last ? { last } : {}),
   };
 }
-/** Habits still waiting for a mark today. */
-export const habitPending = (task: Task, today: string) =>
-  task.kind === 'habit' &&
-  scheduledOn(task, today) &&
-  !doneOn(task, today) &&
-  task.log?.[today] !== SKIPPED &&
-  !(task.weekly && weekDone(task, weekStart(today)) >= task.weekly);
+/** Habits still waiting for a mark on that day. */
+export function habitPending(task: Task, today: string) {
+  if (task.kind !== 'habit' || !scheduledOn(task, today) || doneOn(task, today)) return false;
+  if (task.log?.[today] === SKIPPED) return false;
+  const unit = habitPeriod(task);
+  return !(unit && periodDone(task, periodStart(today, unit), unit) >= periodTarget(task));
+}
 
 // ---------- reminders ----------
 
@@ -499,7 +611,13 @@ const REMINDER_FIELDS = [
   'remindAt',
   'days',
   'weekly',
+  'monthly',
+  'interval',
+  'start',
+  'end',
 ] as const;
+/** A habit follows one schedule at a time; setting one clears the others. */
+const SCHEDULES = ['days', 'weekly', 'monthly', 'interval'] as const;
 function find(store: TaskStore, id: string) {
   const task = store.tasks.find((t) => t.id === id);
   if (!task) throw Error('This task no longer exists.');
@@ -549,9 +667,14 @@ export function applyTaskCommand(
         if (value === null) delete task[key];
         else task[key] = value;
       }
-      // One schedule at a time: weekdays and times-a-week exclude each other.
-      if (command.patch.weekly) delete task.days;
-      else if (command.patch.days) delete task.weekly;
+      // One schedule at a time: weekdays, times a week or a month, or every few days.
+      const chosen = SCHEDULES.find((key) => command.patch[key]);
+      if (chosen) for (const key of SCHEDULES) if (key !== chosen) delete task[key];
+      // Named steps set the goal themselves.
+      if (task.steps) {
+        delete task.goal;
+        delete task.step;
+      }
       if (!task.due) delete task.dueTime;
       if (reminderChanged) {
         task.remindSetAt = now;

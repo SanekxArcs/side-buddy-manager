@@ -6,6 +6,7 @@ import { TransferDatabase } from '../db/transfers';
 import { AI_ORIGIN } from './ai';
 import { BUILD_VERSION } from '../shared/protocol';
 import { parseTaskStore, TASKS_KEY } from './tasks';
+import { HABIT_VIEW_KEY, parseHabitView } from './habit-view';
 import { ICON_KEY, ICON_REF, TASKS_ENABLED, TASKS_PLACE, VOICE_LANGUAGE } from './task-service';
 import { uid, INBOX, PREFERENCE_KEYS, type State, reopenable } from './model';
 import {
@@ -21,7 +22,7 @@ import {
 } from './full-backup-format';
 
 const OWNED_SETTINGS = ['nestedAI', 'nestedAIModels', 'nestedPendingPreferences'];
-const TASK_SETTINGS = [TASKS_KEY, TASKS_ENABLED, TASKS_PLACE, VOICE_LANGUAGE];
+const TASK_SETTINGS = [TASKS_KEY, TASKS_ENABLED, TASKS_PLACE, VOICE_LANGUAGE, HABIT_VIEW_KEY];
 const voices = ['auto', 'en', 'uk', 'pl'] as const;
 const places = ['off', 'before', 'after'] as const;
 const jobId = z.string().uuid();
@@ -195,6 +196,9 @@ export class FullBackupService {
                 place,
                 voiceLanguage: voices.find((v) => v === stored[VOICE_LANGUAGE]) ?? 'auto',
                 store,
+                ...(stored[HABIT_VIEW_KEY] !== undefined
+                  ? { habitView: parseHabitView(stored[HABIT_VIEW_KEY]) }
+                  : {}),
                 // Only pictures a task still uses travel with the file.
                 icons: Object.fromEntries(
                   Object.entries(stored).flatMap(([key, value]) =>
@@ -330,6 +334,9 @@ export class FullBackupService {
               nextSettings[TASKS_PLACE] = data.tasks.place;
               if (data.tasks.voiceLanguage)
                 nextSettings[VOICE_LANGUAGE] = data.tasks.voiceLanguage;
+              if (data.tasks.habitView) nextSettings[HABIT_VIEW_KEY] = data.tasks.habitView;
+              else if (oldSettings[HABIT_VIEW_KEY] !== undefined)
+                nextSettings[HABIT_VIEW_KEY] = oldSettings[HABIT_VIEW_KEY];
               for (const [id, icon] of Object.entries(data.tasks.icons))
                 nextSettings[ICON_KEY + id] = icon;
             } else {

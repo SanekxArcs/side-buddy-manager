@@ -1647,6 +1647,109 @@ No habits yet. Type a name and press Enter to add one.|Звичок ще нем�
 Search by voice|Шукати голосом|Szukaj głosem
 Stop and search|Зупинити й шукати|Zatrzymaj i szukaj
 The recorder did not start. Try again.|Запис не почався. Спробуйте ще раз.|Nagrywanie się nie rozpoczęło. Spróbuj ponownie.
+{0}× a month|{0}× на місяць|{0}× w miesiącu
+{0}× a week|{0}× на тиждень|{0}× w tygodniu
+Custom colour|Свій колір|Własny kolor
+Shades|Відтінки|Odcienie
+Name at least two steps.|Назвіть щонайменше два кроки.|Nazwij co najmniej dwa kroki.
+The end date comes before the start date.|Дата завершення раніша за дату початку.|Data końca jest wcześniejsza niż data początku.
+Success rate|Успішність|Skuteczność
+Times done|Скільки разів виконано|Ile razy wykonano
+Best streak|Найкраща серія|Najlepsza seria
+Last done|Востаннє виконано|Ostatnio wykonano
+Goal|Мета|Cel
+Done once|Один раз|Jeden raz
+An amount|Кількість|Ilość
+Steps|Кроки|Kroki
+Per tick|За позначку|Na odhaczenie
+Count down: show what is left|Зворотний відлік: показувати, скільки лишилося|Odliczanie: pokazuj, ile zostało
+Each tick marks the next step; the day is done when all are.|Кожна позначка відмічає наступний крок; день виконано, коли виконано всі.|Każde odhaczenie zalicza kolejny krok; dzień jest wykonany, gdy wszystkie są.
+Step {0}|Крок {0}|Krok {0}
+Remove step {0}|Прибрати крок {0}|Usuń krok {0}
+Add a step|Додати крок|Dodaj krok
+Times a month|Разів на місяць|Razy w miesiącu
+Every few days|Раз на кілька днів|Co kilka dni
+How many times a month|Скільки разів на місяць|Ile razy w miesiącu
+Every how many days|Раз на скільки днів|Co ile dni
+Counted from the start date, or from the day the habit was made.|Відлік від дати початку або від дня створення звички.|Liczone od daty początku albo od dnia utworzenia nawyku.
+Next: {0}|Далі: {0}|Następnie: {0}
+No days left in this schedule.|У цьому розкладі більше немає днів.|W tym harmonogramie nie ma już dni.
+Category|Категорія|Kategoria
+No category|Без категорії|Bez kategorii
+New category|Нова категорія|Nowa kategoria
+Category emoji|Емодзі категорії|Emoji kategorii
+Part of the day|Час доби|Pora dnia
+None chosen means any time of the day.|Якщо нічого не вибрано — будь-коли протягом дня.|Brak wyboru oznacza dowolną porę dnia.
+On the days of the schedule. Next: {0}|У дні за розкладом. Наступне: {0}|W dni z harmonogramu. Następne: {0}
+Tomorrow|Завтра|Jutro
+Fewer options|Менше параметрів|Mniej opcji
+Start date|Дата початку|Data początku
+End date|Дата завершення|Data końca
+Reminder text|Текст нагадування|Tekst przypomnienia
+Numbers in the info bar|Числа в інформаційному рядку|Liczby na pasku informacji
+Morning|Ранок|Rano
+Afternoon|День|Popołudnie
+Evening|Вечір|Wieczór
+Tiles|Плитка|Kafelki
+Grid|Сітка|Siatka
+List|Список|Lista
+By name|За назвою|Według nazwy
+By streak|За серією|Według serii
+Waiting first|Спершу невиконані|Najpierw oczekujące
+Oldest first|Спершу давніші|Najpierw najstarsze
+Due today|На сьогодні|Na dziś
+Not done yet|Ще не виконані|Jeszcze niewykonane
+This part of the day|Цей час доби|Ta pora dnia
+All habits|Усі звички|Wszystkie nawyki
+By part of the day|За часом доби|Według pory dnia
+By category|За категорією|Według kategorii
+No groups|Без груп|Bez grup
+Done: {0}|Виконано: {0}|Wykonano: {0}
+Months in a row|Місяців поспіль|Miesięcy z rzędu
+{0} steps|{0} кроків|{0} kroków
+Skip this day|Пропустити цей день|Pomiń ten dzień
+Day to mark|День для позначки|Dzień do oznaczenia
+{0} of {1} done today|{0} з {1} виконано сьогодні|{0} z {1} wykonano dziś
+Layout|Вигляд|Układ
+Habits on the screen|Звички на екрані|Nawyki na ekranie
+Tick button|Кнопка позначки|Przycisk odhaczenia
+Circle|Круглі|Okrągłe
+Classic|Класичні|Klasyczne
+Tick button on the left|Кнопка позначки зліва|Przycisk odhaczenia po lewej
+Today’s progress ring|Кільце сьогоднішнього прогресу|Pierścień dzisiejszego postępu
+Row of days to mark earlier days|Рядок днів, щоб позначати минулі дні|Rząd dni do oznaczania wcześniejszych dni
+Day grid|Сітка днів|Siatka dni
+Weekday labels|Назви днів тижня|Nazwy dni tygodnia
+Month labels|Назви місяців|Nazwy miesięcy
+Faint squares before the start|Бліді квадрати до початку|Blade kwadraty przed początkiem
+Numbers beside a short grid|Числа біля короткої сітки|Liczby obok krótkiej siatki
+Info bar|Інформаційний рядок|Pasek informacji
+Tinted bar in the habit’s colour|Рядок у кольорі звички|Pasek w kolorze nawyku
+Streak, total and last done are chosen for each habit in its editor.|Серію, загальну кількість і останнє виконання вибирають для кожної звички в її редакторі.|Serię, łączną liczbę i ostatnie wykonanie wybiera się dla każdego nawyku w jego edytorze.
+Above the habits|Над звичками|Nad nawykami
+Sorting|Сортування|Sortowanie
+Schedule filter|Фільтр за розкладом|Filtr harmonogramu
+Category filters|Фільтри категорій|Filtry kategorii
+Show|Показувати|Pokazuj
+Groups|Групи|Grupy
+Parts of the day|Частини доби|Pory dnia
+{0} begins at|{0} починається о|{0} zaczyna się o
+The morning starts before the afternoon, and the afternoon before the evening.|Ранок має починатися раніше за день, а день — раніше за вечір.|Rano musi zaczynać się przed popołudniem, a popołudnie przed wieczorem.
+The evening runs on past midnight until the morning begins.|Вечір триває після опівночі, доки не почнеться ранок.|Wieczór trwa po północy, aż zacznie się rano.
+Categories|Категорії|Kategorie
+Remove {0}|Прибрати {0}|Usuń {0}
+Add category|Додати категорію|Dodaj kategorię
+Removing a category leaves its habits as they are.|Видалення категорії не змінює її звичок.|Usunięcie kategorii nie zmienia jej nawyków.
+Any time|Будь-коли|Dowolna pora
+Layout: {0}. Switch to {1}|Вигляд: {0}. Перемкнути на {1}|Układ: {0}. Przełącz na {1}
+Habit view options|Параметри вигляду звичок|Opcje widoku nawyków
+Search habits|Пошук звичок|Szukaj nawyków
+No habits match. Change the filter or the search.|Немає відповідних звичок. Змініть фільтр або пошук.|Brak pasujących nawyków. Zmień filtr lub wyszukiwanie.
+Health|Здоров’я|Zdrowie
+Fitness|Спорт|Fitness
+Study|Навчання|Nauka
+Mindfulness|Усвідомленість|Uważność
+Finance|Фінанси|Finanse
 `;
 const seen = new Set<string>();
 export const messages: Record<string, readonly [string, string]> = Object.fromEntries(

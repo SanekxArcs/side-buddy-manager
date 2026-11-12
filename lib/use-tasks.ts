@@ -2,6 +2,12 @@ import { useEffect, useState } from 'react';
 import { emptyTaskStore, parseTaskStore, TASKS_KEY, type TaskCommand, type TaskStore } from '../core/tasks';
 import { TASKS_ENABLED, TASKS_PLACE as PLACE, VOICE_LANGUAGE } from '../core/task-service';
 import type { Language } from './i18n-core';
+import {
+  defaultHabitView,
+  HABIT_VIEW_KEY,
+  parseHabitView,
+  type HabitView,
+} from '../core/habit-view';
 import { featureRequest } from '../shared/features';
 
 /** Where today's tasks are listed in the tabs view. */
@@ -35,6 +41,7 @@ const readFlag = (raw: unknown) => raw === true;
 const readPlace = (raw: unknown): TaskListPlace =>
   places.includes(raw as TaskListPlace) ? (raw as TaskListPlace) : 'off';
 const EMPTY = emptyTaskStore();
+const DEFAULT_VIEW = defaultHabitView();
 
 /** Whether the Tasks feature is turned on (off by default). */
 export const useTasksEnabled = () => useStored(TASKS_ENABLED, readFlag, false);
@@ -54,6 +61,14 @@ const readVoice = (raw: unknown): VoiceLanguage =>
 export const useVoiceLanguage = () => useStored(VOICE_LANGUAGE, readVoice, 'auto');
 export const setVoiceLanguage = (language: VoiceLanguage) =>
   chrome.storage.local.set({ [VOICE_LANGUAGE]: language });
+/** How the Habits view looks; shared by every open panel. */
+export const useHabitView = () => useStored(HABIT_VIEW_KEY, parseHabitView, DEFAULT_VIEW);
+export async function setHabitView(patch: Partial<HabitView>) {
+  const stored = await chrome.storage.local.get(HABIT_VIEW_KEY);
+  await chrome.storage.local.set({
+    [HABIT_VIEW_KEY]: { ...parseHabitView(stored[HABIT_VIEW_KEY]), ...patch },
+  });
+}
 /** The stored tasks, re-read whenever the background worker writes them. */
 export const useTaskStore = (): TaskStore => useStored(TASKS_KEY, parseTaskStore, EMPTY);
 /** Every change goes through the background worker, the store's only writer. */
