@@ -67,11 +67,11 @@ const groupName = (group: TaskGroup) =>
           : t('Completed');
 export const dueClass = (state: DueState) =>
   state === 'overdue'
-    ? 'bg-destructive/15 text-destructive'
+    ? 'bg-destructive/15 text-destructive-text'
     : state === 'today'
-      ? 'bg-warning/20 text-warning'
+      ? 'bg-warning/15 text-warning-text'
       : state === 'soon'
-        ? 'bg-warning/10 text-warning'
+        ? 'bg-warning/10 text-warning-text'
         : 'bg-muted text-muted-foreground';
 
 /** Opens the pages linked to a task, switching to ones that are already open. */

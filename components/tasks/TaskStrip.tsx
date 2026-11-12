@@ -126,7 +126,7 @@ export function TaskStrip({
           {t('Tasks')}
           <span className="font-normal tabular-nums opacity-70">{open.length + habits.length}</span>
         </button>
-        <ul>
+        <ul className="max-h-[40vh] scroll-py-1 overflow-y-auto">
           {tasks.map((task) => {
             const due = dueState(task, now);
             return (
@@ -162,22 +162,6 @@ export function TaskStrip({
               </li>
             );
           })}
-          {hidden > 0 && (
-            <li>
-              <button
-                type="button"
-                data-strip-more
-                aria-expanded={expanded}
-                className="w-full rounded-md px-1 py-0.5 text-left text-[10px] text-muted-foreground hover:text-foreground"
-                onClick={() => {
-                  localStorage.setItem(EXPANDED, expanded ? '0' : '1');
-                  setExpanded(!expanded);
-                }}
-              >
-                {expanded ? t('Show less') : t('Show {0} more', [hidden])}
-              </button>
-            </li>
-          )}
           {habits.map((habit) => {
             const goal = habitGoal(habit);
             return (
@@ -201,6 +185,20 @@ export function TaskStrip({
             );
           })}
         </ul>
+        {hidden > 0 && (
+          <button
+            type="button"
+            data-strip-more
+            aria-expanded={expanded}
+            className="w-full rounded-md px-1 py-0.5 text-left text-[10px] text-muted-foreground hover:text-foreground"
+            onClick={() => {
+              localStorage.setItem(EXPANDED, expanded ? '0' : '1');
+              setExpanded(!expanded);
+            }}
+          >
+            {expanded ? t('Show less') : t('Show {0} more', [hidden])}
+          </button>
+        )}
       </div>
     </section>
   );

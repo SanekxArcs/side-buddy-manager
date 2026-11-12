@@ -407,6 +407,12 @@
   --input: #d3caae;
   --ring: var(--primary);
 }
+/* Status colours pulled towards the foreground, for small text on a tint of the same colour (≥4.5:1). */
+:root,
+.dark {
+  --destructive-text: color-mix(in oklab, var(--destructive) 40%, var(--foreground));
+  --warning-text: color-mix(in oklab, var(--warning) 40%, var(--foreground));
+}
 @theme inline {
   --font-sans: 'Inter', 'Segoe UI', system-ui, sans-serif;
   --color-background: var(--background);
@@ -430,6 +436,8 @@
   --color-ring: var(--ring);
   --color-warning: var(--warning);
   --color-success: var(--success);
+  --color-destructive-text: var(--destructive-text);
+  --color-warning-text: var(--warning-text);
   /* 4px, 6px, 8px, 12px and 16px with the default radius. */
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);

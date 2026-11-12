@@ -33,6 +33,8 @@ const WORKDAYS = [0, 1, 2, 3, 4];
 
 const repeatValue = (repeat?: Task['repeat']) => (repeat ? `${repeat.unit}:${repeat.every}` : NONE);
 const label = 'block space-y-1 text-[11px] font-medium text-muted-foreground';
+/** Fixed width of a time field that sits beside a date: fits a 12-hour value ("10:48 PM", "오후 10:48"). */
+const timeWidth = 'w-28 shrink-0';
 
 function Segmented<T extends string>({
   value,
@@ -432,7 +434,7 @@ export function TaskEditor({
                     onChange={(event) => setDue(event.target.value)}
                   />
                 </label>
-                <label className={cn(label, 'w-24 shrink-0')}>
+                <label className={cn(label, timeWidth)}>
                   {t('Time')}
                   <Input
                     type="time"
@@ -535,7 +537,7 @@ export function TaskEditor({
                         />
                       </label>
                     )}
-                    <label className={cn(label, alarmMode === 'once' ? 'w-24 shrink-0' : 'flex-1')}>
+                    <label className={cn(label, alarmMode === 'once' ? timeWidth : 'flex-1')}>
                       {t('Time')}
                       <Input
                         type="time"

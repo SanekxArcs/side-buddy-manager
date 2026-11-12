@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.52 — 2026-11-12
+
+- **Tasks above the tabs no longer push the tabs away:** the list is at most 40% of the panel's height and scrolls inside itself, so with *Show more* open and many tasks the tabs, *New tab* and *New folder* stay in view. *Show more* / *Show less* is now the last line of the list, below the habits, and always visible.
+- **Whole row highlighted in search:** on tasks and habits the highlight now covers the checkbox as well and follows the pointer onto it, so the highlighted row is always the one a click completes. Titles line up across tasks, tabs and folders, and the *Suggested by AI* heading no longer squeezes the first suggested row.
+- **Time fields show AM/PM:** in the task editor the deadline time and the one-off reminder time are wide enough for a 12-hour value; before, “11:30 PM” was cut to “11:30 P”.
+- **Readable deadline badges:** the overdue, today and soon badges on tasks use darker text in light themes (contrast up from about 3:1 to about 8:1).
+
 ## 0.8.51 — 2026-11-12
 
 - **Item menu rearranged:** the title and the closing actions stay in view while the middle of the menu scrolls. What you do with a tab or folder — open, pin, add a task, duplicate, sleep, update or go to the saved address, move to a window — is now at the top, two buttons to a row. Favorite is a star beside the title; Keep open, Never sleep and Automatic routing are buttons that light up when on. Notes are the last section.

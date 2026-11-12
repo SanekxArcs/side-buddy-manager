@@ -1,5 +1,5 @@
 import { t, useLanguage, errorText } from '../lib/i18n';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Search,
   Folder,
@@ -493,14 +493,7 @@ export function UnifiedSearch({
           const due = task?.kind === 'task' && task.due ? dueState(task, now) : undefined;
           const sub = n.add ? '' : n.path + (n.homeUrl || n.url ? ` · ${n.homeUrl || n.url}` : '');
           return (
-            <m.div
-              key={key(n)}
-              role="presentation"
-              className="flex items-center"
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.16, delay: Math.min(i, 8) * 0.015 }}
-            >
+            <Fragment key={key(n)}>
               {i === local.length && extra.length > 0 && (
                 <p
                   role="presentation"
@@ -510,102 +503,111 @@ export function UnifiedSearch({
                   {t('Suggested by AI')}
                 </p>
               )}
-              {task && (
-                <span className="shrink-0 pl-2">
-                  {task.kind === 'task' ? (
-                    <TaskCheck
-                      task={task}
-                      onToggle={() =>
-                        void taskRequest({ type: 'taskDone', id: task.id, done: true }).catch((e) =>
-                          setError(String(e)),
-                        )
-                      }
-                    />
-                  ) : (
-                    <HabitTick habit={task} today={today} onError={setError} />
-                  )}
-                </span>
-              )}
-              <button
-                role="option"
-                aria-selected={i === index}
-                aria-description={!n.add && i >= local.length ? t('Suggested by AI') : undefined}
-                id={`search-${key(n)}`}
-                data-result={i}
-                data-add={n.add}
-                className={`relative isolate flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-2 text-left ${index === i ? '' : 'hover:bg-muted/50'}`}
+              {/* The highlight and hover live on the whole row, so they cover the checkbox too. */}
+              <m.div
+                role="presentation"
+                className={`relative isolate flex items-center rounded-md ${index === i ? '' : 'hover:bg-muted/50'}`}
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.16, delay: Math.min(i, 8) * 0.015 }}
                 onMouseMove={() => setIndex(i)}
-                onFocus={() => setIndex(i)}
-                onClick={() => void choose(n)}
               >
                 {index === i && <Pill id="search-highlight" className="bg-accent" />}
-                {n.add ? (
-                  <Plus className="size-3.5 shrink-0 text-primary" />
-                ) : task ? null : n.kind === 'bookmark' ? (
-                  <Bookmark className="size-3.5 shrink-0 text-primary" />
-                ) : n.kind === 'workspace' ? (
-                  <Layers3 className="size-3.5 shrink-0 text-primary" />
-                ) : n.kind === 'folder' ? (
-                  <Folder className="size-3.5 shrink-0 text-primary" />
-                ) : (
-                  <FileText className="size-3.5 shrink-0 text-muted-foreground" />
-                )}
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-xs">
-                    {n.add === 'task' ? (
-                      t('Add task “{0}”', [n.title])
-                    ) : n.add === 'habit' ? (
-                      t('Add habit “{0}”', [n.title])
+                {task && (
+                  <span className="shrink-0 pl-2">
+                    {task.kind === 'task' ? (
+                      <TaskCheck
+                        task={task}
+                        onToggle={() =>
+                          void taskRequest({ type: 'taskDone', id: task.id, done: true }).catch(
+                            (e) => setError(String(e)),
+                          )
+                        }
+                      />
                     ) : (
-                      <Mark text={n.title} query={query} />
+                      <HabitTick habit={task} today={today} onError={setError} />
                     )}
                   </span>
-                  {sub && (
-                    <span className="block truncate text-[11px] text-muted-foreground">
-                      <Mark text={sub} query={query} />
+                )}
+                <button
+                  role="option"
+                  aria-selected={i === index}
+                  aria-description={!n.add && i >= local.length ? t('Suggested by AI') : undefined}
+                  id={`search-${key(n)}`}
+                  data-result={i}
+                  data-add={n.add}
+                  className={`flex min-w-0 flex-1 items-center gap-2 rounded-md py-2 pr-2 text-left ${task ? 'pl-1.5' : 'pl-2'}`}
+                  onFocus={() => setIndex(i)}
+                  onClick={() => void choose(n)}
+                >
+                  {n.add ? (
+                    <Plus className="size-3.5 shrink-0 text-primary" />
+                  ) : task ? null : n.kind === 'bookmark' ? (
+                    <Bookmark className="size-3.5 shrink-0 text-primary" />
+                  ) : n.kind === 'workspace' ? (
+                    <Layers3 className="size-3.5 shrink-0 text-primary" />
+                  ) : n.kind === 'folder' ? (
+                    <Folder className="size-3.5 shrink-0 text-primary" />
+                  ) : (
+                    <FileText className="size-3.5 shrink-0 text-muted-foreground" />
+                  )}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-xs">
+                      {n.add === 'task' ? (
+                        t('Add task “{0}”', [n.title])
+                      ) : n.add === 'habit' ? (
+                        t('Add habit “{0}”', [n.title])
+                      ) : (
+                        <Mark text={n.title} query={query} />
+                      )}
+                    </span>
+                    {sub && (
+                      <span className="block truncate text-[11px] text-muted-foreground">
+                        <Mark text={sub} query={query} />
+                      </span>
+                    )}
+                  </span>
+                  {due && task && (
+                    <span
+                      data-due={due}
+                      className={cn(
+                        'shrink-0 rounded px-1 py-px text-[10px] font-medium tabular-nums',
+                        dueClass(due),
+                      )}
+                    >
+                      {dueLabel(task, now)}
                     </span>
                   )}
-                </span>
-                {due && task && (
-                  <span
-                    data-due={due}
-                    className={cn(
-                      'shrink-0 rounded px-1 py-px text-[10px] font-medium tabular-nums',
-                      dueClass(due),
-                    )}
-                  >
-                    {dueLabel(task, now)}
+                  {task?.kind === 'habit' && habitGoal(task) > 1 && (
+                    <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">
+                      {Math.max(0, task.log?.[today] ?? 0)}/{habitGoal(task)}
+                    </span>
+                  )}
+                  <span className="shrink-0 text-[10px] text-muted-foreground">
+                    {n.archived && t('Archived · ')}
+                    {n.add
+                      ? n.add === (filter === 'habits' ? 'habit' : 'task')
+                        ? 'Ctrl+Enter'
+                        : ''
+                      : n.kind === 'task'
+                        ? t('Task')
+                        : n.kind === 'habit'
+                          ? t('Habit')
+                          : n.kind === 'bookmark'
+                            ? t('Bookmark')
+                            : n.kind === 'tab'
+                              ? n.live
+                                ? t('Live')
+                                : n.homeUrl
+                                  ? t('Saved')
+                                  : t('Tab')
+                              : n.kind === 'folder'
+                                ? t('Folder')
+                                : t('Workspace')}
                   </span>
-                )}
-                {task?.kind === 'habit' && habitGoal(task) > 1 && (
-                  <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">
-                    {Math.max(0, task.log?.[today] ?? 0)}/{habitGoal(task)}
-                  </span>
-                )}
-                <span className="shrink-0 text-[10px] text-muted-foreground">
-                  {n.archived && t('Archived · ')}
-                  {n.add
-                    ? n.add === (filter === 'habits' ? 'habit' : 'task')
-                      ? 'Ctrl+Enter'
-                      : ''
-                    : n.kind === 'task'
-                      ? t('Task')
-                      : n.kind === 'habit'
-                        ? t('Habit')
-                        : n.kind === 'bookmark'
-                          ? t('Bookmark')
-                          : n.kind === 'tab'
-                            ? n.live
-                              ? t('Live')
-                              : n.homeUrl
-                                ? t('Saved')
-                                : t('Tab')
-                            : n.kind === 'folder'
-                              ? t('Folder')
-                              : t('Workspace')}
-                </span>
-              </button>
-            </m.div>
+                </button>
+              </m.div>
+            </Fragment>
           );
         })}
       </m.div>
