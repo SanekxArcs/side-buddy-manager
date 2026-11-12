@@ -258,7 +258,7 @@ export function HabitGrid({
             ).map(([name, value, title], i) => (
               <div
                 key={name}
-                className="flex min-w-0 flex-col justify-center rounded-md bg-muted/60 px-2 py-1"
+                className="flex min-w-0 flex-col items-center justify-center rounded-md bg-muted/60 px-2 py-1 text-center"
                 title={title}
               >
                 <dd

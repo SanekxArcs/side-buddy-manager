@@ -1743,6 +1743,16 @@ Removing a category leaves its habits as they are.|Видалення катег
 Any time|Будь-коли|Dowolna pora
 Layout: {0}. Switch to {1}|Вигляд: {0}. Перемкнути на {1}|Układ: {0}. Przełącz na {1}
 Habit view options|Параметри вигляду звичок|Opcje widoku nawyków
+{0} of {1} this month|{0} із {1} цього місяця|{0} z {1} w tym miesiącu
+More for {0}|Більше для {0}|Więcej dla {0}
+Show the past week to tick earlier days|Показувати минулий тиждень, щоб відмічати попередні дні|Pokazuj miniony tydzień, aby odhaczać wcześniejsze dni
+Show days before the habit began|Показувати дні до початку звички|Pokazuj dni przed rozpoczęciem nawyku
+Stats beside a short grid|Числа поруч із короткою сіткою|Liczby obok krótkiej siatki
+Sort|Сортування|Sortowanie
+Filter|Фільтр|Filtr
+Icon|Значок|Ikona
+No habits yet|Ще немає звичок|Brak nawyków
+Add something you want to do regularly, and tick it off day by day.|Додайте те, що хочете робити регулярно, і відмічайте день за днем.|Dodaj coś, co chcesz robić regularnie, i odhaczaj to dzień po dniu.
 Search habits|Пошук звичок|Szukaj nawyków
 No habits match. Change the filter or the search.|Немає відповідних звичок. Змініть фільтр або пошук.|Brak pasujących nawyków. Zmień filtr lub wyszukiwanie.
 Health|Здоров’я|Zdrowie

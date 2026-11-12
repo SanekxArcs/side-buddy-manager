@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Plus, Trash2, X } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { Check, ChevronDown, Plus, Trash2, X } from 'lucide-react';
 import { t } from '../../lib/i18n';
 import { cn } from '../../lib/utils';
 import { COLOR_HEX } from '../../core/model';
@@ -17,8 +17,9 @@ import { setHabitView, useHabitView } from '../../lib/use-tasks';
 import { CompactSelect } from '../CompactControls';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
+import { Switch } from '../ui/switch';
 import { categoryLabel, dateLabel, taskColor, weekdayLabels } from './format';
-import { PART_ICON, partName } from './HabitViews';
+import { PART_ICON, partName, SEGMENT_ON } from './HabitViews';
 
 export const label = 'block space-y-1 text-[11px] font-medium text-muted-foreground';
 
@@ -35,13 +36,20 @@ export function Segmented<T extends string>({
   name?: string;
 }) {
   return (
-    <div className="flex flex-wrap gap-0.5 rounded-lg bg-muted p-0.5" role="group" aria-label={name}>
+    <div
+      className="flex flex-wrap gap-0.5 rounded-lg border border-border bg-muted p-0.5"
+      role="group"
+      aria-label={name}
+    >
       {items.map(([id, text]) => (
         <button
           key={id}
           type="button"
           aria-pressed={value === id}
-          className="h-6 min-w-0 flex-1 truncate rounded-md px-1.5 text-[11px] text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm"
+          className={cn(
+            'h-6 min-w-0 flex-1 truncate rounded-md px-1.5 text-[11px] text-muted-foreground hover:text-foreground',
+            SEGMENT_ON,
+          )}
           onClick={() => onChange(id)}
         >
           {text}
@@ -91,7 +99,7 @@ function Chip({
 }: {
   pressed: boolean;
   onClick: () => void;
-  children: React.ReactNode;
+  children: ReactNode;
   className?: string;
 }) {
   return (
@@ -223,6 +231,8 @@ export function ColorPicker({
 type Schedule = 'daily' | 'days' | 'weekly' | 'monthly' | 'interval';
 type GoalType = 'once' | 'amount' | 'steps';
 const WORKDAYS = [0, 1, 2, 3, 4];
+/** An empty date or time field shows its placeholder muted, like any other empty field. */
+const unset = (value: string) => (value ? undefined : 'text-muted-foreground');
 export interface HabitForm {
   schedule: Schedule;
   days: number[];
@@ -332,6 +342,9 @@ export function HabitFields({
   today,
   now,
   onError,
+  appearance,
+  extra,
+  moreOpen,
 }: {
   form: HabitForm;
   onChange: (form: HabitForm) => void;
@@ -339,6 +352,12 @@ export function HabitFields({
   today: string;
   now: number;
   onError: (message: string) => void;
+  /** Shown just above "More options", such as the colour. */
+  appearance?: ReactNode;
+  /** Shown first under "More options", such as the project and notes. */
+  extra?: ReactNode;
+  /** Opens "More options" at the start, when something inside it is already set. */
+  moreOpen?: boolean;
 }) {
   const set = (patch: Partial<HabitForm>) => onChange({ ...form, ...patch });
   const view = useHabitView();
@@ -346,7 +365,7 @@ export function HabitFields({
   const [newName, setNewName] = useState('');
   const [newIcon, setNewIcon] = useState('');
   const [more, setMore] = useState(
-    () => !!(form.start || form.end || form.remindText || task?.bar),
+    () => !!(moreOpen || form.start || form.end || task?.bar),
   );
   const addCategory = () => {
     const name = newName.trim().slice(0, 40);
@@ -404,7 +423,7 @@ export function HabitFields({
         />
       </div>
       {form.goalType === 'amount' && (
-        <div className="space-y-2 rounded-lg bg-muted/50 p-2" data-habit-amount>
+        <div className="space-y-2 rounded-lg border border-border p-2" data-habit-amount>
           <div className="flex gap-2">
             <label className={cn(label, 'flex-1')}>
               {t('Daily amount')}
@@ -439,19 +458,19 @@ export function HabitFields({
               />
             </label>
           </div>
-          <label className="flex items-center gap-2 text-[11px] text-foreground">
-            <input
-              type="checkbox"
-              checked={form.countdown}
-              className="accent-primary"
-              onChange={(event) => set({ countdown: event.target.checked })}
-            />
+          <label className="flex cursor-pointer items-center justify-between gap-3 text-[11px] text-foreground">
             {t('Count down: show what is left')}
+            <Switch
+              size="sm"
+              checked={form.countdown}
+              aria-label={t('Count down: show what is left')}
+              onCheckedChange={(countdown) => set({ countdown })}
+            />
           </label>
         </div>
       )}
       {form.goalType === 'steps' && (
-        <div className="space-y-1 rounded-lg bg-muted/50 p-2" data-habit-steps>
+        <div className="space-y-1.5 rounded-lg border border-border p-2" data-habit-steps>
           <p className="text-[10px] leading-snug text-muted-foreground">
             {t('Each tick marks the next step; the day is done when all are.')}
           </p>
@@ -634,7 +653,10 @@ export function HabitFields({
       </div>
       <div className={label}>
         {t('Part of the day')}
-        <div className="flex gap-1" role="group" aria-label={t('Part of the day')}>
+        <div className="flex flex-wrap gap-1" role="group" aria-label={t('Part of the day')}>
+          <Chip pressed={!form.timeOfDay.length} onClick={() => set({ timeOfDay: [] })}>
+            {t('Any time')}
+          </Chip>
           {DAY_PARTS.map((part) => {
             const Icon = PART_ICON[part];
             const on = form.timeOfDay.includes(part);
@@ -642,7 +664,6 @@ export function HabitFields({
               <Chip
                 key={part}
                 pressed={on}
-                className="flex-1 justify-center"
                 onClick={() =>
                   set({
                     timeOfDay: on
@@ -651,15 +672,16 @@ export function HabitFields({
                   })
                 }
               >
-                <Icon className="size-3" aria-hidden="true" />
+                {on ? (
+                  <Check className="size-3" aria-hidden="true" />
+                ) : (
+                  <Icon className="size-3" aria-hidden="true" />
+                )}
                 {partName(part)}
               </Chip>
             );
           })}
         </div>
-        <span className="block text-[10px] font-normal">
-          {t('None chosen means any time of the day.')}
-        </span>
       </div>
       <label className={label}>
         {t('Remind me at')}
@@ -668,6 +690,7 @@ export function HabitFields({
             type="time"
             value={form.remindAt}
             aria-label={t('Remind me at')}
+            className={unset(form.remindAt)}
             onChange={(event) => set({ remindAt: event.target.value })}
           />
           {form.remindAt && (
@@ -692,22 +715,41 @@ export function HabitFields({
           </span>
         )}
       </label>
+      {form.remindAt && (
+        <label className={label}>
+          {t('Reminder text')}
+          <Input
+            value={form.remindText}
+            maxLength={200}
+            placeholder={t('Did you do it today?')}
+            aria-label={t('Reminder text')}
+            onChange={(event) => set({ remindText: event.target.value })}
+          />
+        </label>
+      )}
+      {appearance}
       <button
         type="button"
         aria-expanded={more}
-        className="text-[11px] font-medium text-primary hover:underline"
+        className="flex h-7 w-full items-center gap-1 border-t border-border pt-1 text-[11px] font-medium text-muted-foreground hover:text-foreground"
         onClick={() => setMore(!more)}
       >
         {more ? t('Fewer options') : t('More options')}
+        <ChevronDown
+          className={cn('ml-auto size-3.5 transition-transform', more && 'rotate-180')}
+          aria-hidden="true"
+        />
       </button>
       {more && (
         <div className="space-y-2.5" data-habit-more>
+          {extra}
           <div className="flex gap-2">
             <label className={cn(label, 'min-w-0 flex-1')}>
               {t('Start date')}
               <Input
                 type="date"
                 value={form.start}
+                className={unset(form.start)}
                 aria-label={t('Start date')}
                 onChange={(event) => set({ start: event.target.value })}
               />
@@ -717,23 +759,13 @@ export function HabitFields({
               <Input
                 type="date"
                 value={form.end}
+                className={unset(form.end)}
                 min={form.start || undefined}
                 aria-label={t('End date')}
                 onChange={(event) => set({ end: event.target.value })}
               />
             </label>
           </div>
-          <label className={label}>
-            {t('Reminder text')}
-            <Input
-              value={form.remindText}
-              maxLength={200}
-              disabled={!form.remindAt}
-              placeholder={t('Did you do it today?')}
-              aria-label={t('Reminder text')}
-              onChange={(event) => set({ remindText: event.target.value })}
-            />
-          </label>
           <div className={label}>
             {t('Numbers in the info bar')}
             <div className="flex flex-wrap gap-1" data-habit-bar-choice>
@@ -747,6 +779,7 @@ export function HabitFields({
                       set({ bar: on ? form.bar.filter((b) => b !== item) : [...form.bar, item] })
                     }
                   >
+                    {on && <Check className="size-3" aria-hidden="true" />}
                     {barName(item)}
                   </Chip>
                 );

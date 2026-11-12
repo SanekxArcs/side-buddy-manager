@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bell,
   Check,
@@ -18,7 +18,6 @@ import {
   dueState,
   groupTasks,
   HABIT_RANGES,
-  habitPending,
   TASK_GROUPS,
   type DueState,
   type HabitRange,
@@ -31,7 +30,6 @@ import {
   dayPartAt,
   groupHabits,
   HABIT_FILTERS,
-  HABIT_LAYOUTS,
   HABIT_SORTS,
   todayProgress,
   type DayPart,
@@ -56,8 +54,6 @@ import {
   HabitCard,
   HabitRow,
   HabitViewOptions,
-  LAYOUT_ICON,
-  layoutName,
   partName,
   ProgressRing,
   sortName,
@@ -96,6 +92,36 @@ export const dueClass = (state: DueState) =>
       : state === 'soon'
         ? 'bg-warning/10 text-warning-text'
         : 'bg-muted text-muted-foreground';
+
+/** Which ends of a sideways strip have more to scroll to. */
+function useEdgeFade<T extends HTMLElement>(deps: unknown[]) {
+  const ref = useRef<T>(null);
+  const [fade, setFade] = useState({ start: false, end: false });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () =>
+      setFade((old) => {
+        const start = el.scrollLeft > 1;
+        const end = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+        return old.start === start && old.end === end ? old : { start, end };
+      });
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    el.addEventListener('scroll', measure, { passive: true });
+    return () => {
+      observer.disconnect();
+      el.removeEventListener('scroll', measure);
+    };
+  }, deps);
+  return [ref, fade] as const;
+}
+const fadeMask = ({ start, end }: { start: boolean; end: boolean }) => {
+  if (!start && !end) return undefined;
+  const mask = `linear-gradient(to right, ${start ? 'transparent, #000 24px' : '#000'}, ${end ? '#000 calc(100% - 24px), transparent' : '#000'})`;
+  return { maskImage: mask, WebkitMaskImage: mask };
+};
 
 /** Opens the pages linked to a task, switching to ones that are already open. */
 export async function openTaskLinks(task: Task) {
@@ -328,9 +354,7 @@ export function TasksView({
   const sections = groupHabits(shownHabits, view.group, view.categories);
   const progress = todayProgress(habits, today);
   const day = view.dayPicker ? markDay : today;
-  const LayoutIcon = LAYOUT_ICON[view.layout];
-  const nextLayout =
-    HABIT_LAYOUTS[(HABIT_LAYOUTS.indexOf(view.layout) + 1) % HABIT_LAYOUTS.length]!;
+  const [chipsRef, chipsFade] = useEdgeFade<HTMLDivElement>([usedCategories.join(), mode]);
   const sectionName = (key: string) =>
     view.group === 'timeOfDay'
       ? key
@@ -365,7 +389,6 @@ export function TasksView({
   );
   const groups = groupTasks(shown, now);
   const open = shown.filter((task) => !task.doneAt).length;
-  const pending = habits.filter((habit) => habitPending(habit, today)).length;
   const add = () => {
     const title = quick.trim();
     if (!title) return;
@@ -385,8 +408,8 @@ export function TasksView({
         <div className="flex items-center gap-0.5 rounded-lg bg-muted p-0.5" role="tablist">
           {(
             [
-              ['tasks', t('Tasks'), open],
-              ['habits', t('Habits'), pending],
+              ['tasks', t('Tasks'), open > 0 ? String(open) : ''],
+              ['habits', t('Habits'), progress.total ? `${progress.done}/${progress.total}` : ''],
             ] as const
           ).map(([value, name, count]) => (
             <button
@@ -394,12 +417,30 @@ export function TasksView({
               type="button"
               role="tab"
               aria-selected={mode === value}
-              className="relative isolate flex h-6 items-center gap-1 rounded-md px-2 text-[11px] text-muted-foreground aria-selected:text-foreground"
+              title={
+                value === 'habits' && progress.total
+                  ? t('{0} of {1} done today', [progress.done, progress.total])
+                  : undefined
+              }
+              className="relative isolate flex h-6 items-center gap-1 rounded-md px-2 text-[11px] whitespace-nowrap text-muted-foreground aria-selected:text-foreground"
               onClick={() => setMode(value)}
             >
               {mode === value && <Pill id="tasks-mode" />}
               {name}
-              {count > 0 && <span className="text-[10px] tabular-nums opacity-70">{count}</span>}
+              {value === 'habits' && view.progressRing && progress.total > 0 && (
+                <ProgressRing done={progress.done} total={progress.total} />
+              )}
+              {count && (
+                <span className="text-[10px] tabular-nums opacity-70">
+                  {count}
+                  {value === 'habits' && (
+                    <span className="sr-only">
+                      {' '}
+                      {t('{0} of {1} done today', [progress.done, progress.total])}
+                    </span>
+                  )}
+                </span>
+              )}
             </button>
           ))}
         </div>
@@ -412,29 +453,10 @@ export function TasksView({
             align="end"
             className="ml-auto h-6 max-w-32 border-transparent bg-transparent text-[11px] dark:bg-transparent"
           />
+        ) : habits.length === 0 ? (
+          <span className="ml-auto" />
         ) : (
           <>
-            {view.progressRing && progress.total > 0 && (
-              <ProgressRing done={progress.done} total={progress.total} />
-            )}
-            <CompactSelect
-            label={t('Period')}
-            value={String(range)}
-            onChange={(value) => setRange(Number(value) as HabitRange)}
-            items={HABIT_RANGES.map((days) => ({
-              id: String(days),
-              label: days === 365 ? t('1 year') : t('{0} days', [days]),
-            }))}
-            className="ml-auto h-6! border-transparent bg-transparent text-[11px]!"
-          />
-            <IconButton
-              label={t('Layout: {0}. Switch to {1}', [layoutName(view.layout), layoutName(nextLayout)])}
-              onClick={() =>
-                void setHabitView({ layout: nextLayout }).catch((e) => setError(errorOf(e)))
-              }
-            >
-              <LayoutIcon className="size-3.5" />
-            </IconButton>
             <Popover>
               <PopoverTrigger asChild>
                 <button
@@ -442,13 +464,21 @@ export function TasksView({
                   aria-label={t('Habit view options')}
                   title={t('Habit view options')}
                   data-habit-options-button
-                  className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+                  className="ml-auto inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
                 >
                   <SlidersHorizontal className="size-3.5" />
                 </button>
               </PopoverTrigger>
-              <PopoverContent align="end" className="max-h-[75vh] w-72 overflow-y-auto p-3">
-                <HabitViewOptions view={view} onError={setError} />
+              <PopoverContent
+                align="end"
+                collisionPadding={8}
+                className="max-h-[min(75vh,var(--radix-popover-content-available-height))] w-72 overflow-y-auto overscroll-contain p-3 pb-0"
+              >
+                <HabitViewOptions view={view} onError={setError} range={range} onRange={setRange} />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none sticky bottom-0 -mx-3 h-4 bg-gradient-to-t from-popover to-transparent"
+                />
               </PopoverContent>
             </Popover>
           </>
@@ -456,20 +486,23 @@ export function TasksView({
         <IconButton label={t('Dictate a task')} onClick={() => setVoice(true)}>
           <Mic className="size-3.5" />
         </IconButton>
-        <IconButton
-          label={mode === 'habits' ? t('New habit') : t('New task')}
-          onClick={() =>
-            setDraft({
-              kind: mode === 'habits' ? 'habit' : 'task',
-              ...(mode === 'tasks' && activeFilter !== ALL && activeFilter !== NONE
-                ? { nodeId: activeFilter }
-                : {}),
-              title: quick.trim() || undefined,
-            })
-          }
-        >
-          <Plus className="size-3.5" />
-        </IconButton>
+        {/* With no habits yet, the empty state's button is the one way to add. */}
+        {!(mode === 'habits' && habits.length === 0) && (
+          <IconButton
+            label={mode === 'habits' ? t('New habit') : t('New task')}
+            onClick={() =>
+              setDraft({
+                kind: mode === 'habits' ? 'habit' : 'task',
+                ...(mode === 'tasks' && activeFilter !== ALL && activeFilter !== NONE
+                  ? { nodeId: activeFilter }
+                  : {}),
+                title: quick.trim() || undefined,
+              })
+            }
+          >
+            <Plus className="size-3.5" />
+          </IconButton>
+        )}
       </div>
       {error && (
         <p role="alert" className="shrink-0 px-3 pt-1.5 text-[11px] text-destructive">
@@ -553,15 +586,26 @@ export function TasksView({
             })}
           </>
         ) : habits.length === 0 ? (
-          <p className="px-3 py-8 text-center text-[11px] leading-relaxed text-muted-foreground">
-            {t('No habits yet. Use + to add something you want to do regularly.')}
-          </p>
+          <div className="flex flex-col items-center gap-2 px-6 py-12 text-center" data-habits-empty>
+            <p className="text-sm font-medium">{t('No habits yet')}</p>
+            <p className="text-[11px] leading-relaxed text-muted-foreground">
+              {t('Add something you want to do regularly, and tick it off day by day.')}
+            </p>
+            <Button
+              size="sm"
+              className="mt-1 h-7 gap-1 px-3 text-xs"
+              onClick={() => setDraft({ kind: 'habit' })}
+            >
+              <Plus className="size-3.5" />
+              {t('New habit')}
+            </Button>
+          </div>
         ) : (
           <>
             {(view.showSearch || view.showSort || view.showFilter) && (
-              <div className="flex items-center gap-1 px-0.5 pb-1.5">
+              <div className="flex flex-wrap items-center gap-1 px-0.5 pb-1.5">
                 {view.showSearch && (
-                  <div className="relative min-w-0 flex-1">
+                  <div className="relative w-full min-w-0">
                     <Search
                       className="pointer-events-none absolute top-1/2 left-2 size-3 -translate-y-1/2 text-muted-foreground"
                       aria-hidden="true"
@@ -585,7 +629,7 @@ export function TasksView({
                       )
                     }
                     items={HABIT_SORTS.map((id) => ({ id, label: sortName(id) }))}
-                    className={cn('h-7! text-[11px]!', !view.showSearch && 'flex-1')}
+                    className="h-7! min-w-0 flex-1 text-[11px]!"
                   />
                 )}
                 {view.showFilter && (
@@ -601,13 +645,15 @@ export function TasksView({
                       id,
                       label: id === 'now' ? `${filterName(id)}: ${partName(part)}` : filterName(id),
                     }))}
-                    className={cn('h-7! text-[11px]!', !view.showSearch && 'flex-1')}
+                    className="h-7! min-w-0 flex-1 text-[11px]!"
                   />
                 )}
               </div>
             )}
             {view.showCategories && usedCategories.length > 0 && (
               <div
+                ref={chipsRef}
+                style={fadeMask(chipsFade)}
                 className="habit-scroll flex gap-1 overflow-x-auto px-0.5 pb-1.5"
                 role="radiogroup"
                 aria-label={t('Category')}
@@ -663,7 +709,7 @@ export function TasksView({
                   className={cn(
                     'px-0.5',
                     view.layout === 'grid'
-                      ? 'grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-1.5'
+                      ? 'grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-1.5'
                       : 'space-y-1.5',
                   )}
                 >
@@ -687,13 +733,6 @@ export function TasksView({
                 </ul>
               </section>
             ))}
-            {view.layout !== 'list' && (
-              <p className="px-2 pt-1 text-[10px] leading-snug text-muted-foreground">
-                {t(
-                  'Click a square to mark that day. Right-click to skip it without breaking the streak.',
-                )}
-              </p>
-            )}
           </>
         )}
       </div>

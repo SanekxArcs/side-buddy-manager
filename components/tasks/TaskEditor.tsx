@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ImagePlus, Trash2, X } from 'lucide-react';
+import { Smile, Trash2, Upload, X } from 'lucide-react';
 import { errorOf, t } from '../../lib/i18n';
 import { cn } from '../../lib/utils';
 import { type PanelState } from '../../core/model';
@@ -11,6 +11,7 @@ import { containerItems, SearchSelect, type SearchItem } from '../SearchSelect';
 import { Button } from '../ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../ui/dialog';
 import { Input } from '../ui/input';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { TaskIcon } from './TaskIcon';
 import { remindLabel, repeatLabel } from './format';
 import {
@@ -78,6 +79,7 @@ export function TaskEditor({
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [iconOpen, setIconOpen] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   /** Pictures uploaded in this dialog, shown before the task list re-reads them. */
   const [fresh, setFresh] = useState<Record<string, string>>({});
@@ -208,6 +210,37 @@ export function TaskEditor({
       setError(errorOf(e));
     }
   };
+  const projectField = (
+    <label className={label}>
+      {t('Project')}
+      <SearchSelect
+        label={t('Project')}
+        value={projects.some((p) => p.id === nodeId) ? nodeId : NONE}
+        onChange={setNodeId}
+        items={projects}
+        className="w-full"
+      />
+    </label>
+  );
+  const colourField = (
+    <div className={label}>
+      {t('Colour')}
+      <ColorPicker value={color} onChange={setColor} />
+    </div>
+  );
+  const notesField = (
+    <label className={label}>
+      {t('Notes')}
+      <textarea
+        value={notes}
+        maxLength={5000}
+        rows={3}
+        aria-label={t('Notes')}
+        className="block w-full resize-y rounded-md border bg-transparent p-2 text-xs text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
+        onChange={(event) => setNotes(event.target.value)}
+      />
+    </label>
+  );
   return (
     <Dialog open={!!draft} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="compact-dialog max-h-[calc(100%-24px)] overflow-y-auto">
@@ -221,7 +254,7 @@ export function TaskEditor({
                 ? t('New habit')
                 : t('New task')}
           </DialogTitle>
-          <DialogDescription className="text-[11px]">
+          <DialogDescription className="sr-only">
             {habit
               ? t('Something you repeat and tick off day by day.')
               : t('Something to get done, with an optional deadline.')}
@@ -235,19 +268,66 @@ export function TaskEditor({
           }}
         >
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-base hover:bg-accent"
-              aria-label={t('Upload a picture')}
-              title={t('Upload a picture')}
-              onClick={() => fileRef.current?.click()}
-            >
-              {icon ? (
-                <TaskIcon icon={icon} icons={{ ...icons, ...fresh }} className="size-7 text-lg" />
-              ) : (
-                <ImagePlus className="size-4 text-muted-foreground" />
-              )}
-            </button>
+            <Popover open={iconOpen} onOpenChange={setIconOpen}>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  data-icon-button
+                  className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-muted text-base hover:bg-accent"
+                  aria-label={t('Icon')}
+                  title={t('Icon')}
+                >
+                  {icon ? (
+                    <TaskIcon icon={icon} icons={{ ...icons, ...fresh }} className="size-7 text-lg" />
+                  ) : (
+                    <Smile className="size-4 text-muted-foreground" />
+                  )}
+                </button>
+              </PopoverTrigger>
+              <PopoverContent align="start" collisionPadding={8} className="w-56 space-y-2 p-2">
+                <label className={label}>
+                  {t('Emoji')}
+                  <Input
+                    value={icon.startsWith('img:') ? '' : icon}
+                    maxLength={8}
+                    placeholder="🎯"
+                    aria-label={t('Emoji')}
+                    className="h-7 text-sm"
+                    onChange={(event) => setIcon(event.target.value)}
+                  />
+                </label>
+                <div className="flex gap-1">
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="ghost"
+                    className="h-7 flex-1 gap-1 text-[11px]"
+                    onClick={() => {
+                      setIconOpen(false);
+                      fileRef.current?.click();
+                    }}
+                  >
+                    <Upload className="size-3" />
+                    {t('Upload a picture')}
+                  </Button>
+                  {icon && (
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="ghost"
+                      className="h-7 gap-1 text-[11px] text-muted-foreground"
+                      onClick={() => {
+                        setIcon('');
+                        setIconOpen(false);
+                      }}
+                    >
+                      <X className="size-3" />
+                      {t('Remove')}
+                    </Button>
+                  )}
+                </div>
+              </PopoverContent>
+            </Popover>
             <input
               ref={fileRef}
               type="file"
@@ -267,33 +347,7 @@ export function TaskEditor({
               onChange={(event) => setTitle(event.target.value)}
             />
           </div>
-          <div className="flex items-end gap-2">
-            <label className={cn(label, 'w-20 shrink-0')}>
-              {t('Emoji')}
-              <Input
-                value={icon.startsWith('img:') ? '' : icon}
-                maxLength={8}
-                placeholder="🎯"
-                aria-label={t('Emoji')}
-                onChange={(event) => setIcon(event.target.value)}
-              />
-            </label>
-            {icon && (
-              <Button type="button" size="xs" variant="ghost" onClick={() => setIcon('')}>
-                {t('Remove icon')}
-              </Button>
-            )}
-          </div>
-          <label className={label}>
-            {t('Project')}
-            <SearchSelect
-              label={t('Project')}
-              value={projects.some((p) => p.id === nodeId) ? nodeId : NONE}
-              onChange={setNodeId}
-              items={projects}
-              className="w-full"
-            />
-          </label>
+          {!habit && projectField}
           {habit ? (
             <HabitFields
               form={form}
@@ -302,6 +356,14 @@ export function TaskEditor({
               today={dayKey(now)}
               now={now}
               onError={setError}
+              appearance={colourField}
+              extra={
+                <>
+                  {projectField}
+                  {notesField}
+                </>
+              }
+              moreOpen={!!task && (nodeId !== NONE || !!notes)}
             />
           ) : (
             <>
@@ -470,21 +532,8 @@ export function TaskEditor({
               </label>
             </>
           )}
-          <div className={label}>
-            {t('Colour')}
-            <ColorPicker value={color} onChange={setColor} />
-          </div>
-          <label className={label}>
-            {t('Notes')}
-            <textarea
-              value={notes}
-              maxLength={5000}
-              rows={3}
-              aria-label={t('Notes')}
-              className="block w-full resize-y rounded-md border bg-transparent p-2 text-xs text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
-              onChange={(event) => setNotes(event.target.value)}
-            />
-          </label>
+          {!habit && colourField}
+          {!habit && notesField}
           {links.length > 0 && (
             <div className={label}>
               {t('Linked pages')}
@@ -516,7 +565,7 @@ export function TaskEditor({
               {error}
             </p>
           )}
-          <div className="flex items-center gap-2 pt-1">
+          <div className="sticky -bottom-4 z-10 -mx-4 -mb-4 flex items-center gap-2 border-t border-border bg-popover px-4 py-3">
             {task && (
               <Button
                 type="button"

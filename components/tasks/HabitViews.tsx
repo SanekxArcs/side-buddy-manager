@@ -9,6 +9,7 @@ import {
   LayoutList,
   Minus,
   Moon,
+  MoreHorizontal,
   Pencil,
   Plus,
   Rows3,
@@ -19,11 +20,14 @@ import {
   Trophy,
   X,
 } from 'lucide-react';
+import { Button } from '../ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { t } from '../../lib/i18n';
 import { cn } from '../../lib/utils';
 import {
   addDays,
   DEFAULT_BAR,
+  HABIT_RANGES,
   habitGoal,
   habitNext,
   habitStats,
@@ -85,6 +89,16 @@ export const filterName = (filter: HabitView['filter']) =>
 const groupName = (group: HabitView['group']) =>
   group === 'timeOfDay' ? t('By part of the day') : group === 'category' ? t('By category') : t('No groups');
 
+/** Black or white, whichever reads better on a fill of this colour. */
+export function readableOn(color: string) {
+  if (!/^#[0-9a-f]{6}$/i.test(color)) return 'var(--primary-foreground)';
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(color.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b! > 0.18 ? '#000' : '#fff';
+}
+
 /** What a tick shows: done, the amount so far, what is left, or the next named step. */
 function checkText(task: Task, value: number) {
   const goal = habitGoal(task);
@@ -124,7 +138,7 @@ export function HabitCheck({
       : goal > 1
         ? t('Add one to {0}', [task.title])
         : t('Complete {0}', [task.title]);
-  const box = size === 'sm' ? 'h-6 min-w-6 text-[10px]' : 'h-7 min-w-7 text-[11px]';
+  const box = size === 'sm' ? 'h-7 min-w-7 text-[10px]' : 'h-7 min-w-7 text-[11px]';
   const shape =
     view.check === 'square'
       ? 'rounded-md border-[1.5px]'
@@ -140,7 +154,7 @@ export function HabitCheck({
       aria-label={label}
       title={nextStep ? t('Next: {0}', [nextStep]) : label}
       className={cn(
-        'flex shrink-0 items-center justify-center gap-1 px-1.5 font-medium tabular-nums transition-colors aria-pressed:text-white',
+        'flex shrink-0 items-center justify-center gap-1 px-1.5 font-medium tabular-nums transition-colors',
         box,
         shape,
         offDay && !done && 'opacity-60',
@@ -148,7 +162,7 @@ export function HabitCheck({
       style={{
         borderColor: view.check === 'classic' ? 'transparent' : color,
         ...(done
-          ? { backgroundColor: color }
+          ? { backgroundColor: color, color: readableOn(color) }
           : view.check === 'classic'
             ? { color, backgroundColor: `color-mix(in oklab, ${color} 14%, transparent)` }
             : { color }),
@@ -178,20 +192,10 @@ export function HabitCheck({
   );
 }
 
-/** One item of the info bar: an icon with an optional value. */
-function Item({ icon, children, title }: { icon: ReactNode; children?: ReactNode; title: string }) {
-  return (
-    <span className="inline-flex min-w-0 items-center gap-0.5 tabular-nums" title={title}>
-      {icon}
-      {children !== undefined && <span className="truncate">{children}</span>}
-      <span className="sr-only">{title}</span>
-    </span>
-  );
-}
-
 /**
- * A habit's numbers and markers: the ones it chose (streak, rate, total, best, last done) and
- * the ones the view shows for every habit (schedule, reminder, part of the day, category).
+ * A habit's numbers and markers on one line: the numbers it chose (streak, rate, total, best,
+ * last done), then what the view shows for every habit (schedule, reminder, part of the day,
+ * category). Items never shrink; whatever does not fit wraps out of sight as a whole.
  */
 export function HabitInfo({
   task,
@@ -199,6 +203,7 @@ export function HabitInfo({
   view,
   now,
   plain,
+  compact,
   className,
 }: {
   task: Task;
@@ -207,12 +212,14 @@ export function HabitInfo({
   now: number;
   /** A plain line under the name even when the view uses tinted bars. */
   plain?: boolean;
+  /** Only the numbers, for the small cards of the grid layout. */
+  compact?: boolean;
   className?: string;
 }) {
   const color = taskColor(task.color) ?? 'var(--primary)';
   const bar = task.bar ?? DEFAULT_BAR;
   const icon = 'size-2.5 shrink-0';
-  const numbers: ReactNode[] = [];
+  const items: { key: string; title: string; node: ReactNode; className?: string }[] = [];
   const unitName =
     stats.streakUnit === 'week'
       ? t('Weeks in a row')
@@ -221,122 +228,181 @@ export function HabitInfo({
         : t('Days in a row');
   for (const item of bar) {
     if (item === 'streak')
-      numbers.push(
-        <span
-          key={item}
-          className={cn('inline-flex items-center gap-0.5', stats.streak > 0 && 'text-warning')}
-        >
-          <Item icon={<Flame className={icon} aria-hidden="true" />} title={unitName}>
+      items.push({
+        key: item,
+        title: unitName,
+        className: stats.streak > 0 ? 'text-warning' : undefined,
+        node: (
+          <>
+            <Flame className={icon} aria-hidden="true" />
             {stats.streak}
-          </Item>
-        </span>,
-      );
-    if (item === 'rate')
-      numbers.push(
-        <Item key={item} icon={null} title={t('Done in this period')}>
-          {stats.rate}%
-        </Item>,
-      );
+          </>
+        ),
+      });
+    if (item === 'rate') items.push({ key: item, title: t('Done in this period'), node: `${stats.rate}%` });
     if (item === 'total')
-      numbers.push(
-        <Item key={item} icon={<Sigma className={icon} aria-hidden="true" />} title={t('Times done')}>
-          {stats.total}
-        </Item>,
-      );
+      items.push({
+        key: item,
+        title: t('Times done'),
+        node: (
+          <>
+            <Sigma className={icon} aria-hidden="true" />
+            {stats.total}
+          </>
+        ),
+      });
     if (item === 'best')
-      numbers.push(
-        <Item key={item} icon={<Trophy className={icon} aria-hidden="true" />} title={t('The longest run so far')}>
-          {stats.best}
-        </Item>,
-      );
+      items.push({
+        key: item,
+        title: t('The longest run so far'),
+        node: (
+          <>
+            <Trophy className={icon} aria-hidden="true" />
+            {stats.best}
+          </>
+        ),
+      });
     if (item === 'last')
-      numbers.push(
-        <Item key={item} icon={<History className={icon} aria-hidden="true" />} title={t('Last done')}>
-          {stats.last ? dateLabel(stats.last, now) : '—'}
-        </Item>,
-      );
+      items.push({
+        key: item,
+        title: t('Last done'),
+        node: (
+          <>
+            <History className={icon} aria-hidden="true" />
+            {stats.last ? dateLabel(stats.last, now) : '—'}
+          </>
+        ),
+      });
   }
-  const markers: ReactNode[] = [];
-  if (view.showSchedule) {
-    const goal = habitGoal(task);
-    markers.push(
-      <Item key="schedule" icon={null} title={t('Schedule')}>
-        {(task.weekly || task.monthly) && stats.weekDone
-          ? `${scheduleLabel(task)} · ${stats.weekDone}`
-          : scheduleLabel(task)}
-        {goal > 1 && !task.steps ? ` · ${goal}${task.unit ? ' ' + task.unit : ''}` : ''}
-        {task.steps ? ` · ${t('{0} steps', [task.steps.length])}` : ''}
-      </Item>,
-    );
+  if (!compact) {
+    if (view.showSchedule)
+      items.push({
+        key: 'schedule',
+        title: t('Schedule'),
+        node: task.weekly
+          ? t('{0} of {1} this week', [stats.weekDone, task.weekly])
+          : task.monthly
+            ? t('{0} of {1} this month', [stats.weekDone, task.monthly])
+            : scheduleLabel(task),
+      });
+    if (view.showReminder && task.remindAt)
+      items.push({
+        key: 'remind',
+        title: t('Reminder set'),
+        node: (
+          <>
+            <Bell className={icon} aria-hidden="true" />
+            {task.remindAt}
+          </>
+        ),
+      });
+    // Sections already name the part of the day or the category they hold.
+    if (view.showTimeOfDay && task.timeOfDay?.length && view.group !== 'timeOfDay')
+      items.push({
+        key: 'parts',
+        title: t('Part of the day'),
+        node: task.timeOfDay.map(partName).join(', '),
+      });
+    if (view.showCategory && task.category && view.group !== 'category') {
+      const emoji = view.categories.find((c) => c.name === task.category)?.icon;
+      items.push({
+        key: 'category',
+        title: t('Category'),
+        node: (
+          <>
+            {emoji && <span aria-hidden="true">{emoji}</span>}
+            {categoryLabel(task.category)}
+          </>
+        ),
+      });
+    }
   }
-  if (view.showReminder && task.remindAt)
-    markers.push(
-      <Item key="remind" icon={<Bell className={icon} aria-hidden="true" />} title={t('Reminder set')}>
-        {task.remindAt}
-      </Item>,
-    );
-  if (view.showTimeOfDay && task.timeOfDay?.length)
-    markers.push(
-      <span key="parts" className="inline-flex items-center gap-0.5">
-        {task.timeOfDay.map((part) => {
-          const Icon = PART_ICON[part];
-          return <Icon key={part} className={icon} aria-label={partName(part)} />;
-        })}
-      </span>,
-    );
-  if (view.showCategory && task.category) {
-    const icon = view.categories.find((c) => c.name === task.category)?.icon;
-    markers.push(
-      <Item key="category" icon={icon ? <span aria-hidden="true">{icon}</span> : null} title={t('Category')}>
-        {categoryLabel(task.category)}
-      </Item>,
-    );
-  }
-  if (!numbers.length && !markers.length) return null;
+  if (!items.length) return null;
   const tinted = view.infoBar && !plain;
   return (
     <div
       data-habit-info={tinted ? 'bar' : 'line'}
       className={cn(
-        'flex min-w-0 items-center gap-x-2 overflow-hidden text-[10px] whitespace-nowrap',
-        tinted ? 'rounded-md px-1.5 py-0.5 text-foreground/85' : 'text-muted-foreground',
+        'flex min-w-0 flex-wrap items-center gap-x-1.5 overflow-hidden text-[10px] leading-4 whitespace-nowrap',
+        tinted ? 'h-5 rounded-md px-1.5 py-0.5 text-foreground/85' : 'h-4 text-muted-foreground',
         className,
       )}
       style={tinted ? { backgroundColor: `color-mix(in oklab, ${color} 20%, transparent)` } : undefined}
     >
-      {numbers}
-      {numbers.length > 0 && markers.length > 0 && (
-        <span aria-hidden="true" className="h-2.5 w-px shrink-0 bg-current opacity-30" />
-      )}
-      <span className={cn('flex min-w-0 items-center gap-x-2', numbers.length && 'ml-auto')}>
-        {markers}
-      </span>
+      {items.map((item, i) => (
+        <span
+          key={item.key}
+          title={item.title}
+          className={cn(
+            'inline-flex h-4 shrink-0 items-center gap-0.5 tabular-nums',
+            i > 0 && "before:pr-1 before:text-muted-foreground before:content-['·']",
+            item.className,
+          )}
+        >
+          <span className="sr-only">{item.title}: </span>
+          {item.node}
+        </span>
+      ))}
     </div>
   );
 }
 
-/** Skip and one-less buttons for the picked day. */
-function DayActions({ task, day, log }: { task: Task; day: string; log: (d: string, v: number) => void }) {
+/** Skip, one less and edit, behind one button so every layout has the same two controls. */
+function HabitMenu({
+  task,
+  day,
+  log,
+  onEdit,
+}: {
+  task: Task;
+  day: string;
+  log: (d: string, v: number) => void;
+  onEdit: () => void;
+}) {
+  const [open, setOpen] = useState(false);
   const goal = habitGoal(task);
   const value = task.log?.[day] ?? 0;
   const skipped = value === SKIPPED;
+  const item =
+    'flex h-7 w-full items-center gap-2 rounded-md px-2 text-left text-xs outline-none hover:bg-accent focus-visible:bg-accent [&_svg]:size-3.5 [&_svg]:text-muted-foreground';
+  const run = (action: () => void) => () => {
+    setOpen(false);
+    action();
+  };
   return (
-    <>
-      {value < goal && (
-        <IconButton
-          label={skipped ? t('Undo skip') : t('Skip this day')}
-          className={skipped ? 'text-foreground' : undefined}
-          onClick={() => log(day, skipped ? 0 : SKIPPED)}
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          data-habit-menu
+          aria-label={t('More for {0}', [task.title])}
+          title={t('More')}
+          className="shrink-0 text-muted-foreground"
+          onClick={(event) => event.stopPropagation()}
         >
-          <SkipForward className="size-3" />
-        </IconButton>
-      )}
-      {goal > 1 && value > 0 && (
-        <IconButton label={t('One less')} onClick={() => log(day, value - 1)}>
-          <Minus className="size-3" />
-        </IconButton>
-      )}
-    </>
+          <MoreHorizontal className="size-3.5" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" collisionPadding={8} className="w-44 p-1" role="menu">
+        {value < goal && (
+          <button type="button" role="menuitem" className={item} onClick={run(() => log(day, skipped ? 0 : SKIPPED))}>
+            <SkipForward aria-hidden="true" />
+            {skipped ? t('Undo skip') : t('Skip this day')}
+          </button>
+        )}
+        {goal > 1 && value > 0 && (
+          <button type="button" role="menuitem" className={item} onClick={run(() => log(day, value - 1))}>
+            <Minus aria-hidden="true" />
+            {t('One less')}
+          </button>
+        )}
+        <button type="button" role="menuitem" className={item} onClick={run(onEdit)}>
+          <Pencil aria-hidden="true" />
+          {t('Edit')}
+        </button>
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -353,40 +419,42 @@ interface CardProps {
   onEdit: () => void;
 }
 
+/** The name, which opens the editor. */
+function Title({ task, onEdit, clamp, children }: { task: Task; onEdit: () => void; clamp?: boolean; children?: ReactNode }) {
+  return (
+    <button
+      type="button"
+      data-habit-edit
+      className="min-w-0 flex-1 rounded-sm text-left"
+      title={t('Edit')}
+      onClick={onEdit}
+    >
+      <p className={cn('text-xs font-medium', clamp ? 'line-clamp-2 leading-tight' : 'truncate')}>
+        {task.title}
+      </p>
+      {children}
+    </button>
+  );
+}
+
 /** A habit with its day grid: full width in tiles, side by side in the grid layout. */
 export function HabitCard({ task, range, today, day, now, view, icons, act, onEdit }: CardProps) {
   const stats = habitStats(task, range, today);
   const compact = view.layout === 'grid';
   const log = (on: string, value: number) => act({ type: 'habitLog', id: task.id, day: on, value });
-  const check = <HabitCheck task={task} day={day} view={view} log={log} size={compact ? 'sm' : 'md'} />;
   return (
     <li data-task-id={task.id} data-habit-layout={view.layout} className="panel-card min-w-0 space-y-1.5 p-2">
-      <div className={cn('flex items-center gap-2', view.checkLeft && 'flex-row-reverse')}>
+      <div className={cn('flex items-center gap-1.5', view.checkLeft && 'flex-row-reverse')}>
         <TaskIcon icon={task.icon} icons={icons} className={compact ? 'size-6 text-base' : 'size-7 text-xl'} />
-        <button
-          type="button"
-          className={cn('min-w-0 flex-1 text-left', view.checkLeft && 'text-right')}
-          title={t('Edit')}
-          onClick={onEdit}
-        >
-          <p className="truncate text-xs font-medium" title={task.title}>
-            {task.title}
-          </p>
+        <Title task={task} onEdit={onEdit} clamp={compact}>
           {task.notes && !compact && (
             <p className="truncate text-[10px] text-muted-foreground">{task.notes}</p>
           )}
-        </button>
-        {!compact && (
-          <>
-            <IconButton label={t('Edit')} onClick={onEdit}>
-              <Pencil className="size-3" />
-            </IconButton>
-            <DayActions task={task} day={day} log={log} />
-          </>
-        )}
-        {check}
+        </Title>
+        <HabitMenu task={task} day={day} log={log} onEdit={onEdit} />
+        <HabitCheck task={task} day={day} view={view} log={log} size={compact ? 'sm' : 'md'} />
       </div>
-      <HabitInfo task={task} stats={stats} view={view} now={now} />
+      <HabitInfo task={task} stats={stats} view={view} now={now} compact={compact} />
       <HabitGrid
         task={task}
         range={range}
@@ -411,16 +479,13 @@ export function HabitRow({ task, range, today, day, now, view, icons, act, onEdi
     <li
       data-task-id={task.id}
       data-habit-layout="list"
-      className={cn('panel-card flex items-center gap-2 px-2 py-1.5', view.checkLeft && 'flex-row-reverse')}
+      className={cn('panel-card flex items-center gap-1.5 px-2 py-1.5', view.checkLeft && 'flex-row-reverse')}
     >
       <TaskIcon icon={task.icon} icons={icons} className="size-7 text-xl" />
-      <button type="button" className="min-w-0 flex-1 text-left" onClick={onEdit} title={t('Edit')}>
-        <p className="truncate text-xs font-medium" title={task.title}>
-          {task.title}
-        </p>
+      <Title task={task} onEdit={onEdit}>
         <HabitInfo task={task} stats={stats} view={view} now={now} plain className="mt-0.5" />
-      </button>
-      <DayActions task={task} day={day} log={log} />
+      </Title>
+      <HabitMenu task={task} day={day} log={log} onEdit={onEdit} />
       <HabitCheck task={task} day={day} view={view} log={log} />
     </li>
   );
@@ -449,7 +514,7 @@ export function DayPicker({
             role="radio"
             aria-checked={value === day}
             aria-label={day === today ? t('Today') : dateLabel(day, Date.now())}
-            className="flex h-9 min-w-0 flex-1 flex-col items-center justify-center rounded-md border text-[10px] leading-tight text-muted-foreground aria-checked:border-primary aria-checked:bg-primary/15 aria-checked:text-foreground"
+            className="flex h-9 min-w-0 flex-1 flex-col items-center justify-center rounded-md border border-transparent bg-muted text-[10px] leading-tight text-muted-foreground hover:text-foreground aria-checked:border-primary aria-checked:bg-primary/15 aria-checked:text-foreground"
             onClick={() => onChange(day)}
           >
             <span>{names[weekday]}</span>
@@ -461,35 +526,36 @@ export function DayPicker({
   );
 }
 
-/** How many of today's habits are done, as a ring. */
+/** How many of today's habits are done, as a small ring beside the count in the Habits tab. */
 export function ProgressRing({ done, total }: { done: number; total: number }) {
-  const r = 9;
+  const r = 8;
   const length = 2 * Math.PI * r;
   const share = total ? done / total : 0;
   return (
-    <span
-      className="relative inline-flex size-6 shrink-0 items-center justify-center"
-      title={t('{0} of {1} done today', [done, total])}
+    <svg
+      viewBox="0 0 24 24"
+      className="size-3 shrink-0 -rotate-90"
+      aria-hidden="true"
       data-habit-progress={`${done}/${total}`}
     >
-      <svg viewBox="0 0 24 24" className="absolute inset-0 -rotate-90" aria-hidden="true">
-        <circle cx="12" cy="12" r={r} fill="none" strokeWidth="3" className="stroke-muted" />
-        <circle
-          cx="12"
-          cy="12"
-          r={r}
-          fill="none"
-          strokeWidth="3"
-          strokeLinecap="round"
-          className={share >= 1 ? 'stroke-success' : 'stroke-primary'}
-          strokeDasharray={`${share * length} ${length}`}
-        />
-      </svg>
-      <span className="text-[8px] font-semibold tabular-nums">{done}</span>
-      <span className="sr-only">{t('{0} of {1} done today', [done, total])}</span>
-    </span>
+      <circle cx="12" cy="12" r={r} fill="none" strokeWidth="4" className="stroke-foreground/15" />
+      <circle
+        cx="12"
+        cy="12"
+        r={r}
+        fill="none"
+        strokeWidth="4"
+        strokeLinecap="round"
+        className={share >= 1 ? 'stroke-success' : 'stroke-primary'}
+        strokeDasharray={`${share * length} ${length}`}
+      />
+    </svg>
   );
 }
+
+/** The selected look of a segment, shared by every segmented control: the chips' mint outline. */
+export const SEGMENT_ON =
+  'border border-transparent aria-checked:border-primary/70 aria-checked:bg-primary/15 aria-checked:text-foreground aria-pressed:border-primary/70 aria-pressed:bg-primary/15 aria-pressed:text-foreground';
 
 function Toggle({
   label,
@@ -512,23 +578,33 @@ function Choice<T extends string>({
   value,
   items,
   onChange,
+  hideLabel,
 }: {
   label: string;
   value: T;
   items: readonly (readonly [T, string])[];
   onChange: (value: T) => void;
+  /** The label is only for screen readers, when the section title already says it. */
+  hideLabel?: boolean;
 }) {
   return (
     <div className="space-y-1 py-1">
-      <p className="text-[11px] text-muted-foreground">{label}</p>
-      <div className="flex flex-wrap gap-0.5 rounded-lg bg-muted p-0.5" role="radiogroup" aria-label={label}>
+      {!hideLabel && <p className="text-[11px] text-muted-foreground">{label}</p>}
+      <div
+        className="flex flex-wrap gap-0.5 rounded-lg border border-border bg-muted p-0.5"
+        role="radiogroup"
+        aria-label={label}
+      >
         {items.map(([id, name]) => (
           <button
             key={id}
             type="button"
             role="radio"
             aria-checked={value === id}
-            className="h-6 min-w-0 flex-auto truncate rounded-md px-1.5 text-[11px] text-muted-foreground aria-checked:bg-background aria-checked:text-foreground aria-checked:shadow-sm"
+            className={cn(
+              'h-6 min-w-0 flex-auto truncate rounded-md px-1.5 text-[11px] text-muted-foreground hover:text-foreground',
+              SEGMENT_ON,
+            )}
             onClick={() => onChange(id)}
           >
             {name}
@@ -548,7 +624,18 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /** Every setting of the Habits view; shown from the view's header and in Settings. */
-export function HabitViewOptions({ view, onError }: { view: HabitView; onError: (message: string) => void }) {
+export function HabitViewOptions({
+  view,
+  onError,
+  range,
+  onRange,
+}: {
+  view: HabitView;
+  onError: (message: string) => void;
+  /** How many days the grids show; offered when given. */
+  range?: HabitRange;
+  onRange?: (range: HabitRange) => void;
+}) {
   const set = (patch: Partial<HabitView>) =>
     void setHabitView(patch).catch(() => onError(t('Could not change Tasks. Please try again.')));
   const [newCategory, setNewCategory] = useState('');
@@ -565,11 +652,22 @@ export function HabitViewOptions({ view, onError }: { view: HabitView; onError: 
     <div className="space-y-2" data-habit-options>
       <Section title={t('Layout')}>
         <Choice
-          label={t('Habits on the screen')}
+          label={t('Layout')}
+          hideLabel
           value={view.layout}
           onChange={(layout) => set({ layout })}
           items={(['tile', 'grid', 'list'] as const).map((id) => [id, layoutName(id)] as const)}
         />
+        {range !== undefined && onRange && (
+          <Choice
+            label={t('Period')}
+            value={String(range)}
+            onChange={(value) => onRange(Number(value) as HabitRange)}
+            items={HABIT_RANGES.map(
+              (days) => [String(days), days === 365 ? t('1 year') : t('{0} days', [days])] as const,
+            )}
+          />
+        )}
         <Choice
           label={t('Tick button')}
           value={view.check}
@@ -582,13 +680,16 @@ export function HabitViewOptions({ view, onError }: { view: HabitView; onError: 
         />
         <Toggle label={t('Tick button on the left')} checked={view.checkLeft} onChange={(checkLeft) => set({ checkLeft })} />
         <Toggle label={t('Today’s progress ring')} checked={view.progressRing} onChange={(progressRing) => set({ progressRing })} />
-        <Toggle label={t('Row of days to mark earlier days')} checked={view.dayPicker} onChange={(dayPicker) => set({ dayPicker })} />
+        <Toggle label={t('Show the past week to tick earlier days')} checked={view.dayPicker} onChange={(dayPicker) => set({ dayPicker })} />
       </Section>
       <Section title={t('Day grid')}>
         <Toggle label={t('Weekday labels')} checked={view.dayLabels} onChange={(dayLabels) => set({ dayLabels })} />
         <Toggle label={t('Month labels')} checked={view.monthLabels} onChange={(monthLabels) => set({ monthLabels })} />
-        <Toggle label={t('Faint squares before the start')} checked={view.beforeStart} onChange={(beforeStart) => set({ beforeStart })} />
-        <Toggle label={t('Numbers beside a short grid')} checked={view.sideStats} onChange={(sideStats) => set({ sideStats })} />
+        <Toggle label={t('Show days before the habit began')} checked={view.beforeStart} onChange={(beforeStart) => set({ beforeStart })} />
+        <Toggle label={t('Stats beside a short grid')} checked={view.sideStats} onChange={(sideStats) => set({ sideStats })} />
+        <p className="pt-0.5 text-[10px] leading-snug text-muted-foreground">
+          {t('Click a square to mark that day. Right-click to skip it without breaking the streak.')}
+        </p>
       </Section>
       <Section title={t('Info bar')}>
         <Toggle label={t('Tinted bar in the habit’s colour')} checked={view.infoBar} onChange={(infoBar) => set({ infoBar })} />
@@ -596,14 +697,11 @@ export function HabitViewOptions({ view, onError }: { view: HabitView; onError: 
         <Toggle label={t('Reminder')} checked={view.showReminder} onChange={(showReminder) => set({ showReminder })} />
         <Toggle label={t('Part of the day')} checked={view.showTimeOfDay} onChange={(showTimeOfDay) => set({ showTimeOfDay })} />
         <Toggle label={t('Category')} checked={view.showCategory} onChange={(showCategory) => set({ showCategory })} />
-        <p className="pt-0.5 text-[10px] leading-snug text-muted-foreground">
-          {t('Streak, total and last done are chosen for each habit in its editor.')}
-        </p>
       </Section>
       <Section title={t('Above the habits')}>
         <Toggle label={t('Search')} checked={view.showSearch} onChange={(showSearch) => set({ showSearch })} />
-        <Toggle label={t('Sorting')} checked={view.showSort} onChange={(showSort) => set({ showSort })} />
-        <Toggle label={t('Schedule filter')} checked={view.showFilter} onChange={(showFilter) => set({ showFilter })} />
+        <Toggle label={t('Sort')} checked={view.showSort} onChange={(showSort) => set({ showSort })} />
+        <Toggle label={t('Filter')} checked={view.showFilter} onChange={(showFilter) => set({ showFilter })} />
         <Toggle label={t('Category filters')} checked={view.showCategories} onChange={(showCategories) => set({ showCategories })} />
         <Choice
           label={t('Order')}

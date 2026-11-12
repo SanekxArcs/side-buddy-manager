@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.54 — 2026-11-12
+
+- **Cleaner habits:** each habit shows its icon, its title (click it to edit), a **⋯** menu (*Skip this day*, *One less*, *Edit*) and the tick button, always last and the same size. The pencil, skip and minus buttons are gone.
+- **Info bar never cut mid-word:** items sit in one line separated by dots, and whatever doesn't fit is hidden whole. Weekly and monthly goals read “1 of 3 this week”. The part of the day and the category are hidden when the habits are already grouped by them.
+- **Simpler header:** the layout and the period moved into the view options. The Habits tab shows today's progress as “◔ 2/6”. With no habits, a short welcome with a *New habit* button replaces the empty grid.
+- **View options:** shorter, plainer labels, a clear highlight on the chosen layout, period and tick style, and the panel fits the screen and scrolls.
+- **Habit editor:** one *Icon* button for emoji, a picture or none. *Save* and *Cancel* stay pinned at the bottom. *Project* and *Notes* moved under *More options*. *Any time* is now a part-of-the-day chip, chosen chips show a check, and the countdown is a switch.
+- The category chips fade at the edge when more are hidden, and the grid shows two columns in a narrow panel.
+
 ## 0.8.53 — 2026-11-12
 
 - **Three habit layouts:** *Tiles* (one habit per row with its full day grid), *Grid* (compact cards side by side, showing as many recent weeks as fit) and *List* (one line per habit, no grid). The button beside *Period* switches between them.
