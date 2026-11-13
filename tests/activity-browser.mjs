@@ -155,10 +155,7 @@ try {
   await panel.locator('details summary').first().click();
 
   await panel
-    .getByRole('link', {
-      name: 'https://tracker.test/client/a?complete=query#details',
-      exact: true,
-    })
+    .getByText('https://tracker.test/client/a?complete=query#details', { exact: true })
     .waitFor();
   // Seed older history to verify calendar selection, aggregation and long URLs without clock changes.
   const oldDay = '2026-09-01',
@@ -218,7 +215,7 @@ try {
   );
   await panel.locator('details summary').filter({ hasText: 'client.example.com' }).click();
 
-  await panel.getByRole('link', { name: longUrl, exact: true }).waitFor();
+  await panel.getByText(longUrl, { exact: true }).waitFor();
   assert.match(
     await panel.locator('strong').filter({ hasText: 'Total active time' }).innerText(),
     /1h 30m/,

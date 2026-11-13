@@ -536,7 +536,7 @@ function Rules({ rules, act, busy }: { rules: ActivityRule[]; act: Action; busy:
         </div>
       )}
       <form
-        className="space-y-2 border-t pt-3"
+        className="space-y-2"
         aria-labelledby={`${id}-title`}
         onSubmit={async (e) => {
           e.preventDefault();
@@ -616,24 +616,37 @@ function Rules({ rules, act, busy }: { rules: ActivityRule[]; act: Action; busy:
     </section>
   );
 }
+// The title is the link, as in Timeline; the address under it is plain text.
+function TitleLink({ url, title }: { url: string; title: string }) {
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noreferrer"
+      title={title || url}
+      className="min-w-0 flex-1 truncate text-[11px] hover:underline"
+    >
+      {title || url}
+    </a>
+  );
+}
 function TrackedURL({ url }: { url: string }) {
   const [expanded, setExpanded] = useState(false);
   return (
     <div className="min-w-0">
-      <a
-        href={url}
-        target="_blank"
-        rel="noreferrer"
+      <p
         title={url}
         className={cn(
-          'block text-[10px] break-all text-muted-foreground hover:text-primary hover:underline',
+          'text-[10px] break-all text-muted-foreground',
           url.length > 130 && !expanded && 'line-clamp-2',
         )}
       >
         {url}
-      </a>
+      </p>
       {url.length > 130 && (
         <button
+          type="button"
+          aria-expanded={expanded}
           className="mt-0.5 text-[10px] text-muted-foreground hover:text-foreground"
           onClick={() => setExpanded(!expanded)}
         >
@@ -739,7 +752,7 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
       key={id}
       size="xs"
       variant="ghost"
-      className="pill-tab shrink-0"
+      className="pill-tab shrink-0 focus-visible:-outline-offset-2"
       aria-pressed={active === id}
       onClick={() => {
         if (id === 'rules' || id === 'options') setPanel(panel === id ? null : id);
@@ -810,7 +823,7 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                 <Button
                   variant="ghost"
                   size="xs"
-                  className="font-normal text-muted-foreground hover:text-foreground"
+                  className="ml-auto font-normal text-muted-foreground hover:text-foreground"
                   disabled={busy}
                   onClick={() => setDay(today)}
                 >
@@ -957,58 +970,75 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                   {compactActivity(rows)
                     .reverse()
                     .slice(0, limit)
-                    .map((group) => (
-                      <details key={group[0]!.id} className="group/row min-w-0">
-                        <summary className={cn(SUMMARY, 'block px-2.5 py-1.5 text-xs')}>
-                          <span className="flex min-w-0 items-center gap-1.5">
-                            <Chevron />
-                            <span className="min-w-0 flex-1 truncate">
-                              <span className="font-medium">{group[0]!.domain}</span>
-                              {group.length > 1 && (
+                    .map((group) =>
+                      group.length === 1 ? (
+                        // One visit has nothing to expand: it reads like a Timeline row.
+                        <article
+                          key={group[0]!.id}
+                          className="min-w-0 space-y-0.5 py-1.5 pr-2.5 pl-[28px] text-xs"
+                        >
+                          <div className="flex items-baseline justify-between gap-2">
+                            <a
+                              href={group[0]!.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              title={group[0]!.url}
+                              className="min-w-0 flex-1 truncate font-medium hover:underline"
+                            >
+                              {group[0]!.domain}
+                            </a>
+                            <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
+                              {formatActivity(group[0]!.end - group[0]!.start)}
+                            </span>
+                          </div>
+                          <p
+                            className="truncate text-[10px] text-muted-foreground tabular-nums"
+                            title={group[0]!.title}
+                          >
+                            {span(group[0]!.start, group[0]!.end)} · {group[0]!.title}
+                          </p>
+                        </article>
+                      ) : (
+                        <details key={group[0]!.id} className="group/row min-w-0">
+                          <summary className={cn(SUMMARY, 'block px-2.5 py-1.5 text-xs')}>
+                            <span className="flex min-w-0 items-center gap-1.5">
+                              <Chevron />
+                              <span className="min-w-0 flex-1 truncate">
+                                <span className="font-medium">{group[0]!.domain}</span>
                                 <span className="text-muted-foreground">
                                   {' '}
                                   · {visits(group.length)}
                                 </span>
-                              )}
+                              </span>
+                              <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
+                                {formatActivity(group.reduce((sum, r) => sum + r.end - r.start, 0))}
+                              </span>
                             </span>
-                            <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
-                              {formatActivity(group.reduce((sum, r) => sum + r.end - r.start, 0))}
+                            <span className="mt-0.5 ml-[18px] block text-[10px] text-muted-foreground tabular-nums">
+                              {span(group[0]!.start, group.at(-1)!.end)}
                             </span>
-                          </span>
-                          <span className="mt-0.5 ml-[18px] block text-[10px] text-muted-foreground tabular-nums">
-                            {span(group[0]!.start, group.at(-1)!.end)}
-                          </span>
-                        </summary>
-                        <div className="border-t">
-                          <div className="ml-[28px] divide-y">
-                            {/* One visit: the row above already has its time, so only say what it was. */}
-                            {group.map((r) => (
-                              <article key={r.id} className="min-w-0 space-y-0.5 py-1.5 pr-2.5">
-                                <div className="flex items-baseline justify-between gap-2">
-                                  <p
-                                    className="min-w-0 flex-1 truncate text-[11px]"
-                                    title={r.title}
-                                  >
-                                    {r.title}
-                                  </p>
-                                  {group.length > 1 && (
+                          </summary>
+                          <div className="border-t">
+                            <div className="ml-[28px] divide-y">
+                              {group.map((r) => (
+                                <article key={r.id} className="min-w-0 space-y-0.5 py-1.5 pr-2.5">
+                                  <div className="flex items-baseline justify-between gap-2">
+                                    <TitleLink url={r.url} title={r.title} />
                                     <span className="shrink-0 text-[10px] text-muted-foreground tabular-nums">
                                       {formatActivity(r.end - r.start)}
                                     </span>
-                                  )}
-                                </div>
-                                <TrackedURL url={r.url} />
-                                {group.length > 1 && (
+                                  </div>
+                                  <TrackedURL url={r.url} />
                                   <p className="text-[10px] text-muted-foreground tabular-nums">
                                     {span(r.start, r.end)}
                                   </p>
-                                )}
-                              </article>
-                            ))}
+                                </article>
+                              ))}
+                            </div>
                           </div>
-                        </div>
-                      </details>
-                    ))}
+                        </details>
+                      ),
+                    )}
                 </div>
               ) : view === 'timeline' ? (
                 <div className="divide-y overflow-hidden rounded-lg border">
@@ -1016,7 +1046,7 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                     .reverse()
                     .slice(0, limit)
                     .map((r) => (
-                      <article key={r.id} className="min-w-0 space-y-0.5 py-1.5 pr-2.5 pl-[28px]">
+                      <article key={r.id} className="min-w-0 space-y-0.5 px-2.5 py-1.5">
                         <div className="flex items-baseline justify-between gap-2">
                           <a
                             href={r.url}
@@ -1073,9 +1103,7 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                           {g.links.slice(0, limit).map((l) => (
                             <article key={l.url} className="min-w-0 space-y-0.5 py-1.5 pr-2.5">
                               <div className="flex items-baseline justify-between gap-2">
-                                <p className="min-w-0 flex-1 truncate text-[11px]" title={l.title}>
-                                  {l.title}
-                                </p>
+                                <TitleLink url={l.url} title={l.title} />
                                 {g.links.length > 1 && (
                                   <span className="shrink-0 text-[10px] text-muted-foreground tabular-nums">
                                     {formatActivity(l.ms)}
@@ -1148,7 +1176,7 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                       variant="ghost"
                       size="xs"
                       id="tracker-delete-day"
-                      className="ml-auto font-normal text-destructive"
+                      className="ml-auto font-normal text-muted-foreground hover:text-destructive focus-visible:text-destructive"
                       disabled={busy}
                       onClick={() => setConfirmDay(true)}
                     >
@@ -1164,9 +1192,11 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                   {copyStatus}
                 </p>
               </div>
-              <section aria-label={t('AI activity summary')} className="space-y-2 border-t pt-3">
+              <section aria-labelledby="tracker-recap-title" className="space-y-2 border-t pt-3">
                 <div className="flex min-w-0 items-center justify-between gap-2">
-                  <h3 className={HEADING}>{t('Day recap')}</h3>
+                  <h3 id="tracker-recap-title" className={HEADING}>
+                    {t('Day recap')}
+                  </h3>
                   <div className="flex shrink-0 items-center gap-1">
                     <Button
                       variant="outline"
@@ -1284,7 +1314,12 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                         </ul>
                       </div>
                     )}
-                    <p className="flex flex-wrap items-center gap-x-1.5 text-[10px] text-muted-foreground">
+                    <p
+                      className={cn(
+                        'flex flex-wrap items-center gap-x-1.5 text-[10px] text-muted-foreground',
+                        recapPreview && 'hidden',
+                      )}
+                    >
                       {/* Only an out-of-date recap needs a time; a current one covers the day. */}
                       {!data.summary.inputThrough ? (
                         <>

@@ -1,5 +1,9 @@
 # Changelog
 
+- Tracker: a Compact site with one visit is a plain row (site, time, title) with nothing to expand. In Links and Compact the page title is the link, as in Timeline.
+- Timeline rows use the same inset as every other list. "Delete day…" is quiet until hovered or focused.
+- Map: "In the background" and Paths rows share the list inset, the active path is announced, and focused nodes get a heavier ring.
+
 - Tracker: the view switcher stays in the same place when Rules or Options opens, and it scrolls instead of wrapping when labels are long.
 - Expanding a site with one visit or link no longer repeats its time. All lists share one inset and one text column.
 - Every delete confirm looks the same and starts on Cancel, and focus returns to where you were. "Delete all activity" is a row in Options → Data.

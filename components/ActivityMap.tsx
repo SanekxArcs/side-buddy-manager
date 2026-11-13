@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Expand,
-  Headphones,
   Minimize2,
   Pause,
   Play,
@@ -377,7 +376,7 @@ export function ActivityMap({
                       : t('{0}: {1} focused', [n.id, formatActivity(live.ms)])
                   }
                   aria-pressed={selected === n.id}
-                  className="cursor-pointer outline-none transition-opacity duration-300 [&:focus-visible>circle.ring]:stroke-[var(--ring)]"
+                  className="cursor-pointer outline-none transition-opacity duration-300 [&:focus-visible>circle.ring]:stroke-[var(--ring)] [&:focus-visible>circle.ring]:[stroke-width:2]"
                   opacity={!on ? 0.08 : near ? 1 : 0.3}
                   transform={`translate(${p.x},${p.y})`}
                   onPointerUp={(e) => {
@@ -542,7 +541,6 @@ export function ActivityMap({
       {background.length > 0 && (
         <section className="space-y-1.5 text-[11px]">
           <h3 className="flex items-center gap-1.5 text-sm font-semibold">
-            <Headphones aria-hidden className="size-3.5 text-warning" />
             {t('In the background')}
             {/* With one site the row already says it; the total only helps with several. */}
             {background.length > 1 && (
@@ -556,7 +554,7 @@ export function ActivityMap({
           </p>
           <div className="divide-y rounded-lg border">
             {background.slice(0, 6).map((b) => (
-              <p key={b.domain} className="flex items-center gap-2 px-2 py-1.5">
+              <p key={b.domain} className="flex items-center gap-2 px-2.5 py-1.5">
                 <img src={favicon(b.url, b.domain)} alt="" className="size-3.5 shrink-0" />
                 <span className="min-w-0 flex-1 truncate">{b.domain}</span>
                 <span className="shrink-0 tabular-nums text-muted-foreground">
@@ -570,15 +568,20 @@ export function ActivityMap({
         </section>
       )}
       {runs.length > 0 && (
-        <section className="space-y-1.5" aria-label={t('Paths')}>
-          <h3 className="text-sm font-semibold">{t('Paths')}</h3>
+        <section className="space-y-1.5" aria-labelledby="tracker-paths-title">
+          <h3 id="tracker-paths-title" className="text-sm font-semibold">
+            {t('Paths')}
+          </h3>
           <div className="divide-y overflow-hidden rounded-lg border">
             {runs.map((run) => (
               <button
                 key={run.first}
                 type="button"
+                aria-current={
+                  step !== undefined && step >= run.first && step <= run.last ? 'step' : undefined
+                }
                 className={cn(
-                  'flex w-full min-w-0 items-start gap-2 px-2 py-1.5 text-left text-[11px] hover:bg-muted/40 focus-visible:-outline-offset-2',
+                  'flex w-full min-w-0 items-start gap-2 px-2.5 py-1.5 text-left text-[11px] hover:bg-muted/40 focus-visible:-outline-offset-2',
                   step !== undefined && step >= run.first && step <= run.last && 'bg-primary/10',
                 )}
                 onClick={() => {
