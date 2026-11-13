@@ -2073,7 +2073,7 @@ export default function TabPanel() {
                     animate={{ opacity: 1, y: 0 }}
                   >
                     <KeyboardTree
-                      className="tree px-1.5"
+                      className="tree px-2"
                       role="tree"
                       data-selecting={multi || undefined}
                       aria-describedby="tree-keyboard-help"

@@ -1,7 +1,7 @@
 import { t, errorText, readLanguage } from '../lib/i18n';
 import { HomeEditor } from './HomeEditor';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { RotateCcw, Trash2, X, Upload } from 'lucide-react';
+import { Eraser, RotateCcw, X, Upload } from 'lucide-react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Switch } from './ui/switch';
@@ -150,27 +150,32 @@ export function HomeFields({
   /** Going back to and updating the saved address, shown with Forget. */
   actions?: ReactNode;
 }) {
-  // While the tab is at its saved address, the header already shows it.
+  // While the tab is at its saved address, the section says so instead of repeating it.
   const same = !!n.home && n.home.url === n.url;
   return (
     <>
-      <p className={n.home ? 'menu-note truncate' : 'menu-note'} title={n.home?.url} hidden={same}>
-        {n.home
-          ? n.home.url
-          : t(
-              'A saved address survives closing this tab or its Chrome group, and the tab can return to it.',
-            )}
+      <p className={n.home ? 'menu-note truncate' : 'menu-note'} title={n.home?.url}>
+        {same
+          ? t('At saved address')
+          : n.home
+            ? n.home.url
+            : t(
+                'A saved address survives closing this tab or its Chrome group, and the tab can return to it.',
+              )}
       </p>
-      {actions}
       {n.home && (
-        <button
-          type="button"
-          className="menu-action menu-action-destructive"
-          onClick={() => void run({ type: 'forgetPlace', id: n.id })}
-        >
-          <Trash2 />
-          {t('Forget saved address')}
-        </button>
+        // Actions keep the menu's one rhythm: 28px rows, 4px apart.
+        <div className="flex flex-col gap-1">
+          {actions}
+          <button
+            type="button"
+            className="menu-action menu-action-destructive"
+            onClick={() => void run({ type: 'forgetPlace', id: n.id })}
+          >
+            <Eraser />
+            {t('Forget saved address')}
+          </button>
+        </div>
       )}
       <HomeEditor key={`${n.id}:${n.home?.at}`} node={n} run={run} />
     </>

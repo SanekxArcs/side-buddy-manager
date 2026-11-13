@@ -633,12 +633,14 @@ export function ItemDetails({
                 actions={
                   n.home && (
                     <>
-                      <MenuAction
-                        icon={<Home />}
-                        disabled={busy}
-                        label={t('Go to saved address')}
-                        onClick={() => void run({ type: 'returnHome', id: n.id })}
-                      />
+                      {n.home.url !== n.url && (
+                        <MenuAction
+                          icon={<Home />}
+                          disabled={busy}
+                          label={t('Go to saved address')}
+                          onClick={() => void run({ type: 'returnHome', id: n.id })}
+                        />
+                      )}
                       <MenuAction
                         icon={<HousePlus />}
                         disabled={busy}

@@ -1,5 +1,9 @@
 # Changelog
 
+- Item menu: when the tab is already at its saved address, the section says "At saved address" and hides "Go to saved address", which would do nothing there.
+- Item menu: the saved-address actions sit on one 4px rhythm, and Forget uses an eraser icon.
+- Tabs tree: row highlights start 8px from the panel edge, in line with the cards above them.
+
 - Pinned grid, edit mode: each tile has one dashed outline, the same size as empty cells.
 - Item menu: everything about the saved address (go to, update, forget) is in its section; the footer fade appears only while the menu scrolls.
 - Header: sound controls grow to the left, so pause stays under the pointer; volume bars line up with the tab icons.

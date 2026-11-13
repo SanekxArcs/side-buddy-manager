@@ -83,8 +83,11 @@ try {
   // ---- The menu of an open pinned tab ----
   await tile(pinnedId).locator('button[data-drag-surface]').click({ button: 'right' });
   await menu.waitFor();
-  for (const name of ['Unpin', 'Duplicate', 'Update address', 'Go to saved address'])
+  for (const name of ['Unpin', 'Duplicate', 'Update address'])
     await menu.getByRole('button', { name, exact: true }).waitFor();
+  // At its saved address the section says so instead of offering a no-op.
+  await menu.getByText('At saved address', { exact: true }).waitFor();
+  assert.equal(await menu.getByRole('button', { name: 'Go to saved address' }).count(), 0);
   for (const name of ['Keep open', 'Never sleep', 'Automatic routing'])
     await menu.getByRole('switch', { name, exact: true }).waitFor();
   const star = menu.getByRole('switch', { name: 'Favorite', exact: true });
