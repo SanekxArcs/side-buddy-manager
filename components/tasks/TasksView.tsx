@@ -34,13 +34,7 @@ import {
   todayProgress,
   type DayPart,
 } from '../../core/habit-view';
-import {
-  setHabitView,
-  taskRequest,
-  useHabitView,
-  useNow,
-  useTaskStore,
-} from '../../lib/use-tasks';
+import { setHabitView, taskRequest, useHabitView, useNow, useTaskStore } from '../../lib/use-tasks';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { useTaskIcons } from '../../lib/task-icons';
 import { CompactSelect, IconButton } from '../CompactControls';
@@ -89,9 +83,7 @@ export const dueClass = (state: DueState) =>
     ? 'bg-destructive/15 text-destructive-text'
     : state === 'today'
       ? 'bg-warning/15 text-warning-text'
-      : state === 'soon'
-        ? 'bg-warning/10 text-warning-text'
-        : 'bg-muted text-muted-foreground';
+      : 'bg-muted text-muted-foreground';
 
 /** Which ends of a sideways strip have more to scroll to. */
 function useEdgeFade<T extends HTMLElement>(deps: unknown[]) {
@@ -216,12 +208,18 @@ function TaskRow({
             {task.due && (
               <span
                 data-due={state}
-                className={cn('rounded px-1 py-px font-medium tabular-nums', dueClass(state))}
+                className={cn(
+                  'inline-flex items-center gap-0.5 rounded px-1 py-px font-medium tabular-nums',
+                  dueClass(state),
+                )}
               >
                 {dueLabel(task, now)}
+                {task.remind !== undefined && !task.alarm && !task.doneAt && (
+                  <Bell className="size-2.5" aria-label={t('Reminder set')} />
+                )}
               </span>
             )}
-            {task.alarm && !task.doneAt ? (
+            {task.alarm && !task.doneAt && (
               <span
                 className="inline-flex items-center gap-0.5 tabular-nums"
                 title={t('Reminder set')}
@@ -230,10 +228,6 @@ function TaskRow({
                 <Bell className="size-2.5" aria-hidden="true" />
                 {alarmLabel(task.alarm, now)}
               </span>
-            ) : (
-              task.remind !== undefined &&
-              task.due &&
-              !task.doneAt && <Bell className="size-2.5" aria-label={t('Reminder set')} />
             )}
             {task.repeat && (
               <span className="inline-flex items-center gap-0.5" title={repeatLabel(task.repeat)}>
@@ -241,7 +235,7 @@ function TaskRow({
                 {repeatLabel(task.repeat)}
               </span>
             )}
-            {task.priority && !task.doneAt && (
+            {!!task.priority && task.priority >= 3 && !task.doneAt && (
               <span style={{ color: PRIORITY_COLOR[task.priority] }}>
                 {priorityName(task.priority)}
               </span>
@@ -408,7 +402,7 @@ export function TasksView({
         <div className="flex items-center gap-0.5 rounded-lg bg-muted p-0.5" role="tablist">
           {(
             [
-              ['tasks', t('Tasks'), open > 0 ? String(open) : ''],
+              ['tasks', t('Tasks'), ''],
               ['habits', t('Habits'), progress.total ? `${progress.done}/${progress.total}` : ''],
             ] as const
           ).map(([value, name, count]) => (
@@ -425,7 +419,9 @@ export function TasksView({
               className="relative isolate flex h-6 items-center gap-1 rounded-md px-2 text-[11px] whitespace-nowrap text-muted-foreground aria-selected:text-foreground"
               onClick={() => setMode(value)}
             >
-              {mode === value && <Pill id="tasks-mode" className="bg-primary/15 ring-1 ring-primary/70 ring-inset" />}
+              {mode === value && (
+                <Pill id="tasks-mode" className="bg-primary/15 ring-1 ring-primary/70 ring-inset" />
+              )}
               {name}
               {value === 'habits' && view.progressRing && progress.total > 0 && (
                 <ProgressRing done={progress.done} total={progress.total} />
@@ -483,7 +479,10 @@ export function TasksView({
             </Popover>
           </>
         )}
-        <IconButton label={mode === 'habits' ? t('Dictate a task or habit') : t('Dictate a task')} onClick={() => setVoice(true)}>
+        <IconButton
+          label={mode === 'habits' ? t('Dictate a task or habit') : t('Dictate a task')}
+          onClick={() => setVoice(true)}
+        >
           <Mic className="size-3.5" />
         </IconButton>
         {/* With no habits yet, the empty state's button is the one way to add. */}
@@ -552,7 +551,7 @@ export function TasksView({
                         className={cn('size-3 transition-transform', !isClosed && 'rotate-90')}
                       />
                       {groupName(group)}
-                      <span className="font-normal tabular-nums opacity-70">{list.length}</span>
+                      <span className="font-normal tabular-nums">{list.length}</span>
                     </button>
                     {group === 'done' && !isClosed && (
                       <Button
@@ -586,7 +585,10 @@ export function TasksView({
             })}
           </>
         ) : habits.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 px-6 py-12 text-center" data-habits-empty>
+          <div
+            className="flex flex-col items-center gap-2 px-6 py-12 text-center"
+            data-habits-empty
+          >
             <p className="text-sm font-medium">{t('No habits yet')}</p>
             <p className="text-[11px] leading-relaxed text-balance text-muted-foreground">
               {t('Add something you want to do regularly, and tick it off day by day.')}
@@ -699,9 +701,7 @@ export function TasksView({
                 {view.group !== 'none' && (
                   <h3 className="px-1.5 pb-1 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
                     {sectionName(section.key)}
-                    <span className="pl-1 font-normal tabular-nums opacity-70">
-                      {section.habits.length}
-                    </span>
+                    <span className="pl-1 font-normal tabular-nums">{section.habits.length}</span>
                   </h3>
                 )}
                 <ul

@@ -240,7 +240,7 @@ export function TaskEditor({
         maxLength={5000}
         rows={3}
         aria-label={t('Notes')}
-        className="block w-full resize-y rounded-md border bg-transparent p-2 text-xs text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
+        className="block w-full resize-y rounded-md border bg-transparent px-2.5 py-2 text-xs font-normal text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
         onChange={(event) => setNotes(event.target.value)}
       />
     </label>
@@ -282,7 +282,11 @@ export function TaskEditor({
                   title={t('Icon')}
                 >
                   {icon ? (
-                    <TaskIcon icon={icon} icons={{ ...icons, ...fresh }} className="size-7 text-lg" />
+                    <TaskIcon
+                      icon={icon}
+                      icons={{ ...icons, ...fresh }}
+                      className="size-7 text-lg"
+                    />
                   ) : (
                     <Smile className="size-4 text-muted-foreground" />
                   )}
@@ -385,7 +389,23 @@ export function TaskEditor({
             <>
               <div className="flex gap-2">
                 <label className={cn(label, 'min-w-0 flex-1')}>
-                  {t('Deadline')}
+                  <span className="flex h-4 items-center justify-between gap-1">
+                    {t('Deadline')}
+                    {due && (
+                      <button
+                        type="button"
+                        aria-label={t('Clear deadline')}
+                        className="-my-1 -mr-1 rounded px-1 py-1 text-[10px] leading-none font-normal text-muted-foreground hover:text-foreground"
+                        onClick={(event) => {
+                          event.preventDefault();
+                          setDue('');
+                          setDueTime('');
+                        }}
+                      >
+                        {t('Clear')}
+                      </button>
+                    )}
+                  </span>
                   <Input
                     type="date"
                     value={due}
@@ -394,7 +414,7 @@ export function TaskEditor({
                   />
                 </label>
                 <label className={cn(label, timeWidth)}>
-                  {t('Time')}
+                  <span className="flex h-4 items-center">{t('Time')}</span>
                   <Input
                     type="time"
                     value={dueTime}
@@ -404,20 +424,6 @@ export function TaskEditor({
                   />
                 </label>
               </div>
-              {due && (
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="ghost"
-                  className="-mt-1 h-5 px-1 text-[10px] text-muted-foreground"
-                  onClick={() => {
-                    setDue('');
-                    setDueTime('');
-                  }}
-                >
-                  {t('Clear deadline')}
-                </Button>
-              )}
               <div className="flex gap-2">
                 <label className={cn(label, 'min-w-0 flex-1')}>
                   {t('Reminder')}
@@ -548,7 +554,6 @@ export function TaskEditor({
               </label>
             </>
           )}
-          {!habit && colourField}
           {!habit && notesField}
           {links.length > 0 && (
             <div className={label}>
@@ -587,7 +592,10 @@ export function TaskEditor({
                 type="button"
                 size="sm"
                 variant={confirmDelete ? 'destructive' : 'ghost'}
-                className={cn('-ml-2.5 h-7 gap-1 text-xs', !confirmDelete && 'text-muted-foreground hover:text-destructive')}
+                className={cn(
+                  '-ml-2.5 h-7 gap-1 text-xs',
+                  !confirmDelete && 'text-muted-foreground hover:text-destructive',
+                )}
                 disabled={busy}
                 onClick={() => {
                   if (!confirmDelete) return setConfirmDelete(true);

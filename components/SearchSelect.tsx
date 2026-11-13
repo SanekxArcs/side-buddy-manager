@@ -63,7 +63,7 @@ export function SearchSelect({
           aria-haspopup="listbox"
           disabled={disabled}
           className={cn(
-            'flex h-7 max-w-full min-w-0 items-center gap-1.5 rounded-md border border-input bg-transparent px-2 text-xs font-normal text-foreground transition-[color,box-shadow,background-color] duration-150 outline-none hover:bg-card focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/15 dark:hover:bg-input/30',
+            'flex h-7 max-w-full min-w-0 items-center gap-1.5 rounded-md border border-input bg-transparent px-2.5 text-xs font-normal text-foreground transition-[color,box-shadow,background-color] duration-150 outline-none hover:bg-card focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/15 dark:hover:bg-input/30',
             className,
           )}
         >

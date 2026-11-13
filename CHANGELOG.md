@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.62 — 2026-11-13
+
+- **Task editor:** typed values (dates, times, notes) are regular weight, so they no longer look like labels, and every field's text starts at the same inset. The *Colour* field is gone from tasks because it had no effect. *Clear* now sits on the *Deadline* label row, so the form no longer jumps when you set a date.
+- **Task list:** the bell for a reminder sits inside the deadline chip. Only *High* and *Urgent* are spelled out, because the check ring already shows the priority. Only today's tasks get an amber chip; later dates are neutral. The *Tasks* tab no longer shows a count, since each group counts itself.
+- **Dictate a task:** what was understood (deadline, reminder, priority) appears right under the task name, styled like a task row. A missing project fits on one line with a *Create project* button. The footer matches the task editor's and has a labelled *Say it again* button.
+- **Tasks in the tabs view:** the card's heading matches *Pinned tabs* and has an arrow that opens the Tasks view. *Show more* sits under the tasks it reveals. Titles share one left edge, and the gaps above and below the card are even.
+
 ## 0.8.61 — 2026-11-13
 
 - **Drop-down menus:** when you move through the options with the arrow keys, the highlighted one now has the same focus outline as other controls. In the AMOLED theme you could barely see it before.

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Check, ListTodo, Plus } from 'lucide-react';
+import { Check, ChevronRight, Plus } from 'lucide-react';
 import { errorOf, t } from '../../lib/i18n';
 import { cn } from '../../lib/utils';
 import { type PanelState } from '../../core/model';
@@ -13,8 +13,6 @@ import {
   type Task,
 } from '../../core/tasks';
 import { taskRequest, useNow, useTaskStore } from '../../lib/use-tasks';
-import { useTaskIcons } from '../../lib/task-icons';
-import { TaskIcon } from './TaskIcon';
 import { dueClass, TaskCheck } from './TasksView';
 import { dueLabel, taskColor } from './format';
 
@@ -90,7 +88,6 @@ export function TaskStrip({
   const store = useTaskStore();
   const now = useNow();
   const today = dayKey(now);
-  const icons = useTaskIcons(store.tasks);
   const inWorkspace = useMemo(() => {
     const parents = new Map(state.nodes.map((n) => [n.id, n.parentId]));
     return (id?: string) => {
@@ -116,16 +113,15 @@ export function TaskStrip({
   const act = (command: Parameters<typeof taskRequest>[0]) =>
     void taskRequest(command).catch((e) => onError(errorOf(e)));
   return (
-    <section aria-label={t('Today’s tasks')} data-task-strip className="mx-2 mb-1.5">
+    <section aria-label={t('Today’s tasks')} data-task-strip className="mx-2 my-1.5">
       <div className="panel-card px-1.5 py-1">
         <button
           type="button"
-          className="flex w-full items-center gap-1.5 rounded-md px-1 py-0.5 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase hover:text-foreground"
+          className="flex h-6 w-full items-center gap-1 rounded-md px-1 text-2xs font-medium text-muted-foreground hover:text-foreground"
           onClick={onOpen}
         >
-          <ListTodo className="size-3" aria-hidden="true" />
           {t('Tasks')}
-          <span className="font-normal tabular-nums opacity-70">{open.length + habits.length}</span>
+          <ChevronRight className="ml-auto size-3" aria-hidden="true" />
         </button>
         <ul className="max-h-[40vh] scroll-py-1 overflow-y-auto">
           {tasks.map((task) => {
@@ -140,7 +136,6 @@ export function TaskStrip({
                   task={task}
                   onToggle={() => act({ type: 'taskDone', id: task.id, done: true })}
                 />
-                <TaskIcon icon={task.icon} icons={icons} className="size-3.5 text-xs" />
                 <button
                   type="button"
                   className="min-w-0 flex-1 truncate text-left text-xs"
@@ -163,12 +158,27 @@ export function TaskStrip({
               </li>
             );
           })}
+          {hidden > 0 && (
+            <li>
+              <button
+                type="button"
+                data-strip-more
+                aria-expanded={expanded}
+                className="w-full rounded-md px-1 py-0.5 text-left text-[10px] text-muted-foreground hover:text-foreground"
+                onClick={() => {
+                  localStorage.setItem(EXPANDED, expanded ? '0' : '1');
+                  setExpanded(!expanded);
+                }}
+              >
+                {expanded ? t('Show less') : t('Show {0} more', [hidden])}
+              </button>
+            </li>
+          )}
           {habits.map((habit) => {
             const goal = habitGoal(habit);
             return (
               <li key={habit.id} className="flex items-center gap-1.5 rounded-md px-1 py-1">
                 <HabitTick habit={habit} today={today} onError={onError} />
-                <TaskIcon icon={habit.icon} icons={icons} className="size-3.5 text-xs" />
                 <button
                   type="button"
                   className="min-w-0 flex-1 truncate text-left text-xs"
@@ -186,20 +196,6 @@ export function TaskStrip({
             );
           })}
         </ul>
-        {hidden > 0 && (
-          <button
-            type="button"
-            data-strip-more
-            aria-expanded={expanded}
-            className="w-full rounded-md px-1 py-0.5 text-left text-[10px] text-muted-foreground hover:text-foreground"
-            onClick={() => {
-              localStorage.setItem(EXPANDED, expanded ? '0' : '1');
-              setExpanded(!expanded);
-            }}
-          >
-            {expanded ? t('Show less') : t('Show {0} more', [hidden])}
-          </button>
-        )}
       </div>
     </section>
   );

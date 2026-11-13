@@ -1600,8 +1600,6 @@ Project first, then the task, then the deadline:|Спочатку проєкт, 
 “Project Website. Send the report to the client. Tomorrow at three, remind me an hour before.”|«Проєкт Сайт. Надіслати звіт клієнту. Завтра о третій, нагадай за годину».|„Projekt Strona. Wysłać raport klientowi. Jutro o trzeciej, przypomnij godzinę wcześniej”.
 Heard|Почуто|Usłyszano
 Understand the corrected text|Розібрати виправлений текст|Przeanalizuj poprawiony tekst
-No project like “{0}” was found, so the task has no project.|Проєкту, схожого на «{0}», не знайдено, тому завдання поки без проєкту.|Nie znaleziono projektu podobnego do „{0}”, więc zadanie nie ma projektu.
-Create project “{0}”|Створити проєкт «{0}»|Utwórz projekt „{0}”
 Say it again|Сказати ще раз|Powiedz jeszcze raz
 More options|Більше параметрів|Więcej opcji
 Habit|Звичка|Nawyk
@@ -1743,6 +1741,9 @@ Removing a category leaves its habits as they are.|Видалення катег
 Any time|Будь-коли|Dowolna pora
 Layout: {0}. Switch to {1}|Вигляд: {0}. Перемкнути на {1}|Układ: {0}. Przełącz na {1}
 Habit view options|Параметри вигляду звичок|Opcje widoku nawyków
+Clear|Прибрати|Usuń
+Create project|Створити проєкт|Utwórz projekt
+No project “{0}” yet.|Проєкту «{0}» ще немає.|Projektu „{0}” jeszcze nie ma.
 No habits match.|Немає відповідних звичок.|Brak pasujących nawyków.
 % done|% виконано|% zrobione
 {0} wk|{0} тиж.|{0} tyg.

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { FolderPlus, Mic, RotateCcw, Square } from 'lucide-react';
+import { Bell, FolderPlus, Mic, Repeat, RotateCcw } from 'lucide-react';
 import { currentLanguage, errorOf, t } from '../../lib/i18n';
 import { request } from '../../lib/panel-request';
 import type { PanelState } from '../../core/model';
 import { understandSpeech, voiceProjects, type VoiceTask as Heard } from '../../core/task-voice';
-import type { TaskInput } from '../../core/tasks';
+import { dueState, type TaskInput } from '../../core/tasks';
 import {
   ensureNotifications,
   LANGUAGE_NAMES,
@@ -14,10 +14,12 @@ import {
 } from '../../lib/use-tasks';
 import { askForMic, micAccess, record, voiceSettings, type Recording } from '../../lib/voice';
 import { containerItems, SearchSelect, type SearchItem } from '../SearchSelect';
+import { cn } from '../../lib/utils';
 import { Button } from '../ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../ui/dialog';
 import { Input } from '../ui/input';
 import { dueLabel, remindLabel, repeatLabel } from './format';
+import { dueClass } from './TasksView';
 import type { TaskDraft } from './TaskEditor';
 
 type Phase = 'starting' | 'access' | 'listening' | 'thinking' | 'review' | 'failed';
@@ -220,18 +222,10 @@ export function VoiceTask({
     }
     setBusy(false);
   };
-  const details = heard
-    ? [
-        heard.task.kind === 'habit' ? t('Habit') : '',
-        heard.task.due ? dueLabel({ due: heard.task.due, dueTime: heard.task.dueTime }, now) : '',
-        heard.task.remindAt ? t('Remind me at') + ' ' + heard.task.remindAt : '',
-        heard.task.remind !== undefined ? remindLabel(heard.task.remind) : '',
-        heard.task.repeat ? repeatLabel(heard.task.repeat) : '',
-        heard.task.priority ? priorityName(heard.task.priority) : '',
-      ].filter(Boolean)
-    : [];
+  const footer =
+    'sticky -bottom-6 z-10 -mx-6 -mb-6 flex items-center gap-2 border-t border-border bg-popover px-6 py-3';
   const hint = (
-    <div className="rounded-lg bg-muted px-2.5 py-2 text-[11px] leading-relaxed text-muted-foreground">
+    <div className="text-[11px] leading-relaxed text-muted-foreground">
       <p className="font-medium text-foreground">{t('How to say it')}</p>
       <p>{t('Project first, then the task, then the deadline:')}</p>
       <p className="italic">
@@ -273,7 +267,7 @@ export function VoiceTask({
                   className="absolute inset-0 rounded-full bg-destructive/25 transition-transform duration-100"
                   style={{ transform: `scale(${0.7 + Math.min(1, level * 2.5) * 0.5})` }}
                 />
-                <span className="relative flex size-10 items-center justify-center rounded-full bg-destructive text-white">
+                <span className="relative flex size-10 items-center justify-center rounded-full bg-destructive text-background">
                   <Mic className="size-5" />
                 </span>
               </div>
@@ -294,12 +288,17 @@ export function VoiceTask({
               )}
             </p>
             {hint}
-            <div className="flex justify-end gap-1.5">
-              <Button size="sm" variant="ghost" onClick={onClose}>
+            <div className={footer}>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="ml-auto h-7 px-2 text-xs"
+                onClick={onClose}
+              >
                 {t('Cancel')}
               </Button>
-              <Button size="sm" onClick={() => void finish()}>
-                <Square className="size-3" /> {t('Done')}
+              <Button size="sm" className="h-7 px-3 text-xs" onClick={() => void finish()}>
+                {t('Done')}
               </Button>
             </div>
           </>
@@ -318,11 +317,16 @@ export function VoiceTask({
               {error}
             </p>
             {hint}
-            <div className="flex justify-end gap-1.5">
-              <Button size="sm" variant="ghost" onClick={onClose}>
+            <div className={footer}>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="ml-auto h-7 px-2 text-xs"
+                onClick={onClose}
+              >
                 {t('Cancel')}
               </Button>
-              <Button size="sm" onClick={() => void listen()}>
+              <Button size="sm" className="h-7 gap-1 px-3 text-xs" onClick={() => void listen()}>
                 <Mic className="size-3" /> {t('Try again')}
               </Button>
             </div>
@@ -343,7 +347,7 @@ export function VoiceTask({
                 rows={2}
                 maxLength={2000}
                 aria-label={t('Heard')}
-                className="block w-full resize-none rounded-md border bg-transparent px-2 py-1.5 text-xs font-normal text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                className="block w-full resize-none rounded-md border bg-transparent px-2.5 py-1.5 text-xs font-normal text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                 onChange={(event) => setText(event.target.value)}
               />
             </label>
@@ -366,6 +370,37 @@ export function VoiceTask({
                 onChange={(event) => setTitle(event.target.value)}
               />
             </label>
+            <p
+              className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground"
+              data-voice-details
+            >
+              {heard.task.kind === 'habit' && <span>{t('Habit')}</span>}
+              {heard.task.due ? (
+                <span
+                  className={cn(
+                    'inline-flex items-center gap-0.5 rounded px-1 py-px font-medium tabular-nums',
+                    dueClass(dueState({ due: heard.task.due, dueTime: heard.task.dueTime }, now)),
+                  )}
+                >
+                  {dueLabel({ due: heard.task.due, dueTime: heard.task.dueTime }, now)}
+                </span>
+              ) : (
+                heard.task.kind !== 'habit' && <span>{t('No deadline')}</span>
+              )}
+              {(heard.task.remind !== undefined || heard.task.remindAt) && (
+                <span className="inline-flex items-center gap-0.5">
+                  <Bell className="size-3" aria-label={t('Reminder')} />
+                  {heard.task.remindAt ?? remindLabel(heard.task.remind!)}
+                </span>
+              )}
+              {heard.task.repeat && (
+                <span className="inline-flex items-center gap-0.5">
+                  <Repeat className="size-3" aria-hidden="true" />
+                  {repeatLabel(heard.task.repeat)}
+                </span>
+              )}
+              {!!heard.task.priority && <span>{priorityName(heard.task.priority)}</span>}
+            </p>
             <label className="block space-y-1 text-[11px] font-medium text-muted-foreground">
               {t('Project')}
               <SearchSelect
@@ -379,59 +414,45 @@ export function VoiceTask({
             {heard.missingProject && project === NONE && (
               <div
                 data-voice-missing
-                className="space-y-1.5 rounded-lg bg-warning/10 px-2.5 py-2 text-[11px] leading-relaxed"
+                className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-lg bg-warning/10 py-1.5 pr-1.5 pl-2.5 text-[11px]"
               >
-                <p>
-                  {t('No project like “{0}” was found, so the task has no project.', [
-                    heard.missingProject,
-                  ])}
-                </p>
+                <p>{t('No project “{0}” yet.', [heard.missingProject])}</p>
                 {workspaceId && (
                   <Button
                     type="button"
                     size="xs"
                     variant="outline"
+                    className="h-6 gap-1 text-[11px]"
                     disabled={busy}
                     onClick={() => void createProject()}
                   >
                     <FolderPlus className="size-3" />
-                    {t('Create project “{0}”', [heard.missingProject])}
+                    {t('Create project')}
                   </Button>
                 )}
               </div>
             )}
-            <p className="flex flex-wrap gap-1 text-[10px]" data-voice-details>
-              {details.length ? (
-                details.map((item) => (
-                  <span key={item} className="rounded bg-muted px-1.5 py-0.5 text-muted-foreground">
-                    {item}
-                  </span>
-                ))
-              ) : (
-                <span className="text-muted-foreground">{t('No deadline')}</span>
-              )}
-            </p>
             {error && (
               <p role="alert" className="text-[11px] text-destructive">
                 {error}
               </p>
             )}
-            <div className="flex flex-wrap justify-end gap-1.5">
+            <div className={footer}>
               <Button
                 type="button"
                 size="sm"
                 variant="ghost"
-                className="mr-auto"
-                title={t('Say it again')}
-                aria-label={t('Say it again')}
+                className="-ml-2.5 h-7 gap-1 text-xs text-muted-foreground"
                 onClick={() => void listen()}
               >
                 <RotateCcw className="size-3" />
+                {t('Say it again')}
               </Button>
               <Button
                 type="button"
                 size="sm"
-                variant="outline"
+                variant="ghost"
+                className="ml-auto h-7 px-2 text-xs"
                 onClick={() => {
                   const input = task();
                   onMore({ kind: input.kind ?? 'task', preset: input });
@@ -439,7 +460,7 @@ export function VoiceTask({
               >
                 {t('More options')}
               </Button>
-              <Button type="submit" size="sm" disabled={busy}>
+              <Button type="submit" size="sm" className="h-7 px-3 text-xs" disabled={busy}>
                 {t('Create')}
               </Button>
             </div>

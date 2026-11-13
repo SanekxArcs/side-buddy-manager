@@ -266,7 +266,7 @@ try {
   assert.equal(await page.getByLabel('Task name').inputValue(), 'Send the report');
   await page.locator('[data-voice-missing]').waitFor();
   await shot(page, 'voice-review');
-  await page.getByRole('button', { name: 'Create project “Accounting”' }).click();
+  await page.getByRole('button', { name: 'Create project', exact: true }).click();
   await page.locator('[data-voice-missing]').waitFor({ state: 'detached' });
   await shot(page, 'voice-project');
   await page
