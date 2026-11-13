@@ -261,7 +261,7 @@ function Preferences({
               <SelectTrigger id="activity-idle" className="compact-select w-40 shrink-0">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent position="popper">
                 {[
                   [30, '30 seconds'],
                   [60, '1 minute'],
@@ -293,7 +293,7 @@ function Preferences({
               <SelectTrigger id="activity-address" className="compact-select w-40 shrink-0">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent position="popper">
                 <SelectItem value="domain">{t('Domain only')}</SelectItem>
                 <SelectItem value="clean">{t('Without query')}</SelectItem>
                 <SelectItem value="full">{t('Full address')}</SelectItem>
@@ -311,7 +311,7 @@ function Preferences({
               <SelectTrigger id="activity-retention" className="compact-select w-40 shrink-0">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent position="popper">
                 <SelectItem value="7">{t('7 days')}</SelectItem>
                 <SelectItem value="30">{t('30 days')}</SelectItem>
                 <SelectItem value="90">{t('90 days')}</SelectItem>
@@ -587,7 +587,7 @@ function Rules({ rules, act, busy }: { rules: ActivityRule[]; act: Action; busy:
             <SelectTrigger id={`${id}-kind`} className="compact-select w-full">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent position="popper">
               <SelectItem value="domain">{t('Domain')}</SelectItem>
               <SelectItem value="url">{t('Address contains')}</SelectItem>
             </SelectContent>
@@ -782,6 +782,7 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
           <span aria-hidden className="mx-0.5 h-4 w-px shrink-0 bg-border" />
           {pill('rules', t('Rules'))}
           {pill('options', <SlidersHorizontal className="size-3.5" />, {
+            id: 'tracker-pill-options',
             'aria-label': t('Options'),
             title: t('Options'),
           })}
@@ -818,7 +819,12 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                 size="icon-xs"
                 aria-label={t('Next activity day')}
                 disabled={busy || day >= today}
-                onClick={() => setDay(shiftDay(day, 1))}
+                onClick={() => {
+                  const next = shiftDay(day, 1);
+                  setDay(next);
+                  // On today this arrow disables, so focus moves to the date.
+                  if (next >= today) refocus('tracker-day');
+                }}
               >
                 <ChevronRight className="size-3.5" />
               </Button>
@@ -829,7 +835,10 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                   size="xs"
                   className="ml-auto font-normal text-muted-foreground hover:text-foreground"
                   disabled={busy}
-                  onClick={() => setDay(today)}
+                  onClick={() => {
+                    setDay(today);
+                    refocus('tracker-day');
+                  }}
                 >
                   {t('Today')}
                 </Button>
@@ -948,7 +957,7 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                       <SelectValue />
                     </span>
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent position="popper">
                     <SelectItem value="domain">{t('Domain')}</SelectItem>
                     <SelectItem value="rules">{t('My rules')}</SelectItem>
                     <SelectItem value="project">{t('Folder')}</SelectItem>
@@ -963,7 +972,10 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                   hops={data.hops}
                   ambient={data.ambient}
                   recordPaths={data.settings.recordPaths}
-                  onOptions={() => setPanel('options')}
+                  onOptions={() => {
+                    setPanel('options');
+                    refocus('tracker-pill-options');
+                  }}
                 />
               ) : view === 'compact' ? (
                 <ul
@@ -989,14 +1001,14 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                             </span>
                           </div>
                           {/* A domain is never a link; the page title always is. */}
-                          <p className="truncate text-[10px] text-muted-foreground tabular-nums">
+                          <p className="truncate text-[11px] text-muted-foreground tabular-nums">
                             {span(group[0]!.start, group[0]!.end)} ·{' '}
                             <a
                               href={group[0]!.url}
                               target="_blank"
                               rel="noreferrer"
                               title={group[0]!.title || group[0]!.url}
-                              className="text-[11px] text-foreground/90 hover:text-foreground hover:underline"
+                              className="text-foreground/90 underline decoration-muted-foreground/40 underline-offset-2 hover:text-foreground hover:decoration-foreground"
                             >
                               {group[0]!.title || group[0]!.url}
                             </a>
@@ -1216,8 +1228,10 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                   </h3>
                   <div className="flex shrink-0 items-center gap-1">
                     <Button
+                      id="tracker-recap"
                       variant="outline"
                       size="xs"
+                      className="h-7"
                       disabled={busy || !!recapPreview}
                       onClick={async () => {
                         setSummarizing(true);
@@ -1278,14 +1292,18 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                     <div className="flex flex-wrap gap-1">
                       <Button
                         size="xs"
+                        className="h-7"
+                        autoFocus
                         disabled={busy}
                         onClick={async () => {
                           setSummarizing(true);
                           try {
                             if (
                               await act({ type: 'trackerSummary', day, previewId: recapPreview.id })
-                            )
+                            ) {
                               setRecapPreview(undefined);
+                              refocus('tracker-recap');
+                            }
                           } finally {
                             setSummarizing(false);
                           }
@@ -1298,7 +1316,10 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                         variant="ghost"
                         disabled={busy}
                         className="font-normal text-muted-foreground hover:text-foreground"
-                        onClick={() => setRecapPreview(undefined)}
+                        onClick={() => {
+                          setRecapPreview(undefined);
+                          refocus('tracker-recap');
+                        }}
                       >
                         {t('Cancel')}
                       </Button>

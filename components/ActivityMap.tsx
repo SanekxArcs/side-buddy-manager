@@ -307,7 +307,6 @@ export function ActivityMap({
               const live = shown.edges.find((s) => s.id === e.id);
               const { d, mx, my, angle } = curve(a, b);
               const hot = e.id === currentEdge;
-              const fresh = e.from === HUB;
               const faded = !live || !linked(e);
               return (
                 <g
@@ -326,11 +325,11 @@ export function ActivityMap({
                     stroke={
                       hot
                         ? 'var(--primary)'
-                        : e.kind === 'switch' || fresh
+                        : e.kind === 'switch'
                           ? 'var(--muted-foreground)'
                           : 'var(--primary)'
                     }
-                    strokeOpacity={hot ? 1 : e.kind === 'switch' || fresh ? 0.45 : 0.6}
+                    strokeOpacity={hot ? 1 : e.kind === 'switch' ? 0.45 : 0.6}
                     strokeWidth={(hot ? 1.5 : 0.8) + Math.log2((live?.count ?? e.count) + 1) * 0.9}
                     strokeDasharray={e.kind === 'switch' ? '4 3' : undefined}
                     strokeLinecap="round"
@@ -338,11 +337,7 @@ export function ActivityMap({
                   <path
                     d="M-3.5,-3 L3,0 L-3.5,3 Z"
                     transform={`translate(${mx},${my}) rotate(${angle})`}
-                    fill={
-                      hot || (e.kind !== 'switch' && !fresh)
-                        ? 'var(--primary)'
-                        : 'var(--muted-foreground)'
-                    }
+                    fill={hot || e.kind !== 'switch' ? 'var(--primary)' : 'var(--muted-foreground)'}
                     opacity={0.8}
                   />
                 </g>

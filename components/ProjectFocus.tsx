@@ -14,6 +14,15 @@ export function ProjectFocus({ state }: { state: State }) {
   const totals = new Map(
     folders.map((folder) => [folder.id, projectDuration(state, data?.rows ?? [], folder.id)]),
   );
+  // The list is flat, so each row shows its own time; subfolders have their own rows.
+  const own = (id: string) =>
+    Math.max(
+      0,
+      (totals.get(id) ?? 0) -
+        folders
+          .filter((n) => n.parentId === id)
+          .reduce((sum, n) => sum + (totals.get(n.id) ?? 0), 0),
+    );
   return (
     <section className="min-w-0 space-y-1" aria-label={t('Folder timing')}>
       <label className="flex min-w-0 items-center gap-2 text-[11px]">
@@ -51,7 +60,7 @@ export function ProjectFocus({ state }: { state: State }) {
                   <span className="flex w-full min-w-0 items-baseline justify-between gap-3">
                     <span className="min-w-0 truncate">{name}</span>
                     <span className="shrink-0 text-[10px] text-muted-foreground tabular-nums">
-                      {formatActivity(totals.get(folder.id) ?? 0)}
+                      {formatActivity(own(folder.id))}
                     </span>
                   </span>
                 </SelectItem>

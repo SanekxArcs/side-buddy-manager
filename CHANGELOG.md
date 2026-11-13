@@ -1,5 +1,9 @@
 # Changelog
 
+- Tracker: every menu (Group by, Match, Options) opens below its button, like Working on. Each Working on folder shows its own time, so the list adds up.
+- Map: two line styles, both in the legend. A page opened from a new tab draws as a link.
+- Keyboard: focus stays put when you go to Today, step onto today, open or close the recap preview, or open Options from the Map. The recap buttons are as tall as the other main buttons.
+
 - Tracker Compact: every duration ends on one right edge, and the arrow sits right after "n visits". Page titles in one-visit rows are as readable as other links.
 - Keyboard: moving a rule to the top keeps focus on that rule, and deleting a day moves focus to the date.
 - Map: the solid line is "link". Lines from New tab are plain grey. Rules say where to find them: Links → Group by: My rules.
