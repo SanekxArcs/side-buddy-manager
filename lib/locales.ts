@@ -1736,6 +1736,7 @@ Removing a category leaves its habits as they are.|Видалення катег
 Any time|Будь-коли|Dowolna pora
 Layout: {0}. Switch to {1}|Вигляд: {0}. Перемкнути на {1}|Układ: {0}. Przełącz na {1}
 Habit view options|Параметри вигляду звичок|Opcje widoku nawyków
+link|посилання|link
 Every day and every AI recap.|Усі дні та всі AI-підсумки.|Wszystkie dni i wszystkie podsumowania AI.
 Delete…|Видалити…|Usuń…
 Delete rule|Видалити правило|Usuń regułę
@@ -1775,7 +1776,7 @@ Domain-only mode also replaces page titles with the domain. Workspace and folder
 Delete activity for {0}?|Видалити активність за {0}?|Usunąć aktywność z {0}?
 Delete all activity and AI recaps?|Видалити всю активність і AI-підсумки?|Usunąć całą aktywność i podsumowania AI?
 Clear all activity|Очистити всю активність|Wyczyść całą aktywność
-Rules label your time by site, past days included. They never move tabs. The first match wins.|Правила позначають ваш час за сайтами, разом із минулими днями. Вони не переміщують вкладки. Діє перший збіг.|Reguły oznaczają Twój czas według witryn, także w minionych dniach. Nie przenoszą kart. Wygrywa pierwsze dopasowanie.
+Rules label your time by site, past days included. The first match wins. See them in Links → Group by: My rules.|Правила позначають ваш час за сайтами, разом із минулими днями. Діє перший збіг. Дивіться їх у Посилання → Групувати за: Мої правила.|Reguły oznaczają Twój czas według witryn, także w minionych dniach. Wygrywa pierwsze dopasowanie. Zobacz je w Linki → Grupuj według: Moje reguły.
 Address contains {0}|Адреса містить {0}|Adres zawiera {0}
 New rule|Нове правило|Nowa reguła
 Match|Збіг|Dopasowanie

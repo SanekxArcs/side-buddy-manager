@@ -332,7 +332,7 @@ export function ActivityMap({
                     }
                     strokeOpacity={hot ? 1 : e.kind === 'switch' || fresh ? 0.45 : 0.6}
                     strokeWidth={(hot ? 1.5 : 0.8) + Math.log2((live?.count ?? e.count) + 1) * 0.9}
-                    strokeDasharray={e.kind === 'switch' ? '4 3' : fresh ? '1.5 3' : undefined}
+                    strokeDasharray={e.kind === 'switch' ? '4 3' : undefined}
                     strokeLinecap="round"
                   />
                   <path
@@ -633,7 +633,7 @@ function Legend({
           <svg width="18" height="6" aria-hidden>
             <line x1="1" y1="3" x2="17" y2="3" stroke="var(--primary)" strokeWidth="2" />
           </svg>
-          {t('link or new tab')}
+          {t('link')}
         </span>
         <span className="flex items-center gap-1">
           <svg width="18" height="6" aria-hidden>

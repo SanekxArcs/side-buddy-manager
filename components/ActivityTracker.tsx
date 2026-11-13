@@ -456,7 +456,7 @@ function Rules({ rules, act, busy }: { rules: ActivityRule[]; act: Action; busy:
     <section aria-label={t('Time grouping rules')} className="space-y-3 text-xs">
       <p className="text-[11px] text-muted-foreground">
         {t(
-          'Rules label your time by site, past days included. They never move tabs. The first match wins.',
+          'Rules label your time by site, past days included. The first match wins. See them in Links → Group by: My rules.',
         )}
       </p>
       {rules.length > 0 && (
@@ -504,6 +504,8 @@ function Rules({ rules, act, busy }: { rules: ActivityRule[]; act: Action; busy:
                       const next = [...rules];
                       [next[index - 1], next[index]] = [next[index]!, next[index - 1]!];
                       void act({ type: 'trackerRules', rules: next });
+                      // At the top the arrow hides, so keep focus on the same rule.
+                      if (index === 1) refocus(`${id}-delete-${r.id}`);
                     }}
                   >
                     <ArrowUp className="size-3" />
@@ -798,6 +800,7 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                 <ChevronLeft className="size-3.5" />
               </Button>
               <Input
+                id="tracker-day"
                 type="date"
                 disabled={busy}
                 aria-label={t('Activity day')}
@@ -993,7 +996,7 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                               target="_blank"
                               rel="noreferrer"
                               title={group[0]!.title || group[0]!.url}
-                              className="hover:text-foreground hover:underline"
+                              className="text-[11px] text-foreground/90 hover:text-foreground hover:underline"
                             >
                               {group[0]!.title || group[0]!.url}
                             </a>
@@ -1003,21 +1006,24 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                         <li key={group[0]!.id}>
                           <details className="group/row min-w-0">
                             <summary className={cn(SUMMARY, 'block px-2.5 py-1.5 text-xs')}>
-                              {/* The chevron trails, so every Compact domain starts on the list inset. */}
+                              {/* The chevron follows the name, so domains start on the list inset
+                                  and every duration ends on the same right edge. */}
                               <span className="flex min-w-0 items-center gap-1.5">
-                                <span className="min-w-0 flex-1 truncate">
-                                  <span className="font-medium">{group[0]!.domain}</span>
-                                  <span className="text-muted-foreground">
-                                    {' '}
-                                    · {visits(group.length)}
+                                <span className="flex min-w-0 flex-1 items-center gap-1">
+                                  <span className="min-w-0 truncate">
+                                    <span className="font-medium">{group[0]!.domain}</span>
+                                    <span className="text-muted-foreground">
+                                      {' '}
+                                      · {visits(group.length)}
+                                    </span>
                                   </span>
+                                  <Chevron />
                                 </span>
                                 <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
                                   {formatActivity(
                                     group.reduce((sum, r) => sum + r.end - r.start, 0),
                                   )}
                                 </span>
-                                <Chevron />
                               </span>
                               <span className="mt-0.5 block text-[10px] text-muted-foreground tabular-nums">
                                 {span(group[0]!.start, group.at(-1)!.end)}
@@ -1153,7 +1159,11 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                       refocus('tracker-delete-day');
                     }}
                     onConfirm={async () => {
-                      if (await act({ type: 'trackerDeleteDay', day })) setConfirmDay(false);
+                      if (await act({ type: 'trackerDeleteDay', day })) {
+                        setConfirmDay(false);
+                        // The day's actions are gone with its rows; land on the date instead.
+                        refocus('tracker-day');
+                      }
                     }}
                   />
                 ) : (

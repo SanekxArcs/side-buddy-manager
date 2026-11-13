@@ -1,5 +1,9 @@
 # Changelog
 
+- Tracker Compact: every duration ends on one right edge, and the arrow sits right after "n visits". Page titles in one-visit rows are as readable as other links.
+- Keyboard: moving a rule to the top keeps focus on that rule, and deleting a day moves focus to the date.
+- Map: the solid line is "link". Lines from New tab are plain grey. Rules say where to find them: Links → Group by: My rules.
+
 - Tracker Compact: every site starts on the same line, with the expand arrow on the right for sites with several visits. The page title is the link, never the site name, and expanded visits are two lines like Timeline.
 - Buttons in Options and the Rules form are as tall as the fields beside them. Screen readers hear every Tracker list as a list.
 - Map: "In the background" and Paths use the same text size as the other lists, and the legend shows "played sound" only when the map draws it.
