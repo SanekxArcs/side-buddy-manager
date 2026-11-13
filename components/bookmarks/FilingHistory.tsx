@@ -52,9 +52,7 @@ export function FilingHistory({
             ? t(
                 'When you press the star in Chrome, the new bookmark is moved into the folder where it belongs. Every such move is listed here, so nothing happens behind your back.',
               )
-            : t(
-                'Automatic filing is off, so new bookmarks stay where Chrome puts them. Turn it on in settings to have them sorted for you.',
-              )
+            : t('Automatic filing is off. New bookmarks stay where Chrome puts them.')
         }
         actions={
           <Button size="xs" variant="outline" onClick={onOpenSettings}>
@@ -102,7 +100,7 @@ export function FilingHistory({
             </EmptyState>
           </div>
         ) : (
-          <ul className="overflow-hidden rounded-xl border border-border">
+          <div role="list" className="overflow-hidden rounded-xl border border-border">
             <AnimatePresence initial={false}>
               {events.map((item) => (
                 <ListItem
@@ -115,7 +113,7 @@ export function FilingHistory({
                       <p className="flex items-center gap-1.5 font-medium text-foreground">
                         {t(item.title)}
                         {item.undone ? (
-                          <span className="rounded bg-muted px-1.5 text-[10px] leading-4 font-medium text-muted-foreground">
+                          <span className="text-[11px] font-normal text-muted-foreground">
                             {t('Undone')}
                           </span>
                         ) : null}
@@ -134,7 +132,7 @@ export function FilingHistory({
                       <Button
                         size="xs"
                         variant="ghost"
-                        className="ml-auto shrink-0"
+                        className="-my-1 -mr-1.5 ml-auto shrink-0"
                         onClick={() =>
                           void undoFiling(item.id)
                             .then(() => toast(t('Move undone')))
@@ -149,7 +147,7 @@ export function FilingHistory({
                 </ListItem>
               ))}
             </AnimatePresence>
-          </ul>
+          </div>
         )}
       </Page>
     </div>

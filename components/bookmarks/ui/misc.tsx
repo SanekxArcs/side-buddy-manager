@@ -173,6 +173,7 @@ export function Segmented<T extends string>({
   className,
   wrap,
   label,
+  ...rest
 }: {
   value: T;
   onChange: (v: T) => void;
@@ -182,9 +183,10 @@ export function Segmented<T extends string>({
   wrap?: boolean;
   /** Accessible name of the group. */
   label?: string;
-}) {
+} & { [data: `data-${string}`]: unknown }) {
   return (
     <div
+      {...rest}
       role="radiogroup"
       aria-label={label}
       className={cn(

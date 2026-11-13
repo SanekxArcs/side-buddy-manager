@@ -125,7 +125,7 @@ export function SiteCheckPage({ index }: { index: BookmarkIndex }) {
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [confirmDelete, setConfirmDelete] = useState(false);
   // The list bar swaps its buttons when a selection starts or ends; focus follows to the new one.
-  const barFocus = useRef<'delete' | 'select' | null>(null);
+  const barFocus = useRef<'delete' | 'select' | 'clear' | null>(null);
   const deleteButton = useRef<HTMLButtonElement>(null);
   const selectButton = useRef<HTMLButtonElement>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -204,6 +204,15 @@ export function SiteCheckPage({ index }: { index: BookmarkIndex }) {
     const ids = deleting.map((r) => r.bookmark.id);
     void closeReviewTabs(ids);
     setSelected(new Set());
+    // The Delete button that opened the dialog is gone; focus goes back to the list bar once it closes.
+    setTimeout(
+      () =>
+        (
+          selectButton.current ??
+          document.querySelector<HTMLElement>('[data-site-filter] [aria-checked="true"]')
+        )?.focus(),
+      80,
+    );
     return removeWithUndo(ids);
   };
 
@@ -268,88 +277,94 @@ export function SiteCheckPage({ index }: { index: BookmarkIndex }) {
               </div>
             ) : null}
 
-            {/* Problems already holds changed pages and dead sites (each row's badges tell them apart),
+            {/* Filter and selection share one row: choose a list, then act on it. */}
+            <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-2">
+              {/* Problems already holds changed pages and dead sites (each row's badges tell them apart),
                 so the filter offers only lists that don't overlap. Empty ones are left out. */}
-            <Segmented
-              wrap
-              label={t('Show')}
-              className="mb-2"
-              value={filter}
-              onChange={setFilter}
-              options={FILTER_KEYS.filter(
-                (f) =>
-                  f === filter ||
-                  f === 'problems' ||
-                  (f !== 'moved' && f !== 'down' && counts[f] > 0),
-              ).map((f) => ({
-                value: f,
-                label: `${filterText(f).label} · ${counts[f]}`,
-              }))}
-            />
-            {/* One bar for the list: choose, then act on what is chosen. */}
-            <div className="mb-2 flex min-h-7 items-center gap-1">
-              {selectedRows.length ? (
-                <>
-                  <span className="mr-auto text-xs text-muted-foreground">
-                    {t('{0} selected', [selectedRows.length])}
-                  </span>
-                  <Button
-                    ref={(el) => {
-                      deleteButton.current = el;
-                      if (el && barFocus.current === 'delete') {
-                        barFocus.current = null;
-                        el.focus();
-                      }
-                    }}
-                    size="sm"
-                    variant="ghost"
-                    className="text-destructive hover:text-destructive"
-                    disabled={checker.running}
-                    onClick={() => setConfirmDelete(true)}
-                  >
-                    <Trash2 /> {t('Delete')}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    icon
-                    aria-label={t('Clear selection')}
-                    title={t('Clear selection')}
-                    onClick={() => {
-                      barFocus.current = 'select';
-                      setSelected(new Set());
-                    }}
-                  >
-                    <X />
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <p className="mr-auto min-w-0 text-xs text-muted-foreground tabular-nums">
-                    {visible.length ? t('{0} bookmarks', [visible.length]) : null}
-                  </p>
-                  {visible.length > 0 && (
+              <Segmented
+                wrap
+                label={t('Show')}
+                data-site-filter
+                value={filter}
+                onChange={setFilter}
+                options={FILTER_KEYS.filter(
+                  (f) =>
+                    f === filter ||
+                    f === 'problems' ||
+                    (f !== 'moved' && f !== 'down' && counts[f] > 0),
+                ).map((f) => ({
+                  value: f,
+                  label: `${filterText(f).label} · ${counts[f]}`,
+                }))}
+              />
+              <div className="ml-auto flex min-h-7 items-center gap-1">
+                {selectedRows.length ? (
+                  <>
+                    <span className="mr-1 text-xs text-muted-foreground tabular-nums">
+                      {t('{0} selected', [selectedRows.length])}
+                    </span>
                     <Button
                       ref={(el) => {
-                        selectButton.current = el;
-                        if (el && barFocus.current === 'select') {
+                        deleteButton.current = el;
+                        if (el && barFocus.current === 'delete') {
                           barFocus.current = null;
                           el.focus();
                         }
                       }}
                       size="sm"
                       variant="ghost"
-                      className="-mr-2.5"
+                      className="text-destructive hover:text-destructive"
+                      disabled={checker.running}
+                      onClick={() => setConfirmDelete(true)}
+                    >
+                      <Trash2 /> {t('Delete')}
+                    </Button>
+                    <Button
+                      ref={(el) => {
+                        if (el && barFocus.current === 'clear') {
+                          barFocus.current = null;
+                          el.focus();
+                        }
+                      }}
+                      size="sm"
+                      variant="ghost"
+                      icon
+                      aria-label={t('Clear selection')}
+                      title={t('Clear selection')}
                       onClick={() => {
-                        barFocus.current = 'delete';
-                        setSelected(new Set(visible.map((r) => r.bookmark.id)));
+                        barFocus.current = 'select';
+                        setSelected(new Set());
                       }}
                     >
-                      {t('Select all')}
+                      <X />
                     </Button>
-                  )}
-                </>
-              )}
+                  </>
+                ) : (
+                  <>
+                    {visible.length > 0 && (
+                      <Button
+                        ref={(el) => {
+                          selectButton.current = el;
+                          if (el && barFocus.current === 'select') {
+                            barFocus.current = null;
+                            el.focus();
+                          }
+                        }}
+                        size="sm"
+                        variant="ghost"
+                        className="-mr-2.5"
+                        onClick={() => {
+                          // Delete is disabled while a check runs, so focus the clear button then.
+                          barFocus.current = checker.running ? 'clear' : 'delete';
+                          setSelected(new Set(visible.map((r) => r.bookmark.id)));
+                        }}
+                      >
+                        {t('Select all')}
+                      </Button>
+                    )}
+                  </>
+                )}
+              </div>
             </div>
 
             {visible.length ? (
@@ -428,12 +443,13 @@ function Toolbar({
 }: {
   checker: ReturnType<typeof useSiteChecker>;
   counts: Record<Filter, number>;
-  onStart: (scope: 'all' | 'problems' | 'unchecked') => void;
+  onStart: (scope: 'all' | 'problems' | 'unchecked') => unknown;
   uncheckedCheckable: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  // Starting a check swaps the menu button for Stop; focus moves there instead of being lost.
+  // Starting a check swaps the menu button for Stop, and finishing swaps it back; focus follows.
   const focusStop = useRef(false);
+  const stopFocused = useRef(false);
   if (checker.running) {
     const pct = checker.total ? Math.round((checker.done / checker.total) * 100) : 0;
     return (
@@ -453,6 +469,8 @@ function Toolbar({
               }
             }}
             size="sm"
+            onFocus={() => (stopFocused.current = true)}
+            onBlur={() => (stopFocused.current = false)}
             onClick={stopCheck}
           >
             <Square /> {t('Stop')}
@@ -469,9 +487,10 @@ function Toolbar({
   }
 
   const choose = (scope: 'all' | 'problems' | 'unchecked') => {
-    focusStop.current = true;
+    // Offline, no check starts, so focus returns to this button as usual.
+    focusStop.current = navigator.onLine;
     setOpen(false);
-    onStart(scope);
+    void Promise.resolve(onStart(scope)).finally(() => (focusStop.current = false));
   };
   return (
     <div className="mb-3 flex items-center gap-2">
@@ -485,7 +504,15 @@ function Toolbar({
       </p>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <Button size="sm">
+          <Button
+            ref={(el) => {
+              if (el && stopFocused.current) {
+                stopFocused.current = false;
+                el.focus();
+              }
+            }}
+            size="sm"
+          >
             <RotateCw /> {t('Check again')}
             <ChevronDown className="-mr-0.5 text-muted-foreground" />
           </Button>
@@ -553,13 +580,6 @@ function statusChip(
   }
 }
 
-const DOT: Record<'success' | 'danger' | 'warning' | 'neutral', string> = {
-  success: 'bg-success',
-  danger: 'bg-destructive',
-  warning: 'bg-warning',
-  neutral: 'bg-muted-foreground/50',
-};
-
 function ResultRow({
   row,
   pending,
@@ -589,7 +609,7 @@ function ResultRow({
     <li
       data-review-open={opened || undefined}
       className={cn(
-        'group relative flex flex-wrap items-start gap-x-2.5 gap-y-1 border-b border-border px-3 py-2 transition-colors duration-150 last:border-b-0',
+        'group relative flex items-start gap-2.5 border-b border-border px-3 py-2 transition-colors duration-150 last:border-b-0',
         opened && 'bg-primary/5',
         selected && 'bg-muted/60',
       )}
@@ -607,28 +627,16 @@ function ResultRow({
         />
       )}
       <Favicon url={b.url} className="mt-0.5" />
-      <div className="min-w-0 flex-1 basis-40">
+      <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <span className="truncate text-sm">{b.title || displayUrl(b.url)}</span>
           {kept ? <Badge tone="accent">{t('Marked fine')}</Badge> : null}
         </div>
-        <p className="truncate text-xs text-muted-foreground" title={b.url}>
-          {b.path} · {displayUrl(b.url)}
+        {/* The checked link comes first; the folder gives way when space runs out. */}
+        <p className="flex min-w-0 text-xs text-muted-foreground" title={`${b.url}\n${b.path}`}>
+          <span className="max-w-[70%] shrink-0 truncate">{displayUrl(b.url)}</span>
+          <span className="min-w-0 truncate">{` · ${b.path}`}</span>
         </p>
-        {checkable ? (
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-2xs text-muted-foreground">
-            <span className="flex items-center gap-1.5">
-              {t('Page')} <Badge tone={page.tone}>{page.label}</Badge>
-            </span>
-            <span className="flex items-center gap-1.5">
-              {t('Site')} <Badge tone={site.tone}>{site.label}</Badge>
-            </span>
-          </div>
-        ) : (
-          <p className="mt-1 text-2xs text-muted-foreground">
-            {t('Only http and https links can be checked.')}
-          </p>
-        )}
         {dead ? (
           <p className="mt-1 text-xs text-muted-foreground">
             {t('Page and site are both unreachable — safe to delete.')}
@@ -648,97 +656,105 @@ function ResultRow({
             {t('Open in a tab for review. It closes when you mark or delete the bookmark.')}
           </p>
         ) : null}
-      </div>
-      <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-0.5 text-muted-foreground">
-        {problem ? (
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => {
-              void setKept(b.url, true);
-              done();
-            }}
-            title={t('Keep this bookmark out of the problem lists')}
-          >
-            <ShieldCheck /> {t('Mark as fine')}
-          </Button>
-        ) : kept ? (
-          <Button size="sm" variant="ghost" onClick={() => setKept(b.url, false)}>
-            <Undo2 /> {t('Unmark')}
-          </Button>
-        ) : null}
-        {checkable ? (
-          <Button
-            size="sm"
-            variant="ghost"
-            icon
-            title={t('Check again')}
-            aria-label={t('Check again')}
-            loading={pending}
-            disabled={disabled}
-            onClick={() => recheckOne(b.url, fullAccess)}
-          >
-            <RotateCw />
-          </Button>
-        ) : null}
-        <Button
-          size="sm"
-          variant="ghost"
-          icon
-          title={opened ? t('Switch to the open page') : t('Open page')}
-          aria-label={t('Open page')}
-          className={cn(opened && 'text-primary')}
-          onClick={() => void openForReview(b.id, b.url)}
-        >
-          <ExternalLink />
-        </Button>
-        {checkable && root !== b.url ? (
-          <Button
-            size="sm"
-            variant="ghost"
-            icon
-            title={`${t('Open home page')} ${displayUrl(root)} · ${site.label}`}
-            aria-label={`${t('Open home page')} · ${site.label}`}
-            className="relative"
-            onClick={() => void openForReview(b.id, root)}
-          >
-            <House />
-            {report?.domain ? (
-              <span
-                className={cn(
-                  'absolute right-1 bottom-1 size-1.5 rounded-full ring-2 ring-background',
-                  DOT[site.tone],
-                )}
-              />
+        {/* Status on the left, what to do about it on the right; they wrap only when the row is narrow. */}
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+          {checkable ? (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-2xs text-muted-foreground">
+              <span className="flex items-center gap-1.5">
+                {t('Page')} <Badge tone={page.tone}>{page.label}</Badge>
+              </span>
+              <span className="flex items-center gap-1.5">
+                {t('Site')} <Badge tone={site.tone}>{site.label}</Badge>
+              </span>
+            </div>
+          ) : (
+            <p className="text-2xs text-muted-foreground">
+              {t('Only http and https links can be checked.')}
+            </p>
+          )}
+          <div className="-mr-1.5 ml-auto flex shrink-0 items-center gap-0.5 text-muted-foreground">
+            {problem ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  void setKept(b.url, true);
+                  done();
+                }}
+                title={t('Keep this bookmark out of the problem lists')}
+              >
+                <ShieldCheck /> {t('Mark as fine')}
+              </Button>
+            ) : kept ? (
+              <Button size="sm" variant="ghost" onClick={() => setKept(b.url, false)}>
+                <Undo2 /> {t('Unmark')}
+              </Button>
             ) : null}
-          </Button>
-        ) : null}
-        {opened ? (
-          <Button
-            size="sm"
-            variant="ghost"
-            icon
-            title={t('Close tab')}
-            aria-label={t('Close tab')}
-            onClick={done}
-          >
-            <X />
-          </Button>
-        ) : null}
-        <Button
-          size="sm"
-          variant="ghost"
-          icon
-          title={t('Delete')}
-          aria-label={t('Delete')}
-          className="hover:text-destructive"
-          onClick={() => {
-            done();
-            void removeWithUndo([b.id]);
-          }}
-        >
-          <Trash2 />
-        </Button>
+            {checkable ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                icon
+                title={t('Check again')}
+                aria-label={t('Check again')}
+                loading={pending}
+                disabled={disabled}
+                onClick={() => recheckOne(b.url, fullAccess)}
+              >
+                <RotateCw />
+              </Button>
+            ) : null}
+            <Button
+              size="sm"
+              variant="ghost"
+              icon
+              title={opened ? t('Switch to the open page') : t('Open page')}
+              aria-label={t('Open page')}
+              className={cn(opened && 'text-primary')}
+              onClick={() => void openForReview(b.id, b.url)}
+            >
+              <ExternalLink />
+            </Button>
+            {checkable && root !== b.url ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                icon
+                title={`${t('Open home page')} ${displayUrl(root)} · ${site.label}`}
+                aria-label={`${t('Open home page')} · ${site.label}`}
+                onClick={() => void openForReview(b.id, root)}
+              >
+                <House />
+              </Button>
+            ) : null}
+            {opened ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                icon
+                title={t('Close tab')}
+                aria-label={t('Close tab')}
+                onClick={done}
+              >
+                <X />
+              </Button>
+            ) : null}
+            <Button
+              size="sm"
+              variant="ghost"
+              icon
+              title={t('Delete')}
+              aria-label={t('Delete')}
+              className="hover:text-destructive"
+              onClick={() => {
+                done();
+                void removeWithUndo([b.id]);
+              }}
+            >
+              <Trash2 />
+            </Button>
+          </div>
+        </div>
       </div>
     </li>
   );

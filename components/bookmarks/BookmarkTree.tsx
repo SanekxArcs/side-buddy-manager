@@ -151,6 +151,25 @@ export function BookmarkTree({
   const [lastFolder, setLastFolder] = useState<string>();
   const [editor, setEditor] = useState<Editor>();
   const [confirmDelete, setConfirmDelete] = useState<string[]>();
+  // A delete confirm names what goes, and mentions folder contents only when a folder is in it.
+  const deleteTitle = (ids: string[]) => {
+    const folders = ids.filter((id) => index.folderById.has(id));
+    const marks = ids.length - folders.length;
+    if (ids.length === 1) {
+      const folder = index.folderById.get(ids[0]!);
+      const title = folder?.title ?? index.bookmarkById.get(ids[0]!)?.title ?? '';
+      return folder ? t('Delete folder “{0}”?', [title]) : t('Delete “{0}”?', [title]);
+    }
+    if (!folders.length) return t('Delete {0} bookmarks?', [marks]);
+    if (!marks) return t('Delete {0} folders?', [folders.length]);
+    return t('Delete {0} bookmarks and {1} folders?', [marks, folders.length]);
+  };
+  const deleteDescription = (ids: string[]) => {
+    const inside = ids.reduce((sum, id) => sum + (index.folderById.get(id)?.bookmarkCount ?? 0), 0);
+    return inside
+      ? t('{0} bookmarks inside the folders go too. You can undo right after.', [inside])
+      : t('You can undo right after.');
+  };
   const [busy, setBusy] = useState(false);
   const [sorting, setSorting] = useState(false);
   const [snapshotPage, setSnapshotPage] = useState<SnapshotPage | null | undefined>();
@@ -833,11 +852,16 @@ export function BookmarkTree({
                 <Trash2 />
                 {t('Delete')}
               </Button>
+              {/* In select mode the x ends the mode; for a ctrl-click selection it clears it. */}
               <Button
                 size="icon-xs"
                 variant="ghost"
-                aria-label={t('Clear selection')}
-                onClick={() => setSelected(new Set())}
+                aria-label={selectionMode ? t('Stop selecting') : t('Clear selection')}
+                title={selectionMode ? t('Stop selecting') : t('Clear selection')}
+                onClick={() => {
+                  setSelectionMode(false);
+                  setSelected(new Set());
+                }}
               >
                 <X />
               </Button>
@@ -1273,10 +1297,9 @@ export function BookmarkTree({
               );
             }}
           >
-            <label className="block space-y-1 text-xs">
-              <span>{t('Name')}</span>
+            <label className="block space-y-1.5 text-xs">
+              <span className="font-medium text-foreground">{t('Name')}</span>
               <FieldInput
-                aria-label={t('Bookmark name')}
                 autoFocus
                 value={editor.title}
                 onChange={(e) => changeEditor({ ...editor, title: e.target.value })}
@@ -1285,18 +1308,17 @@ export function BookmarkTree({
               />
             </label>
             {editor.url !== undefined && (
-              <label className="block space-y-1 text-xs">
-                <span>{t('URL')}</span>
+              <label className="block space-y-1.5 text-xs">
+                <span className="font-medium text-foreground">{t('URL')}</span>
                 <FieldInput
-                  aria-label={t('Bookmark URL')}
                   value={editor.url}
                   onChange={(e) => changeEditor({ ...editor, url: e.target.value })}
                   required
                 />
               </label>
             )}
-            <div className="space-y-1 text-xs">
-              <span>{t('Folder')}</span>
+            <div className="space-y-1.5 text-xs">
+              <span className="font-medium text-foreground">{t('Folder')}</span>
               <FolderPicker
                 index={index}
                 value={editor.parentId}
@@ -1324,14 +1346,8 @@ export function BookmarkTree({
         onOpenChange={(value) => {
           if (!value) setConfirmDelete(undefined);
         }}
-        title={
-          confirmDelete && confirmDelete.length > 1
-            ? t('Delete {0} items?', [confirmDelete.length])
-            : t('Delete this item?')
-        }
-        description={t(
-          'Folders are removed with everything inside them. You can undo right after.',
-        )}
+        title={deleteTitle(confirmDelete ?? [])}
+        description={deleteDescription(confirmDelete ?? [])}
         destructive
         confirmLabel={t('Delete')}
         onConfirm={() => {

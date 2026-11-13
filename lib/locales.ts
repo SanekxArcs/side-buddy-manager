@@ -1736,6 +1736,15 @@ Removing a category leaves its habits as they are.|Видалення катег
 Any time|Будь-коли|Dowolna pora
 Layout: {0}. Switch to {1}|Вигляд: {0}. Перемкнути на {1}|Układ: {0}. Przełącz na {1}
 Habit view options|Параметри вигляду звичок|Opcje widoku nawyków
+Keep oldest of each|Залишити найстарішу з кожної|Zachowaj najstarszą z każdej
+Delete folder “{0}”?|Видалити папку «{0}»?|Usunąć folder „{0}”?
+Delete “{0}”?|Видалити «{0}»?|Usunąć „{0}”?
+Delete {0} folders?|Видалити папки ({0})?|Usunąć foldery ({0})?
+Delete {0} bookmarks and {1} folders?|Видалити закладки ({0}) і папки ({1})?|Usunąć zakładki ({0}) i foldery ({1})?
+{0} bookmarks inside the folders go too. You can undo right after.|Закладки всередині папок ({0}) теж буде видалено. Це можна одразу скасувати.|Zakładki w folderach ({0}) też zostaną usunięte. Możesz to od razu cofnąć.
+You can undo right after.|Це можна одразу скасувати.|Możesz to od razu cofnąć.
+Automatic filing is off. New bookmarks stay where Chrome puts them.|Автоматичне розкладання вимкнено. Нові закладки залишаються там, куди їх кладе Chrome.|Automatyczne porządkowanie jest wyłączone. Nowe zakładki zostają tam, gdzie umieści je Chrome.
+No matching folder found. Pick one in Save page, or add a Gemini key.|Відповідної папки не знайдено. Виберіть її в «Зберегти сторінку» або додайте ключ Gemini.|Nie znaleziono pasującego folderu. Wybierz go w „Zapisz stronę” albo dodaj klucz Gemini.
 Keep the oldest copy of each page?|Залишити найстарішу копію кожної сторінки?|Zachować najstarszą kopię każdej strony?
 {0} newer copies will be deleted. You can undo this right after.|Новіші копії ({0}) буде видалено. Це можна одразу скасувати.|Nowsze kopie ({0}) zostaną usunięte. Możesz to od razu cofnąć.
 Delete {0} copies|Видалити копії: {0}|Usuń kopie: {0}

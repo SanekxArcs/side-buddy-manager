@@ -107,7 +107,7 @@ try {
   await story.click({ button: 'right' });
   await page.getByRole('button', { name: 'Copy link', exact: true }).waitFor();
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
-  await page.getByLabel('Bookmark name').fill('Evening story');
+  await page.getByLabel('Name', { exact: true }).fill('Evening story');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.waitForFunction(
     async (id) => (await chrome.bookmarks.get(id))[0].title === 'Evening story',

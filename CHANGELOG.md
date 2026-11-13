@@ -1,5 +1,11 @@
 # Changelog
 
+- Bookmarks view, council round 3: Site check rows show the checked link first (the folder path gives way when space is short). Status badges and actions share a line on wider panels, the home icon lost its duplicate status dot, and Select all sits on the filter row.
+- Delete confirms in the tree name what goes: "Delete “Mail”?", "Delete folder “Work”?" with how many bookmarks go with it, or "Delete 3 bookmarks and 1 folder?". In select mode the × ends selecting.
+- Duplicates: "Keep oldest of each" sits next to the page description, and the matching rule shows only when there is more than one kind to tell apart.
+- Filing history: shorter "Automatic filing is off" note, "Undone" uses the same quiet tag as "Oldest", Undo lines up with the row edge, and the "not sorted" message points to Save page and the Gemini key. Edit-sheet labels match the other forms.
+- Keyboard focus in Site check survives more paths: after deleting the selection, when a check can't start offline, and when a check finishes.
+
 - Bookmarks view, council round 2: filters that wrap are separate chips, and a filter with only one choice is hidden. Site check filters to Problems, Alive and Not checked (each row's badges already say whether the page or the whole site failed). The list bar shows the count with Select all, and a short hint appears only for slow or redirected pages.
 - Duplicates: the oldest copy is labelled "Oldest", so "Keep only this" on it means keep the oldest. The per-group "Keep oldest" button is gone, and the bulk confirm reads "Keep the oldest copy of each page?".
 - Tree rows show only Open and the menu on hover. Page snapshots and AI sort sit in their own menu group. "Select all" in the tree matches Site check.

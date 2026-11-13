@@ -81,8 +81,15 @@ export function DuplicatesPage({
       <Page
         title={t('Duplicates')}
         description={t('Find bookmarks saved more than once and keep just one copy.')}
+        actions={
+          kind === 'exact' && redundant > 0 ? (
+            <Button size="sm" className="shrink-0" onClick={() => setConfirmAll(true)}>
+              {t('Keep oldest of each')}
+            </Button>
+          ) : null
+        }
       >
-        <div className="mb-3 space-y-2">
+        <div className="space-y-2 empty:hidden [&:not(:empty)]:mb-3">
           {/* A choice of one is no choice: the switch shows only when there is somewhere to go. */}
           {kinds.length > 1 ? (
             <Segmented
@@ -97,16 +104,10 @@ export function DuplicatesPage({
             />
           ) : null}
           {/* The bulk action sits with the list it acts on, worded as its outcome. */}
-          <div className="flex min-h-7 items-center gap-2">
-            <p className="mr-auto min-w-0 text-xs text-muted-foreground">
-              {KIND_INFO[kind].description()}
-            </p>
-            {kind === 'exact' && redundant > 0 && (
-              <Button size="sm" className="shrink-0" onClick={() => setConfirmAll(true)}>
-                {t('Keep oldest in all')}
-              </Button>
-            )}
-          </div>
+          {/* With one kind there is nothing to tell apart, so the page description is enough. */}
+          {kinds.length > 1 ? (
+            <p className="text-xs text-muted-foreground">{KIND_INFO[kind].description()}</p>
+          ) : null}
         </div>
 
         {visible.length ? (
