@@ -1736,6 +1736,10 @@ Removing a category leaves its habits as they are.|Видалення катег
 Any time|Будь-коли|Dowolna pora
 Layout: {0}. Switch to {1}|Вигляд: {0}. Перемкнути на {1}|Układ: {0}. Przełącz na {1}
 Habit view options|Параметри вигляду звичок|Opcje widoku nawyków
+Bookmark filed|Закладку розкладено|Zakładka przeniesiona
+Bookmark not filed|Закладку не розкладено|Nie przeniesiono zakładki
+Turn on automatic filing in Filing settings to see moves here.|Увімкніть автоматичне розкладання в налаштуваннях, щоб бачити тут переміщення.|Włącz automatyczne porządkowanie w Ustawieniach porządkowania, aby widzieć tu przeniesienia.
+Check this link again|Перевірити це посилання ще раз|Sprawdź ten link ponownie
 Opened 1 tab|Відкрито 1 вкладку|Otwarto 1 kartę
 Open 1 bookmark|Відкрити 1 закладку|Otwórz 1 zakładkę
 Open {0} bookmarks|Відкрити закладки ({0})|Otwórz zakładki ({0})

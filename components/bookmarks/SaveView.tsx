@@ -21,7 +21,7 @@ import { AIError, errorMessage } from '../../lib/bookmarks/gemini';
 import { useAbortable, useActiveTab } from '../../lib/bookmarks/hooks';
 import type { Settings } from '../../lib/bookmarks/settings';
 import { localDestination } from '../../lib/bookmarks/automation';
-import { errorText, t } from '../../lib/i18n';
+import { errorOf, errorText, t } from '../../lib/i18n';
 
 interface Props {
   index: BookmarkIndex;
@@ -128,10 +128,26 @@ export function SaveView({ index, settings, onOpenSettings }: Props) {
       const label = targetLabel(currentValid, index, settings.newFolderRoot);
       const existing = saved[0];
       if (existing) {
+        const before = {
+          parentId: existing.parentId,
+          index: existing.index,
+          title: existing.title,
+        };
         await browser.bookmarks.move(existing.id, { parentId: folderId });
         if (title.trim() && title.trim() !== existing.title)
           await browser.bookmarks.update(existing.id, { title: title.trim() });
-        toast.success(t('Bookmark moved'), { description: label });
+        // Like every other move in the view, this one can be taken back.
+        toast.success(t('Bookmark moved'), {
+          description: label,
+          action: {
+            label: t('Undo'),
+            onClick: () =>
+              void browser.bookmarks
+                .move(existing.id, { parentId: before.parentId, index: before.index })
+                .then(() => browser.bookmarks.update(existing.id, { title: before.title }))
+                .catch((e) => toast.error(errorOf(e))),
+          },
+        });
       } else {
         const created = await createBookmark({
           parentId: folderId,
@@ -163,7 +179,7 @@ export function SaveView({ index, settings, onOpenSettings }: Props) {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="overflow-y-auto min-h-0 flex-1 space-y-4 p-3">
+      <div className="overflow-y-auto min-h-0 flex-1 space-y-4 px-2 pt-3 pb-6">
         <p className="text-xs text-muted-foreground">
           {saved[0]
             ? t(
@@ -280,7 +296,7 @@ export function SaveView({ index, settings, onOpenSettings }: Props) {
         )}
       </div>
 
-      <div className="flex shrink-0 gap-2 border-t border-border p-3">
+      <div className="flex shrink-0 gap-2 border-t border-border px-2 py-3">
         {settings.apiKey ? (
           <Button
             className="flex-1"

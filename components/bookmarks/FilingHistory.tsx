@@ -34,6 +34,14 @@ function useFilingHistory() {
   return events;
 }
 
+/** Stored events say "sorted"; the page calls the feature filing, so rows use that word. */
+const titleOf = (title: string) =>
+  title === 'Bookmark sorted'
+    ? t('Bookmark filed')
+    : title === 'Bookmark not sorted'
+      ? t('Bookmark not filed')
+      : t(title);
+
 /** Every move the automatic filing made, newest first, each with Undo. */
 export function FilingHistory({
   settings,
@@ -94,9 +102,11 @@ export function FilingHistory({
         {!events ? null : !events.length ? (
           <div className="rounded-xl border border-border">
             <EmptyState className="py-12" icon={<History />} title={t('Nothing filed yet')}>
-              {t(
-                'Star any page in Chrome. If a folder already holds that site, the bookmark appears there and the move shows up here.',
-              )}
+              {settings.autoSort
+                ? t(
+                    'Star any page in Chrome. If a folder already holds that site, the bookmark appears there and the move shows up here.',
+                  )
+                : t('Turn on automatic filing in Filing settings to see moves here.')}
             </EmptyState>
           </div>
         ) : (
@@ -111,7 +121,7 @@ export function FilingHistory({
                   <div className="flex flex-wrap items-start gap-x-2 gap-y-1 px-3 py-2.5 text-xs">
                     <div className="min-w-0 flex-1 basis-40">
                       <p className="flex items-center gap-1.5 text-sm text-foreground">
-                        {t(item.title)}
+                        {titleOf(item.title)}
                         {item.undone ? (
                           <span className="text-[11px] font-normal text-muted-foreground">
                             {t('Undone')}

@@ -696,7 +696,7 @@ function ResultRow({
               {t('Open in a tab for review. It closes when you mark or delete the bookmark.')}
             </p>
           ) : null}
-          <div className="-mr-1.5 flex basis-full items-center justify-end gap-0.5 text-muted-foreground">
+          <div className="-mr-1.5 flex grow basis-full items-center justify-end gap-0.5 text-muted-foreground">
             {problem ? (
               <Button
                 size="sm"
@@ -719,8 +719,8 @@ function ResultRow({
                 size="sm"
                 variant="ghost"
                 icon
-                title={t('Check again')}
-                aria-label={t('Check again')}
+                title={t('Check this link again')}
+                aria-label={t('Check this link again')}
                 loading={pending}
                 disabled={disabled}
                 onClick={() => recheckOne(b.url, fullAccess)}

@@ -1,5 +1,8 @@
 # Changelog
 
+- Bookmarks: Save page lines up with every other tool; Filing history rows say "Bookmark filed", and its empty state tells you to turn filing on when it is off.
+- Save page's "Move here" can be undone; "Open N bookmarks" confirms how many tabs opened; the AI-sort review's Apply button is primary; the Snapshots storage note follows the list.
+
 - Bookmarks: one left edge across every tool; Site check actions sit on the same line in every row.
 - Multi-selection menu reads "Open 3 bookmarks" (hidden for folders-only) and "Delete"; "Opened 1 tab"; the folder menu says "Open all"; one "You can undo right after." everywhere.
 

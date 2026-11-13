@@ -1027,6 +1027,12 @@ export function BookmarkTree({
                         const b = index.bookmarkById.get(id);
                         if (b) void browser.tabs.create({ url: b.url, active: false });
                       }
+                      // They open in the background, so say that something happened.
+                      toast.success(
+                        menuBookmarks === 1
+                          ? t('Opened 1 tab')
+                          : t('Opened {0} tabs', [menuBookmarks]),
+                      );
                     }}
                   />
                 ) : null}
@@ -1035,7 +1041,7 @@ export function BookmarkTree({
                   exclude={menuIds.flatMap((id) => [...descendants(index, id)])}
                   onSelect={(target) => {
                     if (target.type === 'existing')
-                      void perform(() => moveNodes(menuIds, target.folderId), t('Moved'));
+                      void perform(() => moveNodes(menuIds, target.folderId), t('Moved'), menuIds);
                   }}
                   trigger={<MenuAction icon={<FolderInput />} label={t('Move to…')} />}
                 />
@@ -1433,6 +1439,7 @@ export function BookmarkTree({
         description={t('Choose which suggestions to apply. You can change any destination.')}
         footer={
           <SheetButton
+            variant="primary"
             loading={busy}
             disabled={!reviewSelected.size}
             onClick={async () => {

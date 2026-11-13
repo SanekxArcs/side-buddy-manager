@@ -149,11 +149,6 @@ export function Snapshots({ page, onClose }: { page: SnapshotPage | null; onClos
                 : t('No snapshots yet. Use Page snapshots in a bookmark’s menu to save one.')}
             </p>
           )}
-          <p className="text-xs text-muted-foreground">
-            {t(
-              'Stored on this device, separately from bookmarks and regular backups. Download copies to keep them after uninstalling the extension.',
-            )}
-          </p>
           {shown.length > 0 && !visible.length && (
             <p className="text-xs text-muted-foreground">
               {t('No snapshots match “{0}”.', [query])}
@@ -188,6 +183,14 @@ export function Snapshots({ page, onClose }: { page: SnapshotPage | null; onClos
               </div>
             </article>
           ))}
+          {/* About copies that exist, so it follows them rather than splitting search from results. */}
+          {visible.length > 0 && (
+            <p className="text-xs text-muted-foreground">
+              {t(
+                'Stored on this device, separately from bookmarks and regular backups. Download copies to keep them after uninstalling the extension.',
+              )}
+            </p>
+          )}
         </div>
       </Sheet>
       <ConfirmDialog
