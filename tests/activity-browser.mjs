@@ -221,8 +221,8 @@ try {
   await panel.getByRole('link', { name: longUrl, exact: true }).waitFor();
   assert.match(await panel.getByLabel('Total active time').innerText(), /1h 30m/);
   await panel.getByRole('button', { name: 'Rules', exact: true }).click();
-  await panel.getByLabel('Time rule group name').fill('Client work');
-  await panel.getByLabel('Time rule pattern').fill('client.example.com');
+  await panel.getByLabel('Group name', { exact: true }).fill('Client work');
+  await panel.getByLabel('Domain', { exact: true }).fill('client.example.com');
   await panel.getByRole('button', { name: 'Add time rule', exact: true }).click();
   await panel.getByRole('switch', { name: 'Enable time rule Client work', exact: true }).waitFor();
   await panel.getByRole('button', { name: 'Rules', exact: true }).click();
@@ -235,7 +235,7 @@ try {
   await panel.locator('summary').filter({ hasText: 'Acme / Research' }).waitFor();
   assert.equal(await panel.locator('details[open]').count(), 0, 'Project groups start collapsed');
   await panel.getByRole('button', { name: 'Timeline', exact: true }).click();
-  await panel.getByRole('link', { name: longUrl, exact: true }).waitFor();
+  await panel.locator(`a[href="${longUrl}"]`).first().waitFor();
   for (const width of [240, 300, 380]) {
     await panel.setViewportSize({ width, height: 900 });
     await panel.evaluate(
@@ -257,8 +257,15 @@ try {
     );
     assert.ok(await panel.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   }
-  await map.getByRole('button', { name: /: .* focused$/ }).first().click();
-  await panel.getByText('Came from', { exact: true }).or(panel.getByText('Went to', { exact: true })).first().waitFor();
+  await map
+    .getByRole('button', { name: /: .* focused$/ })
+    .first()
+    .click();
+  await panel
+    .getByText('Came from', { exact: true })
+    .or(panel.getByText('Went to', { exact: true }))
+    .first()
+    .waitFor();
   await mkdir(path.join(root, 'screenshots'), { recursive: true });
   await panel.screenshot({ path: path.join(root, 'screenshots/activity-map.png'), fullPage: true });
   // Once the map is open in its own tab, the same button closes that tab.
@@ -311,7 +318,7 @@ try {
     };
   });
   assert.equal(await worker.evaluate(() => globalThis.summaryCalls), 0);
-  await panel.getByRole('button', { name: 'Summarize day with AI', exact: true }).click();
+  await panel.getByRole('button', { name: 'Summarize', exact: true }).click();
   await panel.getByLabel('AI recap data preview').waitFor();
   assert.equal(
     await worker.evaluate(() => globalThis.summaryCalls),
@@ -356,18 +363,16 @@ try {
   await panel.getByRole('button', { name: 'Clear this day', exact: true }).click();
   await panel.getByRole('button', { name: 'Delete day', exact: true }).click();
   await panel.getByRole('button', { name: 'Options', exact: true }).click();
-  await panel.getByText('No recorded activity for this day.', { exact: true }).waitFor();
+  await panel.getByText('Nothing recorded on this day.', { exact: true }).waitFor();
   data = await command({ type: 'trackerRead', day: localDay });
   assert.ok(data.rows.length > 0, 'Deleting one day must preserve other days');
   await panel.getByRole('button', { name: 'Options', exact: true }).click();
   await panel.getByRole('combobox', { name: 'Recorded address detail', exact: true }).click();
   await panel.getByRole('option', { name: 'Domain only', exact: true }).click();
-  await panel.getByRole('combobox', { name: 'Activity retention', exact: true }).click();
+  await panel.getByRole('combobox', { name: 'Keep activity for', exact: true }).click();
   await panel.getByRole('option', { name: '7 days', exact: true }).click();
-  await panel
-    .getByLabel('Excluded activity domains', { exact: true })
-    .fill('bank.example\nPRIVATE.example');
-  await panel.getByRole('button', { name: 'Save domain exclusions', exact: true }).click();
+  await panel.getByLabel('Excluded domains', { exact: true }).fill('bank.example\nPRIVATE.example');
+  await panel.keyboard.press('Tab');
   await panel.waitForFunction(async () => {
     const r = await chrome.runtime.sendMessage({
       channel: 'nested-tabs',
@@ -386,7 +391,7 @@ try {
     path: path.join(root, 'screenshots/activity-privacy.png'),
     animations: 'disabled',
   });
-  await panel.getByRole('button', { name: 'Clear all activity…', exact: true }).click();
+  await panel.getByRole('button', { name: 'Clear all activity', exact: true }).click();
   await panel.getByRole('button', { name: 'Delete all activity', exact: true }).click();
   await panel.waitForFunction(async () => {
     const r = await chrome.runtime.sendMessage({

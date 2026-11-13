@@ -640,9 +640,7 @@ function Legend({
           {t('played sound')}
         </span>
       </p>
-      <p>
-        {t('Circle size is focused time. Drag to move, scroll to zoom, click a site for details.')}
-      </p>
+      <p>{t('Circle size is focused time. Drag, zoom or click a site.')}</p>
       {(derived || !recordPaths) && (
         <p className="rounded-md bg-muted/60 px-2 py-1">
           {derived

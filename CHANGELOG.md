@@ -1,5 +1,12 @@
 # Changelog
 
+- Tracker: one view switcher where only one pill is active; Rules and Options close back to the view you were on.
+- Tracker: Links, Timeline and Compact share one clean list style; times show hours and minutes, and Compact lists the newest visits first.
+- Tracker: the day header is simpler. A "Today" button appears only on past days, recording status shows only for today, and counts read "1 link" / "12 links".
+- Tracker: the day recap is a plain section with Summarize/Regenerate and Copy as text. The preview asks "Send this to Gemini?" and keeps the full data behind a disclosure.
+- Tracker options are grouped into Recording, Privacy and Data. Every control has a label, excluded domains save when you leave the field, and the delete confirmations name what they remove.
+- Time rules: a cleaner list with move-up and an inline delete confirmation, plus a labelled "New rule" form.
+
 - Bookmarks: Save page lines up with every other tool; Filing history rows say "Bookmark filed", and its empty state tells you to turn filing on when it is off.
 - Save page's "Move here" can be undone; "Open N bookmarks" confirms how many tabs opened; the AI-sort review's Apply button is primary; the Snapshots storage note follows the list.
 

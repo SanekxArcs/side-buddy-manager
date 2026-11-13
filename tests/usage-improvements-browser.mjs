@@ -155,7 +155,7 @@ try {
 
   await page.getByRole('button', { name: 'Recent folders', exact: true }).click();
   await page.getByRole('combobox', { name: 'Working on', exact: true }).click();
-  await page.getByRole('option', { name: /Inbox \/ Client Alpha ·/ }).click();
+  await page.getByRole('option', { name: /^Inbox \/ Client Alpha\s*\d/ }).click();
   await page.waitForFunction(
     async (id) =>
       (

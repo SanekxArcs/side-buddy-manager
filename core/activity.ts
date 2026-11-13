@@ -51,7 +51,13 @@ export interface AmbientInterval extends ActivityInterval {
   reason: AmbientReason;
 }
 export function hopEnd(page: ActivityPage): HopEnd {
-  return { tabId: page.tabId, url: page.url, title: page.title, domain: page.domain, workspace: page.workspace };
+  return {
+    tabId: page.tabId,
+    url: page.url,
+    title: page.title,
+    domain: page.domain,
+    workspace: page.workspace,
+  };
 }
 export interface ActivityInterval extends ActivityPage {
   id: string;
@@ -244,8 +250,7 @@ export function trackerGroup(row: ActivityPage, mode: string, rules: ActivityRul
   if (mode === 'domain') return row.domain;
   if (mode === 'project')
     return (
-      row.project ||
-      (row.folder ? `${row.workspace} / ${row.folder}` : row.workspace || UNGROUPED)
+      row.project || (row.folder ? `${row.workspace} / ${row.folder}` : row.workspace || UNGROUPED)
     );
   if (mode === 'rules')
     return (
@@ -320,9 +325,5 @@ export function formatActivity(ms: number) {
   const sec = Math.floor(ms / 1000),
     min = Math.floor(sec / 60),
     hours = Math.floor(min / 60);
-  return hours
-    ? `${hours}h ${String(min % 60).padStart(2, '0')}m`
-    : min
-      ? `${min}m ${String(sec % 60).padStart(2, '0')}s`
-      : `${sec}s`;
+  return hours ? `${hours}h ${String(min % 60).padStart(2, '0')}m` : min ? `${min}m` : `${sec}s`;
 }

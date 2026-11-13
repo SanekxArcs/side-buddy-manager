@@ -43,8 +43,11 @@ export function ProjectFocus({ state }: { state: State }) {
                 .join(' / ');
               return (
                 <SelectItem key={folder.id} value={folder.id}>
-                  <span className="block max-w-60 truncate">
-                    {name} · {formatActivity(totals.get(folder.id) ?? 0)}
+                  <span className="flex w-60 max-w-full min-w-0 items-baseline justify-between gap-3">
+                    <span className="min-w-0 truncate">{name}</span>
+                    <span className="shrink-0 text-[10px] text-muted-foreground tabular-nums">
+                      {formatActivity(totals.get(folder.id) ?? 0)}
+                    </span>
                   </span>
                 </SelectItem>
               );
@@ -52,14 +55,10 @@ export function ProjectFocus({ state }: { state: State }) {
           </SelectContent>
         </Select>
       </label>
-      {data && (
+      {/* Automatic needs no explanation; a pinned folder changes where time goes, so say so. */}
+      {data && selected && (
         <p className="text-[11px] text-muted-foreground">
-          {!data.settings.enabled
-            ? t('Tracking paused')
-            : selected
-              ? t('Shared tabs count toward this folder until you switch back to Automatic.')
-              : t('Time follows each tab’s folder.')}{' '}
-          {selected && formatActivity(totals.get(selected) ?? 0)}
+          {t('Shared tabs count toward this folder until you switch back to Automatic.')}
         </p>
       )}
       {error && (

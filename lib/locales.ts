@@ -1736,6 +1736,40 @@ Removing a category leaves its habits as they are.|Видалення катег
 Any time|Будь-коли|Dowolna pora
 Layout: {0}. Switch to {1}|Вигляд: {0}. Перемкнути на {1}|Układ: {0}. Przełącz na {1}
 Habit view options|Параметри вигляду звичок|Opcje widoku nawyków
+1 visit|1 відвідування|1 wizyta
+1 link|1 посилання|1 link
+{0} links|{0} посилань|{0} linków
+Circle size is focused time. Drag, zoom or click a site.|Розмір кола — час у фокусі. Тягніть, масштабуйте або клацніть сайт.|Rozmiar koła to czas w fokusie. Przeciągnij, powiększ lub kliknij witrynę.
+Tells typed addresses, searches, bookmarks and Back apart from links.|Відрізняє введені адреси, пошук, закладки й «Назад» від посилань.|Odróżnia wpisane adresy, wyszukiwania, zakładki i „Wstecz” od linków.
+Tracking continues if it is on.|Відстеження триває, якщо воно ввімкнене.|Śledzenie trwa dalej, jeśli jest włączone.
+Recording|Запис|Nagrywanie
+Privacy|Приватність|Prywatność
+One per line. Subdomains are excluded too. Saved when you leave the field.|По одному в рядку. Піддомени теж виключаються. Зберігається, коли ви залишаєте поле.|Jedna na wiersz. Subdomeny też są wykluczane. Zapisuje się po opuszczeniu pola.
+Domain-only mode also replaces page titles with the domain. Workspace and folder labels are still recorded.|Режим «лише домен» також замінює назви сторінок доменом. Мітки робочих просторів і папок усе одно записуються.|Tryb „tylko domena” zastępuje też tytuły stron domeną. Etykiety obszarów roboczych i folderów nadal są zapisywane.
+Delete activity for {0}?|Видалити активність за {0}?|Usunąć aktywność z {0}?
+Delete all activity and AI recaps?|Видалити всю активність і AI-підсумки?|Usunąć całą aktywność i podsumowania AI?
+Clear all activity|Очистити всю активність|Wyczyść całą aktywność
+Rules label your time by site, past days included. They never move tabs. The first match wins.|Правила позначають ваш час за сайтами, разом із минулими днями. Вони не переміщують вкладки. Діє перший збіг.|Reguły oznaczają Twój czas według witryn, także w minionych dniach. Nie przenoszą kart. Wygrywa pierwsze dopasowanie.
+Address contains {0}|Адреса містить {0}|Adres zawiera {0}
+New rule|Нове правило|Nowa reguła
+Match|Збіг|Dopasowanie
+Address contains|Адреса містить|Adres zawiera
+Text in the address|Текст в адресі|Tekst w adresie
+Without https://. Subdomains count too.|Без https://. Піддомени теж враховуються.|Bez https://. Subdomeny też się liczą.
+Matches when the address contains this text.|Збігається, коли адреса містить цей текст.|Pasuje, gdy adres zawiera ten tekst.
+Nothing recorded yet today.|Сьогодні ще нічого не записано.|Dziś jeszcze nic nie zapisano.
+Nothing recorded on this day.|За цей день нічого не записано.|Tego dnia nic nie zapisano.
+Open a web page and its time shows up here.|Відкрийте вебсторінку, і її час з’явиться тут.|Otwórz stronę, a jej czas pojawi się tutaj.
+Tracking is paused. Resume it with the button above.|Відстеження призупинено. Відновіть його кнопкою вище.|Śledzenie wstrzymane. Wznów je przyciskiem powyżej.
+Copy as text|Копіювати як текст|Kopiuj jako tekst
+Regenerate|Створити знову|Wygeneruj ponownie
+Summarize|Підсумувати|Podsumuj
+Gemini writes a short recap of this day. You review what is sent first.|Gemini пише короткий підсумок цього дня. Спершу ви переглядаєте, що буде надіслано.|Gemini pisze krótkie podsumowanie tego dnia. Najpierw sprawdzasz, co zostanie wysłane.
+Send this to Gemini?|Надіслати це в Gemini?|Wysłać to do Gemini?
+Addresses at your privacy level, page titles, times, folder labels and time rules. Excluded domains are left out and no page content is read. This preview expires in 5 minutes.|Адреси на вашому рівні приватності, назви сторінок, час, мітки папок і правила часу. Виключені домени не надсилаються, вміст сторінок не читається. Цей перегляд діє 5 хвилин.|Adresy na Twoim poziomie prywatności, tytuły stron, czasy, etykiety folderów i reguły czasu. Wykluczone domeny są pomijane, a treść stron nie jest czytana. Ten podgląd wygasa po 5 minutach.
+{0} left out|{0} пропущено|Pominięto {0}
+New activity since this recap|Нова активність після цього підсумку|Nowa aktywność od tego podsumowania
+Through {0}|До {0}|Do {0}
 Bookmark filed|Закладку розкладено|Zakładka przeniesiona
 Bookmark not filed|Закладку не розкладено|Nie przeniesiono zakładki
 Turn on automatic filing in Filing settings to see moves here.|Увімкніть автоматичне розкладання в налаштуваннях, щоб бачити тут переміщення.|Włącz automatyczne porządkowanie w Ustawieniach porządkowania, aby widzieć tu przeniesienia.

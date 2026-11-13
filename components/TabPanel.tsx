@@ -1392,7 +1392,7 @@ export default function TabPanel() {
             initial={{ opacity: 0, x: 12 }}
             animate={{ opacity: 1, x: 0 }}
           >
-            <div className="flex shrink-0 items-start gap-1 border-b px-3 py-2">
+            <div className="flex shrink-0 items-start gap-1 border-b px-2 py-2">
               <div className="min-w-0 flex-1">
                 <ProjectFocus state={state} />
               </div>
