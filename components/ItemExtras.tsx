@@ -1,7 +1,7 @@
 import { t, errorText, readLanguage } from '../lib/i18n';
 import { HomeEditor } from './HomeEditor';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Eraser, RotateCcw, X, Upload } from 'lucide-react';
+import { RotateCcw, X, Upload } from 'lucide-react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Switch } from './ui/switch';
@@ -144,11 +144,13 @@ export function HomeFields({
   node: n,
   run,
   actions,
+  busy,
 }: {
   node: TreeNode;
   run: Run;
-  /** Going back to and updating the saved address, shown with Forget. */
+  /** Going back to and updating the saved address, shown with Edit and Forget. */
   actions?: ReactNode;
+  busy?: boolean;
 }) {
   // While the tab is at its saved address, the section says so instead of repeating it.
   const same = !!n.home && n.home.url === n.url;
@@ -163,21 +165,8 @@ export function HomeFields({
                 'A saved address survives closing this tab or its Chrome group, and the tab can return to it.',
               )}
       </p>
-      {n.home && (
-        // Actions keep the menu's one rhythm: 28px rows, 4px apart.
-        <div className="flex flex-col gap-1">
-          {actions}
-          <HomeEditor key={`${n.id}:${n.home.at}`} node={n} run={run} />
-          <button
-            type="button"
-            className="menu-action menu-action-destructive"
-            onClick={() => void run({ type: 'forgetPlace', id: n.id })}
-          >
-            <Eraser />
-            {t('Forget saved address')}
-          </button>
-        </div>
-      )}
+      {/* Actions keep the menu's one rhythm: 28px rows, 4px apart. */}
+      {n.home && <HomeEditor key={n.id} node={n} run={run} actions={actions} busy={busy} />}
     </>
   );
 }

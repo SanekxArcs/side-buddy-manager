@@ -91,10 +91,27 @@ try {
   assert.equal(await menu.getByRole('button', { name: 'Update saved address' }).count(), 0);
   await menu.getByRole('button', { name: 'Forget saved address', exact: true }).waitFor();
   // Editing is one action in the same column; the field opens in place and Cancel folds it back.
-  await menu.getByRole('button', { name: 'Edit saved address', exact: true }).click();
-  await menu.getByLabel('Address', { exact: true }).waitFor();
+  const editHome = menu.getByRole('button', { name: 'Edit saved address', exact: true });
+  const homeField = menu.getByLabel('Address', { exact: true });
+  const focusedName = () => page.evaluate(() => document.activeElement?.textContent ?? '');
+  await editHome.click();
+  await homeField.waitFor();
+  // While editing, only the field and its Cancel / Save show.
+  assert.equal(await menu.getByRole('button', { name: 'Forget saved address' }).count(), 0);
   await menu.getByRole('button', { name: 'Cancel', exact: true }).click();
-  await menu.getByRole('button', { name: 'Edit saved address', exact: true }).waitFor();
+  await editHome.waitFor();
+  assert.equal(await focusedName(), 'Edit saved address', 'Cancel returns focus to Edit');
+  // Esc in the field closes the editor, not the menu.
+  await editHome.click();
+  await homeField.press('Escape');
+  await editHome.waitFor();
+  await menu.waitFor();
+  assert.equal(await focusedName(), 'Edit saved address', 'Esc returns focus to Edit');
+  // Enter saves.
+  await editHome.click();
+  await homeField.press('Enter');
+  await editHome.waitFor();
+  assert.equal(await focusedName(), 'Edit saved address', 'Save returns focus to Edit');
   for (const name of ['Keep open', 'Never sleep', 'Automatic routing'])
     await menu.getByRole('switch', { name, exact: true }).waitFor();
   const star = menu.getByRole('switch', { name: 'Favorite', exact: true });

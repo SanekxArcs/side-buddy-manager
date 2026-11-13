@@ -1,5 +1,8 @@
 # Changelog
 
+- Item menu: the saved-address editor works from the keyboard. Enter saves, Esc closes only the editor, and focus goes back to "Edit saved address" afterwards. While you edit, the section shows only the field with Cancel and Save.
+- Item menu: stacked field rows (Status, Move to, On close) are 8px apart, the same spacing as every section.
+
 - Item menu: you now edit the saved address with an "Edit saved address" action in the same column as the other saved-address actions. It opens the address field in place, with Cancel and Save. This replaces the bordered "Edit saved home" box, its native triangle and checkbox, and the duplicate "Use current page as home" button.
 
 - Item menu: when a tab is at its saved address, the section shows only "At saved address" and Forget. "Update saved address" now uses the same wording as the other actions, and its tooltip says what it does.

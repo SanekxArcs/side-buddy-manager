@@ -555,7 +555,7 @@ export function ItemDetails({
         )}
       </div>
 
-      <div className="space-y-0.5 border-t border-border/60 pt-1.5">
+      <div className="space-y-2 border-t border-border/60 pt-2">
         {!tab && (
           <FolderStatusPicker node={n} state={state} run={run} onManage={onManageStatuses} />
         )}
@@ -593,7 +593,7 @@ export function ItemDetails({
           </Row>
         )}
         {tab && (
-          <div className="flex flex-wrap gap-1 pt-1">
+          <div className="flex flex-wrap gap-1">
             <MenuToggle
               icon={<Lock />}
               label={t('Keep open')}
@@ -630,6 +630,7 @@ export function ItemDetails({
               <HomeFields
                 node={n}
                 run={run}
+                busy={busy}
                 actions={
                   // At the saved address both actions would be no-ops.
                   n.home &&
