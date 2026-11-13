@@ -257,14 +257,44 @@ export function BookmarkTree({
       return next;
     });
 
-  const perform = async (action: () => Promise<() => Promise<unknown>>, label: string) => {
+  // Bulk actions and deletes remove the control that had focus, so focus moves to one that stays.
+  const selectToggle = useRef<HTMLSpanElement>(null);
+  const selectAllButton = useRef<HTMLButtonElement>(null);
+  const survivor = (ids: string[]) => {
+    const gone = new Set(ids);
+    const isGone = (row: TreeRow) => {
+      if (gone.has(row.id)) return true;
+      for (let p = row.parentId ?? null; p; p = index.folderById.get(p)?.parentId ?? null)
+        if (gone.has(p)) return true;
+      return false;
+    };
+    const real = rows.filter((r) => r.kind !== 'empty');
+    const first = real.findIndex((r) => gone.has(r.id));
+    if (first < 0) return undefined;
+    const after = real.slice(first + 1).find((r) => !isGone(r));
+    const before = real
+      .slice(0, first)
+      .reverse()
+      .find((r) => !isGone(r));
+    return (after ?? before)?.id;
+  };
+  const perform = async (
+    action: () => Promise<() => Promise<unknown>>,
+    label: string,
+    focusFrom?: string[],
+  ) => {
     setBusy(true);
     setMenu(undefined);
+    const next = focusFrom && !selectionMode ? survivor(focusFrom) : undefined;
     try {
       const undo = await action();
       toast.success(label, { action: { label: t('Undo'), onClick: undo } });
       setSelected(new Set());
       setEditor(undefined);
+      if (focusFrom) {
+        if (selectionMode) requestAnimationFrame(() => selectAllButton.current?.focus());
+        else focusRow(next);
+      }
     } catch (e) {
       toast.error(errorOf(e));
     } finally {
@@ -654,7 +684,7 @@ export function BookmarkTree({
                 <FolderGlyph
                   color="var(--primary)"
                   count={query ? 0 : row.total}
-                  title={t('{0} bookmarks', [row.total])}
+                  title={row.total === 1 ? t('1 bookmark') : t('{0} bookmarks', [row.total])}
                 />
               </span>
             ) : (
@@ -785,16 +815,18 @@ export function BookmarkTree({
         >
           <Plus className="size-4" />
         </IconButton>
-        <IconButton
-          label={selectionMode ? t('Stop selecting') : t('Select bookmarks')}
-          className={cn(selectionMode && 'text-primary')}
-          onClick={() => {
-            setSelectionMode(!selectionMode);
-            setSelected(new Set());
-          }}
-        >
-          <CheckSquare className="size-4" />
-        </IconButton>
+        <span ref={selectToggle} className="contents">
+          <IconButton
+            label={selectionMode ? t('Stop selecting') : t('Select bookmarks')}
+            className={cn(selectionMode && 'text-primary')}
+            onClick={() => {
+              setSelectionMode(!selectionMode);
+              setSelected(new Set());
+            }}
+          >
+            <CheckSquare className="size-4" />
+          </IconButton>
+        </span>
         <IconButton
           label={busy ? t('Working…') : t('AI sort')}
           disabled={busy || !index.bookmarks.length}
@@ -822,6 +854,7 @@ export function BookmarkTree({
           </span>
           {selectionMode && (
             <Button
+              ref={selectAllButton}
               size="xs"
               variant="ghost"
               onClick={() =>
@@ -844,11 +877,14 @@ export function BookmarkTree({
                 exclude={selectedIds.flatMap((id) => [...descendants(index, id)])}
                 onSelect={(target) => {
                   if (target.type === 'existing')
-                    void perform(() => moveNodes(selectedIds, target.folderId), t('Moved'));
+                    void perform(
+                      () => moveNodes(selectedIds, target.folderId),
+                      t('Moved'),
+                      selectedIds,
+                    );
                 }}
                 trigger={
                   <Button size="xs" variant="ghost" disabled={busy}>
-                    <FolderInput />
                     {t('Move')}
                   </Button>
                 }
@@ -860,7 +896,6 @@ export function BookmarkTree({
                 disabled={busy}
                 onClick={() => setConfirmDelete(selectedIds)}
               >
-                <Trash2 />
                 {t('Delete')}
               </Button>
             </>
@@ -874,6 +909,8 @@ export function BookmarkTree({
             onClick={() => {
               setSelectionMode(false);
               setSelected(new Set());
+              // The bar goes away with its buttons; the Select toggle is where the mode started.
+              requestAnimationFrame(() => selectToggle.current?.querySelector('button')?.focus());
             }}
           >
             <X />
@@ -1210,36 +1247,44 @@ export function BookmarkTree({
             void runSort();
           }}
         >
-          <p className="text-xs text-muted-foreground">
-            {/* One bookmark is already named in the sheet header, so only the promise is left. */}
-            {sortScope?.ids?.length === 1 && index.bookmarkById.has(sortScope.ids[0]!)
-              ? t('You review the move before it is applied.')
-              : t(
-                  '{0} bookmarks, including subfolders. You review every move before it is applied.',
-                  [bookmarksInScope(index, sortScope?.ids).length],
-                )}
-          </p>
           {!settings.apiKey ? (
-            <>
-              <Callout icon={<KeyRound />}>
-                {t('AI sort needs a Gemini key. Titles and links are sent to Gemini.')}
-              </Callout>
-              {onOpenSettings ? (
-                <SheetButton
-                  variant="primary"
-                  className="w-full"
-                  onClick={() => {
-                    sortAbort.current?.abort();
-                    setSortScope(undefined);
-                    onOpenSettings();
-                  }}
-                >
-                  {t('Add Gemini key')}
-                </SheetButton>
-              ) : null}
-            </>
+            // Same key prompt as Save page: the button sits in the callout, primary because AI sort needs it.
+            <Callout
+              icon={<KeyRound />}
+              actionBelow
+              action={
+                onOpenSettings ? (
+                  <SheetButton
+                    size="sm"
+                    variant="primary"
+                    onClick={() => {
+                      sortAbort.current?.abort();
+                      setSortScope(undefined);
+                      onOpenSettings();
+                    }}
+                  >
+                    {t('Add Gemini key')}
+                  </SheetButton>
+                ) : undefined
+              }
+            >
+              {t('AI sort needs a Gemini key. Titles and links are sent to Gemini.')}
+            </Callout>
           ) : (
             <>
+              <p className="text-xs text-muted-foreground">
+                {/* A single bookmark is already named in the sheet header, so only the promise is left. */}
+                {sortScope?.ids?.length === 1 && index.bookmarkById.has(sortScope.ids[0]!)
+                  ? t('You review the move before it is applied.')
+                  : bookmarksInScope(index, sortScope?.ids).length === 1
+                    ? t(
+                        '1 bookmark, including subfolders. You review the move before it is applied.',
+                      )
+                    : t(
+                        '{0} bookmarks, including subfolders. You review every move before it is applied.',
+                        [bookmarksInScope(index, sortScope?.ids).length],
+                      )}
+              </p>
               <label className="flex flex-col gap-2 text-xs">
                 {t('What do you want to achieve? (optional)')}
                 <Textarea
@@ -1370,7 +1415,7 @@ export function BookmarkTree({
         onConfirm={() => {
           const ids = confirmDelete ?? [];
           setConfirmDelete(undefined);
-          void perform(() => deleteNodes(ids), t('Deleted'));
+          void perform(() => deleteNodes(ids), t('Deleted'), ids);
         }}
       />
       <Sheet

@@ -1736,6 +1736,11 @@ Removing a category leaves its habits as they are.|Видалення катег
 Any time|Будь-коли|Dowolna pora
 Layout: {0}. Switch to {1}|Вигляд: {0}. Перемкнути на {1}|Układ: {0}. Przełącz na {1}
 Habit view options|Параметри вигляду звичок|Opcje widoku nawyków
+Recheck 1 problem|Перевірити 1 проблему ще раз|Sprawdź ponownie 1 problem
+1 bookmark, including subfolders. You review the move before it is applied.|1 закладка, включно з підпапками. Ви переглянете переміщення, перш ніж його буде застосовано.|1 zakładka, łącznie z podfolderami. Przejrzysz przeniesienie, zanim zostanie zastosowane.
+1 bookmark|1 закладка|1 zakładka
+1 folder|1 папка|1 folder
+{0} folders|{0} папок|{0} folderów
 The bookmark inside goes too. You can undo right after.|Закладка всередині теж буде видалена. Це можна одразу скасувати.|Zakładka w środku też zostanie usunięta. Możesz to od razu cofnąć.
 Its {0} bookmarks go too. You can undo right after.|Її закладки ({0}) теж будуть видалені. Це можна одразу скасувати.|Jego zakładki ({0}) też zostaną usunięte. Możesz to od razu cofnąć.
 1 bookmark inside them goes too. You can undo right after.|1 закладка всередині теж буде видалена. Це можна одразу скасувати.|1 zakładka w środku też zostanie usunięta. Możesz to od razu cofnąć.

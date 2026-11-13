@@ -1,5 +1,9 @@
 # Changelog
 
+- Bookmarks tree: keyboard focus stays in place after select-mode exit, bulk Move/Delete and deletes, and the select bar uses plain text buttons.
+- Site check rows always show status on the line under the link, with any hint below it; "Recheck 1 problem" and other one-item counts read right.
+- AI sort without a key shows only the key prompt, in the same callout layout as Save page.
+
 - Bookmarks: select mode can always be left from its bar; delete confirms and counts read right for one item ("Delete 1 copy", "1 match", "Its 5 bookmarks go too").
 - Site check: rows show the link and the folder name with at most one cut; after a bulk delete, focus lands on Select all or the filter; the delete confirm names the bookmark.
 - Filing history, Duplicates and Site check share one header and row-action style; page descriptions line up with their button.

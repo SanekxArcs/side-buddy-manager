@@ -190,7 +190,7 @@ function Content({ onOpenSettings }: { onOpenSettings: (section: 'Bookmarks' | '
       </div>
       {view === 'tree' && (
         <p className="shrink-0 border-t px-3 py-1 text-[10px] text-muted-foreground tabular-nums">
-          {t('{0} bookmarks · {1} folders', [index.bookmarks.length, index.folders.length])}
+          {`${index.bookmarks.length === 1 ? t('1 bookmark') : t('{0} bookmarks', [index.bookmarks.length])} · ${index.folders.length === 1 ? t('1 folder') : t('{0} folders', [index.folders.length])}`}
         </p>
       )}
     </>

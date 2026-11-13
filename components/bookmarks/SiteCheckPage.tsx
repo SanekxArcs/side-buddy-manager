@@ -211,7 +211,10 @@ export function SiteCheckPage({ index }: { index: BookmarkIndex }) {
     setSelected(new Set());
     // The Delete button that opened the dialog is gone. Focus lands once the list has reloaded (below).
     afterDelete.current = ids;
-    return removeWithUndo(ids);
+    return removeWithUndo(ids).catch((e: unknown) => {
+      afterDelete.current = null;
+      throw e;
+    });
   };
   // After a bulk delete: Select all if rows are left, otherwise the active filter chip, which is always shown.
   const afterDelete = useRef<string[] | null>(null);
@@ -547,7 +550,9 @@ function Toolbar({
               onClick={() => choose('problems')}
             >
               <RotateCw />
-              {t('Recheck {0} problems', [counts.problems])}
+              {counts.problems === 1
+                ? t('Recheck 1 problem')
+                : t('Recheck {0} problems', [counts.problems])}
             </button>
           ) : null}
           {uncheckedCheckable ? (
@@ -654,26 +659,7 @@ function ResultRow({
           <span className="min-w-0 truncate">{displayUrl(b.url)}</span>
           <span className="max-w-[40%] shrink-0 truncate">{` · ${b.path.split(PATH_SEPARATOR).at(-1)}`}</span>
         </p>
-        {dead ? (
-          <p className="mt-1 text-xs text-muted-foreground">
-            {t('Page and site are both unreachable — safe to delete.')}
-          </p>
-        ) : problem &&
-          report &&
-          (report.page.status === 'timeout' || report.page.status === 'alive') ? (
-          // A plain 404 says it all in its badges; slow and redirected pages need a word.
-          <p className="mt-1 text-xs text-muted-foreground">{verdictHint(b.url, report)}</p>
-        ) : null}
-        {opened ? (
-          <p className="mt-1 flex items-center gap-1.5 text-xs text-primary">
-            <span className="relative flex size-1.5">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-60" />
-              <span className="relative inline-flex size-1.5 rounded-full bg-primary" />
-            </span>
-            {t('Open in a tab for review. It closes when you mark or delete the bookmark.')}
-          </p>
-        ) : null}
-        {/* Status on the left, what to do about it on the right; they wrap only when the row is narrow. */}
+        {/* Status always on the line under the link; a hint, when there is one, sits under the status and above the actions. */}
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
           {checkable ? (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-2xs text-muted-foreground">
@@ -689,6 +675,27 @@ function ResultRow({
               {t('Only http and https links can be checked.')}
             </p>
           )}
+          {dead ? (
+            <p className="basis-full text-xs text-pretty text-muted-foreground">
+              {t('Page and site are both unreachable — safe to delete.')}
+            </p>
+          ) : problem &&
+            report &&
+            (report.page.status === 'timeout' || report.page.status === 'alive') ? (
+            // A plain 404 says it all in its badges; slow and redirected pages need a word.
+            <p className="basis-full text-xs text-pretty text-muted-foreground">
+              {verdictHint(b.url, report)}
+            </p>
+          ) : null}
+          {opened ? (
+            <p className="flex basis-full items-center gap-1.5 text-xs text-primary">
+              <span className="relative flex size-1.5">
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-60" />
+                <span className="relative inline-flex size-1.5 rounded-full bg-primary" />
+              </span>
+              {t('Open in a tab for review. It closes when you mark or delete the bookmark.')}
+            </p>
+          ) : null}
           <div className="-mr-1.5 ml-auto flex shrink-0 items-center gap-0.5 text-muted-foreground">
             {problem ? (
               <Button
