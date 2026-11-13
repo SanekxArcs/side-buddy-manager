@@ -19,7 +19,7 @@ import { Button } from '../ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../ui/dialog';
 import { Input } from '../ui/input';
 import { dueLabel, remindLabel, repeatLabel } from './format';
-import { dueClass } from './TasksView';
+import { dueClass, PRIORITY_COLOR } from './TasksView';
 import type { TaskDraft } from './TaskEditor';
 
 type Phase = 'starting' | 'access' | 'listening' | 'thinking' | 'review' | 'failed';
@@ -223,12 +223,12 @@ export function VoiceTask({
     setBusy(false);
   };
   const footer =
-    'sticky -bottom-6 z-10 -mx-6 -mb-6 flex items-center gap-2 border-t border-border bg-popover px-6 py-3';
+    'sticky -bottom-6 z-10 -mx-6 -mb-6 flex max-w-none items-center gap-2 border-t border-border bg-popover px-6 py-3';
   const hint = (
     <div className="text-[11px] leading-relaxed text-muted-foreground">
       <p className="font-medium text-foreground">{t('How to say it')}</p>
       <p>{t('Project first, then the task, then the deadline:')}</p>
-      <p className="italic">
+      <p>
         {t(
           '“Project Website. Send the report to the client. Tomorrow at three, remind me an hour before.”',
         )}
@@ -399,7 +399,11 @@ export function VoiceTask({
                   {repeatLabel(heard.task.repeat)}
                 </span>
               )}
-              {!!heard.task.priority && <span>{priorityName(heard.task.priority)}</span>}
+              {!!heard.task.priority && heard.task.priority >= 3 && (
+                <span style={{ color: PRIORITY_COLOR[heard.task.priority] }}>
+                  {priorityName(heard.task.priority)}
+                </span>
+              )}
             </p>
             <label className="block space-y-1 text-[11px] font-medium text-muted-foreground">
               {t('Project')}

@@ -121,7 +121,7 @@ export function TaskStrip({
           onClick={onOpen}
         >
           {t('Tasks')}
-          <ChevronRight className="ml-auto size-3" aria-hidden="true" />
+          <ChevronRight className="-mr-1 ml-auto size-3" aria-hidden="true" />
         </button>
         <ul className="max-h-[40vh] scroll-py-1 overflow-y-auto">
           {tasks.map((task) => {
@@ -164,7 +164,7 @@ export function TaskStrip({
                 type="button"
                 data-strip-more
                 aria-expanded={expanded}
-                className="w-full rounded-md px-1 py-0.5 text-left text-[10px] text-muted-foreground hover:text-foreground"
+                className="w-full rounded-md px-1 py-1 text-left text-[10px] text-muted-foreground hover:text-foreground"
                 onClick={() => {
                   localStorage.setItem(EXPANDED, expanded ? '0' : '1');
                   setExpanded(!expanded);

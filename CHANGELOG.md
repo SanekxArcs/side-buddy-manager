@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.63 — 2026-11-13
+
+- **Dictate a task:** while it listens, the footer spans the full dialog again, with *Done* on the field edge. *High* and *Urgent* show in their colour, like in the task list.
+- **Task list:** only *High* and *Urgent* tasks get a coloured check ring, matching the words shown next to them.
+- **Task editor:** *Deadline* and *Time* split the row in half, like *Reminder* and *Priority* below them. Clearing the deadline is a small × on the *Deadline* label row.
+- **Tasks in the tabs view:** the arrow lines up with the dates below it, and *Show more* is easier to hit.
+
 ## 0.8.62 — 2026-11-13
 
 - **Task editor:** typed values (dates, times, notes) are regular weight, so they no longer look like labels, and every field's text starts at the same inset. The *Colour* field is gone from tasks because it had no effect. *Clear* now sits on the *Deadline* label row, so the form no longer jumps when you set a date.

@@ -46,7 +46,9 @@ function cellStyle(cell: HabitCell, color: string, faint: boolean): React.CSSPro
     case 'future':
       return { visibility: 'hidden' };
     case 'before':
-      return faint ? { backgroundColor: 'color-mix(in oklab, var(--foreground) 6%, transparent)' } : {};
+      return faint
+        ? { backgroundColor: 'color-mix(in oklab, var(--foreground) 6%, transparent)' }
+        : {};
     default:
       return { backgroundColor: 'color-mix(in oklab, var(--foreground) 6%, transparent)' };
   }
@@ -179,23 +181,23 @@ export function HabitGrid({
           aria-label={t('Days of {0}', [task.title])}
         >
           {monthLabels && (
-          <div
-            className="relative h-4 overflow-hidden"
-            style={{ width: weeks.length * step - GAP }}
-          >
-            {months.map(
-              (day, i) =>
-                day && (
-                  <span
-                    key={day}
-                    className="absolute top-0 text-[10px] leading-4 whitespace-nowrap text-muted-foreground"
-                    style={{ left: i * step }}
-                  >
-                    {monthLabel(day)}
-                  </span>
-                ),
-            )}
-          </div>
+            <div
+              className="relative h-4 overflow-hidden"
+              style={{ width: weeks.length * step - GAP }}
+            >
+              {months.map(
+                (day, i) =>
+                  day && (
+                    <span
+                      key={day}
+                      className="absolute top-0 text-[10px] leading-4 whitespace-nowrap text-muted-foreground"
+                      style={{ left: i * step }}
+                    >
+                      {monthLabel(day)}
+                    </span>
+                  ),
+              )}
+            </div>
           )}
           <div className="flex" style={{ gap: GAP, width: weeks.length * step - GAP }}>
             {weeks.map((week) => (
@@ -279,7 +281,9 @@ export function HabitGrid({
                 title={title}
               >
                 <dt className="truncate text-[10px] leading-tight text-muted-foreground">{name}</dt>
-                <dd className="truncate text-sm leading-tight font-semibold tabular-nums">{value}</dd>
+                <dd className="truncate text-sm leading-tight font-semibold tabular-nums">
+                  {value}
+                </dd>
               </div>
             ))}
           </dl>

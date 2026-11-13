@@ -169,14 +169,20 @@ export function ColorPicker({
   // Shades are worked out from the colour picked last, so choosing one never moves the strip.
   const [base, setBase] = useState(value);
   const baseHex = taskColor(base);
-  const shades = baseHex ? SHADES.map((amount) => (amount === 0 ? baseHex : shade(baseHex, amount))) : [];
+  const shades = baseHex
+    ? SHADES.map((amount) => (amount === 0 ? baseHex : shade(baseHex, amount)))
+    : [];
   const ofBase = value !== undefined && (value === base || shades.includes(taskColor(value) ?? ''));
   useEffect(() => {
     if (!ofBase) setBase(value);
   }, [value, ofBase]);
   const shown = ofBase ? base : value;
   const hex = taskColor(shown);
-  const strip = ofBase ? shades : hex ? SHADES.map((amount) => (amount === 0 ? hex : shade(hex, amount))) : [];
+  const strip = ofBase
+    ? shades
+    : hex
+      ? SHADES.map((amount) => (amount === 0 ? hex : shade(hex, amount)))
+      : [];
   const custom = !!shown && !swatches.includes(shown);
   const pick = (color: Task['color']) => {
     setBase(color);
@@ -301,8 +307,7 @@ const whole = (text: string, min: number, max: number, fallback: number) =>
 const stepNames = (form: HabitForm) => form.steps.map((s) => s.trim()).filter(Boolean);
 /** Why the form cannot be saved yet, if it cannot. */
 export function habitFormError(form: HabitForm) {
-  if (form.goalType === 'steps' && stepNames(form).length < 2)
-    return t('Name at least two steps.');
+  if (form.goalType === 'steps' && stepNames(form).length < 2) return t('Name at least two steps.');
   if (form.start && form.end && form.end < form.start)
     return t('The end date comes before the start date.');
   return undefined;
@@ -318,8 +323,7 @@ export function habitPatch(form: HabitForm): TaskPatch {
   return {
     remindAt: form.remindAt || null,
     remindText: form.remindAt ? clean(form.remindText) : null,
-    days:
-      form.schedule === 'days' && form.days.length < 7 ? [...form.days].sort() : null,
+    days: form.schedule === 'days' && form.days.length < 7 ? [...form.days].sort() : null,
     weekly: form.schedule === 'weekly' ? form.weekly : null,
     monthly: form.schedule === 'monthly' ? form.monthly : null,
     interval: form.schedule === 'interval' ? form.interval : null,
@@ -376,9 +380,7 @@ export function HabitFields({
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState('');
   const [newIcon, setNewIcon] = useState('');
-  const [more, setMore] = useState(
-    () => !!(moreOpen || form.start || form.end || task?.bar),
-  );
+  const [more, setMore] = useState(() => !!(moreOpen || form.start || form.end || task?.bar));
   const addCategory = () => {
     const name = newName.trim().slice(0, 40);
     if (!name) return;
@@ -667,7 +669,11 @@ export function HabitFields({
       <div className={label}>
         {t('Part of the day')}
         <div className="grid grid-cols-2 gap-1" role="group" aria-label={t('Part of the day')}>
-          <Chip className="h-6 w-full" pressed={!form.timeOfDay.length} onClick={() => set({ timeOfDay: [] })}>
+          <Chip
+            className="h-6 w-full"
+            pressed={!form.timeOfDay.length}
+            onClick={() => set({ timeOfDay: [] })}
+          >
             <Clock className="size-3" aria-hidden="true" />
             {t('Any time')}
           </Chip>

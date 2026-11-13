@@ -395,14 +395,15 @@ export function TaskEditor({
                       <button
                         type="button"
                         aria-label={t('Clear deadline')}
-                        className="-my-1 -mr-1 rounded px-1 py-1 text-[10px] leading-none font-normal text-muted-foreground hover:text-foreground"
+                        title={t('Clear deadline')}
+                        className="-my-1.5 -mr-1.5 rounded p-1.5 text-muted-foreground hover:text-foreground"
                         onClick={(event) => {
                           event.preventDefault();
                           setDue('');
                           setDueTime('');
                         }}
                       >
-                        {t('Clear')}
+                        <X className="size-3" />
                       </button>
                     )}
                   </span>
@@ -413,7 +414,7 @@ export function TaskEditor({
                     onChange={(event) => setDue(event.target.value)}
                   />
                 </label>
-                <label className={cn(label, timeWidth)}>
+                <label className={cn(label, 'min-w-0 flex-1')}>
                   <span className="flex h-4 items-center">{t('Time')}</span>
                   <Input
                     type="time"

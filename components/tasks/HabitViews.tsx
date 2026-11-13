@@ -87,7 +87,11 @@ export const filterName = (filter: HabitView['filter']) =>
         ? t('This part of the day')
         : t('All habits');
 const groupName = (group: HabitView['group']) =>
-  group === 'timeOfDay' ? t('By part of the day') : group === 'category' ? t('By category') : t('No groups');
+  group === 'timeOfDay'
+    ? t('By part of the day')
+    : group === 'category'
+      ? t('By category')
+      : t('No groups');
 
 /** Black or white, whichever reads better on a fill of this colour. */
 export function readableOn(color: string) {
@@ -131,7 +135,8 @@ export function HabitCheck({
   const color = taskColor(task.color) ?? 'var(--primary)';
   const offDay = !scheduledOn(task, day) && !task.weekly && !task.monthly;
   const nextStep = task.steps && !done ? task.steps[amount] : undefined;
-  const amountText = goal > 1 && !task.steps ? `${checkText(task, amount)}${task.unit ? ' ' + task.unit : ''}` : '';
+  const amountText =
+    goal > 1 && !task.steps ? `${checkText(task, amount)}${task.unit ? ' ' + task.unit : ''}` : '';
   const action = done
     ? t('Mark {0} not done', [task.title])
     : nextStep
@@ -239,7 +244,12 @@ export function HabitInfo({
           </>
         ),
       });
-    if (item === 'rate') items.push({ key: item, title: t('Done in this period'), node: t('{0}% done', [stats.rate]) });
+    if (item === 'rate')
+      items.push({
+        key: item,
+        title: t('Done in this period'),
+        node: t('{0}% done', [stats.rate]),
+      });
     if (item === 'total')
       items.push({
         key: item,
@@ -275,7 +285,11 @@ export function HabitInfo({
       });
   }
   if (!compact) {
-    const everyDay = !task.weekly && !task.monthly && !task.interval && (!task.days?.length || task.days.length === 7);
+    const everyDay =
+      !task.weekly &&
+      !task.monthly &&
+      !task.interval &&
+      (!task.days?.length || task.days.length === 7);
     if (view.showSchedule && !everyDay)
       items.push({
         key: 'schedule',
@@ -328,7 +342,9 @@ export function HabitInfo({
         tinted ? 'h-5 rounded-md px-1.5 py-0.5 text-foreground/85' : 'h-4 text-muted-foreground',
         className,
       )}
-      style={tinted ? { backgroundColor: `color-mix(in oklab, ${color} 20%, transparent)` } : undefined}
+      style={
+        tinted ? { backgroundColor: `color-mix(in oklab, ${color} 20%, transparent)` } : undefined
+      }
     >
       {items.map((item, i) => (
         <span
@@ -387,7 +403,11 @@ function HabitMenu({
       </PopoverTrigger>
       <PopoverContent align="end" collisionPadding={8} className="w-44 p-1">
         {value < goal && (
-          <button type="button" className={item} onClick={run(() => log(day, skipped ? 0 : SKIPPED))}>
+          <button
+            type="button"
+            className={item}
+            onClick={run(() => log(day, skipped ? 0 : SKIPPED))}
+          >
             <SkipForward aria-hidden="true" />
             {skipped ? t('Undo skip') : t('Skip this day')}
           </button>
@@ -424,14 +444,40 @@ interface CardProps {
 }
 
 /** A fixed-width place for the tick, so the controls beside it stay in one column. */
-function TickSlot({ left, narrow, children }: { left: boolean; narrow?: boolean; children: ReactNode }) {
+function TickSlot({
+  left,
+  narrow,
+  children,
+}: {
+  left: boolean;
+  narrow?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <div className={cn('flex shrink-0', narrow ? 'w-7' : 'w-9', left ? 'justify-start' : 'justify-end')}>{children}</div>
+    <div
+      className={cn(
+        'flex shrink-0',
+        narrow ? 'w-7' : 'w-9',
+        left ? 'justify-start' : 'justify-end',
+      )}
+    >
+      {children}
+    </div>
   );
 }
 
 /** The name, which opens the editor. */
-function Title({ task, onEdit, clamp, children }: { task: Task; onEdit: () => void; clamp?: boolean; children?: ReactNode }) {
+function Title({
+  task,
+  onEdit,
+  clamp,
+  children,
+}: {
+  task: Task;
+  onEdit: () => void;
+  clamp?: boolean;
+  children?: ReactNode;
+}) {
   return (
     <button
       type="button"
@@ -440,7 +486,12 @@ function Title({ task, onEdit, clamp, children }: { task: Task; onEdit: () => vo
       title={t('Edit')}
       onClick={onEdit}
     >
-      <p className={cn('text-xs font-medium decoration-muted-foreground underline-offset-2 group-hover/title:underline', clamp ? 'line-clamp-2 leading-[14px] text-balance' : 'truncate')}>
+      <p
+        className={cn(
+          'text-xs font-medium decoration-muted-foreground underline-offset-2 group-hover/title:underline',
+          clamp ? 'line-clamp-2 leading-[14px] text-balance' : 'truncate',
+        )}
+      >
         {task.title}
       </p>
       {children}
@@ -455,9 +506,17 @@ export function HabitCard({ task, range, today, day, now, view, icons, act, onEd
   const log = (on: string, value: number) => act({ type: 'habitLog', id: task.id, day: on, value });
   const [side, setSide] = useState(false);
   return (
-    <li data-task-id={task.id} data-habit-layout={view.layout} className="panel-card flex min-w-0 flex-col gap-1.5 p-2">
+    <li
+      data-task-id={task.id}
+      data-habit-layout={view.layout}
+      className="panel-card flex min-w-0 flex-col gap-1.5 p-2"
+    >
       <div className={cn('flex items-center gap-1.5', view.checkLeft && 'flex-row-reverse')}>
-        <TaskIcon icon={task.icon} icons={icons} className={compact ? 'size-6 text-base' : 'size-7 text-xl'} />
+        <TaskIcon
+          icon={task.icon}
+          icons={icons}
+          className={compact ? 'size-6 text-base' : 'size-7 text-xl'}
+        />
         <Title task={task} onEdit={onEdit} clamp={compact}>
           {task.notes && !compact && (
             <p className="truncate text-[10px] text-muted-foreground">{task.notes}</p>
@@ -477,20 +536,20 @@ export function HabitCard({ task, range, today, day, now, view, icons, act, onEd
         without={side ? SIDE_NUMBERS : undefined}
       />
       <div className={cn(compact && 'mt-auto')}>
-      <HabitGrid
-        task={task}
-        range={range}
-        today={today}
-        stats={stats}
-        onLog={log}
-        dayLabels={view.dayLabels && !compact}
-        monthLabels={view.monthLabels}
-        beforeStart={view.beforeStart}
-        sideStats={view.sideStats}
-        fit={compact}
-        marked={day}
-        onSide={setSide}
-      />
+        <HabitGrid
+          task={task}
+          range={range}
+          today={today}
+          stats={stats}
+          onLog={log}
+          dayLabels={view.dayLabels && !compact}
+          monthLabels={view.monthLabels}
+          beforeStart={view.beforeStart}
+          sideStats={view.sideStats}
+          fit={compact}
+          marked={day}
+          onSide={setSide}
+        />
       </div>
     </li>
   );
@@ -504,7 +563,10 @@ export function HabitRow({ task, range, today, day, now, view, icons, act, onEdi
     <li
       data-task-id={task.id}
       data-habit-layout="list"
-      className={cn('panel-card flex items-center gap-1.5 px-2 py-1.5', view.checkLeft && 'flex-row-reverse')}
+      className={cn(
+        'panel-card flex items-center gap-1.5 px-2 py-1.5',
+        view.checkLeft && 'flex-row-reverse',
+      )}
     >
       <TaskIcon icon={task.icon} icons={icons} className="size-7 text-xl" />
       <Title task={task} onEdit={onEdit}>
@@ -531,7 +593,12 @@ export function DayPicker({
   const names = weekdayLabels('short');
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
   return (
-    <div className="flex gap-1 px-0.5 pb-1.5" role="group" aria-label={t('Day to mark')} data-day-picker>
+    <div
+      className="flex gap-1 px-0.5 pb-1.5"
+      role="group"
+      aria-label={t('Day to mark')}
+      data-day-picker
+    >
       {days.map((day) => {
         const weekday = (new Date(day + 'T12:00').getDay() + 6) % 7;
         return (
@@ -539,7 +606,11 @@ export function DayPicker({
             key={day}
             type="button"
             aria-pressed={value === day}
-            aria-label={day === today ? `${t('Today')}, ${dateLabel(day, Date.now())}` : dateLabel(day, Date.now())}
+            aria-label={
+              day === today
+                ? `${t('Today')}, ${dateLabel(day, Date.now())}`
+                : dateLabel(day, Date.now())
+            }
             className={cn(
               'flex h-9 min-w-0 flex-1 flex-col items-center justify-center rounded-md bg-muted text-[10px] leading-tight text-muted-foreground hover:text-foreground',
               SEGMENT_ON,
@@ -657,14 +728,22 @@ function SelectRow<T extends string>({
   return (
     <div className="flex items-center justify-between gap-3 py-1 text-xs">
       <span className="min-w-0 text-muted-foreground">{label}</span>
-      <CompactSelect label={label} value={value} onChange={(v) => onChange(v as T)} items={items} className="w-36" />
+      <CompactSelect
+        label={label}
+        value={value}
+        onChange={(v) => onChange(v as T)}
+        items={items}
+        className="w-36"
+      />
     </div>
   );
 }
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="border-t border-border/60 pt-1.5 first:border-t-0 first:pt-0">
-      <h3 className="pb-0.5 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">{title}</h3>
+      <h3 className="pb-0.5 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
+        {title}
+      </h3>
       {children}
     </section>
   );
@@ -690,7 +769,12 @@ export function HabitViewOptions({
   const addCategory = () => {
     const name = newCategory.trim().slice(0, 40);
     if (!name || view.categories.some((c) => c.name === name)) return;
-    set({ categories: [...view.categories, { name, ...(newIcon.trim() ? { icon: newIcon.trim() } : {}) }] });
+    set({
+      categories: [
+        ...view.categories,
+        { name, ...(newIcon.trim() ? { icon: newIcon.trim() } : {}) },
+      ],
+    });
     setNewCategory('');
     setNewIcon('');
   };
@@ -714,8 +798,16 @@ export function HabitViewOptions({
             ['classic', t('Classic')],
           ]}
         />
-        <Toggle label={t('Tick button on the left')} checked={view.checkLeft} onChange={(checkLeft) => set({ checkLeft })} />
-        <Toggle label={t('Today’s progress ring')} checked={view.progressRing} onChange={(progressRing) => set({ progressRing })} />
+        <Toggle
+          label={t('Tick button on the left')}
+          checked={view.checkLeft}
+          onChange={(checkLeft) => set({ checkLeft })}
+        />
+        <Toggle
+          label={t('Today’s progress ring')}
+          checked={view.progressRing}
+          onChange={(progressRing) => set({ progressRing })}
+        />
       </Section>
       <Section title={t('Day grid')}>
         <p className="pb-1 text-[10px] leading-snug text-muted-foreground">
@@ -729,21 +821,65 @@ export function HabitViewOptions({
             items={HABIT_RANGES.map((days) => [String(days), String(days)] as const)}
           />
         )}
-        <Toggle label={t('Weekday labels')} checked={view.dayLabels} onChange={(dayLabels) => set({ dayLabels })} />
-        <Toggle label={t('Month labels')} checked={view.monthLabels} onChange={(monthLabels) => set({ monthLabels })} />
-        <Toggle label={t('Show days before the habit began')} checked={view.beforeStart} onChange={(beforeStart) => set({ beforeStart })} />
-        <Toggle label={t('Stats beside a short grid')} checked={view.sideStats} onChange={(sideStats) => set({ sideStats })} />
+        <Toggle
+          label={t('Weekday labels')}
+          checked={view.dayLabels}
+          onChange={(dayLabels) => set({ dayLabels })}
+        />
+        <Toggle
+          label={t('Month labels')}
+          checked={view.monthLabels}
+          onChange={(monthLabels) => set({ monthLabels })}
+        />
+        <Toggle
+          label={t('Show days before the habit began')}
+          checked={view.beforeStart}
+          onChange={(beforeStart) => set({ beforeStart })}
+        />
+        <Toggle
+          label={t('Stats beside a short grid')}
+          checked={view.sideStats}
+          onChange={(sideStats) => set({ sideStats })}
+        />
       </Section>
       <Section title={t('Info bar')}>
-        <Toggle label={t('Tinted bar in the habit’s colour')} checked={view.infoBar} onChange={(infoBar) => set({ infoBar })} />
-        <Toggle label={t('Schedule')} checked={view.showSchedule} onChange={(showSchedule) => set({ showSchedule })} />
-        <Toggle label={t('Reminder')} checked={view.showReminder} onChange={(showReminder) => set({ showReminder })} />
-        <Toggle label={t('Part of the day')} checked={view.showTimeOfDay} onChange={(showTimeOfDay) => set({ showTimeOfDay })} />
-        <Toggle label={t('Category')} checked={view.showCategory} onChange={(showCategory) => set({ showCategory })} />
+        <Toggle
+          label={t('Tinted bar in the habit’s colour')}
+          checked={view.infoBar}
+          onChange={(infoBar) => set({ infoBar })}
+        />
+        <Toggle
+          label={t('Schedule')}
+          checked={view.showSchedule}
+          onChange={(showSchedule) => set({ showSchedule })}
+        />
+        <Toggle
+          label={t('Reminder')}
+          checked={view.showReminder}
+          onChange={(showReminder) => set({ showReminder })}
+        />
+        <Toggle
+          label={t('Part of the day')}
+          checked={view.showTimeOfDay}
+          onChange={(showTimeOfDay) => set({ showTimeOfDay })}
+        />
+        <Toggle
+          label={t('Category')}
+          checked={view.showCategory}
+          onChange={(showCategory) => set({ showCategory })}
+        />
       </Section>
       <Section title={t('Above the habits')}>
-        <Toggle label={t('Search')} checked={view.showSearch} onChange={(showSearch) => set({ showSearch })} />
-        <Toggle label={t('Sort')} checked={view.showSort} onChange={(showSort) => set({ showSort })} />
+        <Toggle
+          label={t('Search')}
+          checked={view.showSearch}
+          onChange={(showSearch) => set({ showSearch })}
+        />
+        <Toggle
+          label={t('Sort')}
+          checked={view.showSort}
+          onChange={(showSort) => set({ showSort })}
+        />
         {/* Shown above the habits, the order and the filter are changed there instead. */}
         {!view.showSort && (
           <SelectRow
@@ -753,7 +889,11 @@ export function HabitViewOptions({
             items={HABIT_SORTS.map((id) => ({ id, label: sortName(id) }))}
           />
         )}
-        <Toggle label={t('Filter')} checked={view.showFilter} onChange={(showFilter) => set({ showFilter })} />
+        <Toggle
+          label={t('Filter')}
+          checked={view.showFilter}
+          onChange={(showFilter) => set({ showFilter })}
+        />
         {!view.showFilter && (
           <SelectRow
             label={t('Show')}
@@ -762,8 +902,16 @@ export function HabitViewOptions({
             items={HABIT_FILTERS.map((id) => ({ id, label: filterName(id) }))}
           />
         )}
-        <Toggle label={t('Category filters')} checked={view.showCategories} onChange={(showCategories) => set({ showCategories })} />
-        <Toggle label={t('Show the past week to tick earlier days')} checked={view.dayPicker} onChange={(dayPicker) => set({ dayPicker })} />
+        <Toggle
+          label={t('Category filters')}
+          checked={view.showCategories}
+          onChange={(showCategories) => set({ showCategories })}
+        />
+        <Toggle
+          label={t('Show the past week to tick earlier days')}
+          checked={view.dayPicker}
+          onChange={(dayPicker) => set({ dayPicker })}
+        />
         <Choice
           label={t('Groups')}
           value={view.group}
@@ -789,7 +937,11 @@ export function HabitViewOptions({
                   onChange={(event) => {
                     const next = { ...parts, [part]: event.target.value };
                     if (!(next.morning < next.afternoon && next.afternoon < next.evening))
-                      return onError(t('The morning starts before the afternoon, and the afternoon before the evening.'));
+                      return onError(
+                        t(
+                          'The morning starts before the afternoon, and the afternoon before the evening.',
+                        ),
+                      );
                     onError('');
                     set({ dayParts: next });
                   }}
@@ -812,7 +964,9 @@ export function HabitViewOptions({
               <span className="min-w-0 flex-1 truncate">{categoryLabel(category.name)}</span>
               <IconButton
                 label={t('Remove {0}', [categoryLabel(category.name)])}
-                onClick={() => set({ categories: view.categories.filter((c) => c.name !== category.name) })}
+                onClick={() =>
+                  set({ categories: view.categories.filter((c) => c.name !== category.name) })
+                }
               >
                 <X className="size-3" />
               </IconButton>

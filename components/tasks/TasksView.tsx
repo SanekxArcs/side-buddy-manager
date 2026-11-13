@@ -136,7 +136,7 @@ export function TaskCheck({
   onToggle: () => void;
   className?: string;
 }) {
-  const color = task.priority ? PRIORITY_COLOR[task.priority] : undefined;
+  const color = task.priority && task.priority >= 3 ? PRIORITY_COLOR[task.priority] : undefined;
   return (
     <button
       type="button"
