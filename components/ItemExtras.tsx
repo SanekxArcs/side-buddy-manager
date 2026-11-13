@@ -1,6 +1,6 @@
 import { t, errorText, readLanguage } from '../lib/i18n';
 import { HomeEditor } from './HomeEditor';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { RotateCcw, Trash2, X, Upload } from 'lucide-react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
@@ -140,17 +140,28 @@ export function homeState(n: TreeNode, state: State) {
   return n.url !== n.home.url ? t('Away from saved address') : t('At saved address');
 }
 
-export function HomeFields({ node: n, run }: { node: TreeNode; run: Run }) {
+export function HomeFields({
+  node: n,
+  run,
+  actions,
+}: {
+  node: TreeNode;
+  run: Run;
+  /** Going back to and updating the saved address, shown with Forget. */
+  actions?: ReactNode;
+}) {
+  // While the tab is at its saved address, the header already shows it.
+  const same = !!n.home && n.home.url === n.url;
   return (
     <>
-      <p className={n.home ? 'menu-note truncate' : 'menu-note'} title={n.home?.url}>
+      <p className={n.home ? 'menu-note truncate' : 'menu-note'} title={n.home?.url} hidden={same}>
         {n.home
           ? n.home.url
           : t(
               'A saved address survives closing this tab or its Chrome group, and the tab can return to it.',
             )}
       </p>
-      {/* Saving, updating and returning to the address are actions at the top of the menu. */}
+      {actions}
       {n.home && (
         <button
           type="button"

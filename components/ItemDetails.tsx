@@ -436,20 +436,13 @@ export function ItemDetails({
               onClick={() => void run({ type: 'duplicate', id: n.id })}
             />
             {sleep}
-            <MenuAction
-              icon={<HousePlus />}
-              disabled={busy}
-              title={t('The address this tab returns to after it closes.')}
-              label={n.home ? t('Update address') : t('Save address')}
-              onClick={() => void run({ type: 'savePlace', id: n.id })}
-            />
-            {n.home && (
+            {!n.home && (
               <MenuAction
-                icon={<Home />}
-                wide
+                icon={<HousePlus />}
                 disabled={busy}
-                label={t('Go to saved address')}
-                onClick={() => void run({ type: 'returnHome', id: n.id })}
+                title={t('The address this tab returns to after it closes.')}
+                label={t('Save address')}
+                onClick={() => void run({ type: 'savePlace', id: n.id })}
               />
             )}
             {live && (
@@ -634,7 +627,29 @@ export function ItemDetails({
               <IconFields node={n} run={run} />
             </MenuSection>
             <MenuSection id="tab-home" title={t('Saved address')} hint={homeState(n, state)}>
-              <HomeFields node={n} run={run} />
+              <HomeFields
+                node={n}
+                run={run}
+                actions={
+                  n.home && (
+                    <>
+                      <MenuAction
+                        icon={<Home />}
+                        disabled={busy}
+                        label={t('Go to saved address')}
+                        onClick={() => void run({ type: 'returnHome', id: n.id })}
+                      />
+                      <MenuAction
+                        icon={<HousePlus />}
+                        disabled={busy}
+                        title={t('The address this tab returns to after it closes.')}
+                        label={t('Update address')}
+                        onClick={() => void run({ type: 'savePlace', id: n.id })}
+                      />
+                    </>
+                  )
+                }
+              />
             </MenuSection>
             {pinTile && (
               <MenuSection id="tab-tile" title={t('Pinned tile size')}>

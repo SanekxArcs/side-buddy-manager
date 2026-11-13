@@ -125,7 +125,7 @@ export function PinnedFolder({
               !dragDisabled && 'active:cursor-grabbing',
               activeInside && 'ring-2 ring-primary/70 hover:border-transparent',
               editing &&
-                'cursor-move outline-1 outline-offset-1 outline-primary/50 outline-dashed hover:outline-primary',
+                'cursor-move ring-0 outline-1 -outline-offset-1 outline-primary/50 outline-dashed hover:border-transparent hover:outline-primary',
             )}
             aria-haspopup="true"
             aria-label={t('Open pinned folder {0}', [label])}

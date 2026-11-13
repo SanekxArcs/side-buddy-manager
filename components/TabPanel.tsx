@@ -1505,7 +1505,7 @@ export default function TabPanel() {
                   />
                 )}
                 {players.length > 0 && !mediaPanel && (
-                  <span className="media-host flex shrink-0 items-center">
+                  <span className="media-host ml-auto flex shrink-0 items-center">
                     {mediaControls && lead && (
                       <MediaButtons
                         key={lead.b.tabId}

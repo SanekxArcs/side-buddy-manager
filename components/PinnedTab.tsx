@@ -111,7 +111,7 @@ export function PinnedTab({
               !live && 'opacity-70 hover:opacity-100',
               activeTab && 'ring-2 ring-primary hover:border-transparent',
               editing &&
-                'cursor-move outline-1 outline-offset-1 outline-primary/50 outline-dashed hover:outline-primary',
+                'cursor-move ring-0 outline-1 -outline-offset-1 outline-primary/50 outline-dashed hover:border-transparent hover:outline-primary',
             )}
             aria-current={activeTab ? 'page' : undefined}
             aria-label={`${t(dragDisabled ? (live ? 'Switch to tab' : 'Open saved tab') : live ? 'Switch to pinned' : 'Open saved pinned')} ${node.title}`}

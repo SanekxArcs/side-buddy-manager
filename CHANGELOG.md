@@ -1,5 +1,9 @@
 # Changelog
 
+- Pinned grid, edit mode: each tile has one dashed outline, the same size as empty cells.
+- Item menu: everything about the saved address (go to, update, forget) is in its section; the footer fade appears only while the menu scrolls.
+- Header: sound controls grow to the left, so pause stays under the pointer; volume bars line up with the tab icons.
+
 - Move to: even spacing around every slash in the path.
 - Pinned grid: the selection check is a small circle in the tile corner, clear of the icon; edit handles have larger hit areas in roomy grids, and small grids' hint says to hover a tile.
 - Item menu: folders delete from the same trash icon as tabs.

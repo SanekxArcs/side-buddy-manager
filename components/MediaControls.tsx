@@ -364,7 +364,7 @@ export function PlayerControls(props: {
           {muted ? <VolumeX className="size-3.5" /> : <Volume2 className="size-3.5" />}
         </button>
       </div>
-      <div className="flex min-w-0 items-center px-1 empty:hidden">
+      <div className="flex min-w-0 items-center pr-1 pl-[7px] empty:hidden">
         <VolumeBar
           sound={sound}
           title={props.title}

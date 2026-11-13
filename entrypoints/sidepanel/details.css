@@ -74,7 +74,9 @@
   /* Settings scrolling under the footer fade out instead of being cut mid-line. */
   .item-menu-footer::before {
     content: '';
-    @apply pointer-events-none absolute inset-x-0 bottom-full h-3 bg-linear-to-t from-popover to-transparent;
+    @apply pointer-events-none absolute inset-x-0 bottom-full h-3 bg-linear-to-t from-popover to-transparent opacity-0;
+    animation: menu-footer-fade linear both;
+    animation-timeline: scroll(nearest);
   }
 
   /* A setting row: label left, switch or select right. */
@@ -235,5 +237,16 @@
   /* ---- Command palette shell ---- */
   .palette-shell {
     box-shadow: var(--shadow-dialog, 0 16px 40px rgb(0 0 0 / 0.28), 0 2px 8px rgb(0 0 0 / 0.14));
+  }
+}
+
+/* The fade above the item menu footer shows while settings continue below it. */
+@keyframes menu-footer-fade {
+  0%,
+  96% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
   }
 }
