@@ -47,7 +47,7 @@ const favicon = (url: string, domain: string) => {
   return `${chrome.runtime.getURL('/_favicon/')}?pageUrl=${encodeURIComponent(page)}&size=32`;
 };
 const clock = (at: number) =>
-  new Date(at).toLocaleTimeString(readLanguage(), { hour: '2-digit', minute: '2-digit' });
+  new Date(at).toLocaleTimeString(readLanguage(), { hour: 'numeric', minute: '2-digit' });
 const label = (id: string) =>
   id === HUB ? t('New tab') : id.length > 18 ? id.slice(0, 17) + '…' : id;
 
@@ -198,7 +198,7 @@ export function ActivityMap({
     };
   };
   return (
-    <div className="space-y-2" aria-label={t('Map of the day')}>
+    <div role="group" className="space-y-2" aria-label={t('Map of the day')}>
       <div className="flex items-center gap-1">
         <Button
           size="icon-xs"
@@ -444,7 +444,12 @@ export function ActivityMap({
                     y={r + 10}
                     textAnchor="middle"
                     className="fill-foreground text-[9px]"
-                    style={{ paintOrder: 'stroke', stroke: 'var(--background)', strokeWidth: 3 }}
+                    style={{
+                      paintOrder: 'stroke',
+                      stroke: 'var(--background)',
+                      strokeWidth: 4,
+                      strokeLinejoin: 'round',
+                    }}
                   >
                     {label(n.id)}
                   </text>
@@ -535,9 +540,12 @@ export function ActivityMap({
           <h3 className="flex items-center gap-1.5 font-medium">
             <Headphones className="size-3 text-warning" />
             {t('In the background')}
-            <span className="ml-auto text-[10px] font-normal text-muted-foreground tabular-nums">
-              {t('{0} of sound', [formatActivity(totalAudio)])}
-            </span>
+            {/* With one site the row already says it; the total only helps with several. */}
+            {background.length > 1 && (
+              <span className="ml-auto text-[10px] font-normal text-muted-foreground tabular-nums">
+                {t('{0} of sound', [formatActivity(totalAudio)])}
+              </span>
+            )}
           </h3>
           <p className="text-[10px] text-muted-foreground">
             {t('Playing or on screen while you worked elsewhere. Not counted as focused time.')}
@@ -547,7 +555,7 @@ export function ActivityMap({
               <img src={favicon(b.url, b.domain)} alt="" className="size-3.5 shrink-0" />
               <span className="min-w-0 flex-1 truncate">{b.domain}</span>
               <span className="shrink-0 tabular-nums text-muted-foreground">
-                {b.audioMs ? '♪ ' + formatActivity(b.audioMs) : ''}
+                {b.audioMs ? formatActivity(b.audioMs) : ''}
                 {b.audioMs && b.visibleMs ? ' · ' : ''}
                 {b.visibleMs ? t('seen {0}', [formatActivity(b.visibleMs)]) : ''}
               </span>
@@ -557,7 +565,7 @@ export function ActivityMap({
       )}
       {runs.length > 0 && (
         <section className="space-y-1" aria-label={t('Paths')}>
-          <h3 className="px-0.5 text-[11px] font-medium">{t('Paths')}</h3>
+          <h3 className="text-xs font-semibold">{t('Paths')}</h3>
           {runs.map((run) => (
             <button
               key={run.first}

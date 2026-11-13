@@ -1736,6 +1736,21 @@ Removing a category leaves its habits as they are.|Видалення катег
 Any time|Будь-коли|Dowolna pora
 Layout: {0}. Switch to {1}|Вигляд: {0}. Перемкнути на {1}|Układ: {0}. Przełącz na {1}
 Habit view options|Параметри вигляду звичок|Opcje widoku nawyków
+Record activity|Записувати активність|Nagrywaj aktywność
+Address detail|Деталізація адреси|Szczegółowość adresu
+Without query|Без параметрів запиту|Bez parametrów zapytania
+{0} as a JSON file, kept apart from tab backups.|{0} як файл JSON, окремо від резервних копій вкладок.|{0} jako plik JSON, osobno od kopii zapasowych kart.
+Copy today as text|Копіювати сьогодні як текст|Kopiuj dzisiejszy dzień jako tekst
+Sites and visit times, for pasting into a chat. No titles or full addresses.|Сайти й час відвідувань, щоб вставити в чат. Без назв і повних адрес.|Witryny i czasy wizyt do wklejenia w czacie. Bez tytułów i pełnych adresów.
+Copy|Копіювати|Kopiuj
+Work Buddy backup|Резервна копія Work Buddy|Kopia zapasowa Work Buddy
+Once a day, through the cloud.|Раз на день, через хмару.|Raz dziennie, przez chmurę.
+Open Work Buddy settings|Відкрити налаштування Work Buddy|Otwórz ustawienia Work Buddy
+Delete {0}…|Видалити {0}…|Usuń {0}…
+Delete all activity…|Видалити всю активність…|Usuń całą aktywność…
+Deep work|Глибока робота|Głęboka praca
+Tracking is paused. Press play next to the status to resume.|Відстеження призупинено. Натисніть «відтворити» біля статусу, щоб відновити.|Śledzenie wstrzymane. Naciśnij odtwarzanie obok stanu, aby wznowić.
+Automatic (each tab’s folder)|Автоматично (папка кожної вкладки)|Automatycznie (folder każdej karty)
 1 visit|1 відвідування|1 wizyta
 1 link|1 посилання|1 link
 {0} links|{0} посилань|{0} linków

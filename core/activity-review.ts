@@ -28,7 +28,7 @@ export async function activityDigest(
   return Array.from(new Uint8Array(digest), (n) => n.toString(16).padStart(2, '0')).join('');
 }
 
-/** Only collapse adjacent brief visits in the same context; keep every raw row. */
+/** One group per run of back-to-back visits to the same site in the same context; keeps every raw row. */
 export function compactActivity(rows: ActivityInterval[]) {
   const groups: ActivityInterval[][] = [];
   for (const row of [...rows].sort((a, b) => a.start - b.start)) {
@@ -36,14 +36,11 @@ export function compactActivity(rows: ActivityInterval[]) {
       prior = group?.at(-1);
     if (
       prior &&
-      prior.end === row.start &&
       prior.domain === row.domain &&
       prior.folder === row.folder &&
       prior.folderId === row.folderId &&
       prior.workspace === row.workspace &&
-      prior.projectId === row.projectId &&
-      prior.end - prior.start < 10000 &&
-      row.end - row.start < 10000
+      prior.projectId === row.projectId
     )
       group!.push(row);
     else groups.push([row]);

@@ -35,7 +35,7 @@ export function ProjectFocus({ state }: { state: State }) {
             <SelectValue />
           </SelectTrigger>
           <SelectContent className="max-h-64 max-w-[calc(100vw-24px)]" position="popper">
-            <SelectItem value="automatic">{t('Automatic · tab folder')}</SelectItem>
+            <SelectItem value="automatic">{t('Automatic (each tab’s folder)')}</SelectItem>
             {folders.map((folder) => {
               const name = ancestors(state, folder.id)
                 .reverse()
@@ -43,7 +43,7 @@ export function ProjectFocus({ state }: { state: State }) {
                 .join(' / ');
               return (
                 <SelectItem key={folder.id} value={folder.id}>
-                  <span className="flex w-60 max-w-full min-w-0 items-baseline justify-between gap-3">
+                  <span className="flex w-full min-w-0 items-baseline justify-between gap-3">
                     <span className="min-w-0 truncate">{name}</span>
                     <span className="shrink-0 text-[10px] text-muted-foreground tabular-nums">
                       {formatActivity(totals.get(folder.id) ?? 0)}

@@ -219,11 +219,14 @@ try {
   await panel.locator('details summary').filter({ hasText: 'client.example.com' }).click();
 
   await panel.getByRole('link', { name: longUrl, exact: true }).waitFor();
-  assert.match(await panel.getByLabel('Total active time').innerText(), /1h 30m/);
+  assert.match(
+    await panel.locator('strong').filter({ hasText: 'Total active time' }).innerText(),
+    /1h 30m/,
+  );
   await panel.getByRole('button', { name: 'Rules', exact: true }).click();
-  await panel.getByLabel('Group name', { exact: true }).fill('Client work');
+  await panel.getByLabel('Name', { exact: true }).fill('Client work');
   await panel.getByLabel('Domain', { exact: true }).fill('client.example.com');
-  await panel.getByRole('button', { name: 'Add time rule', exact: true }).click();
+  await panel.getByRole('button', { name: 'Add rule', exact: true }).click();
   await panel.getByRole('switch', { name: 'Enable time rule Client work', exact: true }).waitFor();
   await panel.getByRole('button', { name: 'Rules', exact: true }).click();
   await panel.getByRole('combobox', { name: 'Group activity by' }).click();
@@ -360,14 +363,14 @@ try {
     animations: 'disabled',
   });
   await panel.getByRole('button', { name: 'Options', exact: true }).click();
-  await panel.getByRole('button', { name: 'Clear this day', exact: true }).click();
+  await panel.getByRole('button', { name: /^Delete (?!all ).+…$/ }).click();
   await panel.getByRole('button', { name: 'Delete day', exact: true }).click();
   await panel.getByRole('button', { name: 'Options', exact: true }).click();
   await panel.getByText('Nothing recorded on this day.', { exact: true }).waitFor();
   data = await command({ type: 'trackerRead', day: localDay });
   assert.ok(data.rows.length > 0, 'Deleting one day must preserve other days');
   await panel.getByRole('button', { name: 'Options', exact: true }).click();
-  await panel.getByRole('combobox', { name: 'Recorded address detail', exact: true }).click();
+  await panel.getByRole('combobox', { name: 'Address detail', exact: true }).click();
   await panel.getByRole('option', { name: 'Domain only', exact: true }).click();
   await panel.getByRole('combobox', { name: 'Keep activity for', exact: true }).click();
   await panel.getByRole('option', { name: '7 days', exact: true }).click();
@@ -391,7 +394,7 @@ try {
     path: path.join(root, 'screenshots/activity-privacy.png'),
     animations: 'disabled',
   });
-  await panel.getByRole('button', { name: 'Clear all activity', exact: true }).click();
+  await panel.getByRole('button', { name: 'Delete all activity…', exact: true }).click();
   await panel.getByRole('button', { name: 'Delete all activity', exact: true }).click();
   await panel.waitForFunction(async () => {
     const r = await chrome.runtime.sendMessage({

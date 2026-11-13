@@ -109,7 +109,7 @@ try {
   await page.getByRole('region', { name: 'Activity tracker' }).waitFor();
   await page.getByRole('button', { name: 'Options', exact: true }).click();
   // Tracker options link to the separate Work Buddy settings section.
-  await page.getByRole('button', { name: 'Work Buddy', exact: true }).click();
+  await page.getByRole('button', { name: 'Open Work Buddy settings', exact: true }).click();
   await page
     .getByRole('dialog')
     .getByRole('heading', { name: 'Work Buddy', exact: true })

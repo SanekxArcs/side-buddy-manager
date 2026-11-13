@@ -132,7 +132,7 @@ describe('real-usage regression scenarios', () => {
     expect(payload([a]).through).toBe(5000);
   });
 
-  it('compacts only adjacent brief same-context visits and retains all raw durations', () => {
+  it('compacts back-to-back same-site, same-context visits and retains all raw rows', () => {
     const rows = [
       row('a', 0, 2000),
       row('b', 2000, 4000),
@@ -140,7 +140,7 @@ describe('real-usage regression scenarios', () => {
       { ...row('d', 6000, 7000), projectId: 'other' },
     ];
     const groups = compactActivity(rows);
-    expect(groups.map((g) => g.length)).toEqual([2, 1, 1]);
+    expect(groups.map((g) => g.length)).toEqual([3, 1]);
     expect(groups.flat()).toEqual(rows);
   });
 

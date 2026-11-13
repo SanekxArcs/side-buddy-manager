@@ -1,5 +1,11 @@
 # Changelog
 
+- Tracker options: Recording and Privacy now share one row layout. "Copy today as text" moved into Data next to "Export this day", and the delete buttons name the day.
+- While Rules or Options is open, the day header steps aside, since those settings apply to every day.
+- Times read "7:58 – 8:02 PM". Compact now groups each run of visits to the same site. The date field keeps a steady width.
+- Time rules: the switch sits on the right, like other settings, and the form says "Name" and "Add rule".
+- Screen readers hear the day total, setting notes describe their controls, and visit titles are no longer headings.
+
 - Tracker: one view switcher where only one pill is active; Rules and Options close back to the view you were on.
 - Tracker: Links, Timeline and Compact share one clean list style; times show hours and minutes, and Compact lists the newest visits first.
 - Tracker: the day header is simpler. A "Today" button appears only on past days, recording status shows only for today, and counts read "1 link" / "12 links".
