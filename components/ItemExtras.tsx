@@ -1,7 +1,7 @@
 import { t, errorText, readLanguage } from '../lib/i18n';
 import { HomeEditor } from './HomeEditor';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { RotateCcw, X, Upload } from 'lucide-react';
+import { RotateCcw, Trash2, X, Upload } from 'lucide-react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Switch } from './ui/switch';
@@ -22,11 +22,9 @@ export function IconFields({ node: n, run }: { node: TreeNode; run: Run }) {
   const edit = editor(n, run);
   return (
     <>
-      <div className="space-y-1">
-        <label htmlFor={`icon-${n.id}`} className="menu-label block">
-          {t('Icon or emoji')}
-        </label>
-        <div className="flex items-center gap-1 rounded-md border border-input bg-input/30 px-1 focus-within:ring-1 focus-within:ring-ring">
+      <div className="menu-field">
+        <label htmlFor={`icon-${n.id}`}>{t('Icon or emoji')}</label>
+        <div className="flex h-7 min-w-0 items-center gap-0.5 rounded-md border border-input bg-input/30 pr-0.5 focus-within:ring-1 focus-within:ring-ring">
           {n.icon?.startsWith('data:') && (
             <img src={n.icon} alt="" className="size-5 shrink-0 object-contain" />
           )}
@@ -111,12 +109,13 @@ export function IconFields({ node: n, run }: { node: TreeNode; run: Run }) {
 export function TabName({ node: n, run }: { node: TreeNode; run: Run }) {
   const edit = editor(n, run);
   return (
-    <label className="menu-label block">
-      {t('Custom name')}
+    <div className="menu-field">
+      <label htmlFor={`name-${n.id}`}>{t('Custom name')}</label>
       <Input
+        id={`name-${n.id}`}
         key={n.id}
         defaultValue={n.customTitle ?? n.title}
-        className="menu-input mt-1"
+        className="menu-input"
         maxLength={500}
         onBlur={(e) => {
           const value = e.target.value.trim();
@@ -130,7 +129,7 @@ export function TabName({ node: n, run }: { node: TreeNode; run: Run }) {
           if (e.key === 'Enter') e.currentTarget.blur();
         }}
       />
-    </label>
+    </div>
   );
 }
 
@@ -144,22 +143,21 @@ export function homeState(n: TreeNode, state: State) {
 export function HomeFields({ node: n, run }: { node: TreeNode; run: Run }) {
   return (
     <>
-      <p className="menu-note">
-        {n.home ? (
-          <span className="break-all">{n.home.url}</span>
-        ) : (
-          t(
-            'A saved address survives closing this tab or its Chrome group, and the tab can return to it.',
-          )
-        )}
+      <p className={n.home ? 'menu-note truncate' : 'menu-note'} title={n.home?.url}>
+        {n.home
+          ? n.home.url
+          : t(
+              'A saved address survives closing this tab or its Chrome group, and the tab can return to it.',
+            )}
       </p>
       {/* Saving, updating and returning to the address are actions at the top of the menu. */}
       {n.home && (
         <button
           type="button"
-          className="menu-chip menu-chip-destructive"
+          className="menu-action menu-action-destructive"
           onClick={() => void run({ type: 'forgetPlace', id: n.id })}
         >
+          <Trash2 />
           {t('Forget saved address')}
         </button>
       )}

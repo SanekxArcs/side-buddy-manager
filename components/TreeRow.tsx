@@ -513,7 +513,7 @@ export function Row({
             {n.status && (
               <PopoverTrigger asChild>
                 <button
-                  className="flex h-4 max-w-20 shrink-0 items-center gap-1 rounded-full bg-muted px-1.5 text-[10px] leading-none font-medium text-foreground transition-colors duration-150 hover:bg-accent"
+                  className="flex h-4 max-w-20 shrink-0 items-center gap-1 rounded-full bg-muted px-1.5 text-[10px] leading-3 font-medium text-foreground transition-colors duration-150 hover:bg-accent"
                   style={{
                     backgroundColor: statusTint ? `${statusTint}26` : undefined,
                   }}

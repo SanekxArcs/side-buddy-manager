@@ -37,6 +37,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
 } from 'react';
 import {
   DndContext,
@@ -941,27 +942,24 @@ export default function TabPanel() {
     return !!b && (!!b.audible || (mediaControls && mediaTabs.has(b.tabId)));
   };
   /** The item menu opens with media controls for a player, on rows and pinned tiles alike. */
-  const menu = (n: TreeNode) => (
-    <>
-      {isPlayer(n) && (
-        // The popover has no padding of its own: the menu's sticky bars reach its edges.
-        <div className="pt-3">
-          <MediaMenu
-            key={bindings.get(n.id)!.tabId}
-            tabId={bindings.get(n.id)!.tabId}
-            title={n.title}
-            playing={!!bindings.get(n.id)!.audible}
-            controls={mediaControls}
-            onError={mediaError}
-          />
-        </div>
-      )}
-      {details(n)}
-    </>
-  );
-  const details = (n: TreeNode) => (
+  const menu = (n: TreeNode) =>
+    details(
+      n,
+      isPlayer(n) ? (
+        <MediaMenu
+          key={bindings.get(n.id)!.tabId}
+          tabId={bindings.get(n.id)!.tabId}
+          title={n.title}
+          playing={!!bindings.get(n.id)!.audible}
+          controls={mediaControls}
+          onError={mediaError}
+        />
+      ) : undefined,
+    );
+  const details = (n: TreeNode, media?: ReactNode) => (
     <ItemDetails
       node={n}
+      media={media}
       state={state}
       busy={busy}
       run={run}
@@ -1045,7 +1043,7 @@ export default function TabPanel() {
             aria-label={t('Select pinned {0}', [n.title])}
             checked={checked.has(n.id)}
             onChange={() => checkToggle(n.id)}
-            className="select-check absolute -top-1 -right-1 z-20 size-4"
+            className="select-check pin-check absolute top-1 right-1 z-20 size-3.5"
           />
         ) : undefined
       }
@@ -1107,7 +1105,7 @@ export default function TabPanel() {
               aria-label={t('Select pinned {0}', [n.title])}
               checked={checked.has(n.id)}
               onChange={() => checkToggle(n.id)}
-              className="select-check absolute -top-1 -right-1 z-20 size-4"
+              className="select-check pin-check absolute top-1 right-1 z-20 size-3.5"
             />
           ) : undefined
         }
@@ -1695,7 +1693,8 @@ export default function TabPanel() {
                   />
                   <Button
                     size="xs"
-                    className="h-7"
+                    variant={bulkTarget ? 'default' : 'outline'}
+                    className="h-7 disabled:opacity-100 disabled:text-muted-foreground"
                     disabled={!bulkTarget || busy}
                     onClick={() =>
                       void run({
@@ -1715,7 +1714,7 @@ export default function TabPanel() {
                       key={action}
                       size="xs"
                       variant="ghost"
-                      className="h-7 justify-start gap-1.5 px-2.5 font-normal"
+                      className="h-7 justify-start gap-1.5 px-2.5 font-normal has-[>svg]:px-2.5"
                       onClick={() => void run({ type: 'bulk', ids: [...checked], action })}
                     >
                       {action === 'close' ? (
@@ -1737,7 +1736,7 @@ export default function TabPanel() {
                       size="xs"
                       variant={confirmRemove ? 'destructive' : 'ghost'}
                       className={cn(
-                        'h-7 justify-start gap-1.5 px-2.5 font-normal',
+                        'h-7 justify-start gap-1.5 px-2.5 font-normal has-[>svg]:px-2.5',
                         !confirmRemove && 'hover:bg-destructive/10 hover:text-destructive',
                       )}
                       disabled={busy}
@@ -1766,7 +1765,7 @@ export default function TabPanel() {
                     <Button
                       size="xs"
                       variant="ghost"
-                      className="h-7 justify-start gap-1.5 px-2.5 font-normal hover:bg-destructive/10 hover:text-destructive"
+                      className="h-7 justify-start gap-1.5 px-2.5 font-normal has-[>svg]:px-2.5 hover:bg-destructive/10 hover:text-destructive"
                       disabled={busy}
                       title={t('Delete selected folders; keep their tabs and links.')}
                       onClick={async () => {

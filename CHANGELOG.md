@@ -1,5 +1,10 @@
 # Changelog
 
+- Tabs: titles and status pills no longer clip the bottoms of g, y and p.
+- Select mode: pin checks sit inside the tile and stay faint until hover; the selection card's heading, field text and actions share one left edge; Move looks inactive until a folder is chosen.
+- Item menu: player controls now sit under the title; Custom name and Icon or emoji use the same label column as Move to and Color; the saved address appears once, and "Forget saved address" is a proper action.
+- Move to: a workspace shows its name alone; long paths shorten from the start, so the nearest parent stays readable.
+
 - Tabs, select mode: tab and folder rows shift by the same amount; checked pins get a primary ring; the bulk actions line up with the card heading, and Remove/Delete turn red only on hover.
 - Move-to field: the folder's own name never gets cut; its parent path shortens first.
 - Item menu: fields share one label column, so every control starts at the same edge; the status settings button now follows the status select; the saved address shows the address itself; "Save address" has its own icon; the emoji field says "Type an emoji"; the footer fades into the list above it.

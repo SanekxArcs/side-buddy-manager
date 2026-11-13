@@ -122,9 +122,10 @@ try {
 
   // A selected folder must not silently become the global button's destination.
   await page.getByRole('button', { name: 'Folder', exact: true }).click();
-  assert.match(
-    await page.getByRole('combobox', { name: 'Create in', exact: true }).textContent(),
-    /Workspace root/,
+  // The workspace itself: its name alone, no folder path.
+  assert.equal(
+    (await page.getByRole('combobox', { name: 'Create in', exact: true }).textContent()).trim(),
+    'Inbox',
   );
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Root project');
   await page.getByRole('combobox', { name: 'Create in', exact: true }).click();
@@ -140,9 +141,10 @@ try {
   const box = await scroll.boundingBox();
   await scroll.click({ button: 'right', position: { x: box.width / 2, y: box.height - 20 } });
   await page.getByRole('button', { name: 'New folder at root', exact: true }).click();
-  assert.match(
-    await page.getByRole('combobox', { name: 'Create in', exact: true }).textContent(),
-    /Workspace root/,
+  // The workspace itself: its name alone, no folder path.
+  assert.equal(
+    (await page.getByRole('combobox', { name: 'Create in', exact: true }).textContent()).trim(),
+    'Inbox',
   );
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Client Beta');
   await page

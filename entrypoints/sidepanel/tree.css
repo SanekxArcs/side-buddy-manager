@@ -81,7 +81,7 @@
     @apply h-1 bg-primary;
   }
   .row-title {
-    @apply flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden text-left text-xs leading-none outline-none;
+    @apply flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden text-left text-xs leading-4 outline-none;
   }
   /* Two quiet ghost buttons at the end of the tree; the dashed box only appears while dragging. */
   .root-drop {
@@ -120,4 +120,14 @@
 /* A selected pinned tile is outlined as a whole, so the small box is not the only sign. */
 [data-pinned-node-id]:has(> .select-check:checked) > [data-drag-surface] {
   box-shadow: 0 0 0 2px var(--primary);
+}
+
+/* Select mode on pins: the check sits inside the tile; unchecked ones stay faint until hover or focus. */
+[data-pinned-node-id] > .pin-check:not(:checked) {
+  opacity: 0.45;
+  transition: opacity 150ms;
+}
+[data-pinned-node-id]:hover > .pin-check,
+[data-pinned-node-id] > .pin-check:focus-visible {
+  opacity: 1;
 }

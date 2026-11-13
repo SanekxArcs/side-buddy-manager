@@ -269,6 +269,7 @@ export function ItemDetails({
   onDelete,
   onSelect,
   onAddTask,
+  media,
 }: {
   node: TreeNode;
   state: PanelState;
@@ -288,6 +289,8 @@ export function ItemDetails({
   onSelect: () => void;
   /** Present when Tasks is on: opens a new task tied to this entry. */
   onAddTask?: () => void;
+  /** Player controls for a tab playing sound, shown right under the title. */
+  media?: ReactNode;
 }) {
   const tab = n.type === 'tab';
   const live = state.bindings.find((b) => b.nodeId === n.id);
@@ -404,6 +407,7 @@ export function ItemDetails({
           <X className="size-4" />
         </HeaderButton>
       </header>
+      {media && <div className="[&>*]:mb-0">{media}</div>}
 
       <div className="menu-grid">
         {tab ? (
@@ -630,11 +634,6 @@ export function ItemDetails({
               <IconFields node={n} run={run} />
             </MenuSection>
             <MenuSection id="tab-home" title={t('Saved address')} hint={homeState(n, state)}>
-              {n.home && (
-                <p className="menu-note truncate" title={n.home.url}>
-                  {n.home.url}
-                </p>
-              )}
               <HomeFields node={n} run={run} />
             </MenuSection>
             {pinTile && (
