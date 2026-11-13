@@ -1741,6 +1741,7 @@ Removing a category leaves its habits as they are.|Видалення катег
 Any time|Будь-коли|Dowolna pora
 Layout: {0}. Switch to {1}|Вигляд: {0}. Перемкнути на {1}|Układ: {0}. Przełącz na {1}
 Habit view options|Параметри вигляду звичок|Opcje widoku nawyków
+Set a deadline first|Спершу вкажіть дедлайн|Najpierw ustaw termin
 Create project|Створити проєкт|Utwórz projekt
 No project “{0}” yet.|Проєкту «{0}» ще немає.|Projektu „{0}” jeszcze nie ma.
 No habits match.|Немає відповідних звичок.|Brak pasujących nawyków.

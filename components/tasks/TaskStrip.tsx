@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Check, ChevronRight, Plus } from 'lucide-react';
+import { Bell, Check, ChevronRight, Plus } from 'lucide-react';
 import { errorOf, t } from '../../lib/i18n';
 import { cn } from '../../lib/utils';
 import { type PanelState } from '../../core/model';
@@ -78,12 +78,15 @@ export function TaskStrip({
   workspaceId,
   onOpen,
   onError,
+  afterPins,
 }: {
   state: PanelState;
   workspaceId: string;
   /** Switches to the Tasks view. */
   onOpen: () => void;
   onError: (message: string) => void;
+  /** Below the pinned tabs, whose section already leaves room above. */
+  afterPins?: boolean;
 }) {
   const store = useTaskStore();
   const now = useNow();
@@ -113,7 +116,11 @@ export function TaskStrip({
   const act = (command: Parameters<typeof taskRequest>[0]) =>
     void taskRequest(command).catch((e) => onError(errorOf(e)));
   return (
-    <section aria-label={t('Today’s tasks')} data-task-strip className="mx-2 my-1.5">
+    <section
+      aria-label={t('Today’s tasks')}
+      data-task-strip
+      className={cn('mx-2', afterPins ? 'mb-2' : 'my-1.5')}
+    >
       <div className="panel-card px-1.5 py-1">
         <button
           type="button"
@@ -148,11 +155,14 @@ export function TaskStrip({
                   <span
                     data-due={due}
                     className={cn(
-                      'shrink-0 rounded px-1 py-px text-[10px] font-medium tabular-nums',
+                      'inline-flex shrink-0 items-center gap-0.5 rounded px-1 py-px text-[10px] font-medium tabular-nums',
                       dueClass(due),
                     )}
                   >
                     {dueLabel(task, now)}
+                    {task.remind !== undefined && !task.alarm && (
+                      <Bell className="size-2.5" aria-label={t('Reminder set')} />
+                    )}
                   </span>
                 )}
               </li>

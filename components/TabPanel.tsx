@@ -908,8 +908,9 @@ export default function TabPanel() {
     }
   };
   /** Today's tasks inside the tabs view, placed before or after the pinned grid. */
-  const taskStrip = (
+  const taskStrip = (afterPins: boolean) => (
     <TaskStrip
+      afterPins={afterPins}
       state={state}
       workspaceId={current.id}
       onOpen={() => setPanelView('tasks')}
@@ -1881,7 +1882,7 @@ export default function TabPanel() {
                   onDragEnd(e);
                 }}
               >
-                {tasksEnabled && taskPlace === 'before' && taskStrip}
+                {tasksEnabled && taskPlace === 'before' && taskStrip(false)}
                 <Collapse open={pinned.length > 0} className="shrink-0">
                   <section aria-label={t('Pinned tabs')} className="group/pinned mx-2 mb-1 pb-1">
                     <AutoHeight>
@@ -2014,7 +2015,7 @@ export default function TabPanel() {
                     </AutoHeight>
                   </section>
                 </Collapse>
-                {tasksEnabled && taskPlace === 'after' && taskStrip}
+                {tasksEnabled && taskPlace === 'after' && taskStrip(true)}
                 <m.div
                   layoutScroll
                   data-testid="tab-list-scroll"

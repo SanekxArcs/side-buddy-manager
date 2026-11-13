@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.65 — 2026-11-13
+
+- **Tasks in the tabs view:** below the pinned tabs, the card has the same space above and below it. A deadline with a reminder shows the bell in its chip, as it does in the Tasks list.
+- **Task editor:** the greyed-out *Time* field explains that a deadline comes first.
+
 ## 0.8.64 — 2026-11-13
 
 - **Task list:** inside *Today*, a task's chip shows just the time, because the heading already says Today. Tasks without a time have no chip. The check ring now carries the priority colour on its own, and the word *High* or *Urgent* is plain text, so it no longer blends into the date chip.

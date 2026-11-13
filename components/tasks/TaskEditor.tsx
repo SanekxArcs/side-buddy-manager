@@ -420,6 +420,7 @@ export function TaskEditor({
                     type="time"
                     value={dueTime}
                     disabled={!due}
+                    title={due ? undefined : t('Set a deadline first')}
                     aria-label={t('Time')}
                     onChange={(event) => setDueTime(event.target.value)}
                   />
