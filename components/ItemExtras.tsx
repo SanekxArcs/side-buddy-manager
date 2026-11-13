@@ -154,21 +154,20 @@ export function HomeFields({
 }) {
   // While the tab is at its saved address, the section says so instead of repeating it.
   const same = !!n.home && n.home.url === n.url;
-  return (
-    <>
-      <p className={n.home ? 'menu-note truncate' : 'menu-note'} title={n.home?.url}>
-        {same
-          ? t('At saved address')
-          : n.home
-            ? n.home.url
-            : t(
-                'A saved address survives closing this tab or its Chrome group, and the tab can return to it.',
-              )}
-      </p>
-      {/* Actions keep the menu's one rhythm: 28px rows, 4px apart. */}
-      {n.home && <HomeEditor key={n.id} node={n} run={run} actions={actions} busy={busy} />}
-    </>
+  const note = (
+    <p className={n.home ? 'menu-note truncate' : 'menu-note'} title={n.home?.url}>
+      {same
+        ? t('At saved address')
+        : n.home
+          ? n.home.url
+          : t(
+              'A saved address survives closing this tab or its Chrome group, and the tab can return to it.',
+            )}
+    </p>
   );
+  if (!n.home) return note;
+  // Actions keep the menu's one rhythm: 28px rows, 4px apart. The editor hides the note.
+  return <HomeEditor key={n.id} node={n} run={run} note={note} actions={actions} busy={busy} />;
 }
 
 export function NotesField({ node: n, run }: { node: TreeNode; run: Run }) {

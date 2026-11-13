@@ -14,11 +14,14 @@ import { Button } from './ui/button';
 export function HomeEditor({
   node,
   run,
+  note,
   actions,
   busy: menuBusy = false,
 }: {
   node: TreeNode;
   run: (c: Command) => Promise<boolean>;
+  /** The state line; hidden while editing, where the field shows the address itself. */
+  note?: ReactNode;
   actions?: ReactNode;
   busy?: boolean;
 }) {
@@ -34,6 +37,9 @@ export function HomeEditor({
   const trimmed = url.trim();
   const temporary = temporaryHome(trimmed);
   const busy = menuBusy || saving;
+  // Saving the address unchanged does nothing, unless it confirms keeping a sign-in address.
+  const unchanged = trimmed === (node.home?.url ?? '') && !(temporary && confirmed);
+  const blocked = busy || !trimmed || unchanged || (temporary && !confirmed);
   const field = `home-${node.id}`;
 
   const close = () => {
@@ -61,43 +67,45 @@ export function HomeEditor({
 
   if (!open)
     return (
-      <div className="flex flex-col gap-1">
-        {actions}
-        <button
-          ref={trigger}
-          type="button"
-          className="menu-action"
-          disabled={busy}
-          aria-expanded={false}
-          onClick={() => {
-            // Start from the address as it is now; it may have changed since the last edit.
-            setUrl(node.home?.url ?? node.url ?? '');
-            setConfirmed(false);
-            setOpen(true);
-          }}
-        >
-          <Pencil />
-          {t('Edit saved address')}
-        </button>
-        <button
-          type="button"
-          className="menu-action menu-action-destructive"
-          disabled={busy}
-          onClick={() => void run({ type: 'forgetPlace', id: node.id })}
-        >
-          <Eraser />
-          {t('Forget saved address')}
-        </button>
-      </div>
+      <>
+        {note}
+        <div className="flex flex-col gap-1">
+          {actions}
+          <button
+            ref={trigger}
+            type="button"
+            className="menu-action"
+            disabled={busy}
+            onClick={() => {
+              // Start from the address as it is now; it may have changed since the last edit.
+              setUrl(node.home?.url ?? node.url ?? '');
+              setConfirmed(false);
+              setOpen(true);
+            }}
+          >
+            <Pencil />
+            {t('Edit saved address')}
+          </button>
+          <button
+            type="button"
+            className="menu-action menu-action-destructive"
+            disabled={busy}
+            onClick={() => void run({ type: 'forgetPlace', id: node.id })}
+          >
+            <Eraser />
+            {t('Forget saved address')}
+          </button>
+        </div>
+      </>
     );
   return (
     <form
       ref={form}
       id={field}
-      className="flex flex-col gap-1"
+      className="flex flex-col gap-2"
       onSubmit={async (event) => {
         event.preventDefault();
-        if (busy || !trimmed || (temporary && !confirmed)) return;
+        if (blocked) return;
         setSaving(true);
         try {
           const ok = await run({
@@ -148,7 +156,7 @@ export function HomeEditor({
         <Button type="button" size="xs" variant="ghost" disabled={saving} onClick={close}>
           {t('Cancel')}
         </Button>
-        <Button type="submit" size="xs" disabled={busy || !trimmed || (temporary && !confirmed)}>
+        <Button type="submit" size="xs" disabled={blocked}>
           {t('Save')}
         </Button>
       </div>

@@ -107,11 +107,21 @@ try {
   await editHome.waitFor();
   await menu.waitFor();
   assert.equal(await focusedName(), 'Edit saved address', 'Esc returns focus to Edit');
-  // Enter saves.
+  // The note hides while editing; Save stays off until the address changes; Enter saves.
   await editHome.click();
-  await homeField.press('Enter');
-  await editHome.waitFor();
-  assert.equal(await focusedName(), 'Edit saved address', 'Save returns focus to Edit');
+  assert.equal(await menu.getByText('At saved address', { exact: true }).count(), 0);
+  assert.ok(await menu.getByRole('button', { name: 'Save', exact: true }).isDisabled());
+  for (const url of ['https://pinned.test/elsewhere', 'https://pinned.test/']) {
+    if (!(await homeField.count())) await editHome.click();
+    await homeField.fill(url);
+    await homeField.press('Enter');
+    await editHome.waitFor();
+    await until(
+      (state) => state.nodes.find((n) => n.id === pinnedId).home?.url === url,
+      `Saved ${url}`,
+    );
+    assert.equal(await focusedName(), 'Edit saved address', 'Save returns focus to Edit');
+  }
   for (const name of ['Keep open', 'Never sleep', 'Automatic routing'])
     await menu.getByRole('switch', { name, exact: true }).waitFor();
   const star = menu.getByRole('switch', { name: 'Favorite', exact: true });

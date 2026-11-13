@@ -1,5 +1,8 @@
 # Changelog
 
+- Item menu: rows that scroll under the title fade out instead of being cut off, the same as at the footer.
+- Saved-address editor: the editing state shows only the field, Cancel and Save. Save stays off until the address changes. Field and buttons are on the section's 8px rhythm.
+
 - Item menu: the saved-address editor works from the keyboard. Enter saves, Esc closes only the editor, and focus goes back to "Edit saved address" afterwards. While you edit, the section shows only the field with Cancel and Save.
 - Item menu: stacked field rows (Status, Move to, On close) are 8px apart, the same spacing as every section.
 

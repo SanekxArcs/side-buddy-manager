@@ -71,6 +71,14 @@
   .item-menu-footer {
     @apply sticky bottom-0 z-10 -mx-3 space-y-1 border-t border-border/60 bg-popover px-3 pt-1.5 pb-3;
   }
+  /* The same at the top: rows scrolled under the title bar fade instead of being sliced. */
+  .item-menu-header::after {
+    content: '';
+    @apply pointer-events-none absolute inset-x-0 top-full h-3 bg-linear-to-b from-popover to-transparent opacity-0;
+    animation: menu-header-fade linear both;
+    animation-timeline: scroll(nearest);
+    animation-range: 0 12px;
+  }
   /* Settings scrolling under the footer fade out instead of being cut mid-line. */
   .item-menu-footer::before {
     content: '';
@@ -248,5 +256,13 @@
   }
   100% {
     opacity: 0;
+  }
+}
+@keyframes menu-header-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }
