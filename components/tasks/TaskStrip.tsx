@@ -155,7 +155,7 @@ export function TaskStrip({
                   <span
                     data-due={due}
                     className={cn(
-                      'inline-flex shrink-0 items-center gap-0.5 rounded px-1 py-px text-[10px] font-medium tabular-nums',
+                      'inline-flex shrink-0 items-center gap-0.5 rounded px-1 text-[10px] leading-4 font-medium tabular-nums',
                       dueClass(due),
                     )}
                   >

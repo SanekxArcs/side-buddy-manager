@@ -240,7 +240,7 @@ export function TaskEditor({
         maxLength={5000}
         rows={3}
         aria-label={t('Notes')}
-        className="block w-full resize-y rounded-md border bg-transparent px-2.5 py-2 text-xs font-normal text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
+        className="block w-full resize-y rounded-md border border-input bg-transparent px-2.5 py-2 text-xs font-normal text-foreground outline-none placeholder:text-muted-foreground dark:bg-input/20 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
         onChange={(event) => setNotes(event.target.value)}
       />
     </label>

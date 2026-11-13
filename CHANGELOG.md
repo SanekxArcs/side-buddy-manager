@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.66 — 2026-11-13
+
+- **Task editor and dictation:** the *Notes* and *Heard* boxes now share the other fields' border, fill and focus ring, so they no longer look sunken.
+- **Tasks in the tabs view:** every row in the card is the same height, so the rhythm stays even where the habits start.
+
 ## 0.8.65 — 2026-11-13
 
 - **Tasks in the tabs view:** below the pinned tabs, the card has the same space above and below it. A deadline with a reminder shows the bell in its chip, as it does in the Tasks list.

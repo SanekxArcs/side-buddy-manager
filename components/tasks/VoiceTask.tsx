@@ -347,7 +347,7 @@ export function VoiceTask({
                 rows={2}
                 maxLength={2000}
                 aria-label={t('Heard')}
-                className="block w-full resize-none rounded-md border bg-transparent px-2.5 py-1.5 text-xs font-normal text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                className="block w-full resize-none rounded-md border border-input bg-transparent px-2.5 py-1.5 text-xs font-normal text-foreground outline-none placeholder:text-muted-foreground dark:bg-input/20 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
                 onChange={(event) => setText(event.target.value)}
               />
             </label>
