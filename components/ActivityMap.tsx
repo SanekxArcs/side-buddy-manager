@@ -220,6 +220,9 @@ export function ActivityMap({
           value={step ?? Math.max(0, hops.length - 1)}
           disabled={hops.length < 2}
           aria-label={t('Replay position')}
+          aria-valuetext={
+            current ? clock(current.at) : hops.length ? clock(hops[hops.length - 1]!.at) : undefined
+          }
           className="h-1 min-w-0 flex-1 accent-[var(--primary)]"
           onChange={(e) => {
             setPlaying(false);

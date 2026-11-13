@@ -1,5 +1,11 @@
 # Changelog
 
+- Tracker: the view switcher stays in the same place when Rules or Options opens, and it scrolls instead of wrapping when labels are long.
+- Expanding a site with one visit or link no longer repeats its time. All lists share one inset and one text column.
+- Every delete confirm looks the same and starts on Cancel, and focus returns to where you were. "Delete all activity" is a row in Options → Data.
+- Group by reads "Group by Domain / My rules / Folder / Each link". An empty day no longer shows "0m". A recap that is out of date says "Covers up to 7:42 PM".
+- Clicking the date opens the calendar, and the Map replay slider announces the time.
+
 - Tracker: Export, Copy as text and Delete day now sit under the day they act on, and Copy follows the selected day. Options keeps only settings for every day.
 - The recording status moved onto the date row, so the day header is one row shorter.
 - Compact rows read like Timeline: site, then its time range underneath.

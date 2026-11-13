@@ -1736,6 +1736,12 @@ Removing a category leaves its habits as they are.|Видалення катег
 Any time|Будь-коли|Dowolna pora
 Layout: {0}. Switch to {1}|Вигляд: {0}. Перемкнути на {1}|Układ: {0}. Przełącz na {1}
 Habit view options|Параметри вигляду звичок|Opcje widoku nawyków
+Every day and every AI recap.|Усі дні та всі AI-підсумки.|Wszystkie dni i wszystkie podsumowania AI.
+Delete…|Видалити…|Usuń…
+Delete rule|Видалити правило|Usuń regułę
+My rules|Мої правила|Moje reguły
+Each link|Кожне посилання|Każdy link
+Covers up to {0}|Охоплює до {0}|Obejmuje do {0}
 Copied {0} as text.|{0} скопійовано як текст.|Skopiowano {0} jako tekst.
 A JSON file, kept apart from tab backups.|Файл JSON, окремо від резервних копій вкладок.|Plik JSON, osobno od kopii zapasowych kart.
 Delete day…|Видалити день…|Usuń dzień…

@@ -63,6 +63,8 @@ const HEADING = 'text-sm font-semibold';
 /** Field labels sit under a heading, so they read quieter than it. */
 const FIELD = 'block text-[11px] text-muted-foreground';
 const HINT = 'text-[10px] text-muted-foreground';
+/** After an inline confirm closes, put focus back where the keyboard user was. */
+const refocus = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.focus());
 
 /** A titled block in Options, so settings read as a few short groups instead of one long pile. */
 function Group({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
@@ -140,30 +142,35 @@ function DetailedPaths() {
 /** A named confirm for the two delete actions, in place of the buttons that asked for it. */
 function ConfirmDelete({
   title,
+  note,
   action,
   busy,
   onConfirm,
   onCancel,
+  className,
 }: {
   title: string;
+  note?: string;
   action: string;
   busy: boolean;
   onConfirm: () => void;
   onCancel: () => void;
+  className?: string;
 }) {
   return (
     <div
       role="group"
       aria-label={title}
-      className="space-y-2 rounded-lg border border-destructive/30 p-2.5"
+      className={cn('space-y-2 rounded-lg border border-destructive/30 p-2.5', className)}
     >
       <p className="text-xs font-medium">{title}</p>
-      <p className="text-[11px] text-muted-foreground">{t('Tracking continues if it is on.')}</p>
+      {note && <p className="text-[11px] text-muted-foreground">{note}</p>}
       <div className="flex gap-1">
         <Button size="xs" variant="destructive" disabled={busy} onClick={onConfirm}>
           {action}
         </Button>
-        <Button size="xs" variant="ghost" onClick={onCancel}>
+        {/* The safe choice takes focus, so the question is announced and Enter cannot delete. */}
+        <Button size="xs" variant="ghost" autoFocus onClick={onCancel}>
           {t('Cancel')}
         </Button>
       </div>
@@ -251,7 +258,7 @@ function Preferences({
               disabled={busy}
               onValueChange={(value) => void save({ idleSeconds: Number(value) })}
             >
-              <SelectTrigger id="activity-idle" className="compact-select w-32 shrink-0">
+              <SelectTrigger id="activity-idle" className="compact-select w-40 shrink-0">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -372,8 +379,8 @@ function Preferences({
         </details>
       </Group>
       <Group title={t('Data')}>
-        {onWorkBuddy && (
-          <div className="divide-y rounded-lg border">
+        <div className="divide-y rounded-lg border">
+          {onWorkBuddy && (
             <Row label={t('Work Buddy backup')} note={t('Once a day, through the cloud.')}>
               <Button
                 size="xs"
@@ -385,28 +392,38 @@ function Preferences({
                 {t('Open')}
               </Button>
             </Row>
-          </div>
-        )}
-        {confirmAll ? (
+          )}
+          <Row label={t('Delete all activity')} note={t('Every day and every AI recap.')}>
+            <Button
+              id="tracker-delete-all"
+              size="xs"
+              variant="outline"
+              className="shrink-0 text-destructive"
+              disabled={busy || confirmAll}
+              aria-label={t('Delete all activity…')}
+              onClick={() => setConfirmAll(true)}
+            >
+              {t('Delete…')}
+            </Button>
+          </Row>
+        </div>
+        {confirmAll && (
           <ConfirmDelete
             title={t('Delete all activity and AI recaps?')}
+            note={t('Tracking continues if it is on.')}
             action={t('Delete all activity')}
             busy={busy}
-            onCancel={() => setConfirmAll(false)}
+            onCancel={() => {
+              setConfirmAll(false);
+              refocus('tracker-delete-all');
+            }}
             onConfirm={async () => {
-              if (await act({ type: 'trackerDeleteAll' })) setConfirmAll(false);
+              if (await act({ type: 'trackerDeleteAll' })) {
+                setConfirmAll(false);
+                refocus('tracker-delete-all');
+              }
             }}
           />
-        ) : (
-          <Button
-            variant="ghost"
-            size="xs"
-            className="-ml-2 font-normal text-destructive"
-            disabled={busy}
-            onClick={() => setConfirmAll(true)}
-          >
-            {t('Delete all activity…')}
-          </Button>
         )}
       </Group>
     </section>
@@ -446,29 +463,28 @@ function Rules({ rules, act, busy }: { rules: ActivityRule[]; act: Action; busy:
         <div className="divide-y rounded-lg border">
           {rules.map((r, index) =>
             deleting === r.id ? (
-              <div key={r.id} className="flex min-w-0 items-center gap-1 py-1.5 pr-1.5 pl-2.5">
-                <span className="min-w-0 flex-1 truncate">{t('Delete “{0}”?', [r.name])}</span>
-                <Button
-                  size="xs"
-                  variant="ghost"
-                  className="text-destructive"
-                  disabled={busy}
-                  onClick={async () => {
-                    await act({
-                      type: 'trackerRules',
-                      rules: rules.filter((item) => item.id !== r.id),
-                    });
-                    setDeleting(undefined);
-                  }}
-                >
-                  {t('Delete')}
-                </Button>
-                <Button size="xs" variant="ghost" onClick={() => setDeleting(undefined)}>
-                  {t('Cancel')}
-                </Button>
-              </div>
+              <ConfirmDelete
+                key={r.id}
+                className="rounded-none border-0 bg-destructive/5"
+                title={t('Delete “{0}”?', [r.name])}
+                action={t('Delete rule')}
+                busy={busy}
+                onCancel={() => {
+                  setDeleting(undefined);
+                  refocus(`${id}-delete-${r.id}`);
+                }}
+                onConfirm={async () => {
+                  const next = rules[index + 1] ?? rules[index - 1];
+                  await act({
+                    type: 'trackerRules',
+                    rules: rules.filter((item) => item.id !== r.id),
+                  });
+                  setDeleting(undefined);
+                  refocus(next ? `${id}-delete-${next.id}` : `${id}-name`);
+                }}
+              />
             ) : (
-              <div key={r.id} className="flex min-w-0 items-center gap-2 py-1.5 pr-2.5 pl-2.5">
+              <div key={r.id} className="flex min-w-0 items-center gap-2 px-2.5 py-1.5">
                 <span className={cn('min-w-0 flex-1', !r.enabled && 'text-muted-foreground')}>
                   <span className="block truncate">{r.name}</span>
                   <span className={cn('block truncate', HINT)} title={r.pattern}>
@@ -492,6 +508,7 @@ function Rules({ rules, act, busy }: { rules: ActivityRule[]; act: Action; busy:
                     <ArrowUp className="size-3" />
                   </Button>
                   <Button
+                    id={`${id}-delete-${r.id}`}
                     variant="ghost"
                     size="icon-xs"
                     disabled={busy}
@@ -722,7 +739,7 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
       key={id}
       size="xs"
       variant="ghost"
-      className="pill-tab"
+      className="pill-tab shrink-0"
       aria-pressed={active === id}
       onClick={() => {
         if (id === 'rules' || id === 'options') setPanel(panel === id ? null : id);
@@ -740,6 +757,19 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
   return (
     <section aria-label={t('Activity tracker')} className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div className="mx-2 shrink-0 space-y-2 border-b py-2">
+        {/* First, so the switcher stays put when Rules or Options hides the day header. */}
+        <div className="flex w-fit max-w-full items-center gap-0.5 overflow-x-auto rounded-full bg-muted p-0.5 [scrollbar-width:none]">
+          {pill('links', t('Links'))}
+          {pill('map', t('Map'))}
+          {pill('timeline', t('Timeline'))}
+          {pill('compact', t('Compact'))}
+          <span aria-hidden className="mx-0.5 h-4 w-px shrink-0 bg-border" />
+          {pill('rules', t('Rules'))}
+          {pill('options', <SlidersHorizontal className="size-3.5" />, {
+            'aria-label': t('Options'),
+            title: t('Options'),
+          })}
+        </div>
         {/* Rules and Options hold settings for every day, so the day header steps aside. */}
         {!panel && (
           <>
@@ -762,6 +792,8 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                 onChange={(e) => {
                   if (validDay(e.target.value)) setDay(e.target.value);
                 }}
+                // The picker icon is hidden for a quiet field; a click still opens the calendar.
+                onClick={(e) => e.currentTarget.showPicker?.()}
                 className="h-7 w-28 min-w-0 flex-none px-2 text-xs! [&::-webkit-calendar-picker-indicator]:hidden"
               />
               <Button
@@ -794,7 +826,10 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                         data.status === 'Tracking' ? 'bg-primary' : 'bg-muted-foreground',
                       )}
                     />
-                    <span className="min-w-0 truncate" title={data.current?.url}>
+                    <span
+                      className="min-w-0 truncate"
+                      title={t(data.status) + (data.current ? ' · ' + data.current.url : '')}
+                    >
                       {t(data.status)}
                       {data.current ? ' · ' + data.current.domain : ''}
                     </span>
@@ -829,31 +864,20 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                 )
               )}
             </div>
-            <div className="flex items-baseline justify-between gap-2">
-              <strong className="text-lg font-semibold tracking-tight tabular-nums">
-                <span className="sr-only">{t('Total active time')}: </span>
-                {total ? formatActivity(total) : '0m'}
-              </strong>
-              {rows.length > 0 && (
+            {/* An empty day says so in the body; a "0m" headline would only restate it. */}
+            {rows.length > 0 && (
+              <div className="flex items-baseline justify-between gap-2">
+                <strong className="text-lg font-semibold tracking-tight tabular-nums">
+                  <span className="sr-only">{t('Total active time')}: </span>
+                  {formatActivity(total)}
+                </strong>
                 <span className="truncate text-[11px] text-muted-foreground tabular-nums">
                   {links(unique)} · {visits(visitCount)}
                 </span>
-              )}
-            </div>
+              </div>
+            )}
           </>
         )}
-        <div className="flex w-fit max-w-full flex-wrap items-center gap-0.5 rounded-full bg-muted p-0.5">
-          {pill('links', t('Links'))}
-          {pill('map', t('Map'))}
-          {pill('timeline', t('Timeline'))}
-          {pill('compact', t('Compact'))}
-          <span aria-hidden className="mx-0.5 h-4 w-px bg-border" />
-          {pill('rules', t('Rules'))}
-          {pill('options', <SlidersHorizontal className="size-3.5" />, {
-            'aria-label': t('Options'),
-            title: t('Options'),
-          })}
-        </div>
       </div>
       <div className="min-h-0 min-w-0 flex-1 space-y-3 overflow-x-hidden overflow-y-auto px-2 py-2">
         {error && (
@@ -902,13 +926,16 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                     aria-label={t('Group by')}
                     className="compact-select w-fit min-w-40"
                   >
-                    <SelectValue />
+                    <span className="flex min-w-0 items-center gap-1">
+                      <span className="text-muted-foreground">{t('Group by')}</span>
+                      <SelectValue />
+                    </span>
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="domain">{t('Group by domain')}</SelectItem>
-                    <SelectItem value="rules">{t('Group by my rules')}</SelectItem>
-                    <SelectItem value="project">{t('Group by folder')}</SelectItem>
-                    <SelectItem value="none">{t('All full links')}</SelectItem>
+                    <SelectItem value="domain">{t('Domain')}</SelectItem>
+                    <SelectItem value="rules">{t('My rules')}</SelectItem>
+                    <SelectItem value="project">{t('Folder')}</SelectItem>
+                    <SelectItem value="none">{t('Each link')}</SelectItem>
                   </SelectContent>
                 </Select>
               )}
@@ -932,7 +959,7 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                     .slice(0, limit)
                     .map((group) => (
                       <details key={group[0]!.id} className="group/row min-w-0">
-                        <summary className={cn(SUMMARY, 'block px-2 py-1.5 text-xs')}>
+                        <summary className={cn(SUMMARY, 'block px-2.5 py-1.5 text-xs')}>
                           <span className="flex min-w-0 items-center gap-1.5">
                             <Chevron />
                             <span className="min-w-0 flex-1 truncate">
@@ -953,9 +980,10 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                           </span>
                         </summary>
                         <div className="border-t">
-                          <div className="ml-[26px] divide-y">
+                          <div className="ml-[28px] divide-y">
+                            {/* One visit: the row above already has its time, so only say what it was. */}
                             {group.map((r) => (
-                              <article key={r.id} className="min-w-0 space-y-0.5 py-1.5 pr-2">
+                              <article key={r.id} className="min-w-0 space-y-0.5 py-1.5 pr-2.5">
                                 <div className="flex items-baseline justify-between gap-2">
                                   <p
                                     className="min-w-0 flex-1 truncate text-[11px]"
@@ -963,14 +991,18 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                                   >
                                     {r.title}
                                   </p>
-                                  <span className="shrink-0 text-[10px] text-muted-foreground tabular-nums">
-                                    {formatActivity(r.end - r.start)}
-                                  </span>
+                                  {group.length > 1 && (
+                                    <span className="shrink-0 text-[10px] text-muted-foreground tabular-nums">
+                                      {formatActivity(r.end - r.start)}
+                                    </span>
+                                  )}
                                 </div>
                                 <TrackedURL url={r.url} />
-                                <p className="text-[10px] text-muted-foreground tabular-nums">
-                                  {span(r.start, r.end)}
-                                </p>
+                                {group.length > 1 && (
+                                  <p className="text-[10px] text-muted-foreground tabular-nums">
+                                    {span(r.start, r.end)}
+                                  </p>
+                                )}
                               </article>
                             ))}
                           </div>
@@ -984,7 +1016,7 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                     .reverse()
                     .slice(0, limit)
                     .map((r) => (
-                      <article key={r.id} className="min-w-0 space-y-0.5 px-2 py-1.5">
+                      <article key={r.id} className="min-w-0 space-y-0.5 py-1.5 pr-2.5 pl-[28px]">
                         <div className="flex items-baseline justify-between gap-2">
                           <a
                             href={r.url}
@@ -1013,7 +1045,7 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                   {groups.slice(0, limit).map((g) => (
                     <details key={`${day}:${mode}:${g.name}`} className="group/row min-w-0">
                       {/* The bar sits in the summary, so collapsed rows still show their share. */}
-                      <summary className={cn(SUMMARY, 'block px-2 pt-1.5 pb-2 text-xs')}>
+                      <summary className={cn(SUMMARY, 'block px-2.5 pt-1.5 pb-2 text-xs')}>
                         <span className="flex min-w-0 items-center gap-1.5">
                           <Chevron />
                           <span
@@ -1037,16 +1069,18 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                         </span>
                       </summary>
                       <div className="border-t">
-                        <div className="ml-[26px] divide-y">
+                        <div className="ml-[28px] divide-y">
                           {g.links.slice(0, limit).map((l) => (
-                            <article key={l.url} className="min-w-0 space-y-0.5 py-1.5 pr-2">
+                            <article key={l.url} className="min-w-0 space-y-0.5 py-1.5 pr-2.5">
                               <div className="flex items-baseline justify-between gap-2">
                                 <p className="min-w-0 flex-1 truncate text-[11px]" title={l.title}>
                                   {l.title}
                                 </p>
-                                <span className="shrink-0 text-[10px] text-muted-foreground tabular-nums">
-                                  {formatActivity(l.ms)}
-                                </span>
+                                {g.links.length > 1 && (
+                                  <span className="shrink-0 text-[10px] text-muted-foreground tabular-nums">
+                                    {formatActivity(l.ms)}
+                                  </span>
+                                )}
                               </div>
                               <TrackedURL url={l.url} />
                               <p
@@ -1072,55 +1106,64 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                   </Button>
                 )}
               {/* Actions for the day on screen sit with that day, not in Options. */}
-              {confirmDay ? (
-                <ConfirmDelete
-                  title={t('Delete activity for {0}?', [dayName(day)])}
-                  action={t('Delete day')}
-                  busy={busy}
-                  onCancel={() => setConfirmDay(false)}
-                  onConfirm={async () => {
-                    if (await act({ type: 'trackerDeleteDay', day })) setConfirmDay(false);
-                  }}
-                />
-              ) : (
-                <div className="-mx-2 flex flex-wrap items-center">
-                  <Button
-                    variant="ghost"
-                    size="xs"
-                    className="font-normal text-muted-foreground hover:text-foreground"
-                    aria-label={t('Export this day')}
-                    title={t('A JSON file, kept apart from tab backups.')}
-                    onClick={exportDay}
-                  >
-                    {t('Export')}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="xs"
-                    className="font-normal text-muted-foreground hover:text-foreground"
-                    title={t(
-                      'Sites and visit times, for pasting into a chat. No titles or full addresses.',
-                    )}
-                    onClick={() => void copyDay()}
-                  >
-                    {t('Copy as text')}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="xs"
-                    className="ml-auto font-normal text-destructive"
-                    disabled={busy}
-                    onClick={() => setConfirmDay(true)}
-                  >
-                    {t('Delete day…')}
-                  </Button>
-                </div>
-              )}
-              {copyStatus && (
-                <p role="status" className="text-[11px] text-muted-foreground">
+              <div>
+                {confirmDay ? (
+                  <ConfirmDelete
+                    title={t('Delete activity for {0}?', [dayName(day)])}
+                    action={t('Delete day')}
+                    note={t('Tracking continues if it is on.')}
+                    busy={busy}
+                    onCancel={() => {
+                      setConfirmDay(false);
+                      refocus('tracker-delete-day');
+                    }}
+                    onConfirm={async () => {
+                      if (await act({ type: 'trackerDeleteDay', day })) setConfirmDay(false);
+                    }}
+                  />
+                ) : (
+                  <div className="-mx-2 flex flex-wrap items-center">
+                    <Button
+                      variant="ghost"
+                      size="xs"
+                      className="font-normal text-muted-foreground hover:text-foreground"
+                      aria-label={t('Export this day')}
+                      title={t('A JSON file, kept apart from tab backups.')}
+                      onClick={exportDay}
+                    >
+                      {t('Export')}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="xs"
+                      className="font-normal text-muted-foreground hover:text-foreground"
+                      title={t(
+                        'Sites and visit times, for pasting into a chat. No titles or full addresses.',
+                      )}
+                      onClick={() => void copyDay()}
+                    >
+                      {t('Copy as text')}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="xs"
+                      id="tracker-delete-day"
+                      className="ml-auto font-normal text-destructive"
+                      disabled={busy}
+                      onClick={() => setConfirmDay(true)}
+                    >
+                      {t('Delete day…')}
+                    </Button>
+                  </div>
+                )}
+                {/* Always mounted, so screen readers hear the text when it changes. */}
+                <p
+                  role="status"
+                  className={cn('text-[11px] text-muted-foreground', !copyStatus && 'sr-only')}
+                >
                   {copyStatus}
                 </p>
-              )}
+              </div>
               <section aria-label={t('AI activity summary')} className="space-y-2 border-t pt-3">
                 <div className="flex min-w-0 items-center justify-between gap-2">
                   <h3 className={HEADING}>{t('Day recap')}</h3>
@@ -1207,6 +1250,7 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                         size="xs"
                         variant="ghost"
                         disabled={busy}
+                        className="font-normal text-muted-foreground hover:text-foreground"
                         onClick={() => setRecapPreview(undefined)}
                       >
                         {t('Cancel')}
@@ -1241,19 +1285,22 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                       </div>
                     )}
                     <p className="flex flex-wrap items-center gap-x-1.5 text-[10px] text-muted-foreground">
-                      {data.summaryStale && !recapPreview && (
+                      {/* Only an out-of-date recap needs a time; a current one covers the day. */}
+                      {!data.summary.inputThrough ? (
                         <>
-                          <span aria-hidden className="size-1.5 rounded-full bg-warning" />
-                          <span>{t('New activity since this recap')}</span>
+                          <span>{t('Coverage unknown for this older recap.')}</span>
                           <span aria-hidden>·</span>
                         </>
+                      ) : (
+                        data.summaryStale &&
+                        !recapPreview && (
+                          <>
+                            <span aria-hidden className="size-1.5 rounded-full bg-warning" />
+                            <span>{t('Covers up to {0}', [clock(data.summary.inputThrough)])}</span>
+                            <span aria-hidden>·</span>
+                          </>
+                        )
                       )}
-                      <span>
-                        {data.summary.inputThrough
-                          ? t('Through {0}', [clock(data.summary.inputThrough)])
-                          : t('Coverage unknown for this older recap.')}
-                      </span>
-                      <span aria-hidden>·</span>
                       <span title={data.summary.model}>
                         {data.summary.model.startsWith('gemini') ? 'Gemini' : data.summary.model}
                       </span>

@@ -230,11 +230,11 @@ try {
   await panel.getByRole('switch', { name: 'Enable time rule Client work', exact: true }).waitFor();
   await panel.getByRole('button', { name: 'Rules', exact: true }).click();
   await panel.getByRole('combobox', { name: 'Group by' }).click();
-  await panel.getByRole('option', { name: 'Group by my rules', exact: true }).click();
+  await panel.getByRole('option', { name: 'My rules', exact: true }).click();
   await panel.locator('summary').filter({ hasText: 'Client work' }).waitFor();
   assert.equal(await panel.locator('details[open]').count(), 0, 'Rule groups start collapsed');
   await panel.getByRole('combobox', { name: 'Group by' }).click();
-  await panel.getByRole('option', { name: 'Group by folder', exact: true }).click();
+  await panel.getByRole('option', { name: 'Folder', exact: true }).click();
   await panel.locator('summary').filter({ hasText: 'Acme / Research' }).waitFor();
   assert.equal(await panel.locator('details[open]').count(), 0, 'Project groups start collapsed');
   await panel.getByRole('button', { name: 'Timeline', exact: true }).click();
