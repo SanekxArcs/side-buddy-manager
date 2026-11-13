@@ -1,5 +1,7 @@
 # Changelog
 
+- Item menu: you now edit the saved address with an "Edit saved address" action in the same column as the other saved-address actions. It opens the address field in place, with Cancel and Save. This replaces the bordered "Edit saved home" box, its native triangle and checkbox, and the duplicate "Use current page as home" button.
+
 - Item menu: when a tab is at its saved address, the section shows only "At saved address" and Forget. "Update saved address" now uses the same wording as the other actions, and its tooltip says what it does.
 - Pinned grid, select mode: the round checks sit 4px inside the tile, clear of its rounded border.
 

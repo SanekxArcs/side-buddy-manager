@@ -540,12 +540,10 @@ Recap language|Мова підсумку|Język podsumowania
 Independent of the interface language.|Не залежить від мови інтерфейсу.|Niezależny od języka interfejsu.
 Diagnostics downloaded. Contains counts only, without credentials or browsing content.|Діагностику завантажено. Лише кількості, без ключів та вмісту переглядів.|Diagnostyka pobrana. Tylko liczby, bez kluczy i treści przeglądania.
 Share diagnostics|Поділитися діагностикою|Udostępnij diagnostykę
-Edit saved home|Змінити збережену адресу|Edytuj zapisany adres główny
-Home address|Домашня адреса|Adres główny
+Edit saved address|Змінити збережену адресу|Edytuj zapisany adres
+Address|Адреса|Adres
 This looks like a temporary sign-in address. Choose the application page or explicitly keep this address.|Схоже на тимчасову адресу входу. Виберіть сторінку застосунку або явно залиште цю адресу.|To wygląda na tymczasowy adres logowania. Wybierz stronę aplikacji lub świadomie zachowaj ten adres.
 Keep this sign-in address|Залишити цю адресу входу|Zachowaj ten adres logowania
-Use current page as home|Використати поточну сторінку як домашню|Ustaw bieżącą stronę jako główną
-Save home address|Зберегти домашню адресу|Zapisz adres główny
 Folder timing|Час тек|Czas folderów
 Working on|Працюю над|Pracuję nad
 Automatic · tab folder|Автоматично · папка вкладки|Automatycznie · folder karty

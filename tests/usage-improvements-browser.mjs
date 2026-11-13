@@ -216,8 +216,9 @@ try {
   });
   const login = s.nodes.find((n) => n.title === 'Review login home').id;
   await page.getByRole('button', { name: 'Review login home', exact: true }).click();
-  await page.getByLabel('Home address', { exact: true }).fill('https://example.test/app');
-  await page.getByRole('button', { name: 'Save home address', exact: true }).click();
+  const loginMenu = page.getByRole('region', { name: 'Selected item', exact: true });
+  await loginMenu.getByLabel('Address', { exact: true }).fill('https://example.test/app');
+  await loginMenu.getByRole('button', { name: 'Save', exact: true }).click();
   await page.waitForFunction(
     async (id) =>
       (

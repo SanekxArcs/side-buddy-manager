@@ -167,6 +167,7 @@ export function HomeFields({
         // Actions keep the menu's one rhythm: 28px rows, 4px apart.
         <div className="flex flex-col gap-1">
           {actions}
+          <HomeEditor key={`${n.id}:${n.home.at}`} node={n} run={run} />
           <button
             type="button"
             className="menu-action menu-action-destructive"
@@ -177,7 +178,6 @@ export function HomeFields({
           </button>
         </div>
       )}
-      <HomeEditor key={`${n.id}:${n.home?.at}`} node={n} run={run} />
     </>
   );
 }

@@ -90,6 +90,11 @@ try {
   assert.equal(await menu.getByRole('button', { name: 'Go to saved address' }).count(), 0);
   assert.equal(await menu.getByRole('button', { name: 'Update saved address' }).count(), 0);
   await menu.getByRole('button', { name: 'Forget saved address', exact: true }).waitFor();
+  // Editing is one action in the same column; the field opens in place and Cancel folds it back.
+  await menu.getByRole('button', { name: 'Edit saved address', exact: true }).click();
+  await menu.getByLabel('Address', { exact: true }).waitFor();
+  await menu.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await menu.getByRole('button', { name: 'Edit saved address', exact: true }).waitFor();
   for (const name of ['Keep open', 'Never sleep', 'Automatic routing'])
     await menu.getByRole('switch', { name, exact: true }).waitFor();
   const star = menu.getByRole('switch', { name: 'Favorite', exact: true });
