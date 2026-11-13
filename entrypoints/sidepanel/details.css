@@ -71,13 +71,24 @@
   .item-menu-footer {
     @apply sticky bottom-0 z-10 -mx-3 space-y-1 border-t border-border/60 bg-popover px-3 pt-1.5 pb-3;
   }
+  /* Settings scrolling under the footer fade out instead of being cut mid-line. */
+  .item-menu-footer::before {
+    content: '';
+    @apply pointer-events-none absolute inset-x-0 bottom-full h-3 bg-linear-to-t from-popover to-transparent;
+  }
 
   /* A setting row: label left, switch or select right. */
   .menu-row {
     @apply flex min-h-7 items-center justify-between gap-2 text-xs;
   }
+  /* A field row: label column, then the control filling the rest, so controls share one edge. */
+  .menu-field {
+    @apply grid min-h-7 grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-2 text-xs;
+  }
   .menu-row > label,
-  .menu-row > .menu-row-label {
+  .menu-row > .menu-row-label,
+  .menu-field > label,
+  .menu-field > .menu-row-label {
     @apply min-w-0 truncate text-foreground;
   }
 

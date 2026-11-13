@@ -1,5 +1,10 @@
 # Changelog
 
+- Tabs, select mode: tab and folder rows shift by the same amount; checked pins get a primary ring; the bulk actions line up with the card heading, and Remove/Delete turn red only on hover.
+- Move-to field: the folder's own name never gets cut; its parent path shortens first.
+- Item menu: fields share one label column, so every control starts at the same edge; the status settings button now follows the status select; the saved address shows the address itself; "Save address" has its own icon; the emoji field says "Type an emoji"; the footer fades into the list above it.
+- Pinned grid: handles stay quiet in grids with 10+ columns at any width; the grid settings copy no longer mentions extra rows.
+
 - Tabs view, council round 1: the pinned grid in edit mode shows exactly the rows you set (no spare empty row); in narrow grids (many columns) tiles keep small rounded corners and the unpin/resize handles show only on the tile you point at or focus; larger column/row steppers.
 - Select mode has one card at the top: "N selected", Select visible and Clear, then Move (choose a folder first, "Move to…") and the bulk actions. The bottom selection bar is gone, row buttons step aside while selecting, and checkboxes follow the theme.
 - Item menu: "Close tab" reads like the other actions and turns red on hover; "Switch to tab"/"Open link" without the arrow; Save & close uses the close-to-saved icon and Save address the home icon; folder line reads "5 tabs · 2 open"; colour names are capitalised.

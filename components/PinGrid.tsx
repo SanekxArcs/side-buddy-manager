@@ -200,7 +200,7 @@ export function PinGrid({
     const measure = () => {
       const gap = parseFloat(getComputedStyle(grid).columnGap) || 0;
       const cell = (grid.clientWidth - gap * (layout.columns - 1)) / layout.columns;
-      setCompact(cell > 0 && cell < 40);
+      setCompact(cell > 0 && (cell < 40 || layout.columns >= 10));
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -437,9 +437,7 @@ export function PinGridSettings({
       <PopoverContent align="end" className="w-56 max-w-[calc(100vw-16px)] space-y-3 p-3 text-xs">
         <p className="font-medium">{t('Pinned grid')}</p>
         <p className="text-[11px] text-muted-foreground">
-          {t(
-            'Drag tiles to any cell. Right-click a tile to change its size or icon. Extra rows appear when needed.',
-          )}
+          {t('Drag tiles to any cell. Right-click a tile to change its size or icon.')}
         </p>
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-2">

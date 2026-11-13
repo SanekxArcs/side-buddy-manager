@@ -689,7 +689,6 @@ Domain|Домен|Domena
 Domain (without https://)|Домен (без https://)|Domena (bez https://)
 Domain + subdomains|Домен і піддомени|Domena i subdomeny
 Domain only|Лише домен|Tylko domena
-Drag tiles to any cell. Right-click a tile to change its size or icon. Extra rows appear when needed.|Перетягуйте плитки в будь-яку комірку. Праве клацання змінює розмір чи піктограму. Нові рядки з’являються за потреби.|Przeciągaj kafelki do dowolnej komórki. Prawy przycisk zmienia rozmiar lub ikonę. Dodatkowe wiersze pojawiają się w razie potrzeby.
 Drag {0}|Перетягнути {0}|Przeciągnij {0}
 Drop here for workspace root|Перетягніть сюди в корінь простору|Upuść tutaj w katalogu głównym obszaru
 Duplicate|Дублювати|Duplikuj
@@ -1738,6 +1737,8 @@ Removing a category leaves its habits as they are.|Видалення катег
 Any time|Будь-коли|Dowolna pora
 Layout: {0}. Switch to {1}|Вигляд: {0}. Перемкнути на {1}|Układ: {0}. Przełącz na {1}
 Habit view options|Параметри вигляду звичок|Opcje widoku nawyków
+Type an emoji|Введіть емодзі|Wpisz emoji
+Drag tiles to any cell. Right-click a tile to change its size or icon.|Перетягуйте плитки в будь-яку клітинку. Клацніть плитку правою кнопкою, щоб змінити її розмір або значок.|Przeciągaj kafelki do dowolnej komórki. Kliknij kafelek prawym przyciskiem, aby zmienić jego rozmiar lub ikonę.
 Open link|Відкрити посилання|Otwórz link
 {0} tabs · {1} open|Вкладок: {0} · відкрито: {1}|Karty: {0} · otwarte: {1}
 Set a deadline first|Спершу вкажіть дедлайн|Najpierw ustaw termin

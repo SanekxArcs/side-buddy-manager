@@ -405,7 +405,7 @@ export function Row({
             ) : (
               <>
                 {/* The chevron column, kept empty so tab titles line up with folder labels. */}
-                {!multi && <span aria-hidden="true" className="-ml-0.5 w-5 shrink-0" />}
+                <span aria-hidden="true" className="-ml-0.5 w-5 shrink-0" />
                 <span
                   className="relative mr-0.5 flex size-4 shrink-0 items-center justify-center"
                   title={

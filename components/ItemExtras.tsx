@@ -36,8 +36,8 @@ export function IconFields({ node: n, run }: { node: TreeNode; run: Run }) {
             key={`icon-${n.id}-${n.icon ?? ''}`}
             defaultValue={n.icon?.startsWith('data:') ? '' : (n.icon ?? '')}
             maxLength={16}
-            className="menu-input min-w-0 flex-1 border-0 bg-transparent shadow-none focus-visible:ring-0"
-            placeholder={n.icon?.startsWith('data:') ? '' : n.type === 'tab' ? '⭐' : '📁'}
+            className="menu-input min-w-0 flex-1 border-0 bg-transparent shadow-none focus-visible:ring-0 dark:bg-transparent"
+            placeholder={n.icon?.startsWith('data:') ? '' : t('Type an emoji')}
             onBlur={(e) => {
               if (e.target.value || !n.icon?.startsWith('data:')) edit({ icon: e.target.value });
             }}

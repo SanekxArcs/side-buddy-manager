@@ -29,21 +29,9 @@ export function FolderStatusPicker({
   const [busy, setBusy] = useState(false);
   return (
     <section aria-label={t('Folder status controls')} className="text-xs">
-      <div className="flex min-h-7 items-center justify-between gap-2">
-        <label htmlFor={'folder-status-' + node.id} className="shrink-0 text-foreground">
-          {t('Status')}
-        </label>
-        <div className="flex min-w-0 items-center gap-0.5">
-          <Button
-            size="icon-xs"
-            variant="ghost"
-            className="text-muted-foreground"
-            aria-label={t('Manage statuses')}
-            title={t('Manage statuses')}
-            onClick={onManage}
-          >
-            <Settings2 className="size-3" />
-          </Button>
+      <div className="menu-field">
+        <label htmlFor={'folder-status-' + node.id}>{t('Status')}</label>
+        <div className="flex min-w-0 items-center gap-1">
           <Select
             value={state.statuses?.find((status) => status.name === node.status)?.id ?? '__none__'}
             disabled={busy}
@@ -67,7 +55,7 @@ export function FolderStatusPicker({
             <SelectTrigger
               id={'folder-status-' + node.id}
               aria-label={t('Folder status')}
-              className="compact-select min-w-0 max-w-36"
+              className="compact-select min-w-0 flex-1"
             >
               <SelectValue placeholder={t('No status')} />
             </SelectTrigger>
@@ -86,6 +74,16 @@ export function FolderStatusPicker({
               ))}
             </SelectContent>
           </Select>
+          <Button
+            size="icon-xs"
+            variant="ghost"
+            className="size-7 shrink-0 text-muted-foreground hover:text-foreground"
+            aria-label={t('Manage statuses')}
+            title={t('Manage statuses')}
+            onClick={onManage}
+          >
+            <Settings2 className="size-3.5" />
+          </Button>
         </div>
       </div>
       {node.status && (

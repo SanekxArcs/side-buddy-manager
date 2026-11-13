@@ -117,3 +117,7 @@
 [data-pin-grid][data-compact] :is([data-pin-unpin], [data-pin-resize]):focus-visible {
   opacity: 1;
 }
+/* A selected pinned tile is outlined as a whole, so the small box is not the only sign. */
+[data-pinned-node-id]:has(> .select-check:checked) > [data-drag-surface] {
+  box-shadow: 0 0 0 2px var(--primary);
+}

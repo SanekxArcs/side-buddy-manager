@@ -60,7 +60,7 @@ import {
   Folder,
   FolderPlus,
   FolderUp,
-  Home,
+  HousePlus,
   Lightbulb,
   ListTree,
   ListTodo,
@@ -1045,7 +1045,7 @@ export default function TabPanel() {
             aria-label={t('Select pinned {0}', [n.title])}
             checked={checked.has(n.id)}
             onChange={() => checkToggle(n.id)}
-            className="select-check absolute top-1 left-1 z-10 size-3.5"
+            className="select-check absolute -top-1 -right-1 z-20 size-4"
           />
         ) : undefined
       }
@@ -1107,7 +1107,7 @@ export default function TabPanel() {
               aria-label={t('Select pinned {0}', [n.title])}
               checked={checked.has(n.id)}
               onChange={() => checkToggle(n.id)}
-              className="select-check absolute top-1 left-1 z-20 size-3.5"
+              className="select-check absolute -top-1 -right-1 z-20 size-4"
             />
           ) : undefined
         }
@@ -1654,7 +1654,7 @@ export default function TabPanel() {
                 className="panel-card mx-2 mb-2 space-y-1.5 p-2"
               >
                 <div className="flex h-6 items-center gap-1">
-                  <span className="min-w-0 flex-1 truncate px-1 text-xs font-medium">
+                  <span className="min-w-0 flex-1 truncate px-2.5 text-xs font-medium">
                     {t('{0} selected', [checked.size])}
                   </span>
                   <Button
@@ -1715,13 +1715,13 @@ export default function TabPanel() {
                       key={action}
                       size="xs"
                       variant="ghost"
-                      className="h-7 justify-start gap-1.5 px-2"
+                      className="h-7 justify-start gap-1.5 px-2.5 font-normal"
                       onClick={() => void run({ type: 'bulk', ids: [...checked], action })}
                     >
                       {action === 'close' ? (
                         <TabDown className="size-3.5 text-muted-foreground" />
                       ) : action === 'save' ? (
-                        <Home className="size-3.5 text-muted-foreground" />
+                        <HousePlus className="size-3.5 text-muted-foreground" />
                       ) : (
                         <FolderUp className="size-3.5 text-muted-foreground" />
                       )}
@@ -1736,7 +1736,10 @@ export default function TabPanel() {
                     <Button
                       size="xs"
                       variant={confirmRemove ? 'destructive' : 'ghost'}
-                      className={cn('h-7 justify-start px-2', !confirmRemove && 'text-destructive')}
+                      className={cn(
+                        'h-7 justify-start gap-1.5 px-2.5 font-normal',
+                        !confirmRemove && 'hover:bg-destructive/10 hover:text-destructive',
+                      )}
                       disabled={busy}
                       title={t(
                         'Open tabs close; tabs and saved links go to Recently removed. Kept-open tabs stay.',
@@ -1751,7 +1754,9 @@ export default function TabPanel() {
                         }
                       }}
                     >
-                      <Trash2 className="size-3.5" />
+                      <Trash2
+                        className={cn('size-3.5', !confirmRemove && 'text-muted-foreground')}
+                      />
                       {confirmRemove
                         ? t('Remove {0}? Click again', [selectedTabs.length])
                         : t('Remove tabs ({0})', [selectedTabs.length])}
@@ -1761,7 +1766,7 @@ export default function TabPanel() {
                     <Button
                       size="xs"
                       variant="ghost"
-                      className="h-7 justify-start px-2 text-destructive"
+                      className="h-7 justify-start gap-1.5 px-2.5 font-normal hover:bg-destructive/10 hover:text-destructive"
                       disabled={busy}
                       title={t('Delete selected folders; keep their tabs and links.')}
                       onClick={async () => {
@@ -1781,7 +1786,7 @@ export default function TabPanel() {
                         }
                       }}
                     >
-                      <Trash2 className="size-3.5" />
+                      <Trash2 className="size-3.5 text-muted-foreground" />
                       {t('Delete folders ({0})', [selectedFolders.length])}
                     </Button>
                   )}

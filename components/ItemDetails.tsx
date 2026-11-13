@@ -15,6 +15,7 @@ import {
   Coffee,
   Copy,
   Home,
+  HousePlus,
   Route,
   Star,
   Download,
@@ -192,7 +193,7 @@ function MenuToggle({
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="menu-row">
+    <div className="menu-field">
       <span className="menu-row-label">{label}</span>
       {children}
     </div>
@@ -432,7 +433,7 @@ export function ItemDetails({
             />
             {sleep}
             <MenuAction
-              icon={<Home />}
+              icon={<HousePlus />}
               disabled={busy}
               title={t('The address this tab returns to after it closes.')}
               label={n.home ? t('Update address') : t('Save address')}
@@ -566,7 +567,7 @@ export function ItemDetails({
             <SearchSelect
               label={t('Move selected item to')}
               value={n.parentId ?? INBOX}
-              className="max-w-40"
+              className="w-full"
               align="end"
               disabled={busy}
               onChange={(parentId) => void run({ type: 'move', id: n.id, parentId })}
@@ -581,7 +582,7 @@ export function ItemDetails({
             <CompactSelect
               label={t('When a tab closes')}
               value={n.closePolicy}
-              className="max-w-40"
+              className="w-full"
               disabled={busy}
               onChange={(closePolicy) =>
                 edit({ closePolicy: closePolicy as 'ask' | 'save' | 'remove' })
@@ -630,7 +631,9 @@ export function ItemDetails({
             </MenuSection>
             <MenuSection id="tab-home" title={t('Saved address')} hint={homeState(n, state)}>
               {n.home && (
-                <p className="menu-note">{t('The address this tab returns to after it closes.')}</p>
+                <p className="menu-note truncate" title={n.home.url}>
+                  {n.home.url}
+                </p>
               )}
               <HomeFields node={n} run={run} />
             </MenuSection>
@@ -653,6 +656,7 @@ export function ItemDetails({
                     <CompactSelect
                       label={t('Folder color')}
                       value={n.color}
+                      className="w-full"
                       disabled={busy}
                       onChange={(color) => edit({ color: color as Color })}
                       items={Object.keys(colors).map((color) => ({

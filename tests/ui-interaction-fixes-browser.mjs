@@ -72,7 +72,8 @@ try {
   const select = await page
     .getByRole('combobox', { name: 'Folder status', exact: true })
     .boundingBox();
-  assert.ok(manage.x < select.x);
+  // The status select shares the field column; its manage button follows it on the same line.
+  assert.ok(manage.x > select.x + select.width - 1 && Math.abs(manage.y - select.y) < 8);
   const input = page.getByRole('textbox', { name: 'Custom icon', exact: true });
   await input.scrollIntoViewIfNeeded();
   const ib = await input.boundingBox();

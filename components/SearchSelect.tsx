@@ -70,14 +70,37 @@ export function SearchSelect({
             className,
           )}
         >
-          <span
-            className={cn(
-              'min-w-0 flex-1 truncate text-left',
-              !selected && 'text-muted-foreground',
-            )}
-          >
-            {selected?.label ?? placeholder}
-          </span>
+          {selected?.name && selected.hint ? (
+            // A place: the folder's own name never gets cut; its parents shorten first.
+            <span className="flex min-w-0 flex-1 text-left">
+              {!selected.label.endsWith(` / ${selected.name}`) ? (
+                <>
+                  <span className="max-w-full shrink-0 truncate">{selected.name}</span>
+                  <span className="min-w-0 truncate text-muted-foreground">
+                    {selected.label.slice(selected.name.length).replace(/^ /, ' ')}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="min-w-0 truncate text-muted-foreground">
+                    {selected.label
+                      .slice(0, selected.label.length - selected.name.length)
+                      .replace(/ $/, ' ')}
+                  </span>
+                  <span className="max-w-full shrink-0 truncate">{selected.name}</span>
+                </>
+              )}
+            </span>
+          ) : (
+            <span
+              className={cn(
+                'min-w-0 flex-1 truncate text-left',
+                !selected && 'text-muted-foreground',
+              )}
+            >
+              {selected?.label ?? placeholder}
+            </span>
+          )}
           <ChevronDown className="size-4 shrink-0 text-muted-foreground opacity-50" />
         </button>
       </PopoverPrimitive.Trigger>
