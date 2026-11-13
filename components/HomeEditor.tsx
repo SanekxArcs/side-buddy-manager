@@ -156,7 +156,14 @@ export function HomeEditor({
         <Button type="button" size="xs" variant="ghost" disabled={saving} onClick={close}>
           {t('Cancel')}
         </Button>
-        <Button type="submit" size="xs" disabled={blocked}>
+        {/* Disabled primary reads as off, as the bulk Move button does: outline, muted text. */}
+        <Button
+          type="submit"
+          size="xs"
+          variant={blocked ? 'outline' : 'default'}
+          className="disabled:text-muted-foreground disabled:opacity-100"
+          disabled={blocked}
+        >
           {t('Save')}
         </Button>
       </div>

@@ -1,5 +1,7 @@
 # Changelog
 
+- Saved-address editor: a Save with nothing to save now looks off (outline, muted text), the same as the disabled Move button in select mode. It turns mint once the address changes.
+
 - Item menu: rows that scroll under the title fade out instead of being cut off, the same as at the footer.
 - Saved-address editor: the editing state shows only the field, Cancel and Save. Save stays off until the address changes. Field and buttons are on the section's 8px rhythm.
 
