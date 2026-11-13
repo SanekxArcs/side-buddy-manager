@@ -25,7 +25,12 @@ import { Button } from '../../components/bookmarks/ui/button';
 import { ConfirmDialog } from '../../components/bookmarks/ui/dialog';
 import { Badge, Callout, EmptyState, Favicon, Segmented } from '../../components/bookmarks/ui/misc';
 import { Checkbox } from '../../components/bookmarks/ui/field';
-import { displayUrl, type Bookmark, type BookmarkIndex } from '../../lib/bookmarks/bookmarks';
+import {
+  displayUrl,
+  PATH_SEPARATOR,
+  type Bookmark,
+  type BookmarkIndex,
+} from '../../lib/bookmarks/bookmarks';
 import {
   HOST_PERMISSION,
   domainUrl,
@@ -204,17 +209,23 @@ export function SiteCheckPage({ index }: { index: BookmarkIndex }) {
     const ids = deleting.map((r) => r.bookmark.id);
     void closeReviewTabs(ids);
     setSelected(new Set());
-    // The Delete button that opened the dialog is gone; focus goes back to the list bar once it closes.
-    setTimeout(
-      () =>
-        (
-          selectButton.current ??
-          document.querySelector<HTMLElement>('[data-site-filter] [aria-checked="true"]')
-        )?.focus(),
-      80,
-    );
+    // The Delete button that opened the dialog is gone. Focus lands once the list has reloaded (below).
+    afterDelete.current = ids;
     return removeWithUndo(ids);
   };
+  // After a bulk delete: Select all if rows are left, otherwise the active filter chip, which is always shown.
+  const afterDelete = useRef<string[] | null>(null);
+  useEffect(() => {
+    if (!afterDelete.current || confirmDelete) return;
+    const gone = afterDelete.current;
+    if (visible.some((r) => gone.includes(r.bookmark.id))) return;
+
+    afterDelete.current = null;
+    (
+      selectButton.current ??
+      document.querySelector<HTMLElement>('[data-site-filter] [aria-checked="true"]')
+    )?.focus();
+  });
 
   return (
     <div className="overflow-y-auto h-full">
@@ -352,7 +363,7 @@ export function SiteCheckPage({ index }: { index: BookmarkIndex }) {
                         }}
                         size="sm"
                         variant="ghost"
-                        className="-mr-2.5"
+                        className="-mr-1.5 text-foreground"
                         onClick={() => {
                           // Delete is disabled while a check runs, so focus the clear button then.
                           barFocus.current = checker.running ? 'clear' : 'delete';
@@ -425,8 +436,14 @@ export function SiteCheckPage({ index }: { index: BookmarkIndex }) {
       <ConfirmDialog
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
-        title={t('Delete {0} selected bookmarks?', [selectedRows.length])}
-        description={t('The selected bookmarks will be deleted. You can undo this right after.')}
+        title={
+          deleting.length === 1
+            ? t('Delete “{0}”?', [
+                deleting[0]!.bookmark.title || displayUrl(deleting[0]!.bookmark.url),
+              ])
+            : t('Delete {0} bookmarks?', [deleting.length])
+        }
+        description={t('You can undo right after.')}
         confirmLabel={t('Delete')}
         destructive
         onConfirm={deleteChosen}
@@ -632,10 +649,10 @@ function ResultRow({
           <span className="truncate text-sm">{b.title || displayUrl(b.url)}</span>
           {kept ? <Badge tone="accent">{t('Marked fine')}</Badge> : null}
         </div>
-        {/* The checked link comes first; the folder gives way when space runs out. */}
+        {/* The link, then the folder it sits in. Only one part is ever cut; the full path is in the tooltip. */}
         <p className="flex min-w-0 text-xs text-muted-foreground" title={`${b.url}\n${b.path}`}>
-          <span className="max-w-[70%] shrink-0 truncate">{displayUrl(b.url)}</span>
-          <span className="min-w-0 truncate">{` · ${b.path}`}</span>
+          <span className="min-w-0 truncate">{displayUrl(b.url)}</span>
+          <span className="max-w-[40%] shrink-0 truncate">{` · ${b.path.split(PATH_SEPARATOR).at(-1)}`}</span>
         </p>
         {dead ? (
           <p className="mt-1 text-xs text-muted-foreground">

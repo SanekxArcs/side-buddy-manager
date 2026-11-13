@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   AppWindow,
   Camera,
@@ -162,14 +162,21 @@ export function BookmarkTree({
     }
     if (!folders.length) return t('Delete {0} bookmarks?', [marks]);
     if (!marks) return t('Delete {0} folders?', [folders.length]);
-    return t('Delete {0} bookmarks and {1} folders?', [marks, folders.length]);
+    return t('Delete {0} items?', [ids.length]);
   };
   const deleteDescription = (ids: string[]) => {
     const inside = ids.reduce((sum, id) => sum + (index.folderById.get(id)?.bookmarkCount ?? 0), 0);
-    return inside
-      ? t('{0} bookmarks inside the folders go too. You can undo right after.', [inside])
-      : t('You can undo right after.');
+    if (!inside) return t('You can undo right after.');
+    // One folder: "its"; several: "inside them". Singular and plural each get their own string.
+    if (ids.length === 1)
+      return inside === 1
+        ? t('The bookmark inside goes too. You can undo right after.')
+        : t('Its {0} bookmarks go too. You can undo right after.', [inside]);
+    return inside === 1
+      ? t('1 bookmark inside them goes too. You can undo right after.')
+      : t('{0} bookmarks inside them go too. You can undo right after.', [inside]);
   };
+  const folderLabel = useId();
   const [busy, setBusy] = useState(false);
   const [sorting, setSorting] = useState(false);
   const [snapshotPage, setSnapshotPage] = useState<SnapshotPage | null | undefined>();
@@ -801,7 +808,11 @@ export function BookmarkTree({
       </div>
       {query ? (
         <p className="flex shrink-0 items-center gap-2 px-2 pb-1.5 text-[11px] text-muted-foreground">
-          <span>{t('{0} matches', [rows.filter((r) => r.url).length])}</span>
+          <span>
+            {rows.filter((r) => r.url).length === 1
+              ? t('1 match')
+              : t('{0} matches', [rows.filter((r) => r.url).length])}
+          </span>
         </p>
       ) : null}
       {(selectionMode || selectedIds.length > 0) && (
@@ -852,21 +863,21 @@ export function BookmarkTree({
                 <Trash2 />
                 {t('Delete')}
               </Button>
-              {/* In select mode the x ends the mode; for a ctrl-click selection it clears it. */}
-              <Button
-                size="icon-xs"
-                variant="ghost"
-                aria-label={selectionMode ? t('Stop selecting') : t('Clear selection')}
-                title={selectionMode ? t('Stop selecting') : t('Clear selection')}
-                onClick={() => {
-                  setSelectionMode(false);
-                  setSelected(new Set());
-                }}
-              >
-                <X />
-              </Button>
             </>
           )}
+          {/* Always the way out: in select mode it ends the mode; for a ctrl-click selection it clears it. */}
+          <Button
+            size="icon-xs"
+            variant="ghost"
+            aria-label={selectionMode ? t('Stop selecting') : t('Clear selection')}
+            title={selectionMode ? t('Stop selecting') : t('Clear selection')}
+            onClick={() => {
+              setSelectionMode(false);
+              setSelected(new Set());
+            }}
+          >
+            <X />
+          </Button>
         </div>
       )}
       <div
@@ -1200,9 +1211,13 @@ export function BookmarkTree({
           }}
         >
           <p className="text-xs text-muted-foreground">
-            {t('{0} bookmarks, including subfolders. You review every move before it is applied.', [
-              bookmarksInScope(index, sortScope?.ids).length,
-            ])}
+            {/* One bookmark is already named in the sheet header, so only the promise is left. */}
+            {sortScope?.ids?.length === 1 && index.bookmarkById.has(sortScope.ids[0]!)
+              ? t('You review the move before it is applied.')
+              : t(
+                  '{0} bookmarks, including subfolders. You review every move before it is applied.',
+                  [bookmarksInScope(index, sortScope?.ids).length],
+                )}
           </p>
           {!settings.apiKey ? (
             <>
@@ -1317,8 +1332,10 @@ export function BookmarkTree({
                 />
               </label>
             )}
-            <div className="space-y-1.5 text-xs">
-              <span className="font-medium text-foreground">{t('Folder')}</span>
+            <div role="group" aria-labelledby={folderLabel} className="space-y-1.5 text-xs">
+              <span id={folderLabel} className="font-medium text-foreground">
+                {t('Folder')}
+              </span>
               <FolderPicker
                 index={index}
                 value={editor.parentId}

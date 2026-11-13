@@ -137,10 +137,12 @@ export function DuplicatesPage({
         open={confirmAll}
         onOpenChange={setConfirmAll}
         title={t('Keep the oldest copy of each page?')}
-        description={t('{0} newer copies will be deleted. You can undo this right after.', [
-          redundant,
-        ])}
-        confirmLabel={t('Delete {0} copies', [redundant])}
+        description={
+          redundant === 1
+            ? t('1 newer copy will be deleted. You can undo this right after.')
+            : t('{0} newer copies will be deleted. You can undo this right after.', [redundant])
+        }
+        confirmLabel={redundant === 1 ? t('Delete 1 copy') : t('Delete {0} copies', [redundant])}
         destructive
         onConfirm={removeAllExact}
       />
@@ -172,8 +174,10 @@ function GroupCard({
 
   const askAI = async () => {
     if (!settings.apiKey) {
-      toast.error(t('Gemini API key needed'), {
-        action: onOpenSettings ? { label: t('Settings'), onClick: onOpenSettings } : undefined,
+      toast.error(t('Ask AI needs a Gemini key.'), {
+        action: onOpenSettings
+          ? { label: t('Add Gemini key'), onClick: onOpenSettings }
+          : undefined,
       });
       return;
     }
@@ -215,14 +219,18 @@ function GroupCard({
           <Sparkles className="mt-0.5 size-4 shrink-0 text-primary" />
           <div className="min-w-0 flex-1 basis-40">
             <p>
-              {decision.removeIds.length
-                ? t('Keep “{0}” and remove {1} others.', [
+              {decision.removeIds.length === 1
+                ? t('Keep “{0}” and remove the other copy.', [
                     index.bookmarkById.get(decision.keepId)?.title || t('one copy'),
-                    decision.removeIds.length,
                   ])
-                : t('Keep “{0}”. Nothing to remove.', [
-                    index.bookmarkById.get(decision.keepId)?.title || t('one copy'),
-                  ])}
+                : decision.removeIds.length
+                  ? t('Keep “{0}” and remove {1} others.', [
+                      index.bookmarkById.get(decision.keepId)?.title || t('one copy'),
+                      decision.removeIds.length,
+                    ])
+                  : t('Keep “{0}”. Nothing to remove.', [
+                      index.bookmarkById.get(decision.keepId)?.title || t('one copy'),
+                    ])}
             </p>
             {decision.reason ? (
               <p className="mt-0.5 text-xs text-muted-foreground">{decision.reason}</p>

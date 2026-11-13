@@ -1736,6 +1736,16 @@ Removing a category leaves its habits as they are.|Видалення катег
 Any time|Будь-коли|Dowolna pora
 Layout: {0}. Switch to {1}|Вигляд: {0}. Перемкнути на {1}|Układ: {0}. Przełącz na {1}
 Habit view options|Параметри вигляду звичок|Opcje widoku nawyków
+The bookmark inside goes too. You can undo right after.|Закладка всередині теж буде видалена. Це можна одразу скасувати.|Zakładka w środku też zostanie usunięta. Możesz to od razu cofnąć.
+Its {0} bookmarks go too. You can undo right after.|Її закладки ({0}) теж будуть видалені. Це можна одразу скасувати.|Jego zakładki ({0}) też zostaną usunięte. Możesz to od razu cofnąć.
+1 bookmark inside them goes too. You can undo right after.|1 закладка всередині теж буде видалена. Це можна одразу скасувати.|1 zakładka w środku też zostanie usunięta. Możesz to od razu cofnąć.
+{0} bookmarks inside them go too. You can undo right after.|Закладки всередині ({0}) теж будуть видалені. Це можна одразу скасувати.|Zakładki w środku ({0}) też zostaną usunięte. Możesz to od razu cofnąć.
+1 match|1 збіг|1 wynik
+You review the move before it is applied.|Ви переглянете переміщення, перш ніж його буде застосовано.|Przejrzysz przeniesienie, zanim zostanie zastosowane.
+1 newer copy will be deleted. You can undo this right after.|1 новішу копію буде видалено. Це можна одразу скасувати.|1 nowsza kopia zostanie usunięta. Możesz to od razu cofnąć.
+Delete 1 copy|Видалити 1 копію|Usuń 1 kopię
+Ask AI needs a Gemini key.|Для «Запитати ШІ» потрібен ключ Gemini.|Funkcja „Zapytaj AI” wymaga klucza Gemini.
+Keep “{0}” and remove the other copy.|Залишити «{0}» і видалити іншу копію.|Zachowaj „{0}” i usuń drugą kopię.
 Keep oldest of each|Залишити найстарішу з кожної|Zachowaj najstarszą z każdej
 Delete folder “{0}”?|Видалити папку «{0}»?|Usunąć folder „{0}”?
 Delete “{0}”?|Видалити «{0}»?|Usunąć „{0}”?

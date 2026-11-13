@@ -10,7 +10,7 @@ import type { Settings } from '../../lib/bookmarks/settings';
 import { Explainer, Page } from './page';
 import { EmptyState } from './ui/misc';
 import { toast } from './toaster';
-import { Button } from '../ui/button';
+import { Button } from './ui/button';
 import { AnimatePresence, ListItem } from '../motion';
 import { errorOf, errorText, t } from '../../lib/i18n';
 import { exactTime, relativeTime } from '../../lib/bookmarks/time';
@@ -55,7 +55,7 @@ export function FilingHistory({
             : t('Automatic filing is off. New bookmarks stay where Chrome puts them.')
         }
         actions={
-          <Button size="xs" variant="outline" onClick={onOpenSettings}>
+          <Button size="sm" className="shrink-0" onClick={onOpenSettings}>
             <Settings2 />
             {t('Filing settings')}
           </Button>
@@ -110,7 +110,7 @@ export function FilingHistory({
                 >
                   <div className="flex flex-wrap items-start gap-x-2 gap-y-1 px-3 py-2.5 text-xs">
                     <div className="min-w-0 flex-1 basis-40">
-                      <p className="flex items-center gap-1.5 font-medium text-foreground">
+                      <p className="flex items-center gap-1.5 text-sm text-foreground">
                         {t(item.title)}
                         {item.undone ? (
                           <span className="text-[11px] font-normal text-muted-foreground">
@@ -130,9 +130,9 @@ export function FilingHistory({
                     </div>
                     {item.undo && (
                       <Button
-                        size="xs"
+                        size="sm"
                         variant="ghost"
-                        className="-my-1 -mr-1.5 ml-auto shrink-0"
+                        className="-my-1 -mr-1.5 ml-auto"
                         onClick={() =>
                           void undoFiling(item.id)
                             .then(() => toast(t('Move undone')))

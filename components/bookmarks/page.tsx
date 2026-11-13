@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
+import { cn } from '../../lib/utils';
 
 /** A bookmark tool page. The tool switcher above already names it, so the title is for screen readers. */
 export function Page({
@@ -19,7 +20,15 @@ export function Page({
       {description || actions ? (
         <div className="mb-3 flex items-start justify-between gap-3">
           {description ? (
-            <p className="min-w-0 text-xs text-muted-foreground">{description}</p>
+            // With an action beside it, the first line sits on the button's midline.
+            <p
+              className={cn(
+                'min-w-0 text-xs text-pretty text-muted-foreground',
+                actions && 'pt-1.5',
+              )}
+            >
+              {description}
+            </p>
           ) : null}
           {actions}
         </div>

@@ -29,10 +29,10 @@ export function Select({ className, children, ...props }: SelectHTMLAttributes<H
   );
 }
 
-export function Label({ htmlFor, children, hint }: { htmlFor?: string; children: ReactNode; hint?: ReactNode }) {
+export function Label({ id, htmlFor, children, hint }: { id?: string; htmlFor?: string; children: ReactNode; hint?: ReactNode }) {
   return (
     <div className="mb-1.5 flex items-baseline justify-between gap-2">
-      <label htmlFor={htmlFor} className="text-xs font-medium text-foreground">
+      <label id={id} htmlFor={htmlFor} className="text-xs font-medium text-foreground">
         {children}
       </label>
       {hint ? <span className="text-2xs text-muted-foreground">{hint}</span> : null}

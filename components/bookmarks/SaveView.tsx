@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { BookmarkCheck, KeyRound, MousePointerClick, Sparkles, Trash2 } from 'lucide-react';
 import { removeWithUndo } from '../../components/bookmarks/actions';
 import { FolderPicker } from '../../components/bookmarks/folder-picker';
@@ -31,6 +31,7 @@ interface Props {
 
 export function SaveView({ index, settings, onOpenSettings }: Props) {
   const tab = useActiveTab();
+  const folderLabel = useId();
   const nextSignal = useAbortable();
   const [title, setTitle] = useState('');
   const [note, setNote] = useState('');
@@ -208,8 +209,9 @@ export function SaveView({ index, settings, onOpenSettings }: Props) {
           </Callout>
         ) : null}
 
-        <div>
+        <div role="group" aria-labelledby={folderLabel}>
           <Label
+            id={folderLabel}
             hint={
               currentValid.type === 'new' ? (
                 <Badge tone="accent">{t('New folder')}</Badge>

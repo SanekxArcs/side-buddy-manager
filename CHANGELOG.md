@@ -1,5 +1,9 @@
 # Changelog
 
+- Bookmarks: select mode can always be left from its bar; delete confirms and counts read right for one item ("Delete 1 copy", "1 match", "Its 5 bookmarks go too").
+- Site check: rows show the link and the folder name with at most one cut; after a bulk delete, focus lands on Select all or the filter; the delete confirm names the bookmark.
+- Filing history, Duplicates and Site check share one header and row-action style; page descriptions line up with their button.
+
 - Bookmarks view, council round 3: Site check rows show the checked link first (the folder path gives way when space is short). Status badges and actions share a line on wider panels, the home icon lost its duplicate status dot, and Select all sits on the filter row.
 - Delete confirms in the tree name what goes: "Delete “Mail”?", "Delete folder “Work”?" with how many bookmarks go with it, or "Delete 3 bookmarks and 1 folder?". In select mode the × ends selecting.
 - Duplicates: "Keep oldest of each" sits next to the page description, and the matching rule shows only when there is more than one kind to tell apart.
