@@ -76,8 +76,14 @@ export function SearchSelect({
             <span className="flex min-w-0 flex-1 text-left">
               {selected.label.endsWith(` / ${selected.name}`) && (
                 <span dir="rtl" className="min-w-0 truncate whitespace-pre text-muted-foreground">
-                  <bdi>{selected.label.slice(0, selected.label.length - selected.name.length)}</bdi>
+                  <bdi>
+                    {selected.label.slice(0, selected.label.length - selected.name.length - 3)}
+                  </bdi>
                 </span>
+              )}
+              {/* The last separator stays outside the rtl run, so its spaces keep their sides. */}
+              {selected.label.endsWith(` / ${selected.name}`) && (
+                <span className="shrink-0 whitespace-pre text-muted-foreground">{' / '}</span>
               )}
               <span className="max-w-full shrink-0 truncate">{selected.name}</span>
             </span>

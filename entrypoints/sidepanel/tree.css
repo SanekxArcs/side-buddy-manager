@@ -131,3 +131,59 @@
 [data-pinned-node-id] > .pin-check:focus-visible {
   opacity: 1;
 }
+
+/* Pin edit hint: small cells hide the handles until hover, and the hint says so. */
+.pin-hint-compact {
+  display: none;
+}
+body:has([data-pin-grid][data-compact]) .pin-hint-compact {
+  display: inline;
+}
+body:has([data-pin-grid][data-compact]) .pin-hint-wide {
+  display: none;
+}
+/* Edit handles: 24px hit areas where cells are large enough not to lose the tile's centre. */
+[data-pin-grid]:not([data-compact]) :is([data-pin-unpin], [data-pin-resize])::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+
+/* The tree fades at an edge only while rows continue past it. */
+@property --fade-top {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fade-bottom {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes scroll-edge-fade {
+  0% {
+    --fade-top: 0px;
+    --fade-bottom: 12px;
+  }
+  4% {
+    --fade-top: 12px;
+  }
+  96% {
+    --fade-bottom: 12px;
+  }
+  100% {
+    --fade-top: 12px;
+    --fade-bottom: 0px;
+  }
+}
+[data-testid='tab-list-scroll'] {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 var(--fade-top),
+    #000 calc(100% - var(--fade-bottom)),
+    transparent 100%
+  );
+  animation: scroll-edge-fade linear both;
+  animation-timeline: scroll(self);
+}

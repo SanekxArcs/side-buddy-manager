@@ -1,5 +1,10 @@
 # Changelog
 
+- Move to: even spacing around every slash in the path.
+- Pinned grid: the selection check is a small circle in the tile corner, clear of the icon; edit handles have larger hit areas in roomy grids, and small grids' hint says to hover a tile.
+- Item menu: folders delete from the same trash icon as tabs.
+- Tabs: the tree fades at an edge only while rows continue past it.
+
 - Tabs: titles and status pills no longer clip the bottoms of g, y and p.
 - Select mode: pin checks sit inside the tile and stay faint until hover; the selection card's heading, field text and actions share one left edge; Move looks inactive until a folder is chosen.
 - Item menu: player controls now sit under the title; Custom name and Icon or emoji use the same label column as Move to and Color; the saved address appears once, and "Forget saved address" is a proper action.

@@ -1737,6 +1737,7 @@ Removing a category leaves its habits as they are.|Видалення катег
 Any time|Будь-коли|Dowolna pora
 Layout: {0}. Switch to {1}|Вигляд: {0}. Перемкнути на {1}|Układ: {0}. Przełącz na {1}
 Habit view options|Параметри вигляду звичок|Opcje widoku nawyków
+Drag a tile onto another to swap them. Hover a tile to unpin or resize it.|Перетягніть плитку на іншу, щоб поміняти їх місцями. Наведіть на плитку, щоб відкріпити її або змінити розмір.|Przeciągnij kafelek na inny, aby zamienić je miejscami. Najedź na kafelek, aby go odpiąć lub zmienić rozmiar.
 Type an emoji|Введіть емодзі|Wpisz emoji
 Drag tiles to any cell. Right-click a tile to change its size or icon.|Перетягуйте плитки в будь-яку клітинку. Клацніть плитку правою кнопкою, щоб змінити її розмір або значок.|Przeciągaj kafelki do dowolnej komórki. Kliknij kafelek prawym przyciskiem, aby zmienić jego rozmiar lub ikonę.
 Open link|Відкрити посилання|Otwórz link

@@ -787,8 +787,11 @@ export function ItemDetails({
                 <MenuAction
                   icon={<Trash2 />}
                   tone="destructive"
-                  className="ml-auto w-auto"
+                  iconOnly
+                  className="ml-auto"
                   disabled={busy}
+                  aria-label={t('Delete')}
+                  title={t('Delete folder')}
                   label={t('Delete')}
                   onClick={onDelete}
                 />
