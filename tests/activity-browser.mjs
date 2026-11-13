@@ -150,6 +150,13 @@ try {
     .getByRole('button', { name: 'Tracker', exact: true })
     .click();
   await panel.getByRole('region', { name: 'Activity tracker' }).waitFor();
+  // Hidden screen-reader text deep in the list must not make the whole panel scroll too.
+  assert.equal(
+    await panel
+      .getByRole('region', { name: 'Activity tracker' })
+      .evaluate((el) => getComputedStyle(el.querySelector('.overflow-y-auto.flex-1')).position),
+    'relative',
+  );
   await panel.locator('details summary').first().waitFor();
   assert.equal(await panel.locator('details[open]').count(), 0, 'Tracker groups start collapsed');
   await panel.locator('details summary').first().click();

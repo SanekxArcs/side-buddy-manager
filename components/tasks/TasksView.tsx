@@ -515,7 +515,7 @@ export function TasksView({
           {error}
         </p>
       )}
-      <div className="min-h-0 flex-1 overflow-y-auto px-1.5 py-1.5">
+      <div className="relative min-h-0 flex-1 overflow-y-auto px-1.5 py-1.5">
         {mode === 'tasks' ? (
           <>
             <form

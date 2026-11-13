@@ -1,5 +1,7 @@
 # Changelog
 
+- Tracker and Tasks: a long list no longer shows two scrollbars. Only the list scrolls; the panel itself stays put.
+
 - Tracker: every menu (Group by, Match, Options) opens below its button, like Working on. Each Working on folder shows its own time, so the list adds up.
 - Map: two line styles, both in the legend. A page opened from a new tab draws as a link.
 - Keyboard: focus stays put when you go to Today, step onto today, open or close the recap preview, or open Options from the Map. The recap buttons are as tall as the other main buttons.

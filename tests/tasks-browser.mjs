@@ -108,6 +108,13 @@ try {
   );
   await page.getByRole('button', { name: /^Tasks/ }).click();
   await page.locator('[data-tasks-view]').waitFor();
+  // Hidden screen-reader text deep in the list must not make the whole panel scroll too.
+  assert.equal(
+    await page
+      .locator('[data-tasks-view] .overflow-y-auto.flex-1')
+      .evaluate((el) => getComputedStyle(el).position),
+    'relative',
+  );
 
   // A quick task, then one with a deadline today through the editor.
   await page.getByLabel('Add a task').fill('Buy milk');

@@ -905,7 +905,7 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
           </>
         )}
       </div>
-      <div className="min-h-0 min-w-0 flex-1 space-y-3 overflow-x-hidden overflow-y-auto px-2 py-2">
+      <div className="relative min-h-0 min-w-0 flex-1 space-y-3 overflow-x-hidden overflow-y-auto px-2 py-2">
         {error && (
           <p
             role="alert"
