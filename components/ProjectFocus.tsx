@@ -42,7 +42,12 @@ export function ProjectFocus({ state }: { state: State }) {
                 .map((n) => n.title)
                 .join(' / ');
               return (
-                <SelectItem key={folder.id} value={folder.id}>
+                // ItemText is a plain span; let it fill the row so times line up on the right.
+                <SelectItem
+                  key={folder.id}
+                  value={folder.id}
+                  className="*:[span]:last:min-w-0 *:[span]:last:flex-1"
+                >
                   <span className="flex w-full min-w-0 items-baseline justify-between gap-3">
                     <span className="min-w-0 truncate">{name}</span>
                     <span className="shrink-0 text-[10px] text-muted-foreground tabular-nums">

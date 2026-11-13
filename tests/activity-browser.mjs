@@ -229,11 +229,11 @@ try {
   await panel.getByRole('button', { name: 'Add rule', exact: true }).click();
   await panel.getByRole('switch', { name: 'Enable time rule Client work', exact: true }).waitFor();
   await panel.getByRole('button', { name: 'Rules', exact: true }).click();
-  await panel.getByRole('combobox', { name: 'Group activity by' }).click();
+  await panel.getByRole('combobox', { name: 'Group by' }).click();
   await panel.getByRole('option', { name: 'Group by my rules', exact: true }).click();
   await panel.locator('summary').filter({ hasText: 'Client work' }).waitFor();
   assert.equal(await panel.locator('details[open]').count(), 0, 'Rule groups start collapsed');
-  await panel.getByRole('combobox', { name: 'Group activity by' }).click();
+  await panel.getByRole('combobox', { name: 'Group by' }).click();
   await panel.getByRole('option', { name: 'Group by folder', exact: true }).click();
   await panel.locator('summary').filter({ hasText: 'Acme / Research' }).waitFor();
   assert.equal(await panel.locator('details[open]').count(), 0, 'Project groups start collapsed');
@@ -348,7 +348,6 @@ try {
   await panel
     .getByText('День роботи над клієнтським проєктом — 1 год 30 хв.', { exact: true })
     .waitFor();
-  await panel.getByRole('button', { name: 'Options', exact: true }).click();
   const downloaded = panel.waitForEvent('download');
   await panel.getByRole('button', { name: 'Export this day', exact: true }).click();
   const file = await downloaded;
@@ -356,16 +355,13 @@ try {
   assert.equal(backup.day, oldDay);
   assert.equal(backup.rows.length, 2);
   assert.ok(!JSON.stringify(backup).includes('fake-tracker-key'));
-  await panel.getByRole('button', { name: 'Options', exact: true }).click();
   await mkdir(path.join(root, 'screenshots'), { recursive: true });
   await panel.screenshot({
     path: path.join(root, 'screenshots/activity-day.png'),
     animations: 'disabled',
   });
-  await panel.getByRole('button', { name: 'Options', exact: true }).click();
-  await panel.getByRole('button', { name: /^Delete (?!all ).+…$/ }).click();
+  await panel.getByRole('button', { name: 'Delete day…', exact: true }).click();
   await panel.getByRole('button', { name: 'Delete day', exact: true }).click();
-  await panel.getByRole('button', { name: 'Options', exact: true }).click();
   await panel.getByText('Nothing recorded on this day.', { exact: true }).waitFor();
   data = await command({ type: 'trackerRead', day: localDay });
   assert.ok(data.rows.length > 0, 'Deleting one day must preserve other days');

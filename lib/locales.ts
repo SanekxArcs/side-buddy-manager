@@ -1736,6 +1736,11 @@ Removing a category leaves its habits as they are.|Видалення катег
 Any time|Будь-коли|Dowolna pora
 Layout: {0}. Switch to {1}|Вигляд: {0}. Перемкнути на {1}|Układ: {0}. Przełącz na {1}
 Habit view options|Параметри вигляду звичок|Opcje widoku nawyków
+Copied {0} as text.|{0} скопійовано як текст.|Skopiowano {0} jako tekst.
+A JSON file, kept apart from tab backups.|Файл JSON, окремо від резервних копій вкладок.|Plik JSON, osobno od kopii zapasowych kart.
+Delete day…|Видалити день…|Usuń dzień…
+Tracking is paused. Press play next to the date to resume.|Відстеження призупинено. Натисніть «відтворити» біля дати, щоб відновити.|Śledzenie wstrzymane. Naciśnij odtwarzanie obok daty, aby wznowić.
+Group by|Групувати за|Grupuj według
 Record activity|Записувати активність|Nagrywaj aktywność
 Address detail|Деталізація адреси|Szczegółowość adresu
 Without query|Без параметрів запиту|Bez parametrów zapytania

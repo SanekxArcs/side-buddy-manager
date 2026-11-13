@@ -30,7 +30,11 @@ const context = await chromium.launchPersistentContext(
     headless: true,
     deviceScaleFactor: 2,
     locale: BROWSER_LOCALE[lang],
-    args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`, `--lang=${BROWSER_LOCALE[lang]}`],
+    args: [
+      `--disable-extensions-except=${extension}`,
+      `--load-extension=${extension}`,
+      `--lang=${BROWSER_LOCALE[lang]}`,
+    ],
     viewport: PANEL,
   },
 );
@@ -98,7 +102,8 @@ try {
       for (const url of pinnedUrls)
         pinned.push((await chrome.tabs.create({ url, active: false, pinned: true })).id);
       const live = [];
-      for (const [url] of liveUrls) live.push((await chrome.tabs.create({ url, active: false })).id);
+      for (const [url] of liveUrls)
+        live.push((await chrome.tabs.create({ url, active: false })).id);
       return { pinned, live };
     },
     { pinnedUrls, liveUrls },
@@ -144,7 +149,8 @@ try {
     ['Done', D.done],
   ]) {
     const def = s.statuses?.find((v) => v.name === from);
-    if (def && from !== to) s = await cmd({ type: 'statusUpsert', id: def.id, name: to, color: def.color });
+    if (def && from !== to)
+      s = await cmd({ type: 'statusUpsert', id: def.id, name: to, color: def.color });
   }
   s = await cmd({ type: 'read' });
   const byTitle = (t) => s.nodes.find((n) => n.title === t);
@@ -194,26 +200,41 @@ try {
     }),
   );
   // Headless background tabs often never store a favicon; show each seeded tab once.
-  await worker.evaluate(async (ids) => {
-    for (const id of ids) {
-      await chrome.tabs.update(id, { active: true });
-      await chrome.tabs.reload(id);
-      await new Promise((r) => setTimeout(r, 3000));
-    }
-  }, [...tabIds.pinned, ...tabIds.live]);
+  await worker.evaluate(
+    async (ids) => {
+      for (const id of ids) {
+        await chrome.tabs.update(id, { active: true });
+        await chrome.tabs.reload(id);
+        await new Promise((r) => setTimeout(r, 3000));
+      }
+    },
+    [...tabIds.pinned, ...tabIds.live],
+  );
   await page.bringToFront();
 
   // Activity: enable tracker, then seed today's intervals.
   await cmd({
     type: 'trackerSettings',
-    settings: { enabled: true, idleSeconds: 60, urlMode: 'clean', retentionDays: 30, privacyReviewed: true },
+    settings: {
+      enabled: true,
+      idleSeconds: 60,
+      urlMode: 'clean',
+      retentionDays: 30,
+      privacyReviewed: true,
+    },
   });
   s = await cmd({ type: 'read' });
   const folderTitle = (id) => s.nodes.find((n) => n.id === id)?.title ?? '';
   const plan = [
     ['github.com', 'https://github.com/wxt-dev/wxt', 'wxt-dev/wxt', build, 95],
     ['www.figma.com', 'https://www.figma.com/file/launch', 'Launch visuals', design, 70],
-    ['developer.chrome.com', 'https://developer.chrome.com/docs/extensions', 'Extensions docs', design, 40],
+    [
+      'developer.chrome.com',
+      'https://developer.chrome.com/docs/extensions',
+      'Extensions docs',
+      design,
+      40,
+    ],
     ['react.dev', 'https://react.dev/learn', 'Quick Start – React', build, 35],
     ['www.notion.so', 'https://www.notion.so/interviews', D.interviews, research, 55],
     ['mail.google.com', 'https://mail.google.com/', D.inbox, ws.id, 30],
@@ -280,15 +301,37 @@ try {
       await cmd({ type: 'edit', id: n.id, title: D.visuals });
   const personal = s.nodes.find((n) => n.type === 'workspace' && n.title === D.personal);
   const self = s.nodes.find(
-    (n) => n.type === 'tab' && n.parentId === ws.id && /sidepanel\.html|Side Buddy/.test(`${n.url} ${n.title}`),
+    (n) =>
+      n.type === 'tab' &&
+      n.parentId === ws.id &&
+      /sidepanel\.html|Side Buddy/.test(`${n.url} ${n.title}`),
   );
-  if (self && personal) await cmd({ type: 'move', id: self.id, parentId: personal.id }).catch((e) => console.log('move self:', e.message));
+  if (self && personal)
+    await cmd({ type: 'move', id: self.id, parentId: personal.id }).catch((e) =>
+      console.log('move self:', e.message),
+    );
   s = await cmd({ type: 'read' });
-  for (const n of s.nodes.filter((n) => n.type === 'tab' && n.parentId === ws.id && !n.pinned && !pinnedUrls.some((u) => new URL(u).host === new URL(n.url ?? 'about:blank').host) && bookmarkUrls.some((u) => { try { return new URL(u).host === new URL(n.url).host; } catch { return false; } })))
+  for (const n of s.nodes.filter(
+    (n) =>
+      n.type === 'tab' &&
+      n.parentId === ws.id &&
+      !n.pinned &&
+      !pinnedUrls.some((u) => new URL(u).host === new URL(n.url ?? 'about:blank').host) &&
+      bookmarkUrls.some((u) => {
+        try {
+          return new URL(u).host === new URL(n.url).host;
+        } catch {
+          return false;
+        }
+      }),
+  ))
     await cmd({ type: 'closeRemove', id: n.id }).catch(() => {});
   await page.evaluate(() => localStorage.setItem('nested-hint-menu', '1'));
   // The AI recap language defaults to Ukrainian; match the screenshot language.
-  await page.evaluate((lang) => chrome.storage.local.set({ nestedAI: { recapLanguage: lang } }), lang);
+  await page.evaluate(
+    (lang) => chrome.storage.local.set({ nestedAI: { recapLanguage: lang } }),
+    lang,
+  );
 
   // --- Captures --------------------------------------------------------------------------
   await page.bringToFront();
@@ -317,7 +360,9 @@ try {
 
   // Search.
   try {
-    await page.getByRole('button', { name: T('Search everything · Alt+Shift+K'), exact: true }).click();
+    await page
+      .getByRole('button', { name: T('Search everything · Alt+Shift+K'), exact: true })
+      .click();
     await page.getByLabel(T('Find a workspace, folder or tab')).fill(D.search);
     await page.getByRole('option').first().waitFor();
     await shot('search.png');
@@ -344,7 +389,9 @@ try {
 
   // Bookmarks.
   try {
-    await views().getByRole('button', { name: T('Bookmarks'), exact: true }).click();
+    await views()
+      .getByRole('button', { name: T('Bookmarks'), exact: true })
+      .click();
     const btree = page.getByRole('tree', { name: 'Bookmarks tree' });
     await btree.getByText(D.bmDev, { exact: true }).waitFor();
     for (const name of [D.bmDev, D.bmRead]) {
@@ -357,7 +404,12 @@ try {
     await tools.getByRole('button', { name: T('Site check') }).click();
     await sleep(800);
     const run = page.getByRole('button', { name: templateRegex(T('Check {0} links')) }).first();
-    if (await run.waitFor({ timeout: 5000 }).then(() => true, () => false)) {
+    if (
+      await run.waitFor({ timeout: 5000 }).then(
+        () => true,
+        () => false,
+      )
+    ) {
       await run.click();
       await page
         .getByText(templateRegex(T('Checking {0} of {1} links…')))
@@ -372,18 +424,22 @@ try {
 
   // Tracker.
   try {
-    await views().getByRole('button', { name: T('Tracker'), exact: true }).click();
+    await views()
+      .getByRole('button', { name: T('Tracker'), exact: true })
+      .click();
     await page.getByRole('region', { name: T('Activity tracker') }).waitFor();
     await sleep(1200);
     await shot('tracker.png');
     for (const tab of ['Map', 'Timeline']) {
-      const b = page.getByRole('tab', { name: T(tab), exact: true }).or(page.getByRole('button', { name: T(tab), exact: true }));
+      const b = page
+        .getByRole('tab', { name: T(tab), exact: true })
+        .or(page.getByRole('button', { name: T(tab), exact: true }));
       if (!(await b.count())) continue;
       await b.first().click();
       await sleep(1200);
       await shot(`tracker-${tab.toLowerCase()}.png`);
     }
-    const group = page.getByRole('combobox', { name: T('Group activity by') });
+    const group = page.getByRole('combobox', { name: T('Group by') });
     if (await group.count()) {
       await group.click();
       const folderOpt = page.getByRole('option', { name: new RegExp(T('Folder')) });
@@ -399,7 +455,9 @@ try {
 
   // Settings: appearance + AI.
   try {
-    await views().getByRole('button', { name: T('Tabs'), exact: true }).click();
+    await views()
+      .getByRole('button', { name: T('Tabs'), exact: true })
+      .click();
     await tree().waitFor();
     await page.getByRole('button', { name: T('General settings'), exact: true }).click();
     const dialog = page.getByRole('dialog');
@@ -408,7 +466,9 @@ try {
       ['settings-appearance.png', 'Appearance'],
       ['settings-ai.png', 'AI'],
     ]) {
-      const btn = dialog.getByLabel(T('Settings sections')).getByRole('button', { name: T(section), exact: true });
+      const btn = dialog
+        .getByLabel(T('Settings sections'))
+        .getByRole('button', { name: T(section), exact: true });
       if (!(await btn.count())) continue;
       await btn.click();
       await sleep(500);

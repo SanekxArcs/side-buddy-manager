@@ -443,7 +443,7 @@ export function ActivityMap({
                   <text
                     y={r + 10}
                     textAnchor="middle"
-                    className="fill-foreground text-[9px]"
+                    className="fill-foreground text-[10px]"
                     style={{
                       paintOrder: 'stroke',
                       stroke: 'var(--background)',
@@ -459,6 +459,7 @@ export function ActivityMap({
           </g>
         </svg>
         <div
+          role="group"
           className="absolute top-2 right-2 flex items-center gap-0.5 rounded-md border bg-background p-0.5"
           aria-label={t('Map controls')}
         >
@@ -536,9 +537,9 @@ export function ActivityMap({
         )}
       </AnimatePresence>
       {background.length > 0 && (
-        <section className="space-y-1 rounded-lg border p-2 text-[11px]">
-          <h3 className="flex items-center gap-1.5 font-medium">
-            <Headphones className="size-3 text-warning" />
+        <section className="space-y-1.5 text-[11px]">
+          <h3 className="flex items-center gap-1.5 text-sm font-semibold">
+            <Headphones aria-hidden className="size-3.5 text-warning" />
             {t('In the background')}
             {/* With one site the row already says it; the total only helps with several. */}
             {background.length > 1 && (
@@ -547,54 +548,55 @@ export function ActivityMap({
               </span>
             )}
           </h3>
-          <p className="text-[10px] text-muted-foreground">
+          <p className="text-[11px] text-muted-foreground">
             {t('Playing or on screen while you worked elsewhere. Not counted as focused time.')}
           </p>
-          {background.slice(0, 6).map((b) => (
-            <p key={b.domain} className="flex items-center gap-2">
-              <img src={favicon(b.url, b.domain)} alt="" className="size-3.5 shrink-0" />
-              <span className="min-w-0 flex-1 truncate">{b.domain}</span>
-              <span className="shrink-0 tabular-nums text-muted-foreground">
-                {b.audioMs ? formatActivity(b.audioMs) : ''}
-                {b.audioMs && b.visibleMs ? ' · ' : ''}
-                {b.visibleMs ? t('seen {0}', [formatActivity(b.visibleMs)]) : ''}
-              </span>
-            </p>
-          ))}
+          <div className="divide-y rounded-lg border">
+            {background.slice(0, 6).map((b) => (
+              <p key={b.domain} className="flex items-center gap-2 px-2 py-1.5">
+                <img src={favicon(b.url, b.domain)} alt="" className="size-3.5 shrink-0" />
+                <span className="min-w-0 flex-1 truncate">{b.domain}</span>
+                <span className="shrink-0 tabular-nums text-muted-foreground">
+                  {b.audioMs ? formatActivity(b.audioMs) : ''}
+                  {b.audioMs && b.visibleMs ? ' · ' : ''}
+                  {b.visibleMs ? t('seen {0}', [formatActivity(b.visibleMs)]) : ''}
+                </span>
+              </p>
+            ))}
+          </div>
         </section>
       )}
       {runs.length > 0 && (
-        <section className="space-y-1" aria-label={t('Paths')}>
-          <h3 className="text-xs font-semibold">{t('Paths')}</h3>
-          {runs.map((run) => (
-            <button
-              key={run.first}
-              type="button"
-              className={cn(
-                'flex w-full min-w-0 items-start gap-2 rounded-md border px-2 py-1.5 text-left text-[10px] hover:bg-accent/50',
-                step !== undefined &&
-                  step >= run.first &&
-                  step <= run.last &&
-                  'border-primary/50 bg-primary/5',
-              )}
-              onClick={() => {
-                setPlaying(false);
-                setStep(run.last);
-              }}
-            >
-              <span className="shrink-0 whitespace-nowrap tabular-nums text-muted-foreground">
-                {clock(run.start)}
-              </span>
-              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-                {run.sites.map((s, i) => (
-                  <span key={i}>
-                    {i > 0 && <span className="text-muted-foreground"> → </span>}
-                    {s}
-                  </span>
-                ))}
-              </span>
-            </button>
-          ))}
+        <section className="space-y-1.5" aria-label={t('Paths')}>
+          <h3 className="text-sm font-semibold">{t('Paths')}</h3>
+          <div className="divide-y overflow-hidden rounded-lg border">
+            {runs.map((run) => (
+              <button
+                key={run.first}
+                type="button"
+                className={cn(
+                  'flex w-full min-w-0 items-start gap-2 px-2 py-1.5 text-left text-[11px] hover:bg-muted/40 focus-visible:-outline-offset-2',
+                  step !== undefined && step >= run.first && step <= run.last && 'bg-primary/10',
+                )}
+                onClick={() => {
+                  setPlaying(false);
+                  setStep(run.last);
+                }}
+              >
+                <span className="shrink-0 whitespace-nowrap tabular-nums text-muted-foreground">
+                  {clock(run.start)}
+                </span>
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                  {run.sites.map((s, i) => (
+                    <span key={i}>
+                      {i > 0 && <span className="text-muted-foreground"> → </span>}
+                      {s}
+                    </span>
+                  ))}
+                </span>
+              </button>
+            ))}
+          </div>
         </section>
       )}
     </div>

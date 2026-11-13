@@ -1,5 +1,11 @@
 # Changelog
 
+- Tracker: Export, Copy as text and Delete day now sit under the day they act on, and Copy follows the selected day. Options keeps only settings for every day.
+- The recording status moved onto the date row, so the day header is one row shorter.
+- Compact rows read like Timeline: site, then its time range underneath.
+- Working on: folder times line up on the right of the menu.
+- Section headings outrank list rows, keyboard focus is no longer cut off inside lists, and Map's background sites and paths use the same list style as the rest.
+
 - Tracker options: Recording and Privacy now share one row layout. "Copy today as text" moved into Data next to "Export this day", and the delete buttons name the day.
 - While Rules or Options is open, the day header steps aside, since those settings apply to every day.
 - Times read "7:58 – 8:02 PM". Compact now groups each run of visits to the same site. The date field keeps a steady width.
