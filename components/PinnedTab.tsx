@@ -75,7 +75,7 @@ export function PinnedTab({
         }}
         exit={{ scale: 0.6, opacity: 0 }}
         transition={{ layout: settle }}
-        className="group relative z-10 min-h-0 min-w-0 rounded-xl"
+        className="group relative z-10 min-h-0 min-w-0 rounded-[var(--pin-radius,0.75rem)]"
         style={{
           gridColumn: `${tile.x + 1} / span ${tile.w}`,
           gridRow: `${tile.y + 1} / span ${tile.h}`,
@@ -107,7 +107,7 @@ export function PinnedTab({
             onKeyDown={(event) => drag.listeners?.onKeyDown?.(event)}
             variant="ghost"
             className={cn(
-              'relative block size-full min-h-0 min-w-0 cursor-grab overflow-hidden rounded-xl border border-transparent bg-card p-0 shadow-none ring-1 ring-foreground/[0.06] transition-[border-color,background-color,transform,box-shadow] duration-150 hover:border-border hover:bg-card hover:ring-transparent active:scale-95 active:cursor-grabbing',
+              'relative block size-full min-h-0 min-w-0 cursor-grab overflow-hidden rounded-[var(--pin-radius,0.75rem)] border border-transparent bg-card p-0 shadow-none ring-1 ring-foreground/[0.06] transition-[border-color,background-color,transform,box-shadow] duration-150 hover:border-border hover:bg-card hover:ring-transparent active:scale-95 active:cursor-grabbing',
               !live && 'opacity-70 hover:opacity-100',
               activeTab && 'ring-2 ring-primary hover:border-transparent',
               editing &&

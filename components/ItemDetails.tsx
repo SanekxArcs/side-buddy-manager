@@ -1,4 +1,5 @@
 import { useState, type ComponentProps, type ReactNode } from 'react';
+import { TabDown } from './icons';
 import { formatTree, textExtension, type TextFormat } from '../core/export-text';
 import { suggestRules } from '../core/rule-suggestions';
 import {
@@ -55,6 +56,8 @@ import { ProjectTime } from './ProjectFocus';
 import { FolderStatusPicker } from './StatusSettings';
 import { Button } from './ui/button';
 import { Switch } from './ui/switch';
+
+const capitalize = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
 
 /** Item controls are visible immediately; groups can be collapsed for this visit. */
 function MenuSection({
@@ -360,7 +363,7 @@ export function ItemDetails({
                   {n.type === 'workspace' ? t('Workspace') : t('Folder')}
                 </span>
                 <span className="truncate tabular-nums">
-                  {t('Tabs: {0} · open: {1}', [tabCount, liveInside.length])}
+                  {t('{0} tabs · {1} open', [tabCount, liveInside.length])}
                   {n.type === 'folder' && <ProjectTime state={state} folderId={n.id} />}
                 </span>
               </>
@@ -409,7 +412,7 @@ export function ItemDetails({
               tone="primary"
               wide
               disabled={busy}
-              label={live ? t('Switch to tab ↗') : t('Open link ↗')}
+              label={live ? t('Switch to tab') : t('Open link')}
               onClick={() => void run({ type: 'open', id: n.id })}
             />
             <MenuAction
@@ -429,7 +432,7 @@ export function ItemDetails({
             />
             {sleep}
             <MenuAction
-              icon={<BookmarkCheck />}
+              icon={<Home />}
               disabled={busy}
               title={t('The address this tab returns to after it closes.')}
               label={n.home ? t('Update address') : t('Save address')}
@@ -509,7 +512,7 @@ export function ItemDetails({
             )}
             {liveInside.length > 0 && (
               <MenuAction
-                icon={<BookmarkCheck />}
+                icon={<TabDown />}
                 disabled={busy}
                 label={t('Save & close all')}
                 onClick={() => void run({ type: 'saveCloseTree', id: n.id })}
@@ -652,7 +655,10 @@ export function ItemDetails({
                       value={n.color}
                       disabled={busy}
                       onChange={(color) => edit({ color: color as Color })}
-                      items={Object.keys(colors).map((color) => ({ id: color, label: t(color) }))}
+                      items={Object.keys(colors).map((color) => ({
+                        id: color,
+                        label: capitalize(t(color)),
+                      }))}
                     />
                   </Row>
                   {switchRow(
@@ -728,7 +734,7 @@ export function ItemDetails({
           {tab ? (
             <>
               <MenuAction
-                icon={<BookmarkCheck />}
+                icon={<TabDown />}
                 className="w-auto"
                 disabled={busy || !live || kept}
                 label={t('Save & close')}
@@ -739,7 +745,7 @@ export function ItemDetails({
                 tone="destructive"
                 className="w-auto"
                 disabled={busy || !live || kept}
-                label={t('Close')}
+                label={t('Close tab')}
                 onClick={() => void run({ type: 'close', id: n.id })}
               />
               {/* Always here, so an open tab is removed in one step instead of close, reopen

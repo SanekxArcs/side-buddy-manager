@@ -95,7 +95,7 @@ try {
   const scroller = menu.locator('xpath=..');
   const inView = async () => {
     const box = await scroller.boundingBox();
-    for (const name of ['Close item details', 'Save & close', 'Close', 'Remove']) {
+    for (const name of ['Close item details', 'Save & close', 'Close tab', 'Remove']) {
       const b = await menu.getByRole('button', { name, exact: true }).boundingBox();
       assert.ok(
         b && b.y >= box.y - 1 && b.y + b.height <= box.y + box.height + 1,
@@ -137,7 +137,7 @@ try {
     button: 'right',
   });
   await menu.waitFor();
-  for (const name of ['Save & close', 'Close'])
+  for (const name of ['Save & close', 'Close tab'])
     assert.equal(await menu.getByRole('button', { name, exact: true }).isDisabled(), true);
   assert.equal(await menu.getByRole('button', { name: 'Remove', exact: true }).isEnabled(), true);
   await menu.getByRole('button', { name: 'Close item details', exact: true }).click();

@@ -16,8 +16,11 @@ export function SearchSelect({
   disabled,
   className,
   align = 'start',
+  placeholder,
 }: {
   label: string;
+  /** Shown in the trigger while nothing is chosen. */
+  placeholder?: string;
   value: string;
   onChange: (id: string) => void;
   items: SearchItem[];
@@ -67,7 +70,14 @@ export function SearchSelect({
             className,
           )}
         >
-          <span className="min-w-0 flex-1 truncate text-left">{selected?.label}</span>
+          <span
+            className={cn(
+              'min-w-0 flex-1 truncate text-left',
+              !selected && 'text-muted-foreground',
+            )}
+          >
+            {selected?.label ?? placeholder}
+          </span>
           <ChevronDown className="size-4 shrink-0 text-muted-foreground opacity-50" />
         </button>
       </PopoverPrimitive.Trigger>

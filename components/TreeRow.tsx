@@ -371,7 +371,7 @@ export function Row({
                   aria-label={t('Select {0}', [n.title])}
                   checked={checked}
                   onChange={onCheck}
-                  className="size-3.5 accent-primary"
+                  className="select-check size-3.5"
                   tabIndex={tabIndex}
                 />
               </label>

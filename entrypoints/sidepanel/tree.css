@@ -105,3 +105,15 @@
   outline: 1px solid var(--primary);
   background-color: color-mix(in srgb, var(--primary) 15%, transparent);
 }
+/* While several items are selected, the row strips step aside for the checkboxes and the bulk card. */
+[data-selecting] .row-actions {
+  display: none;
+}
+/* Narrow grid cells: each tile's edit handles show only while it is pointed at or focused. */
+[data-pin-grid][data-compact] :is([data-pin-unpin], [data-pin-resize]) {
+  opacity: 0;
+}
+[data-pin-grid][data-compact] [data-pinned-node-id]:is(:hover, :focus-within) :is([data-pin-unpin], [data-pin-resize]),
+[data-pin-grid][data-compact] :is([data-pin-unpin], [data-pin-resize]):focus-visible {
+  opacity: 1;
+}

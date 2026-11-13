@@ -153,7 +153,7 @@ try {
   state = await read();
   assert.ok(state.bindings.some((b) => b.nodeId === saved.id));
   await page.getByRole('button', { name: 'Save & close', exact: true }).click();
-  await page.getByRole('button', { name: 'Open link ↗', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Open link', exact: true }).waitFor();
   state = await read();
   assert.ok(!state.bindings.some((b) => b.nodeId === saved.id));
   assert.equal(state.nodes.find((n) => n.id === saved.id).pending, false);

@@ -245,7 +245,11 @@ export default function TabPanel() {
   );
   const trackedClock = `${Math.floor(trackedMs / 3600000)}:${String(Math.floor(trackedMs / 60000) % 60).padStart(2, '0')}`;
   const showClock = !!todayActivity && (todayActivity.settings.enabled || trackedMs > 0);
-  const [bulkTarget, setBulkTarget] = useState(INBOX);
+  // Empty until chosen, so Move never sends items somewhere the user did not pick.
+  const [bulkTarget, setBulkTarget] = useState('');
+  useEffect(() => {
+    if (!multi) setBulkTarget('');
+  }, [multi]);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [dragPin, setDragPin] = useState<string>();
   /** Pinned grid edit mode: drag, resize and unpin tiles without opening their menu. */
@@ -659,9 +663,12 @@ export default function TabPanel() {
         >
           <TabFavicon node={n} />
           <span className="min-w-0 flex-1 truncate text-left">{n.title}</span>
-          <span className="shrink-0 text-[10px] text-muted-foreground">
-            {workspace(state, n.id).title}
-          </span>
+          {/* Only sound from another workspace says where it plays. */}
+          {workspace(state, n.id).id !== workspaceId && (
+            <span className="max-w-[40%] shrink-0 truncate text-[10px] text-muted-foreground">
+              {workspace(state, n.id).title}
+            </span>
+          )}
         </Button>
       </PlayerControls>
     ));
@@ -1038,7 +1045,7 @@ export default function TabPanel() {
             aria-label={t('Select pinned {0}', [n.title])}
             checked={checked.has(n.id)}
             onChange={() => checkToggle(n.id)}
-            className="absolute top-[3px] left-[3px] z-10 size-3 accent-primary"
+            className="select-check absolute top-1 left-1 z-10 size-3.5"
           />
         ) : undefined
       }
@@ -1100,7 +1107,7 @@ export default function TabPanel() {
               aria-label={t('Select pinned {0}', [n.title])}
               checked={checked.has(n.id)}
               onChange={() => checkToggle(n.id)}
-              className="absolute top-[3px] left-[3px] z-20 size-3 accent-primary"
+              className="select-check absolute top-1 left-1 z-20 size-3.5"
             />
           ) : undefined
         }
@@ -1542,6 +1549,7 @@ export default function TabPanel() {
                       </PopoverTrigger>
                       <PopoverContent
                         align="end"
+                        collisionPadding={8}
                         className="flex max-h-[min(28rem,var(--radix-popover-content-available-height))] w-72 flex-col gap-1 overflow-y-auto p-2"
                       >
                         <p className="text-[11px] font-medium">{t('Playing sound')}</p>
@@ -1639,11 +1647,44 @@ export default function TabPanel() {
               </div>
             </Collapse>
 
-            <Collapse open={multi && checked.size > 0} className="shrink-0">
-              <div className="panel-card mx-2 mb-2 space-y-1 p-2">
+            <Collapse open={multi} className="shrink-0">
+              <div
+                role="group"
+                aria-label={t('Selection controls')}
+                className="panel-card mx-2 mb-2 space-y-1.5 p-2"
+              >
+                <div className="flex h-6 items-center gap-1">
+                  <span className="min-w-0 flex-1 truncate px-1 text-xs font-medium">
+                    {t('{0} selected', [checked.size])}
+                  </span>
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    className="h-6 px-1.5 text-[11px] text-muted-foreground hover:text-foreground"
+                    onClick={() =>
+                      setChecked(new Set([...rows.map((r) => r.n.id), ...pinned.map((n) => n.id)]))
+                    }
+                  >
+                    {t('Select visible')}
+                  </Button>
+                  <Button
+                    size="icon-xs"
+                    variant="ghost"
+                    className="-mr-0.5 text-muted-foreground hover:text-foreground"
+                    aria-label={t('Clear selection')}
+                    title={t('Clear selection')}
+                    onClick={() => {
+                      setChecked(new Set());
+                      setBulkTarget('');
+                    }}
+                  >
+                    <X className="size-3.5" />
+                  </Button>
+                </div>
                 <div className="flex gap-1">
                   <SearchSelect
                     label={t('Move selected items to')}
+                    placeholder={t('Move to…')}
                     value={bulkTarget}
                     className="flex-1"
                     items={containerItems(
@@ -1655,6 +1696,7 @@ export default function TabPanel() {
                   <Button
                     size="xs"
                     className="h-7"
+                    disabled={!bulkTarget || busy}
                     onClick={() =>
                       void run({
                         type: 'bulk',
@@ -2029,6 +2071,7 @@ export default function TabPanel() {
                     <KeyboardTree
                       className="tree px-1.5"
                       role="tree"
+                      data-selecting={multi || undefined}
                       aria-describedby="tree-keyboard-help"
                       aria-label={t('Workspace folders and tabs')}
                     >
@@ -2263,44 +2306,6 @@ export default function TabPanel() {
           aria-label={t('Bottom menu')}
           className="shrink-0 border-t bg-background pb-[env(safe-area-inset-bottom)]"
         >
-          {panelView === 'tabs' && (
-            <Collapse open={multi}>
-              <div
-                className="flex flex-wrap items-center gap-1 px-2 pt-1 pb-0.5"
-                aria-label={t('Selection controls')}
-              >
-                <Button
-                  size="xs"
-                  variant="ghost"
-                  className="h-6 px-1.5 text-[11px]"
-                  onClick={() => {
-                    setChecked(new Set());
-                  }}
-                >
-                  {t('Clear selection')}
-                </Button>
-                {multi && (
-                  <>
-                    <Button
-                      size="xs"
-                      variant="ghost"
-                      className="h-6 text-[11px]"
-                      onClick={() =>
-                        setChecked(
-                          new Set([...rows.map((r) => r.n.id), ...pinned.map((n) => n.id)]),
-                        )
-                      }
-                    >
-                      {t('Select visible')}
-                    </Button>
-                    <span className="text-[11px] text-muted-foreground">
-                      {t('{0} selected', [checked.size])}
-                    </span>
-                  </>
-                )}
-              </div>
-            </Collapse>
-          )}
           <nav aria-label={t('Panel views')} className="flex h-10 shrink-0 items-center gap-1 px-2">
             <div className="flex items-center gap-0.5 rounded-lg bg-muted p-0.5">
               <Button

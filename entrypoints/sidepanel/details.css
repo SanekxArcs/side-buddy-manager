@@ -25,9 +25,9 @@
   .menu-action-quiet {
     @apply text-muted-foreground;
   }
-  /* Closing actions stay muted until the pointer reaches them. */
+  /* Closing actions read like the others and turn red only when the pointer reaches them. */
   .menu-action-destructive {
-    @apply text-muted-foreground hover:bg-destructive/10 hover:text-destructive;
+    @apply hover:bg-destructive/10 hover:text-destructive;
   }
   .menu-action-destructive:hover > svg {
     @apply text-destructive;

@@ -76,7 +76,7 @@ try {
   await menu.getByRole('switch', { name: 'Keep open', exact: true }).click();
   await menu.getByRole('switch', { name: 'Never sleep', exact: true }).click();
   await menu.getByText('Kept open. Turn off Keep open to close it.').waitFor();
-  for (const name of ['Close', 'Save & close', 'Remove'])
+  for (const name of ['Close tab', 'Save & close', 'Remove'])
     assert.equal(
       await menu.getByRole('button', { name, exact: true }).isDisabled(),
       true,

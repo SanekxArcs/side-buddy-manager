@@ -93,7 +93,7 @@ export function PinnedFolder({
         animate={{ scale: 1, opacity: drag.isDragging ? 0.3 : 1 }}
         exit={{ scale: 0.6, opacity: 0 }}
         transition={{ layout: settle }}
-        className="group relative z-10 min-h-0 min-w-0 rounded-xl"
+        className="group relative z-10 min-h-0 min-w-0 rounded-[var(--pin-radius,0.75rem)]"
         style={{
           gridColumn: `${tile.x + 1} / span ${tile.w}`,
           gridRow: `${tile.y + 1} / span ${tile.h}`,
@@ -110,7 +110,7 @@ export function PinnedFolder({
           layoutId={folderSurfaceId(node.id)}
           transition={settle}
           aria-hidden="true"
-          className="absolute inset-0 rounded-xl"
+          className="absolute inset-0 rounded-[var(--pin-radius,0.75rem)]"
           style={{ backgroundColor: folderTint(node) }}
         />
         <PopoverAnchor asChild>
@@ -121,7 +121,7 @@ export function PinnedFolder({
             onKeyDown={(event) => drag.listeners?.onKeyDown?.(event)}
             variant="ghost"
             className={cn(
-              'relative block size-full min-h-0 min-w-0 cursor-pointer overflow-hidden rounded-xl border border-transparent bg-transparent p-0 shadow-none ring-1 ring-foreground/[0.06] transition-[border-color,transform,box-shadow] duration-150 hover:border-border hover:bg-transparent hover:ring-transparent active:scale-95',
+              'relative block size-full min-h-0 min-w-0 cursor-pointer overflow-hidden rounded-[var(--pin-radius,0.75rem)] border border-transparent bg-transparent p-0 shadow-none ring-1 ring-foreground/[0.06] transition-[border-color,transform,box-shadow] duration-150 hover:border-border hover:bg-transparent hover:ring-transparent active:scale-95',
               !dragDisabled && 'active:cursor-grabbing',
               activeInside && 'ring-2 ring-primary/70 hover:border-transparent',
               editing &&
@@ -129,7 +129,7 @@ export function PinnedFolder({
             )}
             aria-haspopup="true"
             aria-label={t('Open pinned folder {0}', [label])}
-            title={`${label} · ${t('Tabs: {0} · open: {1}', [tabs, live])}`}
+            title={`${label} · ${t('{0} tabs · {1} open', [tabs, live])}`}
             onClick={(event) => {
               if (onCheck && (event.ctrlKey || event.metaKey || event.shiftKey)) {
                 event.preventDefault();
@@ -257,7 +257,7 @@ export function PinFolderView({
         layoutId={folderSurfaceId(folder.id)}
         transition={settle}
         aria-hidden="true"
-        className="absolute inset-0 rounded-xl"
+        className="absolute inset-0 rounded-[var(--pin-radius,0.75rem)]"
         style={{ backgroundColor: folderTint(folder, 16) }}
       />
       <m.div

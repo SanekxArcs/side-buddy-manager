@@ -1,5 +1,10 @@
 # Changelog
 
+- Tabs view, council round 1: the pinned grid in edit mode shows exactly the rows you set (no spare empty row); in narrow grids (many columns) tiles keep small rounded corners and the unpin/resize handles show only on the tile you point at or focus; larger column/row steppers.
+- Select mode has one card at the top: "N selected", Select visible and Clear, then Move (choose a folder first, "Move to…") and the bulk actions. The bottom selection bar is gone, row buttons step aside while selecting, and checkboxes follow the theme.
+- Item menu: "Close tab" reads like the other actions and turns red on hover; "Switch to tab"/"Open link" without the arrow; Save & close uses the close-to-saved icon and Save address the home icon; folder line reads "5 tabs · 2 open"; colour names are capitalised.
+- Playing sound panel keeps 8px from the panel edge and names a workspace only for sound playing in another one.
+
 ## 0.8.66 — 2026-11-13
 
 - **Task editor and dictation:** the *Notes* and *Heard* boxes now share the other fields' border, fill and focus ring, so they no longer look sunken.

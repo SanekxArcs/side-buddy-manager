@@ -25,7 +25,7 @@ function Cell({
     <div
       ref={drop.setNodeRef}
       data-pin-cell={`${x}:${y}`}
-      className={`${keepAspect ? 'aspect-square' : 'h-12'} min-w-0 rounded-xl border transition-colors duration-150 ${
+      className={`${keepAspect ? 'aspect-square' : 'h-12'} min-w-0 rounded-[var(--pin-radius,0.75rem)] border transition-colors duration-150 ${
         visible ? 'border-dashed border-border/60' : 'border-transparent'
       }`}
       style={{ gridColumn: x + 1, gridRow: y + 1 }}
@@ -82,7 +82,7 @@ export function useGridTile(id: string, tile: Tile, title: string, disabled?: bo
         <button
           type="button"
           data-pin-unpin
-          className="absolute -top-1 -left-1 z-30 flex size-4 items-center justify-center rounded-full border border-border bg-popover text-muted-foreground shadow-sm transition-colors hover:bg-destructive hover:text-white focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="absolute -top-1 -left-1 z-30 flex size-4 items-center justify-center rounded-full border border-border bg-popover text-muted-foreground shadow-sm transition-[color,background-color,opacity] hover:bg-destructive hover:text-white focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           aria-label={t('Unpin {0}', [title])}
           title={t('Unpin')}
           onPointerDown={(e) => e.stopPropagation()}
@@ -97,7 +97,7 @@ export function useGridTile(id: string, tile: Tile, title: string, disabled?: bo
       <button
         type="button"
         data-pin-resize
-        className="absolute -right-0.5 -bottom-0.5 z-30 flex size-4 cursor-nwse-resize touch-none items-end justify-end rounded-br-xl p-0.5 text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        className="absolute -right-0.5 -bottom-0.5 z-30 flex size-4 cursor-nwse-resize touch-none items-end justify-end rounded-br-[var(--pin-radius,0.75rem)] p-0.5 transition-opacity text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         aria-label={t('Resize {0}', [title])}
         title={t('Drag to resize · arrow keys change size')}
         draggable={false}
@@ -190,6 +190,23 @@ export function PinGrid({
 }) {
   const layout = pinLayout(state, workspaceId);
   const { active, over } = useDndContext();
+  // Narrow cells (many columns in a narrow panel): smaller corners, and the edit handles
+  // show only on the tile being pointed at or focused, so they do not cover neighbours.
+  const gridRef = useRef<HTMLDivElement>(null);
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    const grid = gridRef.current;
+    if (!grid) return;
+    const measure = () => {
+      const gap = parseFloat(getComputedStyle(grid).columnGap) || 0;
+      const cell = (grid.clientWidth - gap * (layout.columns - 1)) / layout.columns;
+      setCompact(cell > 0 && cell < 40);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(grid);
+    return () => observer.disconnect();
+  }, [layout.columns]);
   const [resizing, setResizingState] = useState<{ id: string; tile: Tile; saving?: boolean }>();
   // Pointer handlers outlive the render that started them; they read the latest value here.
   const resizingRef = useRef(resizing);
@@ -232,7 +249,6 @@ export function PinGrid({
     ? Math.max(
         layout.totalRows + (draggedTile?.h ?? 1) - 1,
         arranged ? bottom(arranged.values()) : 0,
-        editing ? usedRows + 1 : 0,
       )
     : usedRows;
   const context: PinGridContextValue = {
@@ -267,10 +283,15 @@ export function PinGrid({
         aria-label={t('Pinned grid')}
       >
         <div
+          ref={gridRef}
           data-pin-grid
           data-editing={editing || undefined}
+          data-compact={compact || undefined}
           className="grid w-full gap-1.5"
-          style={{ gridTemplateColumns: `repeat(${layout.columns},minmax(0,1fr))` }}
+          style={{
+            gridTemplateColumns: `repeat(${layout.columns},minmax(0,1fr))`,
+            ['--pin-radius' as string]: compact ? '0.375rem' : undefined,
+          }}
         >
           {Array.from({ length: layout.columns * rows }, (_, i) => (
             <Cell
@@ -286,7 +307,7 @@ export function PinGrid({
             <div
               data-pin-preview
               aria-hidden="true"
-              className="pointer-events-none z-20 rounded-xl border-2 border-dashed border-primary bg-primary/15"
+              className="pointer-events-none z-20 rounded-[var(--pin-radius,0.75rem)] border-2 border-dashed border-primary bg-primary/15"
               style={{
                 gridColumn: `${preview.x + 1} / span ${preview.w}`,
                 gridRow: `${preview.y + 1} / span ${preview.h}`,
@@ -321,12 +342,12 @@ export function PinGridToolbar({
           type="button"
           size="icon-xs"
           variant="ghost"
-          className="size-5"
+          className="size-6 disabled:opacity-30"
           disabled={busy || config[key] <= min}
           aria-label={t(key === 'columns' ? 'Decrease columns' : 'Decrease rows')}
           onClick={() => save({ [key]: config[key] - 1 })}
         >
-          <Minus className="size-3" />
+          <Minus className="size-3.5" />
         </Button>
         <output className="min-w-4 text-center tabular-nums" aria-live="polite">
           {config[key]}
@@ -335,12 +356,12 @@ export function PinGridToolbar({
           type="button"
           size="icon-xs"
           variant="ghost"
-          className="size-5"
+          className="size-6 disabled:opacity-30"
           disabled={busy || config[key] >= max}
           aria-label={t(key === 'columns' ? 'Increase columns' : 'Increase rows')}
           onClick={() => save({ [key]: config[key] + 1 })}
         >
-          <Plus className="size-3" />
+          <Plus className="size-3.5" />
         </Button>
       </div>
     );
@@ -349,7 +370,7 @@ export function PinGridToolbar({
     <div
       role="toolbar"
       aria-label={t('Pinned grid layout')}
-      className="mx-1 mb-1 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-muted/60 px-2 py-1 text-2xs"
+      className="mx-1 mb-1 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-muted/60 px-2 py-1 text-xs"
     >
       {stepper('columns', 2, 12)}
       {stepper('rows', 1, 24)}
@@ -363,7 +384,7 @@ export function PinGridToolbar({
           aria-label={t('Keep square cells')}
         />
       </label>
-      <p className="w-full text-muted-foreground/80">
+      <p className="w-full text-2xs text-muted-foreground">
         {t('Drag a tile onto another to swap them. Drag the corner to resize.')}
       </p>
     </div>

@@ -479,6 +479,24 @@
   }
 }
 @layer components {
+  /* Selection checkbox drawn from tokens, so it is not a white native square on dark themes. */
+  .select-check {
+    appearance: none;
+    @apply grid shrink-0 cursor-pointer place-content-center rounded-[4px] border border-muted-foreground/70 bg-background transition-colors;
+  }
+  .select-check:checked {
+    @apply border-primary bg-primary;
+  }
+  .select-check:checked::after {
+    content: '';
+    width: 0.5rem;
+    height: 0.5rem;
+    background: var(--primary-foreground);
+    clip-path: polygon(14% 44%, 0 59%, 39% 100%, 100% 22%, 86% 8%, 39% 72%);
+  }
+  .select-check:hover:not(:checked) {
+    @apply border-foreground;
+  }
   .compact-select {
     @apply h-7! min-h-0! max-w-full justify-start gap-1.5 rounded-md px-2.5! py-0 text-xs! shadow-none *:data-[slot=select-value]:min-w-0 *:data-[slot=select-value]:flex-1;
   }

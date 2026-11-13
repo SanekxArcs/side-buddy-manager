@@ -782,7 +782,6 @@ Open|Відкрити|Otwórz
 Open a new Chrome tab in this workspace|Відкрити нову вкладку Chrome в цьому просторі|Otwórz nową kartę Chrome w tym obszarze
 Open all|Відкрити все|Otwórz wszystko
 Open all {0} saved tabs|Відкрити збережені вкладки: {0}|Otwórz zapisane karty: {0}
-Open link ↗|Відкрити посилання ↗|Otwórz link ↗
 Open quick search with|Відкрити швидкий пошук:|Otwórz szybkie wyszukiwanie:
 Optional semantic search with Gemini.|Необов’язковий семантичний пошук Gemini.|Opcjonalne wyszukiwanie semantyczne z Gemini.
 Options|Параметри|Opcje
@@ -885,7 +884,6 @@ Suggestions|Пропозиції|Propozycje
 Summarize day with AI|Підсумувати день за допомогою ШІ|Podsumuj dzień z AI
 Switch to dark theme|Увімкнути темну тему|Włącz ciemny motyw
 Switch to light theme|Увімкнути світлу тему|Włącz jasny motyw
-Switch to tab ↗|Перейти до вкладки ↗|Przejdź do karty ↗
 Tab|Вкладка|Karta
 Tabs|Вкладки|Karty
 Tabs to send to Gemini|Вкладки для надсилання Gemini|Karty do wysłania do Gemini
@@ -1279,7 +1277,6 @@ More|Більше|Więcej
 Name & icon|Назва та піктограма|Nazwa i ikona
 New folder inside|Нова тека всередині|Nowy folder w środku
 Today {0}|сьогодні {0}|dzisiaj {0}
-Tabs: {0} · open: {1}|Вкладок: {0} · відкрито: {1}|Karty: {0} · otwarte: {1}
 A saved address survives closing this tab or its Chrome group, and the tab can return to it.|Збережена адреса лишається після закриття вкладки чи її групи Chrome, і вкладка може до неї повернутися.|Zapisany adres pozostaje po zamknięciu karty lub jej grupy Chrome, a karta może do niego wrócić.
 Save a copy of this folder to restore later.|Зберегти копію теки, щоб відновити пізніше.|Zapisz kopię folderu, aby przywrócić ją później.
 General|Загальне|Ogólne
@@ -1741,6 +1738,8 @@ Removing a category leaves its habits as they are.|Видалення катег
 Any time|Будь-коли|Dowolna pora
 Layout: {0}. Switch to {1}|Вигляд: {0}. Перемкнути на {1}|Układ: {0}. Przełącz na {1}
 Habit view options|Параметри вигляду звичок|Opcje widoku nawyków
+Open link|Відкрити посилання|Otwórz link
+{0} tabs · {1} open|Вкладок: {0} · відкрито: {1}|Karty: {0} · otwarte: {1}
 Set a deadline first|Спершу вкажіть дедлайн|Najpierw ustaw termin
 Create project|Створити проєкт|Utwórz projekt
 No project “{0}” yet.|Проєкту «{0}» ще немає.|Projektu „{0}” jeszcze nie ma.
