@@ -117,18 +117,18 @@ try {
   );
   await page.keyboard.press('Escape');
   const row = tree.getByRole('treeitem', { name: 'Archive fixture', exact: true });
-  await row.hover();
-  await row.getByRole('button', { name: 'AI sort Archive fixture', exact: true }).click();
+  await row.click({ button: 'right' });
+  await page.getByRole('button', { name: 'AI sort this bookmark', exact: true }).click();
   await page.getByRole('button', { name: 'Suggest organization' }).click();
   await page.getByRole('heading', { name: 'Review AI moves' }).waitFor();
   assert.ok(prompts[1].includes('Archive fixture') && !prompts[1].includes('Outside scope'));
   await page.keyboard.press('Escape');
   console.log(
-    'PASS folder descendants and individual hover action, optional note, review before move',
+    'PASS folder descendants and individual menu action, optional note, review before move',
   );
 
-  await row.hover();
-  await row.getByRole('button', { name: 'Snapshots for Archive fixture' }).click();
+  await row.click({ button: 'right' });
+  await page.getByRole('button', { name: 'Page snapshots', exact: true }).last().click();
   await page.screenshot({ path: path.join(out, 'create-340.png') });
   await page.setViewportSize({ width: 260, height: 800 });
   assert.ok(

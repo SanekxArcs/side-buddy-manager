@@ -1,5 +1,5 @@
 import { readLanguage, t } from '../../lib/i18n';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   CheckCircle2,
@@ -124,6 +124,10 @@ export function SiteCheckPage({ index }: { index: BookmarkIndex }) {
   const [filter, setFilter] = useState<Filter>('problems');
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // The list bar swaps its buttons when a selection starts or ends; focus follows to the new one.
+  const barFocus = useRef<'delete' | 'select' | null>(null);
+  const deleteButton = useRef<HTMLButtonElement>(null);
+  const selectButton = useRef<HTMLButtonElement>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
   const rows = useMemo<Row[]>(
@@ -248,6 +252,7 @@ export function SiteCheckPage({ index }: { index: BookmarkIndex }) {
                 <Callout
                   tone="warning"
                   icon={<Info />}
+                  actionBelow
                   action={
                     fullAccess ? null : (
                       <Button size="sm" onClick={() => start('all')}>
@@ -263,18 +268,22 @@ export function SiteCheckPage({ index }: { index: BookmarkIndex }) {
               </div>
             ) : null}
 
-            {/* Empty lists other than the one on screen are left out, so the filter fits. */}
+            {/* Problems already holds changed pages and dead sites (each row's badges tell them apart),
+                so the filter offers only lists that don't overlap. Empty ones are left out. */}
             <Segmented
               wrap
+              label={t('Show')}
               className="mb-2"
               value={filter}
               onChange={setFilter}
               options={FILTER_KEYS.filter(
-                (f) => f === filter || f === 'problems' || counts[f] > 0,
+                (f) =>
+                  f === filter ||
+                  f === 'problems' ||
+                  (f !== 'moved' && f !== 'down' && counts[f] > 0),
               ).map((f) => ({
                 value: f,
                 label: `${filterText(f).label} · ${counts[f]}`,
-                title: filterText(f).description,
               }))}
             />
             {/* One bar for the list: choose, then act on what is chosen. */}
@@ -285,6 +294,13 @@ export function SiteCheckPage({ index }: { index: BookmarkIndex }) {
                     {t('{0} selected', [selectedRows.length])}
                   </span>
                   <Button
+                    ref={(el) => {
+                      deleteButton.current = el;
+                      if (el && barFocus.current === 'delete') {
+                        barFocus.current = null;
+                        el.focus();
+                      }
+                    }}
                     size="sm"
                     variant="ghost"
                     className="text-destructive hover:text-destructive"
@@ -299,22 +315,35 @@ export function SiteCheckPage({ index }: { index: BookmarkIndex }) {
                     icon
                     aria-label={t('Clear selection')}
                     title={t('Clear selection')}
-                    onClick={() => setSelected(new Set())}
+                    onClick={() => {
+                      barFocus.current = 'select';
+                      setSelected(new Set());
+                    }}
                   >
                     <X />
                   </Button>
                 </>
               ) : (
                 <>
-                  <p className="mr-auto min-w-0 text-xs text-muted-foreground">
-                    {filterText(filter).description}
+                  <p className="mr-auto min-w-0 text-xs text-muted-foreground tabular-nums">
+                    {visible.length ? t('{0} bookmarks', [visible.length]) : null}
                   </p>
                   {visible.length > 0 && (
                     <Button
+                      ref={(el) => {
+                        selectButton.current = el;
+                        if (el && barFocus.current === 'select') {
+                          barFocus.current = null;
+                          el.focus();
+                        }
+                      }}
                       size="sm"
                       variant="ghost"
                       className="-mr-2.5"
-                      onClick={() => setSelected(new Set(visible.map((r) => r.bookmark.id)))}
+                      onClick={() => {
+                        barFocus.current = 'delete';
+                        setSelected(new Set(visible.map((r) => r.bookmark.id)));
+                      }}
                     >
                       {t('Select all')}
                     </Button>
@@ -403,6 +432,8 @@ function Toolbar({
   uncheckedCheckable: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  // Starting a check swaps the menu button for Stop; focus moves there instead of being lost.
+  const focusStop = useRef(false);
   if (checker.running) {
     const pct = checker.total ? Math.round((checker.done / checker.total) * 100) : 0;
     return (
@@ -414,7 +445,16 @@ function Toolbar({
               checker.total.toLocaleString(readLanguage()),
             ])}
           </p>
-          <Button size="sm" onClick={stopCheck}>
+          <Button
+            ref={(el) => {
+              if (el && focusStop.current) {
+                focusStop.current = false;
+                el.focus();
+              }
+            }}
+            size="sm"
+            onClick={stopCheck}
+          >
             <Square /> {t('Stop')}
           </Button>
         </div>
@@ -429,6 +469,7 @@ function Toolbar({
   }
 
   const choose = (scope: 'all' | 'problems' | 'unchecked') => {
+    focusStop.current = true;
     setOpen(false);
     onStart(scope);
   };
@@ -449,7 +490,11 @@ function Toolbar({
             <ChevronDown className="-mr-0.5 text-muted-foreground" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent align="end" className="w-56 space-y-0.5 p-1.5">
+        <PopoverContent
+          align="end"
+          className="w-56 space-y-0.5 p-1.5"
+          onCloseAutoFocus={(e) => focusStop.current && e.preventDefault()}
+        >
           {counts.problems ? (
             <button
               type="button"
@@ -588,7 +633,10 @@ function ResultRow({
           <p className="mt-1 text-xs text-muted-foreground">
             {t('Page and site are both unreachable — safe to delete.')}
           </p>
-        ) : problem && report ? (
+        ) : problem &&
+          report &&
+          (report.page.status === 'timeout' || report.page.status === 'alive') ? (
+          // A plain 404 says it all in its badges; slow and redirected pages need a word.
           <p className="mt-1 text-xs text-muted-foreground">{verdictHint(b.url, report)}</p>
         ) : null}
         {opened ? (

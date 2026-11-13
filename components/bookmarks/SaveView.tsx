@@ -171,9 +171,7 @@ export function SaveView({ index, settings, onOpenSettings }: Props) {
             : t('Saves the tab you are looking at.')}
         </p>
         <div className="flex items-start gap-3 rounded-xl border border-border bg-card p-3">
-          <div className="grid size-9 shrink-0 place-items-center">
-            <Favicon url={url} size={20} />
-          </div>
+          <Favicon url={url} size={20} className="mt-0.5 shrink-0" />
           <div className="min-w-0 flex-1">
             <input
               value={title}
@@ -266,14 +264,15 @@ export function SaveView({ index, settings, onOpenSettings }: Props) {
         ) : (
           <Callout
             icon={<KeyRound />}
+            actionBelow
             action={
-              <Button size="sm" className="-my-1" onClick={onOpenSettings}>
+              <Button size="sm" onClick={onOpenSettings}>
                 {t('Add Gemini key')}
               </Button>
             }
           >
             {t(
-              'Without AI, folders are suggested from sites you already saved. Add a Gemini key for smarter suggestions.',
+              'Folders are suggested from sites you already saved. A Gemini key makes the suggestions smarter.',
             )}
           </Callout>
         )}

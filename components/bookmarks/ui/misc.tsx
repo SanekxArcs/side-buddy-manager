@@ -125,11 +125,14 @@ export function Callout({
   icon,
   children,
   action,
+  actionBelow,
 }: {
   tone?: 'neutral' | 'danger' | 'warning';
   icon?: ReactNode;
   children: ReactNode;
   action?: ReactNode;
+  /** Put the action under the text instead of beside it (for worded buttons). */
+  actionBelow?: boolean;
 }) {
   return (
     <div
@@ -154,8 +157,11 @@ export function Callout({
           {icon}
         </span>
       ) : null}
-      <div className="min-w-0 flex-1 leading-[1.125rem]">{children}</div>
-      {action}
+      <div className="min-w-0 flex-1 leading-[1.125rem]">
+        {children}
+        {actionBelow && action ? <div className="mt-2">{action}</div> : null}
+      </div>
+      {actionBelow ? null : action}
     </div>
   );
 }
@@ -166,22 +172,26 @@ export function Segmented<T extends string>({
   options,
   className,
   wrap,
+  label,
 }: {
   value: T;
   onChange: (v: T) => void;
-  options: { value: T; label: string; icon?: ReactNode; title?: string }[];
+  options: { value: T; label: string; icon?: ReactNode }[];
   className?: string;
-  /** Wrap onto a second line instead of scrolling, so no option is ever cut off. */
+  /** Separate chips that wrap onto a second line, so no option is ever cut off. */
   wrap?: boolean;
+  /** Accessible name of the group. */
+  label?: string;
 }) {
   return (
     <div
       role="radiogroup"
+      aria-label={label}
       className={cn(
-        'inline-flex max-w-full justify-start gap-0.5 rounded-lg border border-border bg-card p-0.5',
+        'max-w-full justify-start',
         wrap
-          ? 'flex-wrap'
-          : 'flex-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+          ? 'flex flex-wrap gap-1.5'
+          : 'inline-flex flex-nowrap gap-0.5 overflow-x-auto rounded-lg border border-border bg-card p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
         className,
       )}
       onKeyDown={(e) => {
@@ -200,14 +210,21 @@ export function Segmented<T extends string>({
           type="button"
           role="radio"
           data-seg={o.value}
-          title={o.title}
           aria-checked={value === o.value}
           tabIndex={value === o.value ? 0 : -1}
           onClick={() => onChange(o.value)}
           className={cn(
-            'inline-flex h-7 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground [&_svg]:size-3.5',
-            value === o.value &&
-              'bg-background text-foreground shadow-[0_0_0_1px_var(--border),0_1px_2px_rgb(0_0_0/0.06)]',
+            'inline-flex h-7 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground [&_svg]:size-3.5',
+            wrap
+              ? cn(
+                  'rounded-full border border-border',
+                  value === o.value && 'border-transparent bg-accent text-foreground',
+                )
+              : cn(
+                  'rounded-md',
+                  value === o.value &&
+                    'bg-background text-foreground shadow-[0_0_0_1px_var(--border),0_1px_2px_rgb(0_0_0/0.06)]',
+                ),
           )}
         >
           {o.icon}

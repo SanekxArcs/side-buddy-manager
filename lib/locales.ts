@@ -1736,6 +1736,12 @@ Removing a category leaves its habits as they are.|Видалення катег
 Any time|Будь-коли|Dowolna pora
 Layout: {0}. Switch to {1}|Вигляд: {0}. Перемкнути на {1}|Układ: {0}. Przełącz na {1}
 Habit view options|Параметри вигляду звичок|Opcje widoku nawyków
+Keep the oldest copy of each page?|Залишити найстарішу копію кожної сторінки?|Zachować najstarszą kopię każdej strony?
+{0} newer copies will be deleted. You can undo this right after.|Новіші копії ({0}) буде видалено. Це можна одразу скасувати.|Nowsze kopie ({0}) zostaną usunięte. Możesz to od razu cofnąć.
+Delete {0} copies|Видалити копії: {0}|Usuń kopie: {0}
+Oldest|Найстаріша|Najstarsza
+Folders are suggested from sites you already saved. A Gemini key makes the suggestions smarter.|Папки пропонуються за сайтами, які ви вже зберегли. Ключ Gemini робить пропозиції розумнішими.|Foldery są proponowane na podstawie zapisanych już witryn. Klucz Gemini sprawia, że propozycje są trafniejsze.
+AI sort needs a Gemini key. Titles and links are sent to Gemini.|Для сортування ШІ потрібен ключ Gemini. Назви й посилання надсилаються в Gemini.|Sortowanie AI wymaga klucza Gemini. Tytuły i linki są wysyłane do Gemini.
 {0} bookmarks, including subfolders. You review every move before it is applied.|{0} закладок, разом із підтеками. Кожне переміщення ви переглядаєте перед застосуванням.|{0} zakładek, łącznie z podfolderami. Każde przeniesienie przeglądasz przed zastosowaniem.
 Add Gemini key|Додати ключ Gemini|Dodaj klucz Gemini
 AI sort needs a Gemini key.|Для сортування ШІ потрібен ключ Gemini.|Sortowanie AI wymaga klucza Gemini.

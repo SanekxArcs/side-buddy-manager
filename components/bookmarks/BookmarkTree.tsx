@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   AppWindow,
   Camera,
+  KeyRound,
   ArrowDownAZ,
   ArrowUpRight,
   BookmarkPlus,
@@ -653,31 +654,6 @@ export function BookmarkTree({
                 menu?.id === row.id && 'row-actions-open',
               )}
             >
-              {row.url && /^https?:\/\//i.test(row.url) && (
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  tabIndex={-1}
-                  aria-label={t('Snapshots for {0}', [row.title])}
-                  title={t('Page snapshots')}
-                  onClick={() => setSnapshotPage({ id: row.id, title: row.title, url: row.url! })}
-                >
-                  <Camera />
-                </Button>
-              )}
-              {(writable || (folder && canAddInto(row.id))) && (
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  tabIndex={-1}
-                  disabled={busy}
-                  aria-label={t('AI sort {0}', [row.title])}
-                  title={t('AI sort')}
-                  onClick={() => askSort(row.id)}
-                >
-                  <Sparkles />
-                </Button>
-              )}
               {folder && canAddInto(row.id) && (
                 <Button
                   variant="ghost"
@@ -828,7 +804,7 @@ export function BookmarkTree({
                 )
               }
             >
-              {t('Select visible')}
+              {t('Select all')}
             </Button>
           )}
           {selectedIds.length > 0 && (
@@ -1091,6 +1067,32 @@ export function BookmarkTree({
                 ) : null}
               </>
             )}
+            {menuIds.length === 1 && menuRow.url && (
+              <div className="mt-1 space-y-0.5 border-t border-border/60 pt-1">
+                {/^https?:\/\//i.test(menuRow.url) && (
+                  <MenuAction
+                    icon={<Camera />}
+                    label={t('Page snapshots')}
+                    onClick={() => {
+                      setSnapshotPage({
+                        id: menuRow.id,
+                        title: menuRow.title,
+                        url: menuRow.url!,
+                      });
+                      setMenu(undefined);
+                    }}
+                  />
+                )}
+                {isWritable(index, menuRow.id) && (
+                  <MenuAction
+                    icon={<Sparkles />}
+                    label={t('AI sort this bookmark')}
+                    disabled={busy}
+                    onClick={() => askSort(menuRow.id)}
+                  />
+                )}
+              </div>
+            )}
             {menuIds.length === 1 && !menuRow.url && (
               <div className="mt-1 space-y-0.5 border-t border-border/60 pt-1">
                 <MenuAction
@@ -1137,28 +1139,6 @@ export function BookmarkTree({
                   }}
                   trigger={<MenuAction icon={<FolderInput />} label={t('Move to…')} />}
                 />
-                {menuRow.url && (
-                  <>
-                    <MenuAction
-                      icon={<Camera />}
-                      label={t('Page snapshots')}
-                      onClick={() => {
-                        setSnapshotPage({
-                          id: menuRow.id,
-                          title: menuRow.title,
-                          url: menuRow.url!,
-                        });
-                        setMenu(undefined);
-                      }}
-                    />
-                    <MenuAction
-                      icon={<Sparkles />}
-                      label={t('AI sort this bookmark')}
-                      disabled={busy}
-                      onClick={() => askSort(menuRow.id)}
-                    />
-                  </>
-                )}
                 <MenuAction
                   icon={<Trash2 />}
                   label={t('Delete')}
@@ -1200,62 +1180,66 @@ export function BookmarkTree({
               bookmarksInScope(index, sortScope?.ids).length,
             ])}
           </p>
-          {!settings.apiKey && (
-            <Callout
-              tone="warning"
-              action={
-                onOpenSettings ? (
-                  <Button
-                    size="xs"
-                    variant="ghost"
-                    onClick={() => {
-                      sortAbort.current?.abort();
-                      setSortScope(undefined);
-                      onOpenSettings();
-                    }}
-                  >
-                    {t('Add Gemini key')}
-                  </Button>
-                ) : undefined
-              }
-            >
-              {t('AI sort needs a Gemini key.')}
-            </Callout>
+          {!settings.apiKey ? (
+            <>
+              <Callout icon={<KeyRound />}>
+                {t('AI sort needs a Gemini key. Titles and links are sent to Gemini.')}
+              </Callout>
+              {onOpenSettings ? (
+                <SheetButton
+                  variant="primary"
+                  className="w-full"
+                  onClick={() => {
+                    sortAbort.current?.abort();
+                    setSortScope(undefined);
+                    onOpenSettings();
+                  }}
+                >
+                  {t('Add Gemini key')}
+                </SheetButton>
+              ) : null}
+            </>
+          ) : (
+            <>
+              <label className="flex flex-col gap-2 text-xs">
+                {t('What do you want to achieve? (optional)')}
+                <Textarea
+                  value={sortNote}
+                  disabled={busy}
+                  maxLength={2000}
+                  onChange={(e) => setSortNote(e.target.value)}
+                  placeholder={t(
+                    'For example: group tutorials by topic and separate work from personal reading.',
+                  )}
+                />
+              </label>
+              <p className="text-xs text-muted-foreground">
+                {t(
+                  'AI can suggest existing or new folders across your library. Titles, links and your note are sent to Gemini.',
+                )}
+              </p>
+              <p
+                role="status"
+                className={cn('text-xs text-muted-foreground', !sortProgress && 'sr-only')}
+              >
+                {sortProgress}
+              </p>
+              <div className="flex gap-2">
+                <SheetButton
+                  type="submit"
+                  variant="primary"
+                  loading={busy}
+                  disabled={!settings.apiKey || !bookmarksInScope(index, sortScope?.ids).length}
+                  className="flex-1"
+                >
+                  {t('Suggest organization')}
+                </SheetButton>
+                {busy && (
+                  <SheetButton onClick={() => sortAbort.current?.abort()}>{t('Stop')}</SheetButton>
+                )}
+              </div>
+            </>
           )}
-          <label className="flex flex-col gap-2 text-xs">
-            {t('What do you want to achieve? (optional)')}
-            <Textarea
-              value={sortNote}
-              disabled={busy}
-              maxLength={2000}
-              onChange={(e) => setSortNote(e.target.value)}
-              placeholder={t(
-                'For example: group tutorials by topic and separate work from personal reading.',
-              )}
-            />
-          </label>
-          <p className="text-xs text-muted-foreground">
-            {t(
-              'AI can suggest existing or new folders across your library. Titles, links and your note are sent to Gemini.',
-            )}
-          </p>
-          <p role="status" className="text-xs text-muted-foreground">
-            {sortProgress}
-          </p>
-          <div className="flex gap-2">
-            <SheetButton
-              type="submit"
-              variant="primary"
-              loading={busy}
-              disabled={!settings.apiKey || !bookmarksInScope(index, sortScope?.ids).length}
-              className="flex-1"
-            >
-              {t('Suggest organization')}
-            </SheetButton>
-            {busy && (
-              <SheetButton onClick={() => sortAbort.current?.abort()}>{t('Stop')}</SheetButton>
-            )}
-          </div>
         </form>
       </Sheet>
       <Sheet

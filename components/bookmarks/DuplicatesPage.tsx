@@ -65,6 +65,9 @@ export function DuplicatesPage({
     [groups],
   );
   const visible = groups.filter((g) => g.kind === kind);
+  const kinds = (Object.keys(KIND_INFO) as DuplicateKind[]).filter(
+    (k) => k === kind || k === 'exact' || counts[k] > 0,
+  );
   const redundant = redundantCount(groups);
 
   // Keep the oldest copy of each exact duplicate.
@@ -80,17 +83,19 @@ export function DuplicatesPage({
         description={t('Find bookmarks saved more than once and keep just one copy.')}
       >
         <div className="mb-3 space-y-2">
-          <Segmented
-            wrap
-            value={kind}
-            onChange={setKind}
-            options={(Object.keys(KIND_INFO) as DuplicateKind[])
-              .filter((k) => k === kind || k === 'exact' || counts[k] > 0)
-              .map((k) => ({
+          {/* A choice of one is no choice: the switch shows only when there is somewhere to go. */}
+          {kinds.length > 1 ? (
+            <Segmented
+              wrap
+              label={t('Duplicate type')}
+              value={kind}
+              onChange={setKind}
+              options={kinds.map((k) => ({
                 value: k,
                 label: `${KIND_INFO[k].label()} · ${counts[k]}`,
               }))}
-          />
+            />
+          ) : null}
           {/* The bulk action sits with the list it acts on, worded as its outcome. */}
           <div className="flex min-h-7 items-center gap-2">
             <p className="mr-auto min-w-0 text-xs text-muted-foreground">
@@ -130,9 +135,11 @@ export function DuplicatesPage({
       <ConfirmDialog
         open={confirmAll}
         onOpenChange={setConfirmAll}
-        title={t('Remove {0} duplicates?', [redundant])}
-        description={t('The oldest copy of each bookmark is kept. You can undo this right after.')}
-        confirmLabel={t('Remove duplicates')}
+        title={t('Keep the oldest copy of each page?')}
+        description={t('{0} newer copies will be deleted. You can undo this right after.', [
+          redundant,
+        ])}
+        confirmLabel={t('Delete {0} copies', [redundant])}
         destructive
         onConfirm={removeAllExact}
       />
@@ -182,21 +189,11 @@ function GroupCard({
 
   return (
     <section className="overflow-hidden rounded-xl border border-border">
-      <header className="flex items-center gap-2 border-b border-border bg-card px-3 py-1.5">
+      <header className="flex min-h-10 items-center gap-2 border-b border-border bg-card py-1.5 pr-1.5 pl-3">
         <Favicon url={group.items[0]!.url} />
         <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground" title={group.label}>
           {group.label}
         </span>
-        {exact ? (
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => keepOnly(group.items[0]!)}
-            title={t('Keep the oldest copy, remove the rest')}
-          >
-            {t('Keep oldest')}
-          </Button>
-        ) : null}
         {group.kind !== 'site' ? (
           <Button
             size="sm"
@@ -207,7 +204,7 @@ function GroupCard({
             aria-label={t('Ask AI which copy to keep')}
             title={t('Ask AI which copy to keep')}
           >
-            <Sparkles className="text-primary" />
+            <Sparkles />
           </Button>
         ) : null}
       </header>
@@ -260,6 +257,11 @@ function GroupCard({
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <span className="truncate text-sm">{b.title || displayUrl(b.url)}</span>
+                  {exact && !decision && b.id === group.items[0]!.id ? (
+                    <span className="shrink-0 text-[11px] text-muted-foreground">
+                      {t('Oldest')}
+                    </span>
+                  ) : null}
                   {keep ? (
                     <Badge tone="success">{t('Keep')}</Badge>
                   ) : remove ? (

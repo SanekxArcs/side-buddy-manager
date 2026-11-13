@@ -105,8 +105,12 @@ export function FilingHistory({
           <ul className="overflow-hidden rounded-xl border border-border">
             <AnimatePresence initial={false}>
               {events.map((item) => (
-                <ListItem key={item.id}>
-                  <li className="flex flex-wrap items-start gap-x-2 gap-y-1 border-b border-border px-3 py-2.5 text-xs last:border-b-0">
+                <ListItem
+                  key={item.id}
+                  role="listitem"
+                  className="border-b border-border last:border-b-0"
+                >
+                  <div className="flex flex-wrap items-start gap-x-2 gap-y-1 px-3 py-2.5 text-xs">
                     <div className="min-w-0 flex-1 basis-40">
                       <p className="flex items-center gap-1.5 font-medium text-foreground">
                         {t(item.title)}
@@ -141,7 +145,7 @@ export function FilingHistory({
                         {t('Undo')}
                       </Button>
                     )}
-                  </li>
+                  </div>
                 </ListItem>
               ))}
             </AnimatePresence>

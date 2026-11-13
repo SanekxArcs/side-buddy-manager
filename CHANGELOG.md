@@ -1,5 +1,11 @@
 # Changelog
 
+- Bookmarks view, council round 2: filters that wrap are separate chips, and a filter with only one choice is hidden. Site check filters to Problems, Alive and Not checked (each row's badges already say whether the page or the whole site failed). The list bar shows the count with Select all, and a short hint appears only for slow or redirected pages.
+- Duplicates: the oldest copy is labelled "Oldest", so "Keep only this" on it means keep the oldest. The per-group "Keep oldest" button is gone, and the bulk confirm reads "Keep the oldest copy of each page?".
+- Tree rows show only Open and the menu on hover. Page snapshots and AI sort sit in their own menu group. "Select all" in the tree matches Site check.
+- AI sort without a Gemini key shows one message and one "Add Gemini key" button. Save page uses the same neutral hint, with the button under the text.
+- Keyboard focus stays put when Site check swaps Select all for Delete, and moves to Stop when a check starts. Filing history rows are a proper list again, with dividers.
+
 - Bookmarks view, council round 1: the tools now share one page layout. The title lives in the tool switcher, a short description sits on top, and the "How it works" notes fold into a quiet disclosure.
 - Bookmark tree: while selecting, rows show only checkboxes. The filter count covers bookmarks only. Menus are grouped as open, edit and delete, and "Collapse all / Expand all" lives in the folder menu. The Save button in the edit sheet turns on only after you change something.
 - Site check: one "Check again" menu (recheck problems, check new links, check all links), "Checked 5 min ago" with the exact time on hover, and empty filters hidden. Delete works on the selected rows. Timed-out pages say they may just be slow.
