@@ -631,21 +631,21 @@ export function ItemDetails({
                 node={n}
                 run={run}
                 actions={
-                  n.home && (
+                  // At the saved address both actions would be no-ops.
+                  n.home &&
+                  n.home.url !== n.url && (
                     <>
-                      {n.home.url !== n.url && (
-                        <MenuAction
-                          icon={<Home />}
-                          disabled={busy}
-                          label={t('Go to saved address')}
-                          onClick={() => void run({ type: 'returnHome', id: n.id })}
-                        />
-                      )}
+                      <MenuAction
+                        icon={<Home />}
+                        disabled={busy}
+                        label={t('Go to saved address')}
+                        onClick={() => void run({ type: 'returnHome', id: n.id })}
+                      />
                       <MenuAction
                         icon={<HousePlus />}
                         disabled={busy}
-                        title={t('The address this tab returns to after it closes.')}
-                        label={t('Update address')}
+                        title={t("Save the current address as this tab's saved address.")}
+                        label={t('Update saved address')}
                         onClick={() => void run({ type: 'savePlace', id: n.id })}
                       />
                     </>

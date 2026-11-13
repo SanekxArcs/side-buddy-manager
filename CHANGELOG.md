@@ -1,5 +1,8 @@
 # Changelog
 
+- Item menu: when a tab is at its saved address, the section shows only "At saved address" and Forget. "Update saved address" now uses the same wording as the other actions, and its tooltip says what it does.
+- Pinned grid, select mode: the round checks sit 4px inside the tile, clear of its rounded border.
+
 - Item menu: when the tab is already at its saved address, the section says "At saved address" and hides "Go to saved address", which would do nothing there.
 - Item menu: the saved-address actions sit on one 4px rhythm, and Forget uses an eraser icon.
 - Tabs tree: row highlights start 8px from the panel edge, in line with the cards above them.

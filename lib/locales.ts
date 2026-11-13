@@ -914,7 +914,8 @@ Undo restores organization. It does not close or reopen Chrome tabs.|Скасу�
 Undo tree change|Скасувати зміну дерева|Cofnij zmianę drzewa
 Unpin|Відкріпити|Odepnij
 Until I delete it|Доки не видалю|Dopóki nie usunę
-Update address|Оновити адресу|Zaktualizuj adres
+Update saved address|Оновити збережену адресу|Zaktualizuj zapisany adres
+Save the current address as this tab's saved address.|Зберегти поточну адресу як збережену адресу цієї вкладки.|Zapisz bieżący adres jako zapisany adres tej karty.
 Upload custom icon|Завантажити власну піктограму|Prześlij własną ikonę
 Upload icon|Завантажити піктограму|Prześlij ikonę
 View all data to send|Переглянути всі дані для надсилання|Zobacz wszystkie wysyłane dane

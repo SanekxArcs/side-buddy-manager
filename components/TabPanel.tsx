@@ -1043,7 +1043,7 @@ export default function TabPanel() {
             aria-label={t('Select pinned {0}', [n.title])}
             checked={checked.has(n.id)}
             onChange={() => checkToggle(n.id)}
-            className="select-check pin-check absolute top-0.5 right-0.5 z-20 size-3 rounded-full"
+            className="select-check pin-check absolute top-1 right-1 z-20 size-3 rounded-full"
           />
         ) : undefined
       }
@@ -1105,7 +1105,7 @@ export default function TabPanel() {
               aria-label={t('Select pinned {0}', [n.title])}
               checked={checked.has(n.id)}
               onChange={() => checkToggle(n.id)}
-              className="select-check pin-check absolute top-0.5 right-0.5 z-20 size-3 rounded-full"
+              className="select-check pin-check absolute top-1 right-1 z-20 size-3 rounded-full"
             />
           ) : undefined
         }
