@@ -331,7 +331,7 @@ export function SiteCheckPage({ index }: { index: BookmarkIndex }) {
                       disabled={checker.running}
                       onClick={() => setConfirmDelete(true)}
                     >
-                      <Trash2 /> {t('Delete')}
+                      {t('Delete')}
                     </Button>
                     <Button
                       ref={(el) => {
@@ -696,7 +696,7 @@ function ResultRow({
               {t('Open in a tab for review. It closes when you mark or delete the bookmark.')}
             </p>
           ) : null}
-          <div className="-mr-1.5 ml-auto flex shrink-0 items-center gap-0.5 text-muted-foreground">
+          <div className="-mr-1.5 flex basis-full items-center justify-end gap-0.5 text-muted-foreground">
             {problem ? (
               <Button
                 size="sm"

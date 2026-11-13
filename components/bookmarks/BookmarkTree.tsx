@@ -330,7 +330,7 @@ export function BookmarkTree({
     const urls = index.bookmarks.filter((b) => b.parentId === folderId).map((b) => b.url);
     try {
       for (const url of urls) await browser.tabs.create({ url, active: false });
-      toast.success(t('Opened {0} tabs', [urls.length]));
+      toast.success(urls.length === 1 ? t('Opened 1 tab') : t('Opened {0} tabs', [urls.length]));
     } catch (e) {
       toast.error(errorOf(e));
     }
@@ -364,7 +364,7 @@ export function BookmarkTree({
     if (busy) return;
     setMenu(undefined);
     if (!settings.apiKey) {
-      toast.error(t('Add a Gemini API key in Settings → AI first.'));
+      toast.error(t('AI sort needs a Gemini key.'));
       return;
     }
     if (!sortScope) return;
@@ -506,6 +506,7 @@ export function BookmarkTree({
       : menuRow
         ? [menuRow.id]
         : [];
+  const menuBookmarks = menuIds.filter((id) => index.bookmarkById.has(id)).length;
   const tabFocus = focus && rows.some((r) => r.id === focus) ? focus : rows[0]?.id;
 
   const renderRow = (row: TreeRow) => {
@@ -909,8 +910,10 @@ export function BookmarkTree({
             onClick={() => {
               setSelectionMode(false);
               setSelected(new Set());
-              // The bar goes away with its buttons; the Select toggle is where the mode started.
-              requestAnimationFrame(() => selectToggle.current?.querySelector('button')?.focus());
+              // The bar goes away with its buttons: back to the Select toggle, or to the row a ctrl-click started from.
+              if (selectionMode)
+                requestAnimationFrame(() => selectToggle.current?.querySelector('button')?.focus());
+              else focusRow(tabFocus);
             }}
           >
             <X />
@@ -1008,20 +1011,25 @@ export function BookmarkTree({
             </div>
             {menuIds.length > 1 ? (
               <>
-                <MenuAction
-                  icon={<ExternalLink />}
-                  label={t('Open {0} in tabs', [
-                    menuIds.filter((id) => index.bookmarkById.has(id)).length,
-                  ])}
-                  tone="primary"
-                  onClick={() => {
-                    setMenu(undefined);
-                    for (const id of menuIds) {
-                      const b = index.bookmarkById.get(id);
-                      if (b) void browser.tabs.create({ url: b.url, active: false });
+                {/* Only bookmarks open; a folders-only selection has nothing to open. */}
+                {menuBookmarks > 0 ? (
+                  <MenuAction
+                    icon={<ExternalLink />}
+                    label={
+                      menuBookmarks === 1
+                        ? t('Open 1 bookmark')
+                        : t('Open {0} bookmarks', [menuBookmarks])
                     }
-                  }}
-                />
+                    tone="primary"
+                    onClick={() => {
+                      setMenu(undefined);
+                      for (const id of menuIds) {
+                        const b = index.bookmarkById.get(id);
+                        if (b) void browser.tabs.create({ url: b.url, active: false });
+                      }
+                    }}
+                  />
+                ) : null}
                 <FolderPicker
                   index={index}
                   exclude={menuIds.flatMap((id) => [...descendants(index, id)])}
@@ -1039,7 +1047,7 @@ export function BookmarkTree({
                 />
                 <MenuAction
                   icon={<Trash2 />}
-                  label={t('Delete {0}', [menuIds.length])}
+                  label={t('Delete')}
                   tone="destructive"
                   onClick={() => {
                     setMenu(undefined);
@@ -1091,9 +1099,7 @@ export function BookmarkTree({
                 {index.bookmarks.some((b) => b.parentId === menuRow.id) && (
                   <MenuAction
                     icon={<ExternalLink />}
-                    label={t('Open all ({0})', [
-                      index.bookmarks.filter((b) => b.parentId === menuRow.id).length,
-                    ])}
+                    label={t('Open all')}
                     tone="primary"
                     onClick={() => {
                       setMenu(undefined);

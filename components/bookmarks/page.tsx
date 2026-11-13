@@ -15,7 +15,7 @@ export function Page({
   children: ReactNode;
 }) {
   return (
-    <div className="mx-auto w-full max-w-4xl px-3 pt-3 pb-6">
+    <div className="mx-auto w-full max-w-4xl px-2 pt-3 pb-6">
       <h1 className="sr-only">{title}</h1>
       {description || actions ? (
         <div className="mb-3 flex items-start justify-between gap-3">

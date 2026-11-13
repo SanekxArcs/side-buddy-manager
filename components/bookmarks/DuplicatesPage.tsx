@@ -139,8 +139,8 @@ export function DuplicatesPage({
         title={t('Keep the oldest copy of each page?')}
         description={
           redundant === 1
-            ? t('1 newer copy will be deleted. You can undo this right after.')
-            : t('{0} newer copies will be deleted. You can undo this right after.', [redundant])
+            ? t('1 newer copy will be deleted. You can undo right after.')
+            : t('{0} newer copies will be deleted. You can undo right after.', [redundant])
         }
         confirmLabel={redundant === 1 ? t('Delete 1 copy') : t('Delete {0} copies', [redundant])}
         destructive

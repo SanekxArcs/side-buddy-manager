@@ -1,5 +1,8 @@
 # Changelog
 
+- Bookmarks: one left edge across every tool; Site check actions sit on the same line in every row.
+- Multi-selection menu reads "Open 3 bookmarks" (hidden for folders-only) and "Delete"; "Opened 1 tab"; the folder menu says "Open all"; one "You can undo right after." everywhere.
+
 - Bookmarks tree: keyboard focus stays in place after select-mode exit, bulk Move/Delete and deletes, and the select bar uses plain text buttons.
 - Site check rows always show status on the line under the link, with any hint below it; "Recheck 1 problem" and other one-item counts read right.
 - AI sort without a key shows only the key prompt, in the same callout layout as Save page.
