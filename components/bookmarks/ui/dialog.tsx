@@ -29,7 +29,9 @@ export function ConfirmDialog({
         <DialogPrimitive.Content className="fixed top-1/2 left-1/2 z-50 w-[calc(100%-32px)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-xl border border-border bg-background p-5 shadow-lg animate-in">
           <DialogPrimitive.Title className="text-sm font-semibold">{title}</DialogPrimitive.Title>
           {description ? (
-            <DialogPrimitive.Description className="mt-1.5 text-xs text-muted-foreground">{description}</DialogPrimitive.Description>
+            <DialogPrimitive.Description className="mt-1.5 text-xs text-muted-foreground">
+              {description}
+            </DialogPrimitive.Description>
           ) : (
             <DialogPrimitive.Description className="sr-only">{title}</DialogPrimitive.Description>
           )}
@@ -40,7 +42,11 @@ export function ConfirmDialog({
             <Button
               size="sm"
               variant={destructive ? 'danger' : 'primary'}
-              className={destructive ? 'border-destructive bg-destructive text-white hover:bg-destructive/90' : undefined}
+              className={
+                destructive
+                  ? 'border-destructive bg-destructive text-white hover:bg-destructive/90'
+                  : undefined
+              }
               onClick={() => {
                 onConfirm();
                 onOpenChange(false);
@@ -83,10 +89,19 @@ export function Sheet({
             className,
           )}
         >
-          <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
+          <div
+            className={cn(
+              'flex justify-between gap-4 border-b border-border px-4 py-3',
+              description ? 'items-start' : 'items-center',
+            )}
+          >
             <div className="min-w-0">
-              <DialogPrimitive.Title className="text-sm font-semibold">{title}</DialogPrimitive.Title>
-              <DialogPrimitive.Description className={cn('mt-0.5 text-xs text-muted-foreground', !description && 'sr-only')}>
+              <DialogPrimitive.Title className="text-sm font-semibold">
+                {title}
+              </DialogPrimitive.Title>
+              <DialogPrimitive.Description
+                className={cn('mt-0.5 text-xs text-muted-foreground', !description && 'sr-only')}
+              >
                 {description ?? title}
               </DialogPrimitive.Description>
             </div>
@@ -97,7 +112,7 @@ export function Sheet({
             </DialogPrimitive.Close>
           </div>
           <div className="overflow-y-auto min-h-0 flex-1">{children}</div>
-          {footer ? <div className="border-t border-border px-5 py-3">{footer}</div> : null}
+          {footer ? <div className="border-t border-border px-4 py-3">{footer}</div> : null}
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>

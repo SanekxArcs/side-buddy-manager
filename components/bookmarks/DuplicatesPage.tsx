@@ -7,8 +7,18 @@ import { Button } from '../../components/bookmarks/ui/button';
 import { ConfirmDialog } from '../../components/bookmarks/ui/dialog';
 import { Badge, EmptyState, Favicon, Segmented } from '../../components/bookmarks/ui/misc';
 import { resolveDuplicates, type DuplicateDecision } from '../../lib/bookmarks/ai';
-import { displayUrl, openUrl, type Bookmark, type BookmarkIndex } from '../../lib/bookmarks/bookmarks';
-import { findDuplicates, redundantCount, type DuplicateGroup, type DuplicateKind } from '../../lib/bookmarks/duplicates';
+import {
+  displayUrl,
+  openUrl,
+  type Bookmark,
+  type BookmarkIndex,
+} from '../../lib/bookmarks/bookmarks';
+import {
+  findDuplicates,
+  redundantCount,
+  type DuplicateGroup,
+  type DuplicateKind,
+} from '../../lib/bookmarks/duplicates';
 import { AIError, errorMessage } from '../../lib/bookmarks/gemini';
 import type { Settings } from '../../lib/bookmarks/settings';
 import { cn } from '../../lib/bookmarks/utils';
@@ -68,24 +78,30 @@ export function DuplicatesPage({
       <Page
         title={t('Duplicates')}
         description={t('Find bookmarks saved more than once and keep just one copy.')}
-        actions={
-          redundant ? (
-            <Button variant="danger" onClick={() => setConfirmAll(true)}>
-              <Trash2 /> {t('Remove duplicates ({0})', [redundant])}
-            </Button>
-          ) : null
-        }
       >
-        <div className="mb-4 space-y-2">
+        <div className="mb-3 space-y-2">
           <Segmented
+            wrap
             value={kind}
             onChange={setKind}
-            options={(Object.keys(KIND_INFO) as DuplicateKind[]).map((k) => ({
-              value: k,
-              label: `${KIND_INFO[k].label()} · ${counts[k]}`,
-            }))}
+            options={(Object.keys(KIND_INFO) as DuplicateKind[])
+              .filter((k) => k === kind || k === 'exact' || counts[k] > 0)
+              .map((k) => ({
+                value: k,
+                label: `${KIND_INFO[k].label()} · ${counts[k]}`,
+              }))}
           />
-          <p className="text-xs text-muted-foreground">{KIND_INFO[kind].description()}</p>
+          {/* The bulk action sits with the list it acts on, worded as its outcome. */}
+          <div className="flex min-h-7 items-center gap-2">
+            <p className="mr-auto min-w-0 text-xs text-muted-foreground">
+              {KIND_INFO[kind].description()}
+            </p>
+            {kind === 'exact' && redundant > 0 && (
+              <Button size="sm" className="shrink-0" onClick={() => setConfirmAll(true)}>
+                {t('Keep oldest in all')}
+              </Button>
+            )}
+          </div>
         </div>
 
         {visible.length ? (
@@ -102,11 +118,7 @@ export function DuplicatesPage({
           </div>
         ) : (
           <div className="rounded-xl border border-border">
-            <EmptyState
-              className="py-16"
-              icon={<CheckCircle2 />}
-              title={t('No duplicates here')}
-            >
+            <EmptyState className="py-16" icon={<CheckCircle2 />} title={t('No duplicates here')}>
               {kind === 'exact'
                 ? t('Every bookmark points to a unique page.')
                 : t('Nothing to review here.')}
@@ -119,9 +131,7 @@ export function DuplicatesPage({
         open={confirmAll}
         onOpenChange={setConfirmAll}
         title={t('Remove {0} duplicates?', [redundant])}
-        description={t(
-          'The oldest copy of each bookmark is kept. You can undo this right after.',
-        )}
+        description={t('The oldest copy of each bookmark is kept. You can undo this right after.')}
         confirmLabel={t('Remove duplicates')}
         destructive
         onConfirm={removeAllExact}
@@ -155,9 +165,7 @@ function GroupCard({
   const askAI = async () => {
     if (!settings.apiKey) {
       toast.error(t('Gemini API key needed'), {
-        action: onOpenSettings
-          ? { label: t('Settings'), onClick: onOpenSettings }
-          : undefined,
+        action: onOpenSettings ? { label: t('Settings'), onClick: onOpenSettings } : undefined,
       });
       return;
     }
@@ -174,15 +182,11 @@ function GroupCard({
 
   return (
     <section className="overflow-hidden rounded-xl border border-border">
-      <header className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-border bg-card px-3 py-1.5">
+      <header className="flex items-center gap-2 border-b border-border bg-card px-3 py-1.5">
         <Favicon url={group.items[0]!.url} />
-        <span
-          className="min-w-0 flex-1 basis-32 truncate font-mono text-xs text-muted-foreground"
-          title={group.label}
-        >
+        <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground" title={group.label}>
           {group.label}
         </span>
-        <Badge>{group.items.length}</Badge>
         {exact ? (
           <Button
             size="sm"
@@ -194,9 +198,16 @@ function GroupCard({
           </Button>
         ) : null}
         {group.kind !== 'site' ? (
-          <Button size="sm" variant="ghost" onClick={askAI} loading={asking}>
-            {asking ? null : <Sparkles className="text-primary" />}
-            {t('Ask AI')}
+          <Button
+            size="sm"
+            variant="ghost"
+            icon
+            onClick={askAI}
+            loading={asking}
+            aria-label={t('Ask AI which copy to keep')}
+            title={t('Ask AI which copy to keep')}
+          >
+            <Sparkles className="text-primary" />
           </Button>
         ) : null}
       </header>
@@ -242,11 +253,11 @@ function GroupCard({
             <li
               key={b.id}
               className={cn(
-                'group flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-3 py-1.5 last:border-b-0',
+                'group flex items-center gap-2 border-b border-border py-1.5 pr-1.5 pl-3 last:border-b-0',
                 remove && 'opacity-50',
               )}
             >
-              <div className="min-w-0 flex-1 basis-40">
+              <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <span className="truncate text-sm">{b.title || displayUrl(b.url)}</span>
                   {keep ? (
@@ -260,7 +271,7 @@ function GroupCard({
                   {group.kind !== 'exact' ? <> · {displayUrl(b.url)}</> : null}
                 </p>
               </div>
-              <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-0.5 text-muted-foreground">
+              <div className="flex shrink-0 items-center gap-0.5 text-muted-foreground">
                 {exact ? (
                   <Button size="sm" variant="ghost" onClick={() => keepOnly(b)}>
                     {t('Keep only this')}
@@ -276,17 +287,20 @@ function GroupCard({
                 >
                   <ExternalLink />
                 </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  icon
-                  title={t('Delete')}
-                  aria-label={t('Delete')}
-                  className="hover:text-destructive"
-                  onClick={() => removeWithUndo([b.id])}
-                >
-                  <Trash2 />
-                </Button>
+                {/* With two copies, Keep only this on the other one already deletes this one. */}
+                {!(exact && group.items.length === 2) && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    icon
+                    title={t('Delete')}
+                    aria-label={t('Delete')}
+                    className="hover:text-destructive"
+                    onClick={() => removeWithUndo([b.id])}
+                  >
+                    <Trash2 />
+                  </Button>
+                )}
               </div>
             </li>
           );

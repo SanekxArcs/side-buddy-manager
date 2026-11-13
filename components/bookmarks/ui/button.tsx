@@ -3,10 +3,14 @@ import { Loader2 } from 'lucide-react';
 import { cn } from '../../../lib/bookmarks/utils';
 
 const variants = {
-  primary: 'bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50',
-  secondary: 'border border-border bg-background text-foreground hover:bg-muted disabled:opacity-50',
+  // Disabled primary reads as off, as everywhere else in the panel: outline, muted text.
+  primary:
+    'bg-primary text-primary-foreground hover:bg-primary/90 disabled:border disabled:border-border disabled:bg-transparent disabled:text-muted-foreground',
+  secondary:
+    'border border-border bg-background text-foreground hover:bg-muted disabled:opacity-50',
   ghost: 'text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40',
-  danger: 'border border-border bg-background text-destructive hover:bg-destructive/10 disabled:opacity-50',
+  danger:
+    'border border-border bg-background text-destructive hover:bg-destructive/10 disabled:opacity-50',
 };
 
 const sizes = {
@@ -29,7 +33,17 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant = 'secondary', size = 'md', icon, loading, disabled, className, children, type = 'button', ...props },
+  {
+    variant = 'secondary',
+    size = 'md',
+    icon,
+    loading,
+    disabled,
+    className,
+    children,
+    type = 'button',
+    ...props
+  },
   ref,
 ) {
   return (

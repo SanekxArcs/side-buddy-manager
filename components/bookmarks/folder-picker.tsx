@@ -57,11 +57,9 @@ export function FolderPicker({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         {trigger ?? (
-          <Button className={className ?? 'w-full min-w-0 justify-start'}>
+          <Button className={className ?? 'w-full min-w-0 justify-start font-normal'}>
             <Folder />
-            <span className="truncate">
-              {triggerLabel ?? parent?.path ?? t(placeholder)}
-            </span>
+            <span className="truncate">{triggerLabel ?? parent?.path ?? t(placeholder)}</span>
           </Button>
         )}
       </PopoverTrigger>

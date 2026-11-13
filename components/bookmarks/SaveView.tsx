@@ -43,11 +43,17 @@ export function SaveView({ index, settings, onOpenSettings }: Props) {
   }, [tab?.title]);
 
   const url = tab?.url;
-  const saved = useMemo(() => (url ? index.bookmarks.filter((b) => b.url === url) : []), [index, url]);
+  const saved = useMemo(
+    () => (url ? index.bookmarks.filter((b) => b.url === url) : []),
+    [index, url],
+  );
 
   // The folder that already holds this site wins; otherwise the folder used most recently,
   // like the browser's own star dialog.
-  const matched = useMemo(() => (url && isBookmarkable(url) ? localDestination(index, url) : undefined), [index, url]);
+  const matched = useMemo(
+    () => (url && isBookmarkable(url) ? localDestination(index, url) : undefined),
+    [index, url],
+  );
   const fallback = useMemo<Target>(() => {
     if (saved[0]) return { type: 'existing', folderId: saved[0].parentId };
     if (matched) return matched;
@@ -56,12 +62,17 @@ export function SaveView({ index, settings, onOpenSettings }: Props) {
       null,
     );
     const folder = latest && index.folderById.get(latest.parentId);
-    return { type: 'existing', folderId: folder && !folder.locked ? folder.id : defaultRoot(index, settings.newFolderRoot).id };
+    return {
+      type: 'existing',
+      folderId:
+        folder && !folder.locked ? folder.id : defaultRoot(index, settings.newFolderRoot).id,
+    };
   }, [index, saved, matched, settings.newFolderRoot]);
 
   const current = target ?? fallback;
   // A new folder may have been created by now (e.g. after saving); drop stale ids.
-  const currentValid = current.type === 'new' || index.folderById.has(current.folderId) ? current : fallback;
+  const currentValid =
+    current.type === 'new' || index.folderById.has(current.folderId) ? current : fallback;
 
   if (tab === undefined) {
     return (
@@ -73,14 +84,20 @@ export function SaveView({ index, settings, onOpenSettings }: Props) {
 
   if (!tab || !isBookmarkable(url)) {
     return (
-      <EmptyState className="h-full" icon={<MousePointerClick />} title={t('Switch to a web page first')}>
+      <EmptyState
+        className="h-full"
+        icon={<MousePointerClick />}
+        title={t('Switch to a web page first')}
+      >
         <p>
           {t(
             'Save page works on the tab you are looking at. Open any website (not a new tab or a chrome:// page) and come back here.',
           )}
         </p>
         <p className="mt-2">
-          {t('It then suggests the right folder, or shows where the page is already saved so you can move it.')}
+          {t(
+            'It then suggests the right folder, or shows where the page is already saved so you can move it.',
+          )}
         </p>
       </EmptyState>
     );
@@ -89,7 +106,10 @@ export function SaveView({ index, settings, onOpenSettings }: Props) {
   const suggest = async () => {
     setBusy('suggest');
     try {
-      const s = await suggestFolder({ settings, index, signal: nextSignal() }, { title, url, note: note.trim() });
+      const s = await suggestFolder(
+        { settings, index, signal: nextSignal() },
+        { title, url, note: note.trim() },
+      );
       setTarget(s.target);
       setReason(s.reason);
     } catch (err) {
@@ -108,16 +128,22 @@ export function SaveView({ index, settings, onOpenSettings }: Props) {
       const existing = saved[0];
       if (existing) {
         await browser.bookmarks.move(existing.id, { parentId: folderId });
-        if (title.trim() && title.trim() !== existing.title) await browser.bookmarks.update(existing.id, { title: title.trim() });
+        if (title.trim() && title.trim() !== existing.title)
+          await browser.bookmarks.update(existing.id, { title: title.trim() });
         toast.success(t('Bookmark moved'), { description: label });
       } else {
-        const created = await createBookmark({ parentId: folderId, title: title.trim() || url, url });
+        const created = await createBookmark({
+          parentId: folderId,
+          title: title.trim() || url,
+          url,
+        });
         toast.success(t('Bookmark saved'), {
           description: label,
           duration: 6000,
           action: {
             label: t('Undo'),
-            onClick: () => browser.bookmarks.remove(created.id).then(() => toast(t('Bookmark removed'))),
+            onClick: () =>
+              browser.bookmarks.remove(created.id).then(() => toast(t('Bookmark removed'))),
           },
         });
       }
@@ -130,19 +156,23 @@ export function SaveView({ index, settings, onOpenSettings }: Props) {
     }
   };
 
-  const inSavedFolder = saved.some((b) => currentValid.type === 'existing' && b.parentId === currentValid.folderId);
+  const inSavedFolder = saved.some(
+    (b) => currentValid.type === 'existing' && b.parentId === currentValid.folderId,
+  );
 
   return (
     <div className="flex h-full flex-col">
       <div className="overflow-y-auto min-h-0 flex-1 space-y-4 p-3">
-        <p className="text-[11px] leading-snug text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {saved[0]
-            ? t('This tab is already bookmarked. Pick another folder to move it there, or remove it.')
-            : t('Saves the tab you are looking at. The folder below is a suggestion: change it or create a new one, then save.')}
+            ? t(
+                'This tab is already bookmarked. Pick another folder to move it there, or remove it.',
+              )
+            : t('Saves the tab you are looking at.')}
         </p>
         <div className="flex items-start gap-3 rounded-xl border border-border bg-card p-3">
-          <div className="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-background">
-            <Favicon url={url} size={18} />
+          <div className="grid size-9 shrink-0 place-items-center">
+            <Favicon url={url} size={20} />
           </div>
           <div className="min-w-0 flex-1">
             <input
@@ -174,17 +204,30 @@ export function SaveView({ index, settings, onOpenSettings }: Props) {
               </Button>
             }
           >
-            {t('Already saved in')} <span className="font-medium text-foreground">{saved[0].path}</span>
+            {t('Already saved in')}{' '}
+            <span className="font-medium text-foreground">{saved[0].path}</span>
             {saved.length > 1 ? ` ${t('and {0} more', [saved.length - 1])}` : ''}
           </Callout>
         ) : null}
 
         <div>
-          <Label hint={currentValid.type === 'new' ? <Badge tone="accent">{t('New folder')}</Badge> : undefined}>{t('Folder')}</Label>
+          <Label
+            hint={
+              currentValid.type === 'new' ? (
+                <Badge tone="accent">{t('New folder')}</Badge>
+              ) : undefined
+            }
+          >
+            {t('Folder')}
+          </Label>
           <FolderPicker
             index={index}
             value={currentValid.type === 'existing' ? currentValid.folderId : null}
-            triggerLabel={currentValid.type === 'new' ? targetLabel(currentValid, index, settings.newFolderRoot) : undefined}
+            triggerLabel={
+              currentValid.type === 'new'
+                ? targetLabel(currentValid, index, settings.newFolderRoot)
+                : undefined
+            }
             onSelect={(next) => {
               setTarget(next);
               setReason(null);
@@ -199,7 +242,9 @@ export function SaveView({ index, settings, onOpenSettings }: Props) {
           ) : !saved[0] && matched && currentValid === matched ? (
             <p className="mt-2 flex gap-1.5 text-xs text-muted-foreground animate-in">
               <Sparkles className="mt-0.5 size-3 shrink-0 text-primary" />
-              {t('Suggested because your other links from {0} are in this folder.', [displayUrl(url).split('/')[0] ?? ''])}
+              {t('Suggested because your other links from {0} are in this folder.', [
+                displayUrl(url).split('/')[0] ?? '',
+              ])}
             </p>
           ) : null}
         </div>
@@ -223,18 +268,25 @@ export function SaveView({ index, settings, onOpenSettings }: Props) {
             icon={<KeyRound />}
             action={
               <Button size="sm" className="-my-1" onClick={onOpenSettings}>
-                {t('Set up')}
+                {t('Add Gemini key')}
               </Button>
             }
           >
-            {t('Without AI, folders are suggested from sites you already saved. Add a Gemini key for smarter suggestions.')}
+            {t(
+              'Without AI, folders are suggested from sites you already saved. Add a Gemini key for smarter suggestions.',
+            )}
           </Callout>
         )}
       </div>
 
       <div className="flex shrink-0 gap-2 border-t border-border p-3">
         {settings.apiKey ? (
-          <Button className="flex-1" onClick={suggest} loading={busy === 'suggest'} disabled={busy === 'save'}>
+          <Button
+            className="flex-1"
+            onClick={suggest}
+            loading={busy === 'suggest'}
+            disabled={busy === 'save'}
+          >
             {busy === 'suggest' ? null : <Sparkles className="text-primary" />}
             {t('Suggest folder')}
           </Button>

@@ -61,7 +61,7 @@ export function Snapshots({ page, onClose }: { page: SnapshotPage | null; onClos
           if (!open) onClose();
         }}
         title={t('Page snapshots')}
-        description={page?.title ?? t('All saved snapshots')}
+        description={page?.title}
       >
         <div className="flex flex-col gap-4 p-4">
           {page && (
@@ -118,23 +118,20 @@ export function Snapshots({ page, onClose }: { page: SnapshotPage | null; onClos
               </Button>
             </div>
           )}
-          <p className="text-xs text-muted-foreground">
-            {t(
-              'Stored on this device, separately from bookmarks and regular backups. Download copies to keep them after uninstalling the extension.',
-            )}
-          </p>
           {error && (
             <p role="alert" className="break-words text-xs text-destructive">
               {errorText(error)}
             </p>
           )}
-          <div className="flex items-center justify-between text-xs">
-            <h3 className="font-medium">{t('Saved snapshots')}</h3>
-            <span className="text-muted-foreground tabular-nums">
-              {query ? t('{0} of {1}', [visible.length, shown.length]) : shown.length} ·{' '}
-              {snapshotSize(visible.reduce((sum, item) => sum + item.size, 0))}
-            </span>
-          </div>
+          {shown.length > 0 && (
+            <div className="flex items-center justify-between text-xs">
+              <h3 className="font-medium">{t('Saved snapshots')}</h3>
+              <span className="text-muted-foreground tabular-nums">
+                {query ? t('{0} of {1}', [visible.length, shown.length]) : shown.length} ·{' '}
+                {snapshotSize(visible.reduce((sum, item) => sum + item.size, 0))}
+              </span>
+            </div>
+          )}
           {shown.length > 1 && (
             <Input
               type="search"
@@ -146,8 +143,17 @@ export function Snapshots({ page, onClose }: { page: SnapshotPage | null; onClos
             />
           )}
           {!shown.length && (
-            <p className="text-xs text-muted-foreground">{t('No snapshots yet.')}</p>
+            <p className="text-xs text-muted-foreground">
+              {page
+                ? t('No snapshots of this page yet.')
+                : t('No snapshots yet. Use Page snapshots in a bookmark’s menu to save one.')}
+            </p>
           )}
+          <p className="text-xs text-muted-foreground">
+            {t(
+              'Stored on this device, separately from bookmarks and regular backups. Download copies to keep them after uninstalling the extension.',
+            )}
+          </p>
           {shown.length > 0 && !visible.length && (
             <p className="text-xs text-muted-foreground">
               {t('No snapshots match “{0}”.', [query])}
@@ -158,8 +164,8 @@ export function Snapshots({ page, onClose }: { page: SnapshotPage | null; onClos
               <div>
                 <p className="break-words text-xs font-medium">{item.title}</p>
                 <p className="mt-1 text-[11px] text-muted-foreground">
-                  {new Date(item.createdAt).toLocaleString(readLanguage())} · {item.format.toUpperCase()} ·{' '}
-                  {snapshotSize(item.size)}
+                  {new Date(item.createdAt).toLocaleString(readLanguage())} ·{' '}
+                  {item.format.toUpperCase()} · {snapshotSize(item.size)}
                 </p>
               </div>
               <div className="flex flex-wrap gap-1">

@@ -7,7 +7,15 @@ export function Spinner({ className }: { className?: string }) {
   return <Loader2 className={cn('size-4 animate-spin text-muted-foreground', className)} />;
 }
 
-export function Badge({ children, tone = 'neutral', className }: { children: ReactNode; tone?: 'neutral' | 'accent' | 'success' | 'warning' | 'danger'; className?: string }) {
+export function Badge({
+  children,
+  tone = 'neutral',
+  className,
+}: {
+  children: ReactNode;
+  tone?: 'neutral' | 'accent' | 'success' | 'warning' | 'danger';
+  className?: string;
+}) {
   return (
     <span
       className={cn(
@@ -33,7 +41,15 @@ export function Kbd({ children }: { children: ReactNode }) {
   );
 }
 
-export function Switch({ checked, onCheckedChange, id }: { checked: boolean; onCheckedChange: (v: boolean) => void; id?: string }) {
+export function Switch({
+  checked,
+  onCheckedChange,
+  id,
+}: {
+  checked: boolean;
+  onCheckedChange: (v: boolean) => void;
+  id?: string;
+}) {
   return (
     <SwitchPrimitive.Root
       id={id}
@@ -49,10 +65,23 @@ export function Switch({ checked, onCheckedChange, id }: { checked: boolean; onC
 const faviconBase = (browser.runtime.getURL as (path: string) => string)('/_favicon/');
 
 /** Site icon from the browser's own favicon cache (no third-party requests). */
-export function Favicon({ url, size = 16, className }: { url: string; size?: number; className?: string }) {
+export function Favicon({
+  url,
+  size = 16,
+  className,
+}: {
+  url: string;
+  size?: number;
+  className?: string;
+}) {
   const [failed, setFailed] = useState(false);
   if (failed || !/^https?:/.test(url)) {
-    return <Globe className={cn('shrink-0 text-muted-foreground', className)} style={{ width: size, height: size }} />;
+    return (
+      <Globe
+        className={cn('shrink-0 text-muted-foreground', className)}
+        style={{ width: size, height: size }}
+      />
+    );
   }
   return (
     <img
@@ -67,17 +96,41 @@ export function Favicon({ url, size = 16, className }: { url: string; size?: num
   );
 }
 
-export function EmptyState({ icon, title, children, className }: { icon?: ReactNode; title: string; children?: ReactNode; className?: string }) {
+export function EmptyState({
+  icon,
+  title,
+  children,
+  className,
+}: {
+  icon?: ReactNode;
+  title: string;
+  children?: ReactNode;
+  className?: string;
+}) {
   return (
-    <div className={cn('flex flex-col items-center justify-center px-6 py-10 text-center', className)}>
+    <div
+      className={cn('flex flex-col items-center justify-center px-6 py-10 text-center', className)}
+    >
       {icon ? <div className="mb-3 text-muted-foreground [&_svg]:size-5">{icon}</div> : null}
       <p className="text-sm font-medium text-foreground">{title}</p>
-      {children ? <div className="mt-1 max-w-xs text-xs text-muted-foreground">{children}</div> : null}
+      {children ? (
+        <div className="mt-1 max-w-xs text-xs text-muted-foreground">{children}</div>
+      ) : null}
     </div>
   );
 }
 
-export function Callout({ tone = 'neutral', icon, children, action }: { tone?: 'neutral' | 'danger' | 'warning'; icon?: ReactNode; children: ReactNode; action?: ReactNode }) {
+export function Callout({
+  tone = 'neutral',
+  icon,
+  children,
+  action,
+}: {
+  tone?: 'neutral' | 'danger' | 'warning';
+  icon?: ReactNode;
+  children: ReactNode;
+  action?: ReactNode;
+}) {
   return (
     <div
       className={cn(
@@ -88,7 +141,16 @@ export function Callout({ tone = 'neutral', icon, children, action }: { tone?: '
       )}
     >
       {icon ? (
-        <span className={cn('mt-px [&_svg]:size-3.5', tone === 'danger' ? 'text-destructive' : tone === 'warning' ? 'text-warning' : 'text-muted-foreground')}>
+        <span
+          className={cn(
+            'mt-0.5 [&_svg]:size-3.5',
+            tone === 'danger'
+              ? 'text-destructive'
+              : tone === 'warning'
+                ? 'text-warning'
+                : 'text-muted-foreground',
+          )}
+        >
           {icon}
         </span>
       ) : null}
@@ -103,21 +165,31 @@ export function Segmented<T extends string>({
   onChange,
   options,
   className,
+  wrap,
 }: {
   value: T;
   onChange: (v: T) => void;
-  options: { value: T; label: string; icon?: ReactNode }[];
+  options: { value: T; label: string; icon?: ReactNode; title?: string }[];
   className?: string;
+  /** Wrap onto a second line instead of scrolling, so no option is ever cut off. */
+  wrap?: boolean;
 }) {
   return (
     <div
       role="radiogroup"
-      className={cn('inline-flex max-w-full overflow-x-auto flex-nowrap justify-start gap-0.5 rounded-lg border border-border bg-card p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', className)}
+      className={cn(
+        'inline-flex max-w-full justify-start gap-0.5 rounded-lg border border-border bg-card p-0.5',
+        wrap
+          ? 'flex-wrap'
+          : 'flex-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+        className,
+      )}
       onKeyDown={(e) => {
         if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
         e.preventDefault();
         const at = options.findIndex((o) => o.value === value);
-        const next = options[(at + (e.key === 'ArrowRight' ? 1 : options.length - 1)) % options.length]!;
+        const next =
+          options[(at + (e.key === 'ArrowRight' ? 1 : options.length - 1)) % options.length]!;
         onChange(next.value);
         e.currentTarget.querySelector<HTMLElement>(`[data-seg="${next.value}"]`)?.focus();
       }}
@@ -128,12 +200,14 @@ export function Segmented<T extends string>({
           type="button"
           role="radio"
           data-seg={o.value}
+          title={o.title}
           aria-checked={value === o.value}
           tabIndex={value === o.value ? 0 : -1}
           onClick={() => onChange(o.value)}
           className={cn(
             'inline-flex h-7 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground [&_svg]:size-3.5',
-            value === o.value && 'bg-background text-foreground shadow-[0_0_0_1px_var(--border),0_1px_2px_rgb(0_0_0/0.06)]',
+            value === o.value &&
+              'bg-background text-foreground shadow-[0_0_0_1px_var(--border),0_1px_2px_rgb(0_0_0/0.06)]',
           )}
         >
           {o.icon}

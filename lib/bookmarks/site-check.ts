@@ -110,8 +110,15 @@ export function verdictHint(url: string, report: SiteReport) {
   if (report.page.status === 'alive' && redirectsHome(url, report.page)) {
     return t('The link now redirects to the home page, so the page was probably removed or moved.');
   }
-  if (report.domain.status === 'alive') return t('The site responds but this page doesn’t, so it may have moved or been removed.');
-  return t('Neither the page nor the site responds. The site may be gone for good, or just temporarily down.');
+  if (report.page.status === 'timeout')
+    return t(
+      'The page took too long to answer. It may be slow rather than gone, so check it again later.',
+    );
+  if (report.domain.status === 'alive')
+    return t('The site responds but this page doesn’t, so it may have moved or been removed.');
+  return t(
+    'Neither the page nor the site responds. The site may be gone for good, or just temporarily down.',
+  );
 }
 
 // ── Store ─────────────────────────────────────────────────────────────────────
@@ -213,7 +220,12 @@ export async function requestFullAccess() {
   }
 }
 
-async function checkUrls(urls: string[], full: boolean, stop: AbortSignal, onDone: (url: string, report: SiteReport) => void) {
+async function checkUrls(
+  urls: string[],
+  full: boolean,
+  stop: AbortSignal,
+  onDone: (url: string, report: SiteReport) => void,
+) {
   const domains = new Map<string, Promise<CheckResult | null>>();
   const queue = [...urls];
 
@@ -227,7 +239,10 @@ async function checkUrls(urls: string[], full: boolean, stop: AbortSignal, onDon
         domains.set(root, domain);
       }
       // A link to the bare domain is its own domain check.
-      const [page, site] = await Promise.all([root === url ? domain : probe(url, full, stop), domain]);
+      const [page, site] = await Promise.all([
+        root === url ? domain : probe(url, full, stop),
+        domain,
+      ]);
       if (page && site) onDone(url, { page, domain: site, checkedAt: Date.now() });
     }
   };
@@ -235,7 +250,11 @@ async function checkUrls(urls: string[], full: boolean, stop: AbortSignal, onDon
 }
 
 /** Checks the given bookmarks (all of them, or just the ones to recheck). */
-export async function runCheck(bookmarks: Bookmark[], full: boolean, { replace }: { replace: boolean }) {
+export async function runCheck(
+  bookmarks: Bookmark[],
+  full: boolean,
+  { replace }: { replace: boolean },
+) {
   if (state.running) return;
   await load();
   const urls = [...new Set(bookmarks.map((b) => b.url).filter(isCheckable))];
@@ -258,7 +277,11 @@ export async function runCheck(bookmarks: Bookmark[], full: boolean, { replace }
   emitTimer = undefined;
   const stopped = runController.signal.aborted;
   runController = null;
-  emit({ running: false, finishedAt: stopped ? state.finishedAt : Date.now(), results: new Map(state.results) });
+  emit({
+    running: false,
+    finishedAt: stopped ? state.finishedAt : Date.now(),
+    results: new Map(state.results),
+  });
   await persist();
   return { stopped };
 }

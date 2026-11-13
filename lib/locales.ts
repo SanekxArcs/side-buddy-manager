@@ -1736,6 +1736,20 @@ Removing a category leaves its habits as they are.|Видалення катег
 Any time|Будь-коли|Dowolna pora
 Layout: {0}. Switch to {1}|Вигляд: {0}. Перемкнути на {1}|Układ: {0}. Przełącz na {1}
 Habit view options|Параметри вигляду звичок|Opcje widoku nawyków
+{0} bookmarks, including subfolders. You review every move before it is applied.|{0} закладок, разом із підтеками. Кожне переміщення ви переглядаєте перед застосуванням.|{0} zakładek, łącznie z podfolderami. Każde przeniesienie przeglądasz przed zastosowaniem.
+Add Gemini key|Додати ключ Gemini|Dodaj klucz Gemini
+AI sort needs a Gemini key.|Для сортування ШІ потрібен ключ Gemini.|Sortowanie AI wymaga klucza Gemini.
+Keep oldest in all|Залишити найстаріші скрізь|Zachowaj najstarsze wszędzie
+Ask AI which copy to keep|Запитати ШІ, яку копію залишити|Zapytaj AI, którą kopię zachować
+Saves the tab you are looking at.|Зберігає вкладку, яку ви переглядаєте.|Zapisuje kartę, którą oglądasz.
+Select all|Вибрати все|Zaznacz wszystko
+Checked {0}|Перевірено {0}|Sprawdzono {0}
+Check new links|Перевірити нові посилання|Sprawdź nowe linki
+Check all links|Перевірити всі посилання|Sprawdź wszystkie linki
+No snapshots of this page yet.|Знімків цієї сторінки ще немає.|Brak migawek tej strony.
+No snapshots yet. Use Page snapshots in a bookmark’s menu to save one.|Знімків ще немає. Скористайтеся пунктом «Знімки сторінок» в меню закладки, щоб зберегти знімок.|Brak migawek. Użyj „Migawki stron” w menu zakładki, aby ją zapisać.
+The page took too long to answer. It may be slow rather than gone, so check it again later.|Сторінка надто довго не відповідала. Можливо, вона повільна, а не зникла, тож перевірте її пізніше.|Strona zbyt długo nie odpowiadała. Może być wolna, a nie usunięta, więc sprawdź ją później.
+{0} h ago|{0} год тому|{0} godz. temu
 Drag a tile onto another to swap them. Hover a tile to unpin or resize it.|Перетягніть плитку на іншу, щоб поміняти їх місцями. Наведіть на плитку, щоб відкріпити її або змінити розмір.|Przeciągnij kafelek na inny, aby zamienić je miejscami. Najedź na kafelek, aby go odpiąć lub zmienić rozmiar.
 Type an emoji|Введіть емодзі|Wpisz emoji
 Drag tiles to any cell. Right-click a tile to change its size or icon.|Перетягуйте плитки в будь-яку клітинку. Клацніть плитку правою кнопкою, щоб змінити її розмір або значок.|Przeciągaj kafelki do dowolnej komórki. Kliknij kafelek prawym przyciskiem, aby zmienić jego rozmiar lub ikonę.

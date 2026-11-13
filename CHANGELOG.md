@@ -1,5 +1,11 @@
 # Changelog
 
+- Bookmarks view, council round 1: the tools now share one page layout. The title lives in the tool switcher, a short description sits on top, and the "How it works" notes fold into a quiet disclosure.
+- Bookmark tree: while selecting, rows show only checkboxes. The filter count covers bookmarks only. Menus are grouped as open, edit and delete, and "Collapse all / Expand all" lives in the folder menu. The Save button in the edit sheet turns on only after you change something.
+- Site check: one "Check again" menu (recheck problems, check new links, check all links), "Checked 5 min ago" with the exact time on hover, and empty filters hidden. Delete works on the selected rows. Timed-out pages say they may just be slow.
+- Duplicates: rows fit on one line. "Keep oldest in all" sits next to the exact-match list, and Ask AI is an icon.
+- Filing history and Snapshots: relative times, an "Undone" badge, the explainer shown only while the list is empty, and clearer empty text. Save page: a shorter intro, and the AI hint says "Add Gemini key".
+
 - Saved-address editor: a Save with nothing to save now looks off (outline, muted text), the same as the disabled Move button in select mode. It turns mint once the address changes.
 
 - Item menu: rows that scroll under the title fade out instead of being cut off, the same as at the footer.

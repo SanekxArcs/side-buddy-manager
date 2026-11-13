@@ -37,7 +37,9 @@ export default function BookmarkManager({ onOpenSettings }: Props) {
           <FolderTree className="mx-auto size-6 text-muted-foreground" />
           <p className="text-sm font-medium">{t('Your Chrome bookmarks, here')}</p>
           <p className="text-muted-foreground">
-            {t('Browse and reorganize bookmarks as a tree, file new ones automatically and find dead or duplicate links. Changes sync with Chrome.')}
+            {t(
+              'Browse and reorganize bookmarks as a tree, file new ones automatically and find dead or duplicate links. Changes sync with Chrome.',
+            )}
           </p>
           <Button size="sm" onClick={() => void bookmarks.toggle()}>
             {t('Enable bookmarks')}
@@ -101,7 +103,8 @@ function Content({ onOpenSettings }: { onOpenSettings: (section: 'Bookmarks' | '
             if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
             e.preventDefault();
             const at = VIEWS.findIndex((v) => v.id === view);
-            const next = VIEWS[(at + (e.key === 'ArrowRight' ? 1 : VIEWS.length - 1)) % VIEWS.length]!;
+            const next =
+              VIEWS[(at + (e.key === 'ArrowRight' ? 1 : VIEWS.length - 1)) % VIEWS.length]!;
             setView(next.id);
             e.currentTarget.querySelector<HTMLElement>(`[data-view="${next.id}"]`)?.focus();
           }}
@@ -159,7 +162,13 @@ function Content({ onOpenSettings }: { onOpenSettings: (section: 'Bookmarks' | '
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.16, ease: [0.2, 0, 0, 1] }}
           >
-            {view === 'save' && <SaveView index={index} settings={settings} onOpenSettings={() => onOpenSettings('AI')} />}
+            {view === 'save' && (
+              <SaveView
+                index={index}
+                settings={settings}
+                onOpenSettings={() => onOpenSettings('AI')}
+              />
+            )}
             {view === 'duplicates' && (
               <div className="min-h-0 flex-1 overflow-y-auto">
                 <DuplicatesPage
@@ -170,13 +179,20 @@ function Content({ onOpenSettings }: { onOpenSettings: (section: 'Bookmarks' | '
               </div>
             )}
             {view === 'check' && <SiteCheckPage index={index} />}
-            {view === 'history' && <FilingHistory settings={settings} onOpenSettings={() => onOpenSettings('Bookmarks')} />}
+            {view === 'history' && (
+              <FilingHistory
+                settings={settings}
+                onOpenSettings={() => onOpenSettings('Bookmarks')}
+              />
+            )}
           </m.div>
         )}
       </div>
-      <p className="shrink-0 border-t px-3 py-1 text-[10px] text-muted-foreground tabular-nums">
-        {t('{0} bookmarks · {1} folders', [index.bookmarks.length, index.folders.length])}
-      </p>
+      {view === 'tree' && (
+        <p className="shrink-0 border-t px-3 py-1 text-[10px] text-muted-foreground tabular-nums">
+          {t('{0} bookmarks · {1} folders', [index.bookmarks.length, index.folders.length])}
+        </p>
+      )}
     </>
   );
 }

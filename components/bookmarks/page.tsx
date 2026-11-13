@@ -1,27 +1,55 @@
 import type { ReactNode } from 'react';
+import { ChevronRight } from 'lucide-react';
 
-export function Page({ title, description, actions, children }: { title: string; description?: ReactNode; actions?: ReactNode; children: ReactNode }) {
+/** A bookmark tool page. The tool switcher above already names it, so the title is for screen readers. */
+export function Page({
+  title,
+  description,
+  actions,
+  children,
+}: {
+  title: string;
+  description?: ReactNode;
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <div className="mx-auto w-full max-w-4xl px-3 pt-3 pb-6">
-      <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h1 className="text-sm font-semibold tracking-tight">{title}</h1>
-          {description ? <p className="mt-1 text-xs text-muted-foreground">{description}</p> : null}
+      <h1 className="sr-only">{title}</h1>
+      {description || actions ? (
+        <div className="mb-3 flex items-start justify-between gap-3">
+          {description ? (
+            <p className="min-w-0 text-xs text-muted-foreground">{description}</p>
+          ) : null}
+          {actions}
         </div>
-        {actions}
-      </div>
+      ) : null}
       {children}
     </div>
   );
 }
 
 /** "How does this work" panel with concrete examples, folded so it never pushes results away. */
-export function Explainer({ title, examples, children }: { title: string; examples: { label: ReactNode; text: ReactNode }[]; children?: ReactNode }) {
+export function Explainer({
+  title,
+  examples,
+  children,
+}: {
+  title: string;
+  examples: { label: ReactNode; text: ReactNode }[];
+  children?: ReactNode;
+}) {
   return (
-    <details className="settings-more group mb-3 rounded-lg border border-border bg-card px-3 py-2 text-xs text-muted-foreground">
-      <summary className="cursor-pointer font-medium text-foreground transition-colors">{title}</summary>
-      {children ? <div className="pt-2 leading-relaxed">{children}</div> : null}
-      <ul className="mt-2 space-y-1.5">
+    <details className="group text-xs text-muted-foreground">
+      <summary className="flex h-7 w-fit cursor-pointer list-none items-center gap-1.5 rounded-md font-medium transition-colors hover:text-foreground [&::-webkit-details-marker]:hidden">
+        <ChevronRight
+          aria-hidden="true"
+          className="size-3.5 transition-transform duration-150 group-open:rotate-90"
+        />
+        {title}
+      </summary>
+      {children ? <div className="pt-1 pl-5 leading-relaxed">{children}</div> : null}
+      <ul className="mt-2 space-y-1.5 pl-5">
         {examples.map((e, i) => (
           <li key={i} className="flex flex-wrap gap-x-2 gap-y-0.5 leading-snug">
             <span className="shrink-0 font-medium text-foreground">{e.label}</span>

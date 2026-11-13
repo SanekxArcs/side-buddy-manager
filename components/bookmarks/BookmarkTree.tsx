@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   AppWindow,
-  Archive,
   Camera,
   ArrowDownAZ,
   ArrowUpRight,
@@ -13,7 +12,6 @@ import {
   ClipboardCopy,
   ExternalLink,
   FolderInput,
-  FolderOpen,
   FolderPlus,
   MoreHorizontal,
   Pencil,
@@ -126,7 +124,7 @@ function Highlighted({ text, query }: { text: string; query: string }) {
   return (
     <>
       {text.slice(0, at)}
-      <mark className="rounded-sm bg-primary/20 px-0.5 text-foreground">
+      <mark className="rounded-[2px] bg-primary/20 text-foreground">
         {text.slice(at, at + query.length)}
       </mark>
       {text.slice(at + query.length)}
@@ -180,6 +178,20 @@ export function BookmarkTree({
       /* storage is a convenience */
     }
   }, [expanded]);
+
+  // An existing item saves only once something changed; a new one once it has a name.
+  const [editorDirty, setEditorDirty] = useState(false);
+  useEffect(() => {
+    if (!editor) setEditorDirty(false);
+  }, [editor]);
+  const changeEditor = (next: Editor) => {
+    setEditor(next);
+    setEditorDirty(true);
+  };
+  const editorReady =
+    !!editor?.title.trim() &&
+    (editor.url === undefined || !!editor.url.trim()) &&
+    (!editor.id || editorDirty);
 
   const rows = useMemo(
     () =>
@@ -522,7 +534,9 @@ export function BookmarkTree({
             e.preventDefault();
             setFocus(row.id);
             if (folder) setLastFolder(row.id);
-            setMenu({ id: row.id, x: e.clientX, y: e.clientY, element: e.currentTarget });
+            // Under the row, at the pointer: the row it belongs to stays readable.
+            const box = e.currentTarget.getBoundingClientRect();
+            setMenu({ id: row.id, x: e.clientX, y: box.bottom, element: e.currentTarget });
           }}
           onAuxClick={(e) => {
             if (e.button === 1 && row.url) {
@@ -592,9 +606,7 @@ export function BookmarkTree({
               />
             </button>
           ) : (
-            !(selectionMode || selected.size > 0) && (
-              <span aria-hidden="true" className="-ml-0.5 w-5 shrink-0" />
-            )
+            <span aria-hidden="true" className="-ml-0.5 w-5 shrink-0" />
           )}
           <button
             type="button"
@@ -614,7 +626,7 @@ export function BookmarkTree({
               <span className="flex h-4 min-w-4 shrink-0 items-center justify-center">
                 <FolderGlyph
                   color="var(--primary)"
-                  count={row.total}
+                  count={query ? 0 : row.total}
                   title={t('{0} bookmarks', [row.total])}
                 />
               </span>
@@ -633,85 +645,87 @@ export function BookmarkTree({
               <Highlighted text={row.title || row.url || ''} query={query} />
             </span>
           </button>
-          <span
-            data-row-actions
-            className={cn(
-              'row-actions flex shrink-0 items-center',
-              menu?.id === row.id && 'row-actions-open',
-            )}
-          >
-            {row.url && /^https?:\/\//i.test(row.url) && (
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                tabIndex={-1}
-                aria-label={t('Snapshots for {0}', [row.title])}
-                title={t('Page snapshots')}
-                onClick={() => setSnapshotPage({ id: row.id, title: row.title, url: row.url! })}
-              >
-                <Camera />
-              </Button>
-            )}
-            {(writable || (folder && canAddInto(row.id))) && (
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                tabIndex={-1}
-                disabled={busy}
-                aria-label={t('AI sort {0}', [row.title])}
-                title={t('AI sort')}
-                onClick={() => askSort(row.id)}
-              >
-                <Sparkles />
-              </Button>
-            )}
-            {folder && canAddInto(row.id) && (
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                tabIndex={-1}
-                className="text-muted-foreground hover:text-primary"
-                aria-label={t('Save current page to {0}', [row.title])}
-                title={t('Save current page here')}
-                onClick={() => void saveCurrentHere(row.id)}
-              >
-                <BookmarkPlus className="size-3.5" />
-              </Button>
-            )}
-            {row.url && (
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                tabIndex={-1}
-                className="text-muted-foreground hover:text-primary"
-                aria-label={t('Open {0} in a new tab', [row.title])}
-                title={t('Open in a background tab')}
-                onClick={() => void open(row.url!, 'background')}
-              >
-                <ArrowUpRight className="size-3.5" />
-              </Button>
-            )}
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              tabIndex={-1}
-              className="text-muted-foreground hover:text-foreground"
-              aria-label={t('Menu for {0}', [row.title])}
-              title={t('Menu for {0}', [row.title])}
-              onClick={(e) =>
-                setMenu(
-                  menu?.id === row.id
-                    ? undefined
-                    : {
-                        id: row.id,
-                        element: e.currentTarget.closest('.tree-row') as HTMLElement,
-                      },
-                )
-              }
+          {!(selectionMode || selected.size > 0) && (
+            <span
+              data-row-actions
+              className={cn(
+                'row-actions flex shrink-0 items-center',
+                menu?.id === row.id && 'row-actions-open',
+              )}
             >
-              <MoreHorizontal className="size-3.5" />
-            </Button>
-          </span>
+              {row.url && /^https?:\/\//i.test(row.url) && (
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  tabIndex={-1}
+                  aria-label={t('Snapshots for {0}', [row.title])}
+                  title={t('Page snapshots')}
+                  onClick={() => setSnapshotPage({ id: row.id, title: row.title, url: row.url! })}
+                >
+                  <Camera />
+                </Button>
+              )}
+              {(writable || (folder && canAddInto(row.id))) && (
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  tabIndex={-1}
+                  disabled={busy}
+                  aria-label={t('AI sort {0}', [row.title])}
+                  title={t('AI sort')}
+                  onClick={() => askSort(row.id)}
+                >
+                  <Sparkles />
+                </Button>
+              )}
+              {folder && canAddInto(row.id) && (
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  tabIndex={-1}
+                  className="text-muted-foreground hover:text-primary"
+                  aria-label={t('Save current page to {0}', [row.title])}
+                  title={t('Save current page here')}
+                  onClick={() => void saveCurrentHere(row.id)}
+                >
+                  <BookmarkPlus className="size-3.5" />
+                </Button>
+              )}
+              {row.url && (
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  tabIndex={-1}
+                  className="text-muted-foreground hover:text-primary"
+                  aria-label={t('Open {0} in a new tab', [row.title])}
+                  title={t('Open in a background tab')}
+                  onClick={() => void open(row.url!, 'background')}
+                >
+                  <ArrowUpRight className="size-3.5" />
+                </Button>
+              )}
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                tabIndex={-1}
+                className="text-muted-foreground hover:text-foreground"
+                aria-label={t('Menu for {0}', [row.title])}
+                title={t('Menu for {0}', [row.title])}
+                onClick={(e) =>
+                  setMenu(
+                    menu?.id === row.id
+                      ? undefined
+                      : {
+                          id: row.id,
+                          element: e.currentTarget.closest('.tree-row') as HTMLElement,
+                        },
+                  )
+                }
+              >
+                <MoreHorizontal className="size-3.5" />
+              </Button>
+            </span>
+          )}
         </div>
       </div>
     );
@@ -787,24 +801,17 @@ export function BookmarkTree({
           <Sparkles className={cn('size-4', sorting && 'animate-pulse')} />
         </IconButton>
         <IconButton label={t('Page snapshots')} onClick={() => setSnapshotPage(null)}>
-          <Archive className="size-4" />
+          <Camera className="size-4" />
         </IconButton>
       </div>
       {query ? (
         <p className="flex shrink-0 items-center gap-2 px-2 pb-1.5 text-[11px] text-muted-foreground">
-          <span>{t('{0} matches', [rows.filter((r) => r.kind !== 'empty').length])}</span>
-          <button
-            type="button"
-            className="underline underline-offset-2 hover:text-foreground"
-            onClick={() => setQuery('')}
-          >
-            {t('Clear filter')}
-          </button>
+          <span>{t('{0} matches', [rows.filter((r) => r.url).length])}</span>
         </p>
       ) : null}
       {(selectionMode || selectedIds.length > 0) && (
         <div className="flex shrink-0 flex-wrap items-center gap-1 px-2 pb-1.5 text-[11px]">
-          <span className="mr-auto text-muted-foreground">
+          <span className="mr-auto text-xs text-muted-foreground">
             {t('{0} selected', [selectedIds.length])}
           </span>
           {selectionMode && (
@@ -843,7 +850,7 @@ export function BookmarkTree({
               <Button
                 size="xs"
                 variant="ghost"
-                className="hover:text-destructive"
+                className="text-destructive hover:text-destructive"
                 disabled={busy}
                 onClick={() => setConfirmDelete(selectedIds)}
               >
@@ -995,20 +1002,6 @@ export function BookmarkTree({
             ) : menuRow.url ? (
               <>
                 <MenuAction
-                  icon={<Camera />}
-                  label={t('Page snapshots')}
-                  onClick={() => {
-                    setSnapshotPage({ id: menuRow.id, title: menuRow.title, url: menuRow.url! });
-                    setMenu(undefined);
-                  }}
-                />
-                <MenuAction
-                  icon={<Sparkles />}
-                  label={t('AI sort this bookmark')}
-                  disabled={busy || !isWritable(index, menuRow.id)}
-                  onClick={() => askSort(menuRow.id)}
-                />
-                <MenuAction
                   icon={<ExternalLink />}
                   label={openTabs.has(menuRow.url) ? t('Switch to tab') : t('Open')}
                   tone="primary"
@@ -1047,18 +1040,19 @@ export function BookmarkTree({
               </>
             ) : (
               <>
-                <MenuAction
-                  icon={<ExternalLink />}
-                  label={t('Open all ({0})', [
-                    index.bookmarks.filter((b) => b.parentId === menuRow.id).length,
-                  ])}
-                  tone="primary"
-                  disabled={!index.bookmarks.some((b) => b.parentId === menuRow.id)}
-                  onClick={() => {
-                    setMenu(undefined);
-                    void openAll(menuRow.id);
-                  }}
-                />
+                {index.bookmarks.some((b) => b.parentId === menuRow.id) && (
+                  <MenuAction
+                    icon={<ExternalLink />}
+                    label={t('Open all ({0})', [
+                      index.bookmarks.filter((b) => b.parentId === menuRow.id).length,
+                    ])}
+                    tone="primary"
+                    onClick={() => {
+                      setMenu(undefined);
+                      void openAll(menuRow.id);
+                    }}
+                  />
+                )}
                 {canAddInto(menuRow.id) ? (
                   <>
                     <MenuAction
@@ -1093,38 +1087,32 @@ export function BookmarkTree({
                       disabled={busy}
                       onClick={() => askSort(menuRow.id)}
                     />
-                    <MenuAction
-                      icon={<FolderOpen />}
-                      label={expanded.has(menuRow.id) ? t('Collapse') : t('Expand')}
-                      onClick={() => {
-                        setMenu(undefined);
-                        toggle(menuRow.id);
-                      }}
-                    />
                   </>
                 ) : null}
               </>
             )}
-            <div className="mt-1 space-y-0.5 border-t border-border/60 pt-1">
-              <MenuAction
-                icon={<ChevronsDownUp />}
-                label={t('Collapse all folders')}
-                onClick={() => {
-                  setMenu(undefined);
-                  setQuery('');
-                  setExpanded(new Set());
-                }}
-              />
-              <MenuAction
-                icon={<ChevronsUpDown />}
-                label={t('Expand all folders')}
-                onClick={() => {
-                  setMenu(undefined);
-                  setQuery('');
-                  setExpanded(new Set(index.folders.map((folder) => folder.id)));
-                }}
-              />
-            </div>
+            {menuIds.length === 1 && !menuRow.url && (
+              <div className="mt-1 space-y-0.5 border-t border-border/60 pt-1">
+                <MenuAction
+                  icon={<ChevronsDownUp />}
+                  label={t('Collapse all folders')}
+                  onClick={() => {
+                    setMenu(undefined);
+                    setQuery('');
+                    setExpanded(new Set());
+                  }}
+                />
+                <MenuAction
+                  icon={<ChevronsUpDown />}
+                  label={t('Expand all folders')}
+                  onClick={() => {
+                    setMenu(undefined);
+                    setQuery('');
+                    setExpanded(new Set(index.folders.map((folder) => folder.id)));
+                  }}
+                />
+              </div>
+            )}
             {menuIds.length === 1 && isWritable(index, menuRow.id) && (
               <div className="mt-1 space-y-0.5 border-t border-border/60 pt-1">
                 <MenuAction
@@ -1149,9 +1137,31 @@ export function BookmarkTree({
                   }}
                   trigger={<MenuAction icon={<FolderInput />} label={t('Move to…')} />}
                 />
+                {menuRow.url && (
+                  <>
+                    <MenuAction
+                      icon={<Camera />}
+                      label={t('Page snapshots')}
+                      onClick={() => {
+                        setSnapshotPage({
+                          id: menuRow.id,
+                          title: menuRow.title,
+                          url: menuRow.url!,
+                        });
+                        setMenu(undefined);
+                      }}
+                    />
+                    <MenuAction
+                      icon={<Sparkles />}
+                      label={t('AI sort this bookmark')}
+                      disabled={busy}
+                      onClick={() => askSort(menuRow.id)}
+                    />
+                  </>
+                )}
                 <MenuAction
                   icon={<Trash2 />}
-                  label={menuRow.url ? t('Delete') : t('Delete folder')}
+                  label={t('Delete')}
                   tone="destructive"
                   onClick={() => {
                     setMenu(undefined);
@@ -1186,10 +1196,9 @@ export function BookmarkTree({
           }}
         >
           <p className="text-xs text-muted-foreground">
-            {t(
-              '{0} bookmarks, including subfolders. Review suggested destinations before applying.',
-              [bookmarksInScope(index, sortScope?.ids).length],
-            )}
+            {t('{0} bookmarks, including subfolders. You review every move before it is applied.', [
+              bookmarksInScope(index, sortScope?.ids).length,
+            ])}
           </p>
           {!settings.apiKey && (
             <Callout
@@ -1205,12 +1214,12 @@ export function BookmarkTree({
                       onOpenSettings();
                     }}
                   >
-                    {t('Open settings')}
+                    {t('Add Gemini key')}
                   </Button>
                 ) : undefined
               }
             >
-              {t('Add a Gemini API key in Settings → AI to sort with AI.')}
+              {t('AI sort needs a Gemini key.')}
             </Callout>
           )}
           <label className="flex flex-col gap-2 text-xs">
@@ -1266,9 +1275,10 @@ export function BookmarkTree({
       >
         {editor && (
           <form
-            className="space-y-3 p-3"
+            className="space-y-3 p-4"
             onSubmit={(e) => {
               e.preventDefault();
+              if (!editorReady) return;
               void perform(
                 () => saveNode(editor),
                 editor.id
@@ -1285,7 +1295,7 @@ export function BookmarkTree({
                 aria-label={t('Bookmark name')}
                 autoFocus
                 value={editor.title}
-                onChange={(e) => setEditor({ ...editor, title: e.target.value })}
+                onChange={(e) => changeEditor({ ...editor, title: e.target.value })}
                 required
                 maxLength={500}
               />
@@ -1296,7 +1306,7 @@ export function BookmarkTree({
                 <FieldInput
                   aria-label={t('Bookmark URL')}
                   value={editor.url}
-                  onChange={(e) => setEditor({ ...editor, url: e.target.value })}
+                  onChange={(e) => changeEditor({ ...editor, url: e.target.value })}
                   required
                 />
               </label>
@@ -1309,11 +1319,17 @@ export function BookmarkTree({
                 exclude={editor.id ? [...descendants(index, editor.id)] : []}
                 onSelect={(target) => {
                   if (target.type === 'existing')
-                    setEditor({ ...editor, parentId: target.folderId });
+                    changeEditor({ ...editor, parentId: target.folderId });
                 }}
               />
             </div>
-            <SheetButton type="submit" variant="primary" loading={busy} className="w-full">
+            <SheetButton
+              type="submit"
+              variant="primary"
+              loading={busy}
+              disabled={!editorReady}
+              className="w-full"
+            >
               {t('Save')}
             </SheetButton>
           </form>

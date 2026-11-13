@@ -1,6 +1,21 @@
 import { readLanguage, t } from '../../lib/i18n';
 import { useEffect, useMemo, useState } from 'react';
-import { Activity, CheckCircle2, ExternalLink, House, Info, RotateCw, ShieldCheck, Square, Trash2, Undo2, X } from 'lucide-react';
+import {
+  Activity,
+  CheckCircle2,
+  ChevronDown,
+  ExternalLink,
+  House,
+  Info,
+  RotateCw,
+  ShieldCheck,
+  Square,
+  Trash2,
+  Undo2,
+  X,
+} from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import { exactTime, relativeTime } from '../../lib/bookmarks/time';
 import { closeReviewTabs, openForReview, useReviewTabs } from '../../lib/bookmarks/review-tabs';
 import { cn } from '../../lib/utils';
 import { removeWithUndo } from '../../components/bookmarks/actions';
@@ -39,13 +54,17 @@ function filterText(f: Filter): { label: string; description: string; empty: str
     case 'problems':
       return {
         label: t('Problems'),
-        description: t('Every link that failed. Check them yourself, or trust the result and delete.'),
+        description: t(
+          'Every link that failed. Check them yourself, or trust the result and delete.',
+        ),
         empty: t('Every checked link still works.'),
       };
     case 'moved':
       return {
         label: t('Page changed'),
-        description: t('The site responds, but this exact page doesn’t, or it redirects to the home page.'),
+        description: t(
+          'The site responds, but this exact page doesn’t, or it redirects to the home page.',
+        ),
         empty: t('No moved or removed pages.'),
       };
     case 'down':
@@ -63,7 +82,9 @@ function filterText(f: Filter): { label: string; description: string; empty: str
     case 'unchecked':
       return {
         label: t('Not checked'),
-        description: t('New since the last check, or not a web link (file:, javascript: and so on).'),
+        description: t(
+          'New since the last check, or not a web link (file:, javascript: and so on).',
+        ),
         empty: t('Every bookmark has been checked.'),
       };
   }
@@ -138,11 +159,10 @@ export function SiteCheckPage({ index }: { index: BookmarkIndex }) {
   useEffect(() => setSelected(new Set()), [filter]);
 
   const selectedRows = visible.filter((r) => selected.has(r.bookmark.id));
-  const deleting = selectedRows.length ? selectedRows : visible;
+  const deleting = selectedRows;
 
   const checkable = index.bookmarks.filter((b) => isCheckable(b.url));
   const hasResults = checker.results.size > 0;
-  const canDelete = filter !== 'ok' && filter !== 'unchecked' && visible.length > 0 && !checker.running;
 
   const start = async (scope: 'all' | 'problems' | 'unchecked') => {
     if (!navigator.onLine) {
@@ -164,10 +184,15 @@ export function SiteCheckPage({ index }: { index: BookmarkIndex }) {
     const targets =
       scope === 'all'
         ? checkable
-        : rows.filter((r) => (scope === 'problems' ? r.verdict === 'moved' || r.verdict === 'down' : r.verdict === 'unchecked')).map((r) => r.bookmark);
+        : rows
+            .filter((r) =>
+              scope === 'problems'
+                ? r.verdict === 'moved' || r.verdict === 'down'
+                : r.verdict === 'unchecked',
+            )
+            .map((r) => r.bookmark);
     const result = await runCheck(targets, full, { replace: scope === 'all' });
-    if (result?.stopped)
-      toast(t('Check stopped'), { description: t('Results so far are kept.') });
+    if (result?.stopped) toast(t('Check stopped'), { description: t('Results so far are kept.') });
     else if (result) toast.success(t('Check finished'));
   };
 
@@ -182,17 +207,9 @@ export function SiteCheckPage({ index }: { index: BookmarkIndex }) {
     <div className="overflow-y-auto h-full">
       <Page
         title={t('Site check')}
-        description={t('Opens every bookmark quietly in the background and tells you which links are dead, so you can clean them up.')}
-        actions={
-          canDelete ? (
-            <Button variant="danger" onClick={() => setConfirmDelete(true)}>
-              <Trash2 />{' '}
-              {selectedRows.length
-                ? t('Delete selected ({0})', [selectedRows.length])
-                : t('Delete {0} bookmarks', [visible.length])}
-            </Button>
-          ) : null
-        }
+        description={t(
+          'Opens every bookmark quietly in the background and tells you which links are dead, so you can clean them up.',
+        )}
       >
         {!checker.loaded ? null : !hasResults && !checker.running ? (
           <div className="rounded-xl border border-border">
@@ -205,19 +222,25 @@ export function SiteCheckPage({ index }: { index: BookmarkIndex }) {
               <div className="mt-3 text-left">
                 <SiteCheckExplainer />
               </div>
-              <Button variant="primary" className="mt-1" onClick={() => start('all')} disabled={!checkable.length}>
+              <Button
+                variant="primary"
+                className="mt-1"
+                onClick={() => start('all')}
+                disabled={!checkable.length}
+              >
                 {t('Check {0} links', [checkable.length])}
               </Button>
             </EmptyState>
           </div>
         ) : (
           <>
-            <SiteCheckExplainer />
             <Toolbar
               checker={checker}
               counts={counts}
               onStart={start}
-              uncheckedCheckable={rows.some((r) => r.verdict === 'unchecked' && isCheckable(r.bookmark.url))}
+              uncheckedCheckable={rows.some(
+                (r) => r.verdict === 'unchecked' && isCheckable(r.bookmark.url),
+              )}
             />
 
             {checker.basic && !checker.running ? (
@@ -240,29 +263,65 @@ export function SiteCheckPage({ index }: { index: BookmarkIndex }) {
               </div>
             ) : null}
 
-            <div className="mb-3 flex flex-wrap items-center gap-2">
-              <Segmented
-                value={filter}
-                onChange={setFilter}
-                options={FILTER_KEYS.map((f) => ({ value: f, label: `${filterText(f).label} · ${counts[f]}` }))}
-              />
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={!visible.length}
-                onClick={() =>
-                  setSelected(new Set(visible.map((r) => r.bookmark.id)))
-                }
-              >
-                {t('Select visible')}
-              </Button>
-              {selected.size > 0 && (
-                <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
-                  {t('Clear selection')}
-                </Button>
+            {/* Empty lists other than the one on screen are left out, so the filter fits. */}
+            <Segmented
+              wrap
+              className="mb-2"
+              value={filter}
+              onChange={setFilter}
+              options={FILTER_KEYS.filter(
+                (f) => f === filter || f === 'problems' || counts[f] > 0,
+              ).map((f) => ({
+                value: f,
+                label: `${filterText(f).label} · ${counts[f]}`,
+                title: filterText(f).description,
+              }))}
+            />
+            {/* One bar for the list: choose, then act on what is chosen. */}
+            <div className="mb-2 flex min-h-7 items-center gap-1">
+              {selectedRows.length ? (
+                <>
+                  <span className="mr-auto text-xs text-muted-foreground">
+                    {t('{0} selected', [selectedRows.length])}
+                  </span>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="text-destructive hover:text-destructive"
+                    disabled={checker.running}
+                    onClick={() => setConfirmDelete(true)}
+                  >
+                    <Trash2 /> {t('Delete')}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    icon
+                    aria-label={t('Clear selection')}
+                    title={t('Clear selection')}
+                    onClick={() => setSelected(new Set())}
+                  >
+                    <X />
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <p className="mr-auto min-w-0 text-xs text-muted-foreground">
+                    {filterText(filter).description}
+                  </p>
+                  {visible.length > 0 && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="-mr-2.5"
+                      onClick={() => setSelected(new Set(visible.map((r) => r.bookmark.id)))}
+                    >
+                      {t('Select all')}
+                    </Button>
+                  )}
+                </>
               )}
             </div>
-            <p className="mb-3 text-xs text-muted-foreground">{filterText(filter).description}</p>
 
             {visible.length ? (
               <div className="overflow-hidden rounded-xl border border-border">
@@ -312,6 +371,9 @@ export function SiteCheckPage({ index }: { index: BookmarkIndex }) {
                 </EmptyState>
               </div>
             )}
+            <div className="mt-4">
+              <SiteCheckExplainer />
+            </div>
           </>
         )}
       </Page>
@@ -319,18 +381,8 @@ export function SiteCheckPage({ index }: { index: BookmarkIndex }) {
       <ConfirmDialog
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
-        title={
-          selectedRows.length
-            ? t('Delete {0} selected bookmarks?', [selectedRows.length])
-            : t('Delete {0} bookmarks?', [deleting.length])
-        }
-        description={
-          selectedRows.length
-            ? t('The selected bookmarks will be deleted. You can undo this right after.')
-            : t('Everything listed under “{0}” will be deleted. You can undo this right after.', [
-                filterText(filter).label,
-              ])
-        }
+        title={t('Delete {0} selected bookmarks?', [selectedRows.length])}
+        description={t('The selected bookmarks will be deleted. You can undo this right after.')}
         confirmLabel={t('Delete')}
         destructive
         onConfirm={deleteChosen}
@@ -350,6 +402,7 @@ function Toolbar({
   onStart: (scope: 'all' | 'problems' | 'unchecked') => void;
   uncheckedCheckable: boolean;
 }) {
+  const [open, setOpen] = useState(false);
   if (checker.running) {
     const pct = checker.total ? Math.round((checker.done / checker.total) * 100) : 0;
     return (
@@ -366,41 +419,68 @@ function Toolbar({
           </Button>
         </div>
         <div className="mt-2.5 h-1 overflow-hidden rounded-full bg-muted">
-          <div className="h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${pct}%` }} />
+          <div
+            className="h-full rounded-full bg-primary transition-[width] duration-300"
+            style={{ width: `${pct}%` }}
+          />
         </div>
       </div>
     );
   }
 
+  const choose = (scope: 'all' | 'problems' | 'unchecked') => {
+    setOpen(false);
+    onStart(scope);
+  };
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-2">
-      <p className="mr-auto basis-full text-xs text-muted-foreground">
+    <div className="mb-3 flex items-center gap-2">
+      <p
+        className="mr-auto min-w-0 truncate text-xs text-muted-foreground"
+        title={checker.finishedAt ? exactTime(checker.finishedAt) : undefined}
+      >
         {checker.finishedAt
-          ? t('Last checked {0}', [new Date(checker.finishedAt).toLocaleString(readLanguage())])
+          ? t('Checked {0}', [relativeTime(checker.finishedAt)])
           : t('Last check didn’t finish.')}
       </p>
-      {uncheckedCheckable ? (
-        <Button size="sm" onClick={() => onStart('unchecked')}>
-          {t('Check new')}
-        </Button>
-      ) : null}
-      {counts.problems ? (
-        <Button
-          size="sm"
-          onClick={() => onStart('problems')}
-          title={t('Sites are sometimes down for a moment. Check failed links again.')}
-        >
-          <RotateCw /> {t('Recheck {0} problems', [counts.problems])}
-        </Button>
-      ) : null}
-      <Button size="sm" onClick={() => onStart('all')}>
-        <RotateCw /> {t('Check all again')}
-      </Button>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button size="sm">
+            <RotateCw /> {t('Check again')}
+            <ChevronDown className="-mr-0.5 text-muted-foreground" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="end" className="w-56 space-y-0.5 p-1.5">
+          {counts.problems ? (
+            <button
+              type="button"
+              className="menu-action"
+              title={t('Sites are sometimes down for a moment. Check failed links again.')}
+              onClick={() => choose('problems')}
+            >
+              <RotateCw />
+              {t('Recheck {0} problems', [counts.problems])}
+            </button>
+          ) : null}
+          {uncheckedCheckable ? (
+            <button type="button" className="menu-action" onClick={() => choose('unchecked')}>
+              <Activity />
+              {t('Check new links')}
+            </button>
+          ) : null}
+          <button type="button" className="menu-action" onClick={() => choose('all')}>
+            <RotateCw />
+            {t('Check all links')}
+          </button>
+        </PopoverContent>
+      </Popover>
     </div>
   );
 }
 
-function statusChip(result: CheckResult | undefined, url?: string): { label: string; tone: 'success' | 'danger' | 'warning' | 'neutral' } {
+function statusChip(
+  result: CheckResult | undefined,
+  url?: string,
+): { label: string; tone: 'success' | 'danger' | 'warning' | 'neutral' } {
   if (!result) return { label: t('Not checked'), tone: 'neutral' };
   switch (result.status) {
     case 'alive':
@@ -475,8 +555,11 @@ function ResultRow({
         aria-label={t('Select {0}', [b.title || displayUrl(b.url)])}
         className="mt-1"
       />
-      {(opened || dead) && (
-        <span aria-hidden="true" className={cn('absolute inset-y-1.5 left-0 w-0.5 rounded-full', opened ? 'bg-primary' : 'bg-destructive/70')} />
+      {opened && (
+        <span
+          aria-hidden="true"
+          className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-primary"
+        />
       )}
       <Favicon url={b.url} className="mt-0.5" />
       <div className="min-w-0 flex-1 basis-40">
@@ -497,10 +580,14 @@ function ResultRow({
             </span>
           </div>
         ) : (
-          <p className="mt-1 text-2xs text-muted-foreground">{t('Only http and https links can be checked.')}</p>
+          <p className="mt-1 text-2xs text-muted-foreground">
+            {t('Only http and https links can be checked.')}
+          </p>
         )}
         {dead ? (
-          <p className="mt-1 text-xs font-medium text-destructive">{t('Page and site are both unreachable — safe to delete.')}</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {t('Page and site are both unreachable — safe to delete.')}
+          </p>
         ) : problem && report ? (
           <p className="mt-1 text-xs text-muted-foreground">{verdictHint(b.url, report)}</p>
         ) : null}
@@ -569,12 +656,24 @@ function ResultRow({
           >
             <House />
             {report?.domain ? (
-              <span className={cn('absolute right-1 bottom-1 size-1.5 rounded-full ring-2 ring-background', DOT[site.tone])} />
+              <span
+                className={cn(
+                  'absolute right-1 bottom-1 size-1.5 rounded-full ring-2 ring-background',
+                  DOT[site.tone],
+                )}
+              />
             ) : null}
           </Button>
         ) : null}
         {opened ? (
-          <Button size="sm" variant="ghost" icon title={t('Close tab')} aria-label={t('Close tab')} onClick={done}>
+          <Button
+            size="sm"
+            variant="ghost"
+            icon
+            title={t('Close tab')}
+            aria-label={t('Close tab')}
+            onClick={done}
+          >
             <X />
           </Button>
         ) : null}
@@ -605,13 +704,27 @@ function SiteCheckExplainer() {
         { label: t('Alive'), text: t('example.com/docs loads normally. Nothing to do.') },
         {
           label: t('Page changed'),
-          text: t('blog.example.com/2019/post returns 404, but blog.example.com still works. The article moved or was removed; search the site for it or delete the bookmark.'),
+          text: t(
+            'blog.example.com/2019/post returns 404, but blog.example.com still works. The article moved or was removed; search the site for it or delete the bookmark.',
+          ),
         },
-        { label: t('Site down'), text: t('old-startup.io does not answer at all. The whole site is gone, so the bookmark is safe to delete.') },
-        { label: t('Not checked'), text: t('Bookmarks added after the last check, or links like javascript: and file: that cannot be opened.') },
+        {
+          label: t('Site down'),
+          text: t(
+            'old-startup.io does not answer at all. The whole site is gone, so the bookmark is safe to delete.',
+          ),
+        },
+        {
+          label: t('Not checked'),
+          text: t(
+            'Bookmarks added after the last check, or links like javascript: and file: that cannot be opened.',
+          ),
+        },
       ]}
     >
-      {t('Nothing is deleted automatically. Use “Mark as fine” to keep a link that is reported by mistake (for example a page behind a login).')}
+      {t(
+        'Nothing is deleted automatically. Use “Mark as fine” to keep a link that is reported by mistake (for example a page behind a login).',
+      )}
     </Explainer>
   );
 }
