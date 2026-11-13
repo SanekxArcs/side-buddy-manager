@@ -51,9 +51,18 @@ export const fullDate = (day: string) =>
     }).format(dayDate(day)),
   );
 /** "At the deadline", "2 h before": for reminder offsets the editor has no fixed name for. */
+const REMIND_NAMES: Record<number, () => string> = {
+  0: () => t('At the deadline'),
+  10: () => t('10 minutes before'),
+  60: () => t('1 hour before'),
+  1440: () => t('1 day before'),
+  2880: () => t('2 days before'),
+  10080: () => t('1 week before'),
+};
+/** The editor's wording for the offsets it offers, a short form for any other. */
 export const remindLabel = (minutes: number) =>
-  minutes === 0
-    ? t('At the deadline')
+  REMIND_NAMES[minutes]
+    ? REMIND_NAMES[minutes]()
     : minutes % 1440 === 0
       ? t('{0} d before', [minutes / 1440])
       : minutes % 60 === 0

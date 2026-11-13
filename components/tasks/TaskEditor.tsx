@@ -443,12 +443,10 @@ export function TaskEditor({
                       // Counted back from the deadline, so offered once there is one.
                       ...(due
                         ? [
-                            { id: '0', label: t('At the deadline') },
-                            { id: '10', label: t('10 minutes before') },
-                            { id: '60', label: t('1 hour before') },
-                            { id: '1440', label: t('1 day before') },
-                            { id: '2880', label: t('2 days before') },
-                            { id: '10080', label: t('1 week before') },
+                            ...[0, 10, 60, 1440, 2880, 10080].map((m) => ({
+                              id: String(m),
+                              label: remindLabel(m),
+                            })),
                             // A dictated offset outside the list stays choosable.
                             ...(['0', '10', '60', '1440', '2880', '10080', NONE, CUSTOM].includes(
                               remind,

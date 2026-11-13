@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.64 — 2026-11-13
+
+- **Task list:** inside *Today*, a task's chip shows just the time, because the heading already says Today. Tasks without a time have no chip. The check ring now carries the priority colour on its own, and the word *High* or *Urgent* is plain text, so it no longer blends into the date chip.
+- **Dictate a task:** a reminder reads the same as in the task editor (*1 hour before*, not *1 h before*). In Ukrainian and Polish, the footer wraps instead of pushing *Create* out of the dialog. The missing-project note uses the field corners and a lighter button.
+- **Tasks in the tabs view:** *Show more* has a full 24 px tap target.
+
 ## 0.8.63 — 2026-11-13
 
 - **Dictate a task:** while it listens, the footer spans the full dialog again, with *Done* on the field edge. *High* and *Urgent* show in their colour, like in the task list.

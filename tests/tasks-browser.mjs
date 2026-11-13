@@ -144,7 +144,7 @@ try {
   const invoice = page.locator('[data-task-id]', { hasText: 'Pay the invoice' });
   await invoice.waitFor();
   await page.getByRole('dialog').waitFor({ state: 'detached' });
-  assert.equal(await invoice.locator('[data-due]').getAttribute('data-due'), 'today');
+  assert.equal(await invoice.getAttribute('data-due'), 'today');
   assert.match(await invoice.locator('[data-task-alarm-label]').innerText(), /Every day · 07:45/);
   const invoiceTask = (
     await worker.evaluate(() => chrome.storage.local.get('sideBuddyTasks'))

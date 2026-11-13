@@ -164,7 +164,7 @@ export function TaskStrip({
                 type="button"
                 data-strip-more
                 aria-expanded={expanded}
-                className="w-full rounded-md px-1 py-1 text-left text-[10px] text-muted-foreground hover:text-foreground"
+                className="min-h-6 w-full rounded-md px-1 py-1 text-left text-[10px] text-muted-foreground hover:text-foreground"
                 onClick={() => {
                   localStorage.setItem(EXPANDED, expanded ? '0' : '1');
                   setExpanded(!expanded);

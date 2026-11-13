@@ -166,6 +166,7 @@ function TaskRow({
   now,
   icons,
   showProject,
+  inToday,
   act,
   onEdit,
 }: {
@@ -174,6 +175,8 @@ function TaskRow({
   now: number;
   icons: Record<string, string>;
   showProject: boolean;
+  /** Listed under Today, so the chip needs only the time. */
+  inToday?: boolean;
   act: (command: TaskCommand) => void;
   onEdit: () => void;
 }) {
@@ -181,6 +184,7 @@ function TaskRow({
   return (
     <li
       data-task-id={task.id}
+      data-due={state}
       className="group/task flex cursor-default items-start gap-2 rounded-lg px-2 py-1.5 hover:bg-card"
       onClick={onEdit}
     >
@@ -205,7 +209,7 @@ function TaskRow({
         </div>
         {(task.due || node || task.repeat || task.priority || task.links?.length || task.alarm) && (
           <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] text-muted-foreground">
-            {task.due && (
+            {task.due && (!inToday || task.dueTime) && (
               <span
                 data-due={state}
                 className={cn(
@@ -213,12 +217,17 @@ function TaskRow({
                   dueClass(state),
                 )}
               >
-                {dueLabel(task, now)}
+                {inToday ? task.dueTime : dueLabel(task, now)}
                 {task.remind !== undefined && !task.alarm && !task.doneAt && (
                   <Bell className="size-2.5" aria-label={t('Reminder set')} />
                 )}
               </span>
             )}
+            {inToday &&
+              !task.dueTime &&
+              task.remind !== undefined &&
+              !task.alarm &&
+              !task.doneAt && <Bell className="size-2.5" aria-label={t('Reminder set')} />}
             {task.alarm && !task.doneAt && (
               <span
                 className="inline-flex items-center gap-0.5 tabular-nums"
@@ -236,9 +245,7 @@ function TaskRow({
               </span>
             )}
             {!!task.priority && task.priority >= 3 && !task.doneAt && (
-              <span style={{ color: PRIORITY_COLOR[task.priority] }}>
-                {priorityName(task.priority)}
-              </span>
+              <span className="font-medium text-foreground">{priorityName(task.priority)}</span>
             )}
             {showProject && node && (
               <span className="inline-flex min-w-0 items-center gap-1">
@@ -574,6 +581,7 @@ export function TasksView({
                           now={now}
                           icons={icons}
                           showProject={activeFilter === ALL}
+                          inToday={group === 'today'}
                           act={act}
                           onEdit={() => setDraft({ kind: 'task', task })}
                         />

@@ -19,7 +19,7 @@ import { Button } from '../ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../ui/dialog';
 import { Input } from '../ui/input';
 import { dueLabel, remindLabel, repeatLabel } from './format';
-import { dueClass, PRIORITY_COLOR } from './TasksView';
+import { dueClass } from './TasksView';
 import type { TaskDraft } from './TaskEditor';
 
 type Phase = 'starting' | 'access' | 'listening' | 'thinking' | 'review' | 'failed';
@@ -223,7 +223,7 @@ export function VoiceTask({
     setBusy(false);
   };
   const footer =
-    'sticky -bottom-6 z-10 -mx-6 -mb-6 flex max-w-none items-center gap-2 border-t border-border bg-popover px-6 py-3';
+    'sticky -bottom-6 z-10 -mx-6 -mb-6 flex max-w-none flex-wrap items-center gap-x-2 gap-y-1.5 border-t border-border bg-popover px-6 py-3';
   const hint = (
     <div className="text-[11px] leading-relaxed text-muted-foreground">
       <p className="font-medium text-foreground">{t('How to say it')}</p>
@@ -400,7 +400,7 @@ export function VoiceTask({
                 </span>
               )}
               {!!heard.task.priority && heard.task.priority >= 3 && (
-                <span style={{ color: PRIORITY_COLOR[heard.task.priority] }}>
+                <span className="font-medium text-foreground">
                   {priorityName(heard.task.priority)}
                 </span>
               )}
@@ -418,15 +418,15 @@ export function VoiceTask({
             {heard.missingProject && project === NONE && (
               <div
                 data-voice-missing
-                className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-lg bg-warning/10 py-1.5 pr-1.5 pl-2.5 text-[11px]"
+                className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-md bg-warning/10 py-1.5 pr-1.5 pl-2.5 text-[11px]"
               >
                 <p>{t('No project “{0}” yet.', [heard.missingProject])}</p>
                 {workspaceId && (
                   <Button
                     type="button"
                     size="xs"
-                    variant="outline"
-                    className="h-6 gap-1 text-[11px]"
+                    variant="ghost"
+                    className="ml-auto h-6 gap-1 text-[11px] hover:bg-warning/15"
                     disabled={busy}
                     onClick={() => void createProject()}
                   >
