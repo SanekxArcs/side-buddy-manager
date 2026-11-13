@@ -385,7 +385,7 @@ function Preferences({
               <Button
                 size="xs"
                 variant="outline"
-                className="shrink-0"
+                className="h-7 shrink-0"
                 aria-label={t('Open Work Buddy settings')}
                 onClick={onWorkBuddy}
               >
@@ -398,7 +398,7 @@ function Preferences({
               id="tracker-delete-all"
               size="xs"
               variant="outline"
-              className="shrink-0 text-destructive"
+              className="h-7 shrink-0 text-destructive"
               disabled={busy || confirmAll}
               aria-label={t('Delete all activity…')}
               onClick={() => setConfirmAll(true)}
@@ -460,31 +460,32 @@ function Rules({ rules, act, busy }: { rules: ActivityRule[]; act: Action; busy:
         )}
       </p>
       {rules.length > 0 && (
-        <div className="divide-y rounded-lg border">
+        <ul className="divide-y rounded-lg border">
           {rules.map((r, index) =>
             deleting === r.id ? (
-              <ConfirmDelete
-                key={r.id}
-                className="rounded-none border-0 bg-destructive/5"
-                title={t('Delete “{0}”?', [r.name])}
-                action={t('Delete rule')}
-                busy={busy}
-                onCancel={() => {
-                  setDeleting(undefined);
-                  refocus(`${id}-delete-${r.id}`);
-                }}
-                onConfirm={async () => {
-                  const next = rules[index + 1] ?? rules[index - 1];
-                  await act({
-                    type: 'trackerRules',
-                    rules: rules.filter((item) => item.id !== r.id),
-                  });
-                  setDeleting(undefined);
-                  refocus(next ? `${id}-delete-${next.id}` : `${id}-name`);
-                }}
-              />
+              <li key={r.id}>
+                <ConfirmDelete
+                  className="rounded-none border-0 bg-destructive/5"
+                  title={t('Delete “{0}”?', [r.name])}
+                  action={t('Delete rule')}
+                  busy={busy}
+                  onCancel={() => {
+                    setDeleting(undefined);
+                    refocus(`${id}-delete-${r.id}`);
+                  }}
+                  onConfirm={async () => {
+                    const next = rules[index + 1] ?? rules[index - 1];
+                    await act({
+                      type: 'trackerRules',
+                      rules: rules.filter((item) => item.id !== r.id),
+                    });
+                    setDeleting(undefined);
+                    refocus(next ? `${id}-delete-${next.id}` : `${id}-name`);
+                  }}
+                />
+              </li>
             ) : (
-              <div key={r.id} className="flex min-w-0 items-center gap-2 px-2.5 py-1.5">
+              <li key={r.id} className="flex min-w-0 items-center gap-2 px-2.5 py-1.5">
                 <span className={cn('min-w-0 flex-1', !r.enabled && 'text-muted-foreground')}>
                   <span className="block truncate">{r.name}</span>
                   <span className={cn('block truncate', HINT)} title={r.pattern}>
@@ -530,10 +531,10 @@ function Rules({ rules, act, busy }: { rules: ActivityRule[]; act: Action; busy:
                     })
                   }
                 />
-              </div>
+              </li>
             ),
           )}
-        </div>
+        </ul>
       )}
       <form
         className="space-y-2"
@@ -609,7 +610,7 @@ function Rules({ rules, act, busy }: { rules: ActivityRule[]; act: Action; busy:
               : t('Matches when the address contains this text.')}
           </p>
         </div>
-        <Button type="submit" size="xs" disabled={busy || rules.length >= 200}>
+        <Button type="submit" size="xs" className="h-7" disabled={busy || rules.length >= 200}>
           {t('Add rule')}
         </Button>
       </form>
@@ -962,8 +963,7 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                   onOptions={() => setPanel('options')}
                 />
               ) : view === 'compact' ? (
-                <div
-                  role="group"
+                <ul
                   className="divide-y overflow-hidden rounded-lg border"
                   aria-label={t('Compact timeline')}
                 >
@@ -973,80 +973,85 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                     .map((group) =>
                       group.length === 1 ? (
                         // One visit has nothing to expand: it reads like a Timeline row.
-                        <article
+                        <li
                           key={group[0]!.id}
-                          className="min-w-0 space-y-0.5 py-1.5 pr-2.5 pl-[28px] text-xs"
+                          className="min-w-0 space-y-0.5 px-2.5 py-1.5 text-xs"
                         >
                           <div className="flex items-baseline justify-between gap-2">
-                            <a
-                              href={group[0]!.url}
-                              target="_blank"
-                              rel="noreferrer"
-                              title={group[0]!.url}
-                              className="min-w-0 flex-1 truncate font-medium hover:underline"
-                            >
+                            <span className="min-w-0 flex-1 truncate font-medium">
                               {group[0]!.domain}
-                            </a>
+                            </span>
                             <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
                               {formatActivity(group[0]!.end - group[0]!.start)}
                             </span>
                           </div>
-                          <p
-                            className="truncate text-[10px] text-muted-foreground tabular-nums"
-                            title={group[0]!.title}
-                          >
-                            {span(group[0]!.start, group[0]!.end)} · {group[0]!.title}
+                          {/* A domain is never a link; the page title always is. */}
+                          <p className="truncate text-[10px] text-muted-foreground tabular-nums">
+                            {span(group[0]!.start, group[0]!.end)} ·{' '}
+                            <a
+                              href={group[0]!.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              title={group[0]!.title || group[0]!.url}
+                              className="hover:text-foreground hover:underline"
+                            >
+                              {group[0]!.title || group[0]!.url}
+                            </a>
                           </p>
-                        </article>
+                        </li>
                       ) : (
-                        <details key={group[0]!.id} className="group/row min-w-0">
-                          <summary className={cn(SUMMARY, 'block px-2.5 py-1.5 text-xs')}>
-                            <span className="flex min-w-0 items-center gap-1.5">
-                              <Chevron />
-                              <span className="min-w-0 flex-1 truncate">
-                                <span className="font-medium">{group[0]!.domain}</span>
-                                <span className="text-muted-foreground">
-                                  {' '}
-                                  · {visits(group.length)}
+                        <li key={group[0]!.id}>
+                          <details className="group/row min-w-0">
+                            <summary className={cn(SUMMARY, 'block px-2.5 py-1.5 text-xs')}>
+                              {/* The chevron trails, so every Compact domain starts on the list inset. */}
+                              <span className="flex min-w-0 items-center gap-1.5">
+                                <span className="min-w-0 flex-1 truncate">
+                                  <span className="font-medium">{group[0]!.domain}</span>
+                                  <span className="text-muted-foreground">
+                                    {' '}
+                                    · {visits(group.length)}
+                                  </span>
                                 </span>
+                                <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
+                                  {formatActivity(
+                                    group.reduce((sum, r) => sum + r.end - r.start, 0),
+                                  )}
+                                </span>
+                                <Chevron />
                               </span>
-                              <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
-                                {formatActivity(group.reduce((sum, r) => sum + r.end - r.start, 0))}
+                              <span className="mt-0.5 block text-[10px] text-muted-foreground tabular-nums">
+                                {span(group[0]!.start, group.at(-1)!.end)}
                               </span>
-                            </span>
-                            <span className="mt-0.5 ml-[18px] block text-[10px] text-muted-foreground tabular-nums">
-                              {span(group[0]!.start, group.at(-1)!.end)}
-                            </span>
-                          </summary>
-                          <div className="border-t">
-                            <div className="ml-[28px] divide-y">
-                              {group.map((r) => (
-                                <article key={r.id} className="min-w-0 space-y-0.5 py-1.5 pr-2.5">
-                                  <div className="flex items-baseline justify-between gap-2">
-                                    <TitleLink url={r.url} title={r.title} />
-                                    <span className="shrink-0 text-[10px] text-muted-foreground tabular-nums">
-                                      {formatActivity(r.end - r.start)}
-                                    </span>
-                                  </div>
-                                  <TrackedURL url={r.url} />
-                                  <p className="text-[10px] text-muted-foreground tabular-nums">
-                                    {span(r.start, r.end)}
-                                  </p>
-                                </article>
-                              ))}
+                            </summary>
+                            <div className="border-t">
+                              <ul className="ml-5 divide-y">
+                                {group.map((r) => (
+                                  <li key={r.id} className="min-w-0 space-y-0.5 py-1.5 pr-2.5">
+                                    <div className="flex items-baseline justify-between gap-2">
+                                      <TitleLink url={r.url} title={r.title} />
+                                      <span className="shrink-0 text-[10px] text-muted-foreground tabular-nums">
+                                        {formatActivity(r.end - r.start)}
+                                      </span>
+                                    </div>
+                                    <p className="text-[10px] text-muted-foreground tabular-nums">
+                                      {span(r.start, r.end)}
+                                    </p>
+                                  </li>
+                                ))}
+                              </ul>
                             </div>
-                          </div>
-                        </details>
+                          </details>
+                        </li>
                       ),
                     )}
-                </div>
+                </ul>
               ) : view === 'timeline' ? (
-                <div className="divide-y overflow-hidden rounded-lg border">
+                <ul className="divide-y overflow-hidden rounded-lg border">
                   {[...rows]
                     .reverse()
                     .slice(0, limit)
                     .map((r) => (
-                      <article key={r.id} className="min-w-0 space-y-0.5 px-2.5 py-1.5">
+                      <li key={r.id} className="min-w-0 space-y-0.5 px-2.5 py-1.5">
                         <div className="flex items-baseline justify-between gap-2">
                           <a
                             href={r.url}
@@ -1067,63 +1072,65 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
                         >
                           {span(r.start, r.end)} · {place(r.workspace, r.folder)}
                         </p>
-                      </article>
+                      </li>
                     ))}
-                </div>
+                </ul>
               ) : (
-                <div className="divide-y overflow-hidden rounded-lg border">
+                <ul className="divide-y overflow-hidden rounded-lg border">
                   {groups.slice(0, limit).map((g) => (
-                    <details key={`${day}:${mode}:${g.name}`} className="group/row min-w-0">
-                      {/* The bar sits in the summary, so collapsed rows still show their share. */}
-                      <summary className={cn(SUMMARY, 'block px-2.5 pt-1.5 pb-2 text-xs')}>
-                        <span className="flex min-w-0 items-center gap-1.5">
-                          <Chevron />
+                    <li key={`${day}:${mode}:${g.name}`}>
+                      <details className="group/row min-w-0">
+                        {/* The bar sits in the summary, so collapsed rows still show their share. */}
+                        <summary className={cn(SUMMARY, 'block px-2.5 pt-1.5 pb-2 text-xs')}>
+                          <span className="flex min-w-0 items-center gap-1.5">
+                            <Chevron />
+                            <span
+                              className="min-w-0 flex-1 truncate font-medium"
+                              title={groupLabel(g.name)}
+                            >
+                              {groupLabel(g.name)}
+                            </span>
+                            <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
+                              {formatActivity(g.ms)}
+                            </span>
+                          </span>
                           <span
-                            className="min-w-0 flex-1 truncate font-medium"
-                            title={groupLabel(g.name)}
+                            aria-hidden
+                            className="mt-1.5 ml-[18px] block h-0.5 rounded-full bg-muted"
                           >
-                            {groupLabel(g.name)}
+                            <span
+                              className="block h-full rounded-full bg-primary/60"
+                              style={{ width: Math.max(1, (g.ms / total) * 100) + '%' }}
+                            />
                           </span>
-                          <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
-                            {formatActivity(g.ms)}
-                          </span>
-                        </span>
-                        <span
-                          aria-hidden
-                          className="mt-1.5 ml-[18px] block h-0.5 rounded-full bg-muted"
-                        >
-                          <span
-                            className="block h-full rounded-full bg-primary/60"
-                            style={{ width: Math.max(1, (g.ms / total) * 100) + '%' }}
-                          />
-                        </span>
-                      </summary>
-                      <div className="border-t">
-                        <div className="ml-[28px] divide-y">
-                          {g.links.slice(0, limit).map((l) => (
-                            <article key={l.url} className="min-w-0 space-y-0.5 py-1.5 pr-2.5">
-                              <div className="flex items-baseline justify-between gap-2">
-                                <TitleLink url={l.url} title={l.title} />
-                                {g.links.length > 1 && (
-                                  <span className="shrink-0 text-[10px] text-muted-foreground tabular-nums">
-                                    {formatActivity(l.ms)}
-                                  </span>
-                                )}
-                              </div>
-                              <TrackedURL url={l.url} />
-                              <p
-                                className="truncate text-[10px] text-muted-foreground"
-                                title={place(l.workspace, l.folder)}
-                              >
-                                {visits(l.visits)} · {place(l.workspace, l.folder)}
-                              </p>
-                            </article>
-                          ))}
+                        </summary>
+                        <div className="border-t">
+                          <ul className="ml-[28px] divide-y">
+                            {g.links.slice(0, limit).map((l) => (
+                              <li key={l.url} className="min-w-0 space-y-0.5 py-1.5 pr-2.5">
+                                <div className="flex items-baseline justify-between gap-2">
+                                  <TitleLink url={l.url} title={l.title} />
+                                  {g.links.length > 1 && (
+                                    <span className="shrink-0 text-[10px] text-muted-foreground tabular-nums">
+                                      {formatActivity(l.ms)}
+                                    </span>
+                                  )}
+                                </div>
+                                <TrackedURL url={l.url} />
+                                <p
+                                  className="truncate text-[10px] text-muted-foreground"
+                                  title={place(l.workspace, l.folder)}
+                                >
+                                  {visits(l.visits)} · {place(l.workspace, l.folder)}
+                                </p>
+                              </li>
+                            ))}
+                          </ul>
                         </div>
-                      </div>
-                    </details>
+                      </details>
+                    </li>
                   ))}
-                </div>
+                </ul>
               )}
               {view !== 'map' &&
                 (rows.length > limit ||

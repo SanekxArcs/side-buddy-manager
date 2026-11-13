@@ -1,5 +1,9 @@
 # Changelog
 
+- Tracker Compact: every site starts on the same line, with the expand arrow on the right for sites with several visits. The page title is the link, never the site name, and expanded visits are two lines like Timeline.
+- Buttons in Options and the Rules form are as tall as the fields beside them. Screen readers hear every Tracker list as a list.
+- Map: "In the background" and Paths use the same text size as the other lists, and the legend shows "played sound" only when the map draws it.
+
 - Tracker: a Compact site with one visit is a plain row (site, time, title) with nothing to expand. In Links and Compact the page title is the link, as in Timeline.
 - Timeline rows use the same inset as every other list. "Delete day…" is quiet until hovered or focused.
 - Map: "In the background" and Paths rows share the list inset, the active path is announced, and focused nodes get a heavier ring.

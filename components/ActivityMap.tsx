@@ -519,7 +519,12 @@ export function ActivityMap({
           )}
         </AnimatePresence>
       </div>
-      <Legend derived={full.derived} recordPaths={recordPaths} onOptions={onOptions} />
+      <Legend
+        derived={full.derived}
+        recordPaths={recordPaths}
+        sound={full.nodes.some((n) => n.audioMs > 0)}
+        onOptions={onOptions}
+      />
       <AnimatePresence initial={false}>
         {node && (
           <m.section
@@ -552,19 +557,19 @@ export function ActivityMap({
           <p className="text-[11px] text-muted-foreground">
             {t('Playing or on screen while you worked elsewhere. Not counted as focused time.')}
           </p>
-          <div className="divide-y rounded-lg border">
+          <ul className="divide-y rounded-lg border">
             {background.slice(0, 6).map((b) => (
-              <p key={b.domain} className="flex items-center gap-2 px-2.5 py-1.5">
+              <li key={b.domain} className="flex items-center gap-2 px-2.5 py-1.5 text-xs">
                 <img src={favicon(b.url, b.domain)} alt="" className="size-3.5 shrink-0" />
                 <span className="min-w-0 flex-1 truncate">{b.domain}</span>
-                <span className="shrink-0 tabular-nums text-muted-foreground">
+                <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
                   {b.audioMs ? formatActivity(b.audioMs) : ''}
                   {b.audioMs && b.visibleMs ? ' · ' : ''}
                   {b.visibleMs ? t('seen {0}', [formatActivity(b.visibleMs)]) : ''}
                 </span>
-              </p>
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
       )}
       {runs.length > 0 && (
@@ -572,37 +577,38 @@ export function ActivityMap({
           <h3 id="tracker-paths-title" className="text-sm font-semibold">
             {t('Paths')}
           </h3>
-          <div className="divide-y overflow-hidden rounded-lg border">
+          <ul className="divide-y overflow-hidden rounded-lg border">
             {runs.map((run) => (
-              <button
-                key={run.first}
-                type="button"
-                aria-current={
-                  step !== undefined && step >= run.first && step <= run.last ? 'step' : undefined
-                }
-                className={cn(
-                  'flex w-full min-w-0 items-start gap-2 px-2.5 py-1.5 text-left text-[11px] hover:bg-muted/40 focus-visible:-outline-offset-2',
-                  step !== undefined && step >= run.first && step <= run.last && 'bg-primary/10',
-                )}
-                onClick={() => {
-                  setPlaying(false);
-                  setStep(run.last);
-                }}
-              >
-                <span className="shrink-0 whitespace-nowrap tabular-nums text-muted-foreground">
-                  {clock(run.start)}
-                </span>
-                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-                  {run.sites.map((s, i) => (
-                    <span key={i}>
-                      {i > 0 && <span className="text-muted-foreground"> → </span>}
-                      {s}
-                    </span>
-                  ))}
-                </span>
-              </button>
+              <li key={run.first}>
+                <button
+                  type="button"
+                  aria-current={
+                    step !== undefined && step >= run.first && step <= run.last ? 'step' : undefined
+                  }
+                  className={cn(
+                    'flex w-full min-w-0 items-start gap-2 px-2.5 py-1.5 text-left text-xs hover:bg-muted/40 focus-visible:-outline-offset-2',
+                    step !== undefined && step >= run.first && step <= run.last && 'bg-primary/10',
+                  )}
+                  onClick={() => {
+                    setPlaying(false);
+                    setStep(run.last);
+                  }}
+                >
+                  <span className="shrink-0 whitespace-nowrap text-[11px] tabular-nums text-muted-foreground">
+                    {clock(run.start)}
+                  </span>
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                    {run.sites.map((s, i) => (
+                      <span key={i}>
+                        {i > 0 && <span className="text-muted-foreground"> → </span>}
+                        {s}
+                      </span>
+                    ))}
+                  </span>
+                </button>
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
       )}
     </div>
@@ -612,10 +618,12 @@ export function ActivityMap({
 function Legend({
   derived,
   recordPaths,
+  sound,
   onOptions,
 }: {
   derived: boolean;
   recordPaths: boolean;
+  sound: boolean;
   onOptions: () => void;
 }) {
   return (
@@ -641,20 +649,23 @@ function Legend({
           </svg>
           {t('tab switch')}
         </span>
-        <span className="flex items-center gap-1">
-          <svg width="12" height="12" aria-hidden>
-            <circle
-              cx="6"
-              cy="6"
-              r="4.5"
-              fill="none"
-              stroke="var(--warning)"
-              strokeWidth="1.5"
-              strokeDasharray="2 2"
-            />
-          </svg>
-          {t('played sound')}
-        </span>
+        {/* Only explain the sound ring when the map draws one. */}
+        {sound && (
+          <span className="flex items-center gap-1">
+            <svg width="12" height="12" aria-hidden>
+              <circle
+                cx="6"
+                cy="6"
+                r="4.5"
+                fill="none"
+                stroke="var(--warning)"
+                strokeWidth="1.5"
+                strokeDasharray="2 2"
+              />
+            </svg>
+            {t('played sound')}
+          </span>
+        )}
       </p>
       <p>{t('Circle size is focused time. Drag, zoom or click a site.')}</p>
       {(derived || !recordPaths) && (
