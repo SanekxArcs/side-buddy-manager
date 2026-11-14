@@ -1888,6 +1888,14 @@ Fitness|Спорт|Fitness
 Study|Навчання|Nauka
 Mindfulness|Усвідомленість|Uważność
 Finance|Фінанси|Finanse
+Expected|Очікується|Oczekiwane
+This week is already done|Цей тиждень уже виконано|Ten tydzień jest już zaliczony
+This month is already done|Цей місяць уже виконано|Ten miesiąc jest już zaliczony
+{0} of {1} · by {2}|{0} із {1} · до {2}|{0} z {1} · do {2}
+{0} of {1} · again from {2}|{0} із {1} · знову з {2}|{0} z {1} · znowu od {2}
+{0}× a week, weeks start on {1}|{0}× на тиждень, тиждень починається з: {1}|{0}× w tygodniu, tydzień zaczyna się w: {1}
+Each week starts on|Тиждень починається з|Tydzień zaczyna się w
+This week: {0} – {1}. Do it {2}× by then; the next week starts {3}.|Цей тиждень: {0} – {1}. Виконайте {2}× до цього дня — і наступний цикл почнеться з {3}.|Ten tydzień: {0} – {1}. Zrób to {2}× do tego dnia, a kolejny cykl zacznie się {3}.
 `;
 const seen = new Set<string>();
 export const messages: Record<string, readonly [string, string]> = Object.fromEntries(

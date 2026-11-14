@@ -36,10 +36,18 @@ export function dueLabel(task: Pick<Task, 'due' | 'dueTime'>, now: number) {
 export const monthLabel = (day: string) =>
   capital(new Intl.DateTimeFormat(currentLanguage(), { month: 'short' }).format(dayDate(day)));
 /** Short weekday names, Monday first. */
-export function weekdayLabels(style: 'short' | 'narrow' = 'short') {
+export function weekdayLabels(style: 'long' | 'short' | 'narrow' = 'short') {
   const format = new Intl.DateTimeFormat(currentLanguage(), { weekday: style });
   // 1 January 2024 was a Monday.
   return Array.from({ length: 7 }, (_, i) => capital(format.format(new Date(2024, 0, 1 + i))));
+}
+/** "Today", "Tomorrow", a weekday within the next week, a date beyond it. */
+export function dayName(day: string, now: number) {
+  const days = dayDiff(dayKey(now), day);
+  if (days === 0) return t('Today');
+  if (days === 1) return t('Tomorrow');
+  if (days > 1 && days < 7) return weekdayLabels('short')[(dayDate(day).getDay() + 6) % 7]!;
+  return dateLabel(day, now);
 }
 export const fullDate = (day: string) =>
   capital(

@@ -1,5 +1,8 @@
 # Changelog
 
+- Habits: a times-a-week habit can start its week on any day, e.g. Thursday to Thursday. Doing it once in that week counts, and it asks again only from the next Thursday. Pick the day under Schedule → Each week starts on.
+- Habit cards show when the habit is expected: "0 of 1 · by Wed", "1 of 1 · again from Thu", or "Mon, Wed, Fri · Next: Mon". The grid outlines days still expected, tints the rest of a week or month that is already done, and marks a week that passed without it as missed.
+
 - Tracker and Tasks: a long list no longer shows two scrollbars. Only the list scrolls; the panel itself stays put.
 
 - Tracker: every menu (Group by, Match, Options) opens below its button, like Working on. Each Working on folder shows its own time, so the list adds up.

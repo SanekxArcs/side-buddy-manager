@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import {
   Bell,
+  CalendarDays,
   Check,
   CheckCheck,
   Flame,
@@ -26,6 +27,7 @@ import { t } from '../../lib/i18n';
 import { cn } from '../../lib/utils';
 import {
   addDays,
+  dayKey,
   DEFAULT_BAR,
   HABIT_RANGES,
   habitGoal,
@@ -54,7 +56,14 @@ import { Input } from '../ui/input';
 import { Switch } from '../ui/switch';
 import { HabitGrid, inUnit } from './HabitGrid';
 import { TaskIcon } from './TaskIcon';
-import { categoryLabel, dateLabel, scheduleLabel, taskColor, weekdayLabels } from './format';
+import {
+  categoryLabel,
+  dateLabel,
+  dayName,
+  scheduleLabel,
+  taskColor,
+  weekdayLabels,
+} from './format';
 
 export const PART_ICON: Record<DayPart, typeof Sun> = {
   morning: Sunrise,
@@ -284,22 +293,48 @@ export function HabitInfo({
         ),
       });
   }
+  const everyDay =
+    !task.weekly &&
+    !task.monthly &&
+    !task.interval &&
+    (!task.days?.length || task.days.length === 7);
+  // Small cards keep the schedule too: it is what tells when the habit is expected.
+  if (view.showSchedule && !everyDay) {
+    const target = task.weekly ?? task.monthly ?? 0;
+    const met = target > 0 && stats.weekDone >= target;
+    const when = (day: string) => dayName(day, now);
+    const node = task.weekly
+      ? met
+        ? stats.next
+          ? t('{0} of {1} · again from {2}', [stats.weekDone, target, when(stats.next)])
+          : t('{0} of {1} this week', [stats.weekDone, target])
+        : stats.periodEnd
+          ? t('{0} of {1} · by {2}', [stats.weekDone, target, when(stats.periodEnd)])
+          : t('{0} of {1} this week', [stats.weekDone, target])
+      : task.monthly
+        ? t('{0} of {1} this month', [stats.weekDone, target])
+        : stats.next && !stats.doneToday && stats.next === dayKey(now)
+          ? `${scheduleLabel(task)} · ${t('Today')}`
+          : stats.next
+            ? `${scheduleLabel(task)} · ${t('Next: {0}', [when(stats.next)])}`
+            : scheduleLabel(task);
+    items.push({
+      key: 'schedule',
+      title: task.weekly
+        ? t('{0}× a week, weeks start on {1}', [
+            task.weekly,
+            weekdayLabels('long')[task.weekFrom ?? 0]!,
+          ])
+        : t('Schedule'),
+      node: (
+        <>
+          <CalendarDays className={icon} aria-hidden="true" />
+          {node}
+        </>
+      ),
+    });
+  }
   if (!compact) {
-    const everyDay =
-      !task.weekly &&
-      !task.monthly &&
-      !task.interval &&
-      (!task.days?.length || task.days.length === 7);
-    if (view.showSchedule && !everyDay)
-      items.push({
-        key: 'schedule',
-        title: t('Schedule'),
-        node: task.weekly
-          ? t('{0} of {1} this week', [stats.weekDone, task.weekly])
-          : task.monthly
-            ? t('{0} of {1} this month', [stats.weekDone, task.monthly])
-            : scheduleLabel(task),
-      });
     if (view.showReminder && task.remindAt)
       items.push({
         key: 'remind',

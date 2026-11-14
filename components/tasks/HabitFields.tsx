@@ -9,6 +9,7 @@ import {
   DEFAULT_BAR,
   HABIT_BAR,
   nextScheduled,
+  periodStart,
   type HabitBarItem,
   type Task,
   type TaskPatch,
@@ -255,6 +256,8 @@ export interface HabitForm {
   schedule: Schedule;
   days: number[];
   weekly: number;
+  /** The weekday a times-a-week habit's week begins on, 0 Monday … 6 Sunday. */
+  weekFrom: number;
   monthly: number;
   interval: number;
   goalType: GoalType;
@@ -285,6 +288,7 @@ export function habitForm(from?: Partial<Task>): HabitForm {
             : 'daily',
     days: from?.days?.length ? from.days : WORKDAYS,
     weekly: from?.weekly ?? 3,
+    weekFrom: from?.weekFrom ?? 0,
     monthly: from?.monthly ?? 10,
     interval: from?.interval ?? 2,
     goalType: from?.steps?.length ? 'steps' : (from?.goal ?? 1) > 1 ? 'amount' : 'once',
@@ -325,6 +329,8 @@ export function habitPatch(form: HabitForm): TaskPatch {
     remindText: form.remindAt ? clean(form.remindText) : null,
     days: form.schedule === 'days' && form.days.length < 7 ? [...form.days].sort() : null,
     weekly: form.schedule === 'weekly' ? form.weekly : null,
+    // Monday is the usual start and is left unset.
+    weekFrom: form.schedule === 'weekly' && form.weekFrom ? form.weekFrom : null,
     monthly: form.schedule === 'monthly' ? form.monthly : null,
     interval: form.schedule === 'interval' ? form.interval : null,
     goal: amount ? goal : null,
@@ -401,6 +407,7 @@ export function HabitFields({
   const shape = {
     days: patch.days ?? undefined,
     weekly: patch.weekly ?? undefined,
+    weekFrom: patch.weekFrom ?? undefined,
     monthly: patch.monthly ?? undefined,
     interval: patch.interval ?? undefined,
     start: patch.start ?? undefined,
@@ -409,6 +416,7 @@ export function HabitFields({
     log: task?.log,
   };
   const upcoming = nextScheduled(shape, today, 5);
+  const weekNow = periodStart(today, 'week', form.weekFrom);
   const clock = new Date(now);
   const time = `${String(clock.getHours()).padStart(2, '0')}:${String(clock.getMinutes()).padStart(2, '0')}`;
   // The reminder rings on scheduled days the habit is not yet done.
@@ -561,6 +569,26 @@ export function HabitFields({
             items={[1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: String(n), label: String(n) }))}
             className="w-full"
           />
+        </label>
+      )}
+      {form.schedule === 'weekly' && (
+        <label className={label} data-habit-week-from>
+          {t('Each week starts on')}
+          <CompactSelect
+            label={t('Each week starts on')}
+            value={String(form.weekFrom)}
+            onChange={(value) => set({ weekFrom: Number(value) })}
+            items={weekdayLabels('long').map((name, i) => ({ id: String(i), label: name }))}
+            className="w-full"
+          />
+          <span className="block text-[10px] font-normal" data-habit-week-span>
+            {t('This week: {0} – {1}. Do it {2}× by then; the next week starts {3}.', [
+              dateLabel(weekNow, now),
+              dateLabel(addDays(weekNow, 6), now),
+              form.weekly,
+              dateLabel(addDays(weekNow, 7), now),
+            ])}
+          </span>
         </label>
       )}
       {form.schedule === 'monthly' && (

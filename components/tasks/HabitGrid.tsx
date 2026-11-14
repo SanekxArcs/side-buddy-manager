@@ -45,6 +45,11 @@ function cellStyle(cell: HabitCell, color: string, faint: boolean): React.CSSPro
       return { backgroundColor: 'color-mix(in oklab, var(--foreground) 16%, transparent)' };
     case 'future':
       return { visibility: 'hidden' };
+    case 'due':
+      // Expected and still open: an outline in the habit's colour.
+      return { boxShadow: `inset 0 0 0 1.5px color-mix(in oklab, ${color} 70%, transparent)` };
+    case 'covered':
+      return { backgroundColor: `color-mix(in oklab, ${color} 22%, var(--muted))` };
     case 'before':
       return faint
         ? { backgroundColor: 'color-mix(in oklab, var(--foreground) 6%, transparent)' }
@@ -66,7 +71,13 @@ function cellTitle(task: Task, cell: HabitCell) {
           ? `${cell.value}/${goal}`
           : cell.state === 'missed'
             ? t('Missed')
-            : t('Not marked');
+            : cell.state === 'due'
+              ? t('Expected')
+              : cell.state === 'covered'
+                ? task.monthly
+                  ? t('This month is already done')
+                  : t('This week is already done')
+                : t('Not marked');
   return `${fullDate(cell.day)} · ${state}`;
 }
 
@@ -205,6 +216,16 @@ export function HabitGrid({
                 {week.map((cell) =>
                   cell.state === 'future' ? (
                     <span key={cell.day} style={{ width: size, height: size }} />
+                  ) : cell.day > today ? (
+                    // A day ahead cannot be marked yet; it only shows what is expected.
+                    <span
+                      key={cell.day}
+                      data-day-ahead={cell.day}
+                      data-state={cell.state}
+                      title={cellTitle(task, cell)}
+                      className="shrink-0 rounded-[3px]"
+                      style={{ width: size, height: size, ...cellStyle(cell, color, beforeStart) }}
+                    />
                   ) : (
                     <button
                       key={cell.day}

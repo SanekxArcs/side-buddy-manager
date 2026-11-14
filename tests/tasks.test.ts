@@ -16,6 +16,7 @@ import {
   nextDue,
   nextReminder,
   nextScheduled,
+  periodStart,
   parseTaskStore,
   reminders,
   scheduledOn,
@@ -154,7 +155,10 @@ describe('habits', () => {
     expect(habitCell(h, '2026-11-07', TODAY).state).toBe('off');
     expect(habitCell(h, '2026-11-10', TODAY).state).toBe('skipped');
     expect(habitCell(h, '2026-11-01', TODAY).state).toBe('before');
-    expect(habitCell(h, '2026-11-13', TODAY).state).toBe('future');
+    // Days still ahead show whether they are expected: Friday is, Saturday is not.
+    expect(habitCell(h, '2026-11-13', TODAY).state).toBe('due');
+    expect(habitCell(h, '2026-11-14', TODAY).state).toBe('future');
+    expect(habitCell(h, TODAY, TODAY).state).toBe('due');
   });
   it('fills a day by amount and counts weekly targets', () => {
     const glasses = habit({ goal: 8, log: { [TODAY]: 3, '2026-11-11': 8 } });
@@ -189,6 +193,41 @@ describe('habits', () => {
     expect(weeks.at(-1)![6]!.day).toBe('2026-11-15');
     expect(weeks[0]![0]!.day).toBe(weekStart(addDays(TODAY, -29)));
     expect(habitWeeks(habit(), 365, TODAY).length).toBeGreaterThanOrEqual(52);
+  });
+  it('runs a weekly habit from the weekday its weeks start on', () => {
+    // Weeks run Thursday to Wednesday; today is Thursday 12 November.
+    const once = habit({ weekly: 1, weekFrom: 3, start: '2026-10-29', log: { '2026-11-04': 1 } });
+    expect(periodStart('2026-11-11', 'week', 3)).toBe('2026-11-05');
+    expect(periodStart(TODAY, 'week', 3)).toBe(TODAY);
+    // Done on Wednesday 4 Nov covers 29 Oct – 4 Nov; nothing between 5 and 11 Nov breaks the run.
+    expect(habitStats(once, 30, TODAY)).toMatchObject({
+      streak: 0,
+      best: 1,
+      weekDone: 0,
+      periodEnd: '2026-11-18',
+      next: TODAY,
+    });
+    expect(habitCell(once, '2026-11-02', TODAY).state).toBe('covered');
+    expect(habitCell(once, '2026-11-08', TODAY).state).toBe('missed');
+    expect(habitCell(once, TODAY, TODAY).state).toBe('due');
+    expect(habitCell(once, '2026-11-15', TODAY).state).toBe('due');
+    expect(habitPending(once, TODAY)).toBe(true);
+    // Done today: the week to Wednesday is covered and it asks again from next Thursday.
+    const done = { ...once, log: { ...once.log, [TODAY]: 1 } };
+    expect(habitStats(done, 30, TODAY)).toMatchObject({ weekDone: 1, next: '2026-11-19' });
+    expect(habitCell(done, '2026-11-15', TODAY).state).toBe('covered');
+    expect(habitPending(done, '2026-11-17')).toBe(false);
+    // A Monday week ends on Sunday, so next Monday is a later week and not asked for yet.
+    const monday = habit({ weekly: 1, start: '2026-11-09' });
+    expect(habitCell(monday, '2026-11-15', TODAY).state).toBe('due');
+    expect(habitCell(monday, '2026-11-16', TODAY).state).toBe('future');
+    // Leaving times-a-week drops the start day too.
+    const store = run([
+      { type: 'taskCreate', task: { kind: 'habit', title: 'Call', weekly: 1, weekFrom: 3 } },
+      { type: 'taskEdit', id: 't1', patch: { days: [0, 2] } },
+    ]);
+    expect(store.tasks[0]).not.toHaveProperty('weekFrom');
+    expect(store.tasks[0]).not.toHaveProperty('weekly');
   });
   it('counts monthly targets and every-few-days schedules', () => {
     const budget = habit({
@@ -261,7 +300,13 @@ describe('habits', () => {
 });
 
 describe('habit view', () => {
-  const read = habit({ id: 'read', title: 'Read', createdAt: 1, category: 'Study', timeOfDay: ['evening'] });
+  const read = habit({
+    id: 'read',
+    title: 'Read',
+    createdAt: 1,
+    category: 'Study',
+    timeOfDay: ['evening'],
+  });
   const run1 = habit({
     id: 'run',
     title: 'Run',
@@ -317,9 +362,9 @@ describe('habit view', () => {
     expect(
       ids(arrangeHabits(all, { sort: 'created', filter: 'now', part: 'morning' }, TODAY)),
     ).toEqual(['run', 'tea']);
-    expect(ids(arrangeHabits(all, { sort: 'created', filter: 'all', text: 'STUDY' }, TODAY))).toEqual([
-      'read',
-    ]);
+    expect(
+      ids(arrangeHabits(all, { sort: 'created', filter: 'all', text: 'STUDY' }, TODAY)),
+    ).toEqual(['read']);
     expect(
       ids(arrangeHabits(all, { sort: 'created', filter: 'all', category: '' }, TODAY)),
     ).toEqual(['tea']);
