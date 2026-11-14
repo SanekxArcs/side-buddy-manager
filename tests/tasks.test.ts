@@ -152,12 +152,14 @@ describe('habits', () => {
     expect(habitStats(broken, 30, TODAY)).toMatchObject({ streak: 1, best: 4 });
     expect(habitPending(h, TODAY)).toBe(true);
     expect(habitCell(h, '2026-11-05', TODAY).state).toBe('missed');
-    expect(habitCell(h, '2026-11-07', TODAY).state).toBe('off');
+    expect(habitCell(h, '2026-11-07', TODAY).state).toBe('rest');
     expect(habitCell(h, '2026-11-10', TODAY).state).toBe('skipped');
     expect(habitCell(h, '2026-11-01', TODAY).state).toBe('before');
     // Days still ahead show whether they are expected: Friday is, Saturday is not.
     expect(habitCell(h, '2026-11-13', TODAY).state).toBe('due');
-    expect(habitCell(h, '2026-11-14', TODAY).state).toBe('future');
+    // Days the schedule leaves out are marked as such, ahead too; done on one anyway is extra.
+    expect(habitCell(h, '2026-11-14', TODAY).state).toBe('rest');
+    expect(habitCell({ ...h, log: { '2026-11-07': 1 } }, '2026-11-07', TODAY).state).toBe('extra');
     expect(habitCell(h, TODAY, TODAY).state).toBe('due');
   });
   it('fills a day by amount and counts weekly targets', () => {

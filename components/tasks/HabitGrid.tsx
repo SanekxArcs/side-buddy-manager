@@ -45,10 +45,27 @@ function cellStyle(
       return {
         backgroundColor: `color-mix(in oklab, ${color} ${cell.level * 22 + 12}%, var(--muted))`,
       };
-    case 'skipped':
+    case 'extra':
+      // Done on a day the schedule leaves out: the habit's colour, crossed by the rest-day hatch.
       return {
-        backgroundImage: `repeating-linear-gradient(135deg, color-mix(in oklab, ${color} 55%, transparent) 0 2px, transparent 2px 4px)`,
+        backgroundColor: color,
+        backgroundImage:
+          'repeating-linear-gradient(135deg, color-mix(in oklab, var(--card) 45%, transparent) 0 1.5px, transparent 1.5px 4px)',
+      };
+    case 'rest':
+      // Not a day of the schedule: hatched, so the days it asks for stand out as solid squares.
+      return {
+        backgroundColor: tint ? `color-mix(in oklab, ${color} 7%, transparent)` : 'transparent',
+        backgroundImage: `repeating-linear-gradient(135deg, color-mix(in oklab, ${tint ? color : 'var(--foreground)'} ${tint ? 46 : 24}%, transparent) 0 1.5px, transparent 1.5px 4px)`,
+      };
+    case 'skipped':
+      // Skipped on purpose: a dash across the square.
+      return {
         backgroundColor: 'var(--muted)',
+        backgroundImage: `linear-gradient(transparent 40%, color-mix(in oklab, ${color} 75%, transparent) 40% 60%, transparent 60%)`,
+        backgroundSize: '70% 100%',
+        backgroundPosition: 'center',
+        backgroundRepeat: 'no-repeat',
       };
     case 'missed':
       return {
@@ -78,17 +95,21 @@ function cellTitle(task: Task, cell: HabitCell) {
         ? goal > 1
           ? `${cell.value}/${goal}`
           : t('Done')
-        : cell.state === 'partial'
-          ? `${cell.value}/${goal}`
-          : cell.state === 'missed'
-            ? t('Missed')
-            : cell.state === 'due'
-              ? t('Expected')
-              : cell.state === 'covered'
-                ? task.monthly
-                  ? t('This month is already done')
-                  : t('This week is already done')
-                : t('Not marked');
+        : cell.state === 'extra'
+          ? t('Done on a day off the schedule')
+          : cell.state === 'rest'
+            ? t('Not a day of the schedule')
+            : cell.state === 'partial'
+              ? `${cell.value}/${goal}`
+              : cell.state === 'missed'
+                ? t('Missed')
+                : cell.state === 'due'
+                  ? t('Expected')
+                  : cell.state === 'covered'
+                    ? task.monthly
+                      ? t('This month is already done')
+                      : t('This week is already done')
+                    : t('Not marked');
   return `${fullDate(cell.day)} · ${state}`;
 }
 

@@ -1898,6 +1898,8 @@ Each week starts on|Тиждень починається з|Tydzień zaczyna si
 This week: {0} – {1}. Do it {2}× by then; the next week starts {3}.|Цей тиждень: {0} – {1}. Виконайте {2}× до цього дня — і наступний цикл почнеться з {3}.|Ten tydzień: {0} – {1}. Zrób to {2}× do tego dnia, a kolejny cykl zacznie się {3}.
 Cards|Картки|Karty
 Cards in the habit’s colour|Картки в кольорі звички|Karty w kolorze nawyku
+Done on a day off the schedule|Виконано поза розкладом|Zrobione poza harmonogramem
+Not a day of the schedule|Не за розкладом|Poza harmonogramem
 `;
 const seen = new Set<string>();
 export const messages: Record<string, readonly [string, string]> = Object.fromEntries(

@@ -406,7 +406,8 @@ export function nextScheduled(task: HabitShape, from: string, count = 5) {
 }
 /**
  * `due`: expected today or on a day still ahead. `covered`: a day of a week or month whose
- * target is already met, so nothing more is asked of it.
+ * target is already met, so nothing more is asked of it. `rest`: a day its weekdays or
+ * interval leave out. `extra`: done on such a day anyway.
  */
 export type CellState =
   | 'done'
@@ -417,7 +418,9 @@ export type CellState =
   | 'future'
   | 'before'
   | 'due'
-  | 'covered';
+  | 'covered'
+  | 'rest'
+  | 'extra';
 export interface HabitCell {
   day: string;
   state: CellState;
@@ -425,16 +428,23 @@ export interface HabitCell {
   /** 0–4, how full the day is; a yes/no habit is 0 or 4. */
   level: number;
 }
+/** A day within the habit's dates that its weekdays or interval leave out. */
+function restDay(task: HabitShape, key: string) {
+  if (task.weekly || task.monthly) return false;
+  if (key < habitStart(task) || (task.end && key > task.end)) return false;
+  return !scheduledOn(task, key);
+}
 export function habitCell(task: Task, key: string, today: string): HabitCell {
   const value = task.log?.[key] ?? 0;
   const goal = habitGoal(task);
   const cell = (state: CellState, level = 0): HabitCell => ({ day: key, state, value, level });
   if (key <= today) {
     if (value === SKIPPED) return cell('skipped');
-    if (value >= goal) return cell('done', 4);
+    if (value >= goal) return cell(restDay(task, key) ? 'extra' : 'done', 4);
     if (value > 0) return cell('partial', Math.max(1, Math.min(3, Math.ceil((value / goal) * 3))));
     if (key < habitStart(task)) return cell('before');
   }
+  if (restDay(task, key)) return cell('rest');
   if (!scheduledOn(task, key)) return cell(key > today ? 'future' : 'off');
   const unit = habitPeriod(task);
   if (unit) {
