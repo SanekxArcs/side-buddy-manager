@@ -28,7 +28,16 @@ export function inUnit(value: number, unit: 'day' | 'week' | 'month') {
   return unit === 'week' ? t('{0} wk', [value]) : unit === 'month' ? t('{0} mo', [value]) : value;
 }
 
-function cellStyle(cell: HabitCell, color: string, faint: boolean): React.CSSProperties {
+function cellStyle(
+  cell: HabitCell,
+  color: string,
+  faint: boolean,
+  tint = false,
+): React.CSSProperties {
+  // On a tinted card the empty squares take the habit's hue instead of plain grey.
+  const empty = tint
+    ? `color-mix(in oklab, ${color} 16%, transparent)`
+    : 'color-mix(in oklab, var(--foreground) 6%, transparent)';
   switch (cell.state) {
     case 'done':
       return { backgroundColor: color };
@@ -42,7 +51,11 @@ function cellStyle(cell: HabitCell, color: string, faint: boolean): React.CSSPro
         backgroundColor: 'var(--muted)',
       };
     case 'missed':
-      return { backgroundColor: 'color-mix(in oklab, var(--foreground) 16%, transparent)' };
+      return {
+        backgroundColor: tint
+          ? `color-mix(in oklab, var(--foreground) 20%, color-mix(in oklab, ${color} 10%, transparent))`
+          : 'color-mix(in oklab, var(--foreground) 16%, transparent)',
+      };
     case 'future':
       return { visibility: 'hidden' };
     case 'due':
@@ -51,11 +64,9 @@ function cellStyle(cell: HabitCell, color: string, faint: boolean): React.CSSPro
     case 'covered':
       return { backgroundColor: `color-mix(in oklab, ${color} 22%, var(--muted))` };
     case 'before':
-      return faint
-        ? { backgroundColor: 'color-mix(in oklab, var(--foreground) 6%, transparent)' }
-        : {};
+      return faint ? { backgroundColor: empty } : {};
     default:
-      return { backgroundColor: 'color-mix(in oklab, var(--foreground) 6%, transparent)' };
+      return { backgroundColor: empty };
   }
 }
 function cellTitle(task: Task, cell: HabitCell) {
@@ -95,6 +106,7 @@ export function HabitGrid({
   monthLabels = true,
   beforeStart = true,
   sideStats = true,
+  tint = false,
   fit = false,
   marked,
   onSide,
@@ -108,6 +120,8 @@ export function HabitGrid({
   /** Days before the habit began drawn as faint squares. */
   beforeStart?: boolean;
   sideStats?: boolean;
+  /** Empty squares and the numbers beside them in the habit's colour. */
+  tint?: boolean;
   /** A compact card: the latest weeks that fit, without scrolling or numbers beside them. */
   fit?: boolean;
   /** The day the tick button marks, outlined instead of today when another day is picked. */
@@ -224,7 +238,11 @@ export function HabitGrid({
                       data-state={cell.state}
                       title={cellTitle(task, cell)}
                       className="shrink-0 rounded-[3px]"
-                      style={{ width: size, height: size, ...cellStyle(cell, color, beforeStart) }}
+                      style={{
+                        width: size,
+                        height: size,
+                        ...cellStyle(cell, color, beforeStart, tint),
+                      }}
                     />
                   ) : (
                     <button
@@ -240,7 +258,11 @@ export function HabitGrid({
                         'shrink-0 rounded-[3px] transition-transform outline-none hover:scale-125 focus-visible:ring-2 focus-visible:ring-foreground',
                         cell.day === outlined && 'ring-1 ring-foreground/60',
                       )}
-                      style={{ width: size, height: size, ...cellStyle(cell, color, beforeStart) }}
+                      style={{
+                        width: size,
+                        height: size,
+                        ...cellStyle(cell, color, beforeStart, tint),
+                      }}
                       onClick={() => onLog(cell.day, next(cell))}
                       onContextMenu={(event) => {
                         event.preventDefault();
@@ -298,7 +320,15 @@ export function HabitGrid({
             ).map(([name, value, title]) => (
               <div
                 key={name}
-                className="flex min-w-0 flex-col-reverse items-center justify-center rounded-md bg-muted/60 px-2 py-1 text-center"
+                className={cn(
+                  'flex min-w-0 flex-col-reverse items-center justify-center rounded-md px-2 py-1 text-center',
+                  !tint && 'bg-muted/60',
+                )}
+                style={
+                  tint
+                    ? { backgroundColor: `color-mix(in oklab, ${color} 18%, transparent)` }
+                    : undefined
+                }
                 title={title}
               >
                 <dt className="truncate text-[10px] leading-tight text-muted-foreground">{name}</dt>

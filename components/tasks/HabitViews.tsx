@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import {
   Bell,
   CalendarDays,
@@ -534,6 +534,16 @@ function Title({
   );
 }
 
+/** A card washed in the habit's colour: a soft gradient and a ring of the same hue. */
+export function cardTint(task: Task, on: boolean): CSSProperties | undefined {
+  if (!on) return undefined;
+  const color = taskColor(task.color) ?? 'var(--primary)';
+  return {
+    backgroundImage: `linear-gradient(160deg, color-mix(in oklab, ${color} 26%, var(--card)) 0%, color-mix(in oklab, ${color} 9%, var(--card)) 60%, var(--card) 100%)`,
+    boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${color} 40%, transparent)`,
+  };
+}
+
 /** A habit with its day grid: full width in tiles, side by side in the grid layout. */
 export function HabitCard({ task, range, today, day, now, view, icons, act, onEdit }: CardProps) {
   const stats = habitStats(task, range, today);
@@ -544,7 +554,9 @@ export function HabitCard({ task, range, today, day, now, view, icons, act, onEd
     <li
       data-task-id={task.id}
       data-habit-layout={view.layout}
+      data-habit-tint={view.tintCards || undefined}
       className="panel-card flex min-w-0 flex-col gap-1.5 p-2"
+      style={cardTint(task, view.tintCards)}
     >
       <div className={cn('flex items-center gap-1.5', view.checkLeft && 'flex-row-reverse')}>
         <TaskIcon
@@ -581,6 +593,7 @@ export function HabitCard({ task, range, today, day, now, view, icons, act, onEd
           monthLabels={view.monthLabels}
           beforeStart={view.beforeStart}
           sideStats={view.sideStats}
+          tint={view.tintCards}
           fit={compact}
           marked={day}
           onSide={setSide}
@@ -598,6 +611,8 @@ export function HabitRow({ task, range, today, day, now, view, icons, act, onEdi
     <li
       data-task-id={task.id}
       data-habit-layout="list"
+      data-habit-tint={view.tintCards || undefined}
+      style={cardTint(task, view.tintCards)}
       className={cn(
         'panel-card flex items-center gap-1.5 px-2 py-1.5',
         view.checkLeft && 'flex-row-reverse',
@@ -875,6 +890,13 @@ export function HabitViewOptions({
           label={t('Stats beside a short grid')}
           checked={view.sideStats}
           onChange={(sideStats) => set({ sideStats })}
+        />
+      </Section>
+      <Section title={t('Cards')}>
+        <Toggle
+          label={t('Cards in the habit’s colour')}
+          checked={view.tintCards}
+          onChange={(tintCards) => set({ tintCards })}
         />
       </Section>
       <Section title={t('Info bar')}>

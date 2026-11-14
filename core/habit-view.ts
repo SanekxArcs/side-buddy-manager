@@ -48,6 +48,8 @@ export const habitViewSchema = z.object({
   beforeStart: flag(true),
   /** The habit's numbers and icons in a strip tinted with its colour, instead of a plain line. */
   infoBar: flag(true),
+  /** Cards washed in the habit's colour, with tinted empty squares, instead of plain dark ones. */
+  tintCards: flag(true),
   showSchedule: flag(true),
   showReminder: flag(true),
   showTimeOfDay: flag(true),
@@ -107,7 +109,12 @@ export function arrangeHabits(habits: Task[], query: HabitQuery, today: string, 
     if (query.filter === 'today' && !scheduledOn(habit, today)) return false;
     if (query.filter === 'pending' && !habitPending(habit, today)) return false;
     // A habit without a part of the day belongs to every part.
-    if (query.filter === 'now' && query.part && habit.timeOfDay && !habit.timeOfDay.includes(query.part))
+    if (
+      query.filter === 'now' &&
+      query.part &&
+      habit.timeOfDay &&
+      !habit.timeOfDay.includes(query.part)
+    )
       return false;
     if (query.category !== undefined && (habit.category ?? '') !== query.category) return false;
     const text = `${habit.title} ${habit.notes ?? ''} ${habit.category ?? ''}`.toLocaleLowerCase();
@@ -144,7 +151,11 @@ export function groupHabits(
       : [
           ...categories.map((c) => c.name),
           // Categories used by a habit but since removed from the list still get a section.
-          ...new Set(habits.flatMap((h) => (h.category && !categories.some((c) => c.name === h.category) ? h.category : []))),
+          ...new Set(
+            habits.flatMap((h) =>
+              h.category && !categories.some((c) => c.name === h.category) ? h.category : [],
+            ),
+          ),
           '',
         ];
   const sections = keys.map((key) => ({

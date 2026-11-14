@@ -1896,6 +1896,8 @@ This month is already done|Цей місяць уже виконано|Ten miesi
 {0}× a week, weeks start on {1}|{0}× на тиждень, тиждень починається з: {1}|{0}× w tygodniu, tydzień zaczyna się w: {1}
 Each week starts on|Тиждень починається з|Tydzień zaczyna się w
 This week: {0} – {1}. Do it {2}× by then; the next week starts {3}.|Цей тиждень: {0} – {1}. Виконайте {2}× до цього дня — і наступний цикл почнеться з {3}.|Ten tydzień: {0} – {1}. Zrób to {2}× do tego dnia, a kolejny cykl zacznie się {3}.
+Cards|Картки|Karty
+Cards in the habit’s colour|Картки в кольорі звички|Karty w kolorze nawyku
 `;
 const seen = new Set<string>();
 export const messages: Record<string, readonly [string, string]> = Object.fromEntries(
