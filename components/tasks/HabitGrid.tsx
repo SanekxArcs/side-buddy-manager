@@ -86,6 +86,16 @@ function cellStyle(
       return { backgroundColor: empty };
   }
 }
+/**
+ * Today (or the picked day) gets a bright ring set off by a gap in the card's colour. It is
+ * added to the square's own shadow, so an expected day's outline does not wipe it out.
+ */
+function withMark(style: React.CSSProperties, marked: boolean): React.CSSProperties {
+  if (!marked) return style;
+  const ring = '0 0 0 1.5px var(--card), 0 0 0 3px var(--foreground)';
+  return { ...style, boxShadow: style.boxShadow ? `${style.boxShadow}, ${ring}` : ring };
+}
+
 function cellTitle(task: Task, cell: HabitCell) {
   const goal = habitGoal(task);
   const state =
@@ -200,6 +210,8 @@ export function HabitGrid({
     return cell.value >= goal ? 0 : cell.value + 1;
   };
   const step = size + GAP;
+  // Monday is the first row.
+  const todayRow = (new Date(`${today}T00:00:00`).getDay() + 6) % 7;
   return (
     <div className="flex gap-1.5">
       {dayLabels && (
@@ -212,8 +224,12 @@ export function HabitGrid({
           style={{ gridTemplateRows: `repeat(7, ${size}px)`, rowGap: GAP }}
         >
           {labels.map((label, i) => (
-            <span key={i} className="flex items-center">
-              {i % 2 === 0 ? label : ''}
+            <span
+              key={i}
+              className={cn('flex items-center', i === todayRow && 'font-semibold text-foreground')}
+            >
+              {/* Every other day is named; today's row is named too once the rows are tall enough. */}
+              {i % 2 === 0 || (i === todayRow && size >= 14) ? label : ''}
             </span>
           ))}
         </div>
@@ -275,15 +291,11 @@ export function HabitGrid({
                       tabIndex={cell.day === outlined ? 0 : -1}
                       title={cellTitle(task, cell)}
                       aria-label={cellTitle(task, cell)}
-                      className={cn(
-                        'shrink-0 rounded-[3px] transition-transform outline-none hover:scale-125 focus-visible:ring-2 focus-visible:ring-foreground',
-                        cell.day === outlined && 'ring-1 ring-foreground/60',
+                      className="shrink-0 rounded-[3px] transition-transform outline-none hover:scale-125 focus-visible:ring-2 focus-visible:ring-foreground"
+                      style={withMark(
+                        { width: size, height: size, ...cellStyle(cell, color, beforeStart, tint) },
+                        cell.day === outlined,
                       )}
-                      style={{
-                        width: size,
-                        height: size,
-                        ...cellStyle(cell, color, beforeStart, tint),
-                      }}
                       onClick={() => onLog(cell.day, next(cell))}
                       onContextMenu={(event) => {
                         event.preventDefault();

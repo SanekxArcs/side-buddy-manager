@@ -1,5 +1,7 @@
 # Changelog
 
+- Habits: today is easy to spot in the grid again. Its square has a bright ring, even on days the habit expects (their outline used to hide it), and today's weekday is named and highlighted beside the grid.
+
 - Habits: days a habit's schedule leaves out are hatched across the whole grid, past and ahead, so the days it asks for stand out as solid squares. A day off the schedule can still be ticked; it then shows the habit's colour with the hatch over it. A skipped day now shows a dash, so it is not confused with a day off.
 
 - Habits: every card is washed in its habit's colour, with a soft gradient and a ring of the same hue. Empty squares and the numbers beside the grid take that colour too, so cards no longer all look plain black. Turn it off in View options → Cards.
