@@ -55,8 +55,8 @@ See the [feature guide](docs/FEATURES.md) for workflows and optional integration
 Requirements: **Node.js 22.12+** (see `.nvmrc`), npm, and **Chrome 116+**. Local setup and CI use the checked-in lockfile.
 
 ```sh
-git clone https://github.com/SanekxArcs/tabs-manager.git
-cd tabs-manager
+git clone https://github.com/SanekxArcs/side-buddy-manager.git
+cd side-buddy-manager
 npm ci
 npm run build:check
 ```

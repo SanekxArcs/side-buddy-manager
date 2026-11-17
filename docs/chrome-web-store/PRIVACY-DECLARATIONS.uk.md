@@ -50,6 +50,6 @@ The extension handles browsing resources locally to organize and preserve the us
 
 Після публікації змін у публічній гілці main:
 
-https://github.com/SanekxArcs/tabs-manager/blob/main/PRIVACY.md
+https://github.com/SanekxArcs/side-buddy-manager/blob/main/PRIVACY.md
 
 До відправлення відкрийте URL без входу в GitHub і перевірте нову назву, дату та актуальний текст. Локальна наявність файла не робить оновлення доступним рецензенту. У цій роботі коміту, push чи завантаження в магазин немає.

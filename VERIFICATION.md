@@ -4,7 +4,7 @@ The usage-improvement regression suite covers undo/redo after 40 tab switches, s
 
 Verified on 22 October 2026: TypeScript, all 160 unit/integration tests, production build, all 19 browser scenarios plus the stalled-upgrade scenario passed. After the final serialized project-read, native recency, and unchanged-home-consent adjustments, the focused usage, tracker, and active-tab-following browser scenarios passed again. The supplied 311-node / 1,618-interval format-2 backup still passes the current parser. The verified build was copied to the configured unpacked folder; Chrome still requires Reload. No real user data was restored or reorganized. Live Gemini, physical Windows sleep/idle, and the docked panel in the user's Chrome profile remain manual verification boundaries.
 
-Canonical source: C:/Users/Sanekx Arcs/Documents/Repos/personal/tabs-manager.
+Canonical source: C:/Users/Sanekx Arcs/Documents/Repos/personal/side-buddy-manager.
 
 Run npm run check for typecheck, unit tests, a production build and every browser scenario including stalled upgrade. npm run build:check builds without updating the installed unpacked directory; npm run build still runs the existing install-copy hook. npm run test:all-browser can be run separately after a build. The GitHub workflow runs the same checks without uploading diagnostics.
 

@@ -1,6 +1,6 @@
 {
-  "name": "nested-tab-manager",
-  "version": "1.0.0",
+  "name": "side-buddy-manager",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "engines": {

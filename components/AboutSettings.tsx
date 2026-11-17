@@ -6,10 +6,10 @@ import { BUILD_VERSION } from '../shared/protocol';
 
 /** Project and author links. Edit here when the repository or support page moves. */
 export const ABOUT_LINKS = {
-  privacy: 'https://github.com/SanekxArcs/tabs-manager/blob/main/PRIVACY.md',
-  repository: 'https://github.com/SanekxArcs/tabs-manager',
-  issues: 'https://github.com/SanekxArcs/tabs-manager/issues',
-  changelog: 'https://github.com/SanekxArcs/tabs-manager/blob/main/CHANGELOG.md',
+  privacy: 'https://github.com/SanekxArcs/side-buddy-manager/blob/main/PRIVACY.md',
+  repository: 'https://github.com/SanekxArcs/side-buddy-manager',
+  issues: 'https://github.com/SanekxArcs/side-buddy-manager/issues',
+  changelog: 'https://github.com/SanekxArcs/side-buddy-manager/blob/main/CHANGELOG.md',
   author: 'https://github.com/SanekxArcs',
   support: 'https://tunerfest.app/support',
 } as const;
@@ -76,7 +76,7 @@ export function AboutSettings() {
           href={ABOUT_LINKS.repository}
           icon={<GitHubMark className="size-3.5" />}
           label={t('Source code on GitHub')}
-          hint="github.com/SanekxArcs/tabs-manager"
+          hint="github.com/SanekxArcs/side-buddy-manager"
         />
         <LinkRow
           href={ABOUT_LINKS.issues}
