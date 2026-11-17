@@ -1,5 +1,7 @@
 # Changelog
 
+- Pinned tabs: reopening a window while Chrome was still running no longer doubles every pinned tile. Each pinned tab that comes back rejoins its saved pin and keeps its place in the grid. Tiles already doubled this way are joined again on their own; a pin that really is open in two tabs still shows twice until you close one.
+
 - Habits: today is easy to spot in the grid again. Its square has a bright ring, even on days the habit expects (their outline used to hide it), and today's weekday is named and highlighted beside the grid.
 
 - Habits: days a habit's schedule leaves out are hatched across the whole grid, past and ahead, so the days it asks for stand out as solid squares. A day off the schedule can still be ticked; it then shows the habit's colour with the hatch over it. A skipped day now shows a dash, so it is not confused with a day off.

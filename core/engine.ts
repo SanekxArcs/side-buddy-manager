@@ -464,6 +464,55 @@ export class Engine {
     }
     return best;
   }
+  /**
+   * A pinned tab Chrome brings back mid-session (its window reopened while Chrome kept
+   * running) is the closed pin at that address, not a second tile beside it.
+   */
+  private closedPin(s: State, url: string, used: Set<string>, hidden: Set<string>) {
+    const pins = s.nodes.filter(
+      (n) => n.type === 'tab' && n.home?.pinned && !used.has(n.id) && !hidden.has(n.id),
+    );
+    return pins.find((n) => n.url === url) ?? pins.find((n) => n.home!.url === url);
+  }
+  /**
+   * An open pinned tab whose saved place is a closed pin's address is that pin. Joins the
+   * tiles doubled by earlier versions; the older entry keeps its place in the grid.
+   */
+  private mergeDoubledPins(s: State) {
+    const bound = new Set(s.bindings.map((b) => b.nodeId));
+    const closed = s.nodes.filter((n) => n.type === 'tab' && n.home?.pinned && !bound.has(n.id));
+    if (!closed.length) return;
+    for (const b of s.bindings) {
+      if (!b.pinned) continue;
+      const live = s.nodes.find((n) => n.id === b.nodeId);
+      const place = live?.home?.url;
+      if (
+        !live ||
+        !place ||
+        live.notes ||
+        live.customTitle ||
+        live.status ||
+        live.icon ||
+        live.favorite ||
+        live.essential ||
+        live.keepOpen ||
+        s.nodes.some((n) => n.parentId === live.id)
+      )
+        continue;
+      const i = closed.findIndex(
+        (p) => p.parentId === live.parentId && (p.url === place || p.home!.url === place),
+      );
+      if (i < 0) continue;
+      const pin = closed.splice(i, 1)[0]!;
+      s.nodes = s.nodes.filter((n) => n !== live);
+      for (const n of s.nodes) {
+        if (n.openedFrom === live.id) n.openedFrom = pin.id;
+        if (n.pinSource === live.id) n.pinSource = pin.id;
+      }
+      b.nodeId = pin.id;
+      pin.pending = false;
+    }
+  }
   private async actual() {
     const windows = await this.api.windows.getAll({ windowTypes: ['normal'] });
     const allowed = new Set(windows.filter((w) => !w.incognito).map((w) => w.id));
@@ -489,6 +538,7 @@ export class Engine {
     s.mappings = s.mappings.filter((m) =>
       groups.some((g) => g.id === m.groupId && g.windowId === m.windowId),
     );
+    this.mergeDoubledPins(s);
     const used = new Set(s.bindings.map((b) => b.nodeId));
     // Entries an unbound tab claims by exact address are not offered to same-site fallbacks.
     const exactUrls = new Set(
@@ -515,8 +565,17 @@ export class Engine {
       const fresh = this.newTabs.get(t.id!);
       if (fresh) {
         const url = t.pendingUrl || this.observedUrls.get(t.id!) || t.url || '';
-        const copy = this.copyCheck(s, t, url, fresh, b, tabs, byId, used, dropped, () =>
-          (archived ??= treeIndex(s).archived),
+        const copy = this.copyCheck(
+          s,
+          t,
+          url,
+          fresh,
+          b,
+          tabs,
+          byId,
+          used,
+          dropped,
+          () => (archived ??= treeIndex(s).archived),
         );
         if (copy === 'dropped') continue;
         if (copy && b) {
@@ -549,6 +608,9 @@ export class Engine {
           candidates[0] ??
           (this.fresh || recovering
             ? this.formerOnSameSite(s, t, url, used, exactUrls)
+            : undefined) ??
+          (t.pinned
+            ? this.closedPin(s, url, used, (archived ??= treeIndex(s).archived))
             : undefined);
         if (!n) {
           n = {
@@ -683,8 +745,12 @@ export class Engine {
         if (n.parentId !== mapped.folderId && wasOpen.has(t.id!))
           this.noteBorrowed(s, n, node(mapped.folderId), byId);
         n.parentId = mapped.folderId;
-      }
-      else if (b.groupId !== -1 && t.groupId === -1 && node(n.parentId!).nativeEnabled && !t.pinned)
+      } else if (
+        b.groupId !== -1 &&
+        t.groupId === -1 &&
+        node(n.parentId!).nativeEnabled &&
+        !t.pinned
+      )
         n.parentId = INBOX;
       // External ordering affects live siblings in the same physical window only.
       if (

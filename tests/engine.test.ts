@@ -593,4 +593,48 @@ describe('serialized browser reconciliation', () => {
     expect(h.persisted().error).toBe('Chrome unavailable');
     await expect(e.execute({ type: 'read' })).resolves.toHaveProperty('version', 1);
   });
+  it('a pinned tab that comes back in the same session rejoins its closed pin', async () => {
+    const h = harness();
+    h.addTab(1, 'https://pin.test/a', 1, -1, true);
+    h.addTab(2, 'https://other.test/', 1);
+    const e = new Engine(h.api, h.repo);
+    let s = (await e.execute({ type: 'read' })) as State;
+    const pin = s.bindings.find((b) => b.tabId === 1)!.nodeId;
+    // The window closes while Chrome keeps running, then is reopened with new tab ids.
+    h.tabs.splice(0);
+    e.invalidate();
+    s = (await e.execute({ type: 'reconcile' })) as State;
+    expect(getNode(s, pin).home?.pinned).toBe(true);
+    const count = s.nodes.length;
+    h.addTab(11, 'https://pin.test/a', 1, -1, true);
+    e.invalidate();
+    s = (await e.execute({ type: 'reconcile' })) as State;
+    expect(s.nodes).toHaveLength(count);
+    expect(s.bindings.find((b) => b.tabId === 11)!.nodeId).toBe(pin);
+  });
+  it('joins an open pinned tab with the closed pin it doubled', async () => {
+    const h = harness();
+    h.addTab(1, 'https://pin.test/a', 1, -1, true);
+    const e = new Engine(h.api, h.repo);
+    let s = (await e.execute({ type: 'read' })) as State;
+    const live = s.bindings[0]!.nodeId;
+    const seed = structuredClone(h.persisted());
+    const old = {
+      ...makeNode('tab', 'Pin', INBOX, 5),
+      url: 'https://pin.test/a',
+      home: { url: 'https://pin.test/a', title: 'Pin', pinned: true, at: 1 },
+      pinOrder: 0,
+      pinTile: { x: 2, y: 0, w: 1, h: 1 },
+    };
+    seed.nodes.push(old);
+    const h2 = harness(seed);
+    h2.addTab(1, 'https://pin.test/a', 1, -1, true);
+    Object.assign(h2.session, h.session);
+    const e2 = new Engine(h2.api, h2.repo);
+    s = (await e2.execute({ type: 'read' })) as State;
+    expect(s.nodes.some((n) => n.id === live)).toBe(false);
+    expect(s.bindings).toHaveLength(1);
+    expect(s.bindings[0]!.nodeId).toBe(old.id);
+    expect(getNode(s, old.id).pinTile).toEqual({ x: 2, y: 0, w: 1, h: 1 });
+  });
 });
