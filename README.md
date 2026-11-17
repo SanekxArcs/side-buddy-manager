@@ -72,6 +72,8 @@ After updating the source, rebuild and click **Reload** on the extension's card.
 
 ### First steps
 
+New here? The panel offers an illustrated guide on first run, and the **?** button at the top of every view (Tabs, Bookmarks, Tracker, Tasks) opens the guide for that view at any time.
+
 1. Create a workspace and a folder for a project, then drag tabs into it.
 2. Use **Save & close** to keep a link without leaving its browser tab open.
 3. Use the search button or **Alt+Shift+K** to find tabs and projects.

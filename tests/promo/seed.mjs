@@ -227,6 +227,9 @@ export async function seedDemo({ context, worker, page, cmd, lang = 'en' }) {
     (n) => n.type === 'tab' && n.parentId === ws.id && !n.pinned && !bound.has(n.id),
   ))
     await cmd({ type: 'closeRemove', id: n.id }).catch(() => {});
-  await page.evaluate(() => localStorage.setItem('nested-hint-menu', '1'));
+  await page.evaluate(() => {
+    localStorage.setItem('nested-hint-menu', '1');
+    localStorage.setItem('nested-guide-welcome', '1');
+  });
   return { ws: ws.id, research, design, build, launch, competitors };
 }

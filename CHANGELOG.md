@@ -1,5 +1,7 @@
 # Changelog
 
+- Guide: the panel now explains itself in pictures. A newcomer sees a card that opens a short introduction to what the extension is for: the whole nested project tree stays in the panel while the tabs themselves are closed and open again on a click. Every view (Tabs, Bookmarks, Tracker, Tasks) has a **?** button at the top that opens its own step-by-step guide, where each numbered mark on the drawing has its line in the list below, covering the top rows, the tree, pins, menus, search and the bottom bar. The guide follows the interface language, theme and accent.
+
 - Pinned tabs: reopening a window while Chrome was still running no longer doubles every pinned tile. Each pinned tab that comes back rejoins its saved pin and keeps its place in the grid. Tiles already doubled this way are joined again on their own; a pin that really is open in two tabs still shows twice until you close one.
 
 - Habits: today is easy to spot in the grid again. Its square has a bright ring, even on days the habit expects (their outline used to hide it), and today's weekday is named and highlighted beside the grid.

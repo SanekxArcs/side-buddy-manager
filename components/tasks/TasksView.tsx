@@ -38,6 +38,7 @@ import { setHabitView, taskRequest, useHabitView, useNow, useTaskStore } from '.
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { useTaskIcons } from '../../lib/task-icons';
 import { CompactSelect, IconButton } from '../CompactControls';
+import { GuideButton } from '../guide/GuideDialog';
 import { containerItems, SearchSelect } from '../SearchSelect';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
@@ -509,6 +510,7 @@ export function TasksView({
             <Plus className="size-3.5" />
           </IconButton>
         )}
+        <GuideButton guide="tasks" />
       </div>
       {error && (
         <p role="alert" className="shrink-0 px-3 pt-1.5 text-[11px] text-destructive">

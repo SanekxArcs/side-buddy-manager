@@ -1,5 +1,16 @@
 import { useState, type ComponentType } from 'react';
-import { Activity, BookmarkPlus, Copy, Expand, FolderTree, History, Minimize2 } from 'lucide-react';
+import {
+  Activity,
+  BookmarkPlus,
+  CircleQuestionMark,
+  Copy,
+  Expand,
+  FolderTree,
+  History,
+  Minimize2,
+} from 'lucide-react';
+import { openGuide } from '../../lib/guide';
+import { GuideButton } from '../guide/GuideDialog';
 import { useFullTab } from '../../lib/full-tab';
 import { useBookmarks } from '../../lib/use-bookmarks';
 import { useBookmarkIndex } from '../../lib/bookmarks/hooks';
@@ -44,6 +55,17 @@ export default function BookmarkManager({ onOpenSettings }: Props) {
           <Button size="sm" onClick={() => void bookmarks.toggle()}>
             {t('Enable bookmarks')}
           </Button>
+          <div>
+            <Button
+              size="xs"
+              variant="ghost"
+              className="text-muted-foreground"
+              onClick={() => openGuide('bookmarks')}
+            >
+              <CircleQuestionMark />
+              {t('How this view works')}
+            </Button>
+          </div>
           {bookmarks.error && (
             <p role="alert" className="text-destructive">
               {errorText(bookmarks.error)}
@@ -132,6 +154,7 @@ function Content({ onOpenSettings }: { onOpenSettings: (section: 'Bookmarks' | '
           })}
         </nav>
         <span className="ml-auto" />
+        <GuideButton guide="bookmarks" />
         {!fullTab.inside && (
           <IconButton
             label={fullTab.isOpen ? t('Close the bookmarks tab') : t('Open bookmarks in a tab')}

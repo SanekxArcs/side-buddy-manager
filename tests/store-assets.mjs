@@ -326,7 +326,10 @@ try {
       }),
   ))
     await cmd({ type: 'closeRemove', id: n.id }).catch(() => {});
-  await page.evaluate(() => localStorage.setItem('nested-hint-menu', '1'));
+  await page.evaluate(() => {
+    localStorage.setItem('nested-hint-menu', '1');
+    localStorage.setItem('nested-guide-welcome', '1');
+  });
   // The AI recap language defaults to Ukrainian; match the screenshot language.
   await page.evaluate(
     (lang) => chrome.storage.local.set({ nestedAI: { recapLanguage: lang } }),

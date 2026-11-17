@@ -53,6 +53,10 @@ Full restore validates the file, shows a review, and requires confirmation befor
 
 Backups are unencrypted private files. Store them outside this repository and export important work regularly. They are not general cloud synchronization.
 
+## Built-in guide
+
+A first-run card in the Tabs view opens a short illustrated introduction: what the extension is for (the whole nested project tree stays, the tabs do not have to stay open) and how saving and reopening work. Every view has a **?** button at the top that opens its own step-by-step guide, with a numbered drawing of the controls and a matching numbered list: Tabs (top rows, tree, pins, menus, search, bottom bar), Bookmarks, Tracker, and Tasks. The guide follows the interface language, theme and accent, and can be walked with the arrow keys.
+
 ## Appearance and accessibility
 
 Choose dark/light theme variants and a separate preset or custom accent in **Settings → Appearance**. Full backups include these choices. The interface supports English, Ukrainian, and Polish.

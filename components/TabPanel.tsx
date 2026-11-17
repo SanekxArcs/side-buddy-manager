@@ -116,6 +116,8 @@ import { TabDown } from './icons';
 import { DeleteContainersDialog, ItemFormDialog, type ItemForm } from './PanelDialogs';
 import { containerLabel } from './CompactControls';
 import { containerItems, SearchSelect } from './SearchSelect';
+import { GuideButton, GuideDialog, GuideWelcome } from './guide/GuideDialog';
+import { useGuideWelcome } from '../lib/guide';
 
 /** The confirmation shown after a change the tree can undo. */
 function toastFor(command: Command): string | undefined {
@@ -297,6 +299,8 @@ export default function TabPanel() {
     setMenuHint(false);
     localStorage.setItem('nested-hint-menu', '1');
   };
+  // The newcomer card comes first; the menu hint waits until it is gone.
+  const guideWelcome = useGuideWelcome();
   const focusToken = useRef(localStorage.getItem('nested-focus-token') ?? '');
   useEffect(() => {
     localStorage.setItem('nested-workspace', active);
@@ -1406,6 +1410,7 @@ export default function TabPanel() {
               >
                 <Plus className="size-3.5" />
               </IconButton>
+              <GuideButton guide="tracker" />
             </div>
             <ActivityTracker onWorkBuddy={() => setWorkBuddyRequest((n) => n + 1)} />
           </m.div>
@@ -1614,6 +1619,7 @@ export default function TabPanel() {
                     </div>
                   </PopoverContent>
                 </Popover>
+                <GuideButton guide="tabs" className="-ml-1.5 shrink-0" />
               </div>
               {/* Settings → Media panel keeps the sound list open here while anything plays. */}
               <Collapse open={mediaPanel && players.length > 0} className="shrink-0">
@@ -1627,7 +1633,8 @@ export default function TabPanel() {
               </Collapse>
             </section>
 
-            <Collapse open={menuHint && rows.length > 0} className="shrink-0">
+            <GuideWelcome />
+            <Collapse open={menuHint && !guideWelcome && rows.length > 0} className="shrink-0">
               <div className="panel-card mx-2 mb-1.5 flex items-start gap-2 px-2.5 py-2 text-2xs leading-snug">
                 <Lightbulb className="mt-px size-3.5 shrink-0 text-primary" />
                 <span className="min-w-0 flex-1 text-muted-foreground">
@@ -2504,6 +2511,7 @@ export default function TabPanel() {
             />
           </DialogContent>
         </Dialog>
+        <GuideDialog />
         <Dialog open={libraryOpen} onOpenChange={setLibraryOpen}>
           <DialogContent className="compact-dialog max-h-[85vh] overflow-y-auto">
             <DialogHeader>

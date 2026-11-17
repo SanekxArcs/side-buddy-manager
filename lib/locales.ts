@@ -1900,6 +1900,207 @@ Cards|Картки|Karty
 Cards in the habit’s colour|Картки в кольорі звички|Karty w kolorze nawyku
 Done on a day off the schedule|Виконано поза розкладом|Zrobione poza harmonogramem
 Not a day of the schedule|Не за розкладом|Poza harmonogramem
+Start here|З чого почати|Zacznij tutaj
+Hundreds of tabs, without keeping them open|Сотні вкладок, які не треба тримати відкритими|Setki kart bez trzymania ich otwartych
+Side Buddy keeps every project as a tree of folders in the side panel. A page you are not using right now is closed in Chrome and stays in the tree as a saved link. One click opens it again, in the same folder.|Side Buddy тримає кожен проєкт як дерево тек у бічній панелі. Сторінка, яка зараз не потрібна, закрита в Chrome і лишається в дереві як збережене посилання. Один клік відкриває її знову, у тій самій теці.|Side Buddy trzyma każdy projekt jako drzewo folderów w panelu bocznym. Strona, której teraz nie używasz, jest zamknięta w Chrome i zostaje w drzewie jako zapisany link. Jedno kliknięcie otwiera ją ponownie, w tym samym folderze.
+Without it: 280 tabs open|Без нього: 280 відкритих вкладок|Bez niego: 280 otwartych kart
+With it: 23 open, the rest saved in folders|З ним: 23 відкриті, решта збережена в теках|Z nim: 23 otwarte, reszta zapisana w folderach
+Client project|Проєкт клієнта|Projekt klienta
+Research|Дослідження|Badania
+Development|Розробка|Programowanie
+Chrome stays fast: only the tabs you work with are open.|Chrome лишається швидким: відкриті тільки вкладки, з якими ви працюєте.|Chrome pozostaje szybki: otwarte są tylko karty, z którymi pracujesz.
+Nothing is lost: a saved link stays until you remove it.|Нічого не губиться: збережене посилання лишається, доки ви його не видалите.|Nic nie ginie: zapisany link zostaje, dopóki go nie usuniesz.
+Everything is stored in this browser. No account is needed.|Усе зберігається в цьому браузері. Акаунт не потрібен.|Wszystko jest przechowywane w tej przeglądarce. Konto nie jest potrzebne.
+Folders inside folders|Теки в теках|Foldery w folderach
+A Chrome tab group has one level: a group cannot hold another group. Here a folder holds tabs and other folders, as deep as the project needs.|Група вкладок Chrome має один рівень: у групу не можна покласти іншу групу. Тут тека містить вкладки й інші теки — так глибоко, як потрібно проєкту.|Grupa kart w Chrome ma jeden poziom: w grupie nie można umieścić innej grupy. Tutaj folder zawiera karty i inne foldery, tak głęboko, jak wymaga projekt.
+Chrome: one level|Chrome: один рівень|Chrome: jeden poziom
+No group inside a group|Групу в групу не покласти|Nie ma grupy w grupie
+Side Buddy: any depth|Side Buddy: будь-яка глибина|Side Buddy: dowolna głębokość
+Work|Робота|Praca
+Feature comparison|Порівняння функцій|Porównanie funkcji
+Pricing page|Сторінка цін|Cennik
+A workspace is a separate tree for a big area, such as Work or Personal.|Простір — це окреме дерево для великої сфери, наприклад «Робота» чи «Особисте».|Obszar to osobne drzewo dla dużej dziedziny, na przykład „Praca” lub „Prywatne”.
+A folder is a project or a topic. Folders go into folders.|Тека — це проєкт або тема. Теки можна класти в теки.|Folder to projekt lub temat. Foldery można wkładać do folderów.
+Tabs and saved links live inside folders.|Вкладки й збережені посилання лежать у теках.|Karty i zapisane linki leżą w folderach.
+Open tab or saved link|Відкрита вкладка чи збережене посилання|Otwarta karta czy zapisany link
+Every row of the tree is one of two things: a tab that is open in Chrome now, or a link that is saved here and closed in Chrome.|Кожен рядок дерева — одне з двох: вкладка, яка зараз відкрита в Chrome, або посилання, яке збережене тут і закрите в Chrome.|Każdy wiersz drzewa to jedna z dwóch rzeczy: karta otwarta teraz w Chrome albo link zapisany tutaj i zamknięty w Chrome.
+Click to open again|Клік — відкрити знову|Kliknij, aby otworzyć ponownie
+Bright row with a dot: the tab is open. Click it to switch to that tab.|Яскравий рядок із крапкою: вкладка відкрита. Клацніть, щоб перейти до неї.|Jasny wiersz z kropką: karta jest otwarta. Kliknij, aby do niej przejść.
+Dimmed row: a saved link, closed in Chrome. Click it to open the page again.|Приглушений рядок: збережене посилання, закрите в Chrome. Клацніть, щоб знову відкрити сторінку.|Przygaszony wiersz: zapisany link, zamknięty w Chrome. Kliknij, aby ponownie otworzyć stronę.
+Save & close turns an open tab into a saved link. In a new workspace, a tab you close in Chrome stays here as a saved link too.|«Зберегти й закрити» перетворює відкриту вкладку на збережене посилання. У новому просторі вкладка, яку ви закрили в Chrome, теж лишається тут як збережене посилання.|„Zapisz i zamknij” zamienia otwartą kartę w zapisany link. W nowym obszarze karta zamknięta w Chrome też zostaje tutaj jako zapisany link.
+One panel, four views|Одна панель, чотири вкладки|Jeden panel, cztery widoki
+The bottom bar switches between the views and holds the tools that work everywhere.|Нижня панель перемикає вкладки розширення й містить інструменти, які працюють усюди.|Dolny pasek przełącza widoki i zawiera narzędzia, które działają wszędzie.
+Tabs: your tree of folders, open tabs and saved links.|Вкладки: ваше дерево тек, відкритих вкладок і збережених посилань.|Karty: Twoje drzewo folderów, otwartych kart i zapisanych linków.
+Bookmarks: your Chrome bookmarks, with tools to clean them up.|Закладки: ваші закладки Chrome з інструментами для наведення ладу.|Zakładki: Twoje zakładki Chrome z narzędziami do porządków.
+Tracker: where your time in the browser went. Off until you turn it on.|Облік: куди пішов ваш час у браузері. Вимкнено, доки ви його не ввімкнете.|Rejestr: na co poszedł Twój czas w przeglądarce. Wyłączony, dopóki go nie włączysz.
+Tasks: to-dos and habits. Turn it on in Settings → Behaviour.|Завдання: справи та звички. Вмикається в Налаштуваннях → Поведінка.|Zadania: sprawy do zrobienia i nawyki. Włącz w Ustawieniach → Zachowanie.
+Auto group: sorts tabs into folders by rules or with AI.|Автогрупування: розкладає вкладки по теках за правилами або за допомогою ШІ.|Autogrupowanie: rozkłada karty do folderów według reguł lub z pomocą AI.
+Search everything. Alt+Shift+K opens it on any page.|Пошук усюди. Alt+Shift+K відкриває його на будь-якій сторінці.|Szukaj wszędzie. Alt+Shift+K otwiera wyszukiwanie na dowolnej stronie.
+Light or dark theme, and Settings.|Світла або темна тема та Налаштування.|Jasny lub ciemny motyw oraz Ustawienia.
+Every view has a ? button at the top. It opens the guide for that view.|У кожній вкладці вгорі є кнопка «?». Вона відкриває довідник саме для цієї вкладки.|Każdy widok ma u góry przycisk „?”. Otwiera on przewodnik po tym widoku.
+The top of the panel|Верх панелі|Góra panelu
+The top rows show where you are and how much is open.|Верхні рядки показують, де ви зараз і скільки всього відкрито.|Górne wiersze pokazują, gdzie jesteś i ile jest otwarte.
+Workspace: switch between separate trees, such as Work and Personal.|Простір: перемикання між окремими деревами, наприклад «Робота» й «Особисте».|Obszar: przełączanie między osobnymi drzewami, na przykład „Praca” i „Prywatne”.
+Workspace settings: name, colour, and what happens when a tab closes.|Налаштування простору: назва, колір і що робити, коли вкладка закривається.|Ustawienia obszaru: nazwa, kolor i co się dzieje, gdy karta się zamyka.
+Windows: every Chrome window with its tab count. Click one to go to it.|Вікна: усі вікна Chrome з кількістю вкладок. Клацніть вікно, щоб перейти до нього.|Okna: wszystkie okna Chrome z liczbą kart. Kliknij okno, aby do niego przejść.
+New workspace.|Новий простір.|Nowy obszar.
+How many tabs are open and how many links are saved in this workspace.|Скільки вкладок відкрито й скільки посилань збережено в цьому просторі.|Ile kart jest otwartych i ile linków zapisanych w tym obszarze.
+Recent folders: jump back to a folder you used lately.|Недавні теки: швидкий перехід до теки, з якою ви нещодавно працювали.|Ostatnie foldery: szybki powrót do folderu, którego ostatnio używałeś.
+Sites you open every day sit at the top as tiles. A pin keeps its place even when its tab is closed.|Сайти, які ви відкриваєте щодня, стоять угорі плитками. Закріплена плитка лишається на місці, навіть коли її вкладка закрита.|Strony, które otwierasz codziennie, stoją u góry jako kafelki. Przypięty kafelek zostaje na miejscu nawet wtedy, gdy jego karta jest zamknięta.
+Click a tile to switch to the site, or to open it if it is closed.|Клацніть плитку, щоб перейти на сайт або відкрити його, якщо він закритий.|Kliknij kafelek, aby przejść do strony lub otworzyć ją, jeśli jest zamknięta.
+A dimmed tile is a pin whose tab is closed.|Приглушена плитка — закріплений сайт, вкладка якого закрита.|Przygaszony kafelek to przypięta strona, której karta jest zamknięta.
+A pinned folder: the tile opens the folder’s tabs right in the grid.|Закріплена тека: плитка відкриває вкладки теки просто в сітці.|Przypięty folder: kafelek otwiera karty folderu bezpośrednio w siatce.
+To pin something, right-click a tab or a folder and choose Pin.|Щоб закріпити, клацніть вкладку або теку правою кнопкою й виберіть «Закріпити».|Aby coś przypiąć, kliknij kartę lub folder prawym przyciskiem i wybierz „Przypnij”.
+Drag tiles to rearrange them. Right-click a tile to change its size or icon.|Перетягуйте плитки, щоб змінити порядок. Права кнопка на плитці змінює її розмір або значок.|Przeciągaj kafelki, aby zmienić ich kolejność. Prawy przycisk na kafelku zmienia jego rozmiar lub ikonę.
+The tree|Дерево|Drzewo
+Below the pins is the tree of the workspace: folders, open tabs and saved links.|Під закріпленими — дерево простору: теки, відкриті вкладки й збережені посилання.|Pod przypiętymi jest drzewo obszaru: foldery, otwarte karty i zapisane linki.
+Meeting notes|Нотатки зустрічі|Notatki ze spotkania
+In progress|У роботі|W toku
+Folder. The arrow folds it; the number shows how many tabs are inside.|Тека. Стрілка згортає її; число показує, скільки вкладок усередині.|Folder. Strzałka go zwija; liczba pokazuje, ile kart jest w środku.
+Open tab: bright, with a dot. The tab Chrome is showing now is highlighted.|Відкрита вкладка: яскрава, з крапкою. Вкладку, яку зараз показує Chrome, підсвічено.|Otwarta karta: jasna, z kropką. Karta, którą Chrome teraz pokazuje, jest podświetlona.
+Saved link: dimmed. Click it to open the page.|Збережене посилання: приглушене. Клацніть, щоб відкрити сторінку.|Zapisany link: przygaszony. Kliknij, aby otworzyć stronę.
+A status, a note icon or a star tells you more about an item.|Статус, значок нотатки чи зірочка розповідають про елемент більше.|Status, ikona notatki lub gwiazdka mówią więcej o elemencie.
+Drag a row to reorder it or to drop it into a folder.|Перетягніть рядок, щоб змінити порядок або покласти його в теку.|Przeciągnij wiersz, aby zmienić kolejność lub upuścić go do folderu.
+New tabs you open in Chrome appear in the tree on their own.|Нові вкладки, які ви відкриваєте в Chrome, з’являються в дереві самі.|Nowe karty otwierane w Chrome same pojawiają się w drzewie.
+Buttons on a row|Кнопки в рядку|Przyciski w wierszu
+Point at a row and its buttons appear on the right. Which ones depends on the row.|Наведіть курсор на рядок — праворуч з’являться кнопки. Які саме, залежить від рядка.|Najedź na wiersz, a po prawej pojawią się przyciski. Jakie, zależy od wiersza.
+On an open tab, Save & close keeps the link here and closes the tab in Chrome. Hold the button for 1.5 seconds to close without saving.|На відкритій вкладці «Зберегти й закрити» лишає посилання тут і закриває вкладку в Chrome. Утримуйте кнопку 1,5 секунди, щоб закрити без збереження.|Na otwartej karcie „Zapisz i zamknij” zostawia link tutaj i zamyka kartę w Chrome. Przytrzymaj przycisk 1,5 sekundy, aby zamknąć bez zapisywania.
+On a saved link, ✕ removes it from the tree.|На збереженому посиланні ✕ видаляє його з дерева.|Na zapisanym linku ✕ usuwa go z drzewa.
+On a folder, one button saves and closes all its open tabs, or opens all its saved links.|На теці одна кнопка зберігає й закриває всі її відкриті вкладки або відкриває всі збережені посилання.|Na folderze jeden przycisk zapisuje i zamyka wszystkie jego otwarte karty albo otwiera wszystkie zapisane linki.
+⋯ opens the menu: pin, sleep, notes, status, move, rules and more. A right-click opens the same menu.|⋯ відкриває меню: закріпити, приспати, нотатки, статус, перемістити, правила тощо. Права кнопка миші відкриває те саме меню.|⋯ otwiera menu: przypnij, uśpij, notatki, status, przenieś, reguły i więcej. Prawy przycisk myszy otwiera to samo menu.
+Add, move, select|Додати, перемістити, вибрати|Dodaj, przenieś, zaznacz
+New things start at the bottom of the tree. Several rows can be handled at once.|Нове створюється внизу дерева. З кількома рядками можна працювати одночасно.|Nowe rzeczy powstają na dole drzewa. Kilka wierszy można obsłużyć naraz.
+New tab opens a tab in this workspace.|«Нова вкладка» відкриває вкладку в цьому просторі.|„Nowa karta” otwiera kartę w tym obszarze.
+New folder adds a folder to the workspace. For a folder inside a folder, open the folder’s menu and choose New folder inside.|«Нова тека» додає теку в простір. Щоб створити теку в теці, відкрийте меню теки й виберіть «Нова тека всередині».|„Nowy folder” dodaje folder do obszaru. Aby utworzyć folder w folderze, otwórz menu folderu i wybierz „Nowy folder w środku”.
+Ctrl-click or Shift-click rows to select several. Then move them, open them or save and close them together.|Клацайте рядки з Ctrl або Shift, щоб вибрати кілька. Потім перемістіть, відкрийте або збережіть і закрийте їх разом.|Klikaj wiersze z Ctrl lub Shift, aby zaznaczyć kilka. Potem przenieś je, otwórz albo zapisz i zamknij razem.
+Right-click an empty place to add a saved link by typing its address.|Клацніть порожнє місце правою кнопкою, щоб додати збережене посилання, ввівши адресу.|Kliknij puste miejsce prawym przyciskiem, aby dodać zapisany link, wpisując adres.
+One search for tabs, saved links, folders, workspaces and bookmarks.|Один пошук для вкладок, збережених посилань, тек, просторів і закладок.|Jedno wyszukiwanie dla kart, zapisanych linków, folderów, obszarów i zakładek.
+Type a few letters. Names, addresses and notes are searched, and typos are forgiven.|Введіть кілька літер. Пошук іде за назвами, адресами й нотатками та пробачає одруківки.|Wpisz kilka liter. Przeszukiwane są nazwy, adresy i notatki, a literówki są wybaczane.
+Each result says what it is: an open tab, a saved link, a folder or a bookmark.|Кожен результат підписано: відкрита вкладка, збережене посилання, тека чи закладка.|Każdy wynik mówi, czym jest: otwartą kartą, zapisanym linkiem, folderem lub zakładką.
+↑ and ↓ move, Enter opens, Esc closes.|↑ і ↓ — переміщення, Enter відкриває, Esc закриває.|↑ i ↓ przesuwają, Enter otwiera, Esc zamyka.
+Alt+Shift+K opens search on top of any page, even when the panel is closed.|Alt+Shift+K відкриває пошук поверх будь-якої сторінки, навіть коли панель закрита.|Alt+Shift+K otwiera wyszukiwanie nad dowolną stroną, nawet gdy panel jest zamknięty.
+Include bookmarks adds your Chrome bookmarks. Ask AI searches by meaning and needs a Gemini key.|«Додати закладки» підключає закладки Chrome. «Запитати ШІ» шукає за змістом і потребує ключа Gemini.|„Uwzględnij zakładki” dodaje zakładki Chrome. „Zapytaj AI” szuka według znaczenia i wymaga klucza Gemini.
+Let it tidy up for you|Нехай порядок наводиться сам|Niech porządkuje się samo
+A few helpers keep the tree in order without daily work.|Кілька помічників тримають дерево в порядку без щоденної ручної роботи.|Kilku pomocników utrzymuje porządek w drzewie bez codziennej pracy.
+Rules: a folder can claim a site, so new tabs from github.com go straight to Development. Set them in the folder’s menu, under Automatic routing.|Правила: тека може «забрати» сайт, і нові вкладки з github.com одразу потраплятимуть у «Розробку». Налаштовуються в меню теки, розділ «Автосортування».|Reguły: folder może „przejąć” witrynę, więc nowe karty z github.com trafiają prosto do „Programowania”. Ustawisz je w menu folderu, w sekcji „Automatyczne przenoszenie”.
+Auto group, in the bottom bar, applies all rules at once or asks AI to suggest folders. You review before anything moves.|«Автогрупування» в нижній панелі застосовує всі правила разом або просить ШІ запропонувати теки. Ви все переглядаєте, перш ніж щось переміститься.|„Autogrupowanie” na dolnym pasku stosuje wszystkie reguły naraz albo prosi AI o propozycję folderów. Przeglądasz wszystko, zanim cokolwiek się przeniesie.
+Sleep unloads a tab to free memory; it wakes when you open it. Settings can do it for tabs left unused.|«Приспати» вивантажує вкладку, щоб звільнити пам’ять; вона прокидається, коли ви її відкриваєте. У налаштуваннях це можна ввімкнути для вкладок, якими давно не користувалися.|„Uśpij” zwalnia pamięć zajmowaną przez kartę; karta budzi się, gdy ją otworzysz. W ustawieniach można to włączyć dla nieużywanych kart.
+Archive puts a finished folder away at the bottom of the tree, without deleting it.|Архів прибирає завершену теку вниз дерева, не видаляючи її.|Archiwum odkłada ukończony folder na dół drzewa, bez usuwania go.
+Nothing gets lost|Нічого не губиться|Nic nie ginie
+Mistakes are cheap here: almost everything can be brought back.|Помилки тут не страшні: майже все можна повернути.|Pomyłki nic tu nie kosztują: prawie wszystko można przywrócić.
+Undo: press Ctrl+Z, or the Undo button that shows after a move or a removal.|Скасування: натисніть Ctrl+Z або кнопку «Скасувати», яка з’являється після переміщення чи видалення.|Cofanie: naciśnij Ctrl+Z albo przycisk „Cofnij”, który pojawia się po przeniesieniu lub usunięciu.
+Recently removed keeps deleted items for 30 days.|«Нещодавно видалені» зберігають видалене 30 днів.|„Ostatnio usunięte” przechowuje usunięte elementy przez 30 dni.
+Snapshots: the whole tree is copied every 15 minutes when something changed. The last 8 copies are kept.|Знімки: усе дерево копіюється кожні 15 хвилин, якщо щось змінилося. Зберігаються останні 8 копій.|Migawki: całe drzewo jest kopiowane co 15 minut, jeśli coś się zmieniło. Zachowywanych jest 8 ostatnich kopii.
+Full backup: one file with everything. Make one before moving to another computer.|Повна резервна копія: один файл з усім. Зробіть її перед переходом на інший комп’ютер.|Pełna kopia zapasowa: jeden plik ze wszystkim. Zrób ją przed przejściem na inny komputer.
+All of this is in Settings → Data.|Усе це — в Налаштуваннях → Дані.|Wszystko to jest w Ustawieniach → Dane.
+Your Chrome bookmarks, in the panel|Ваші закладки Chrome — у панелі|Twoje zakładki Chrome w panelu
+This view works with your real Chrome bookmarks: what you change here changes in Chrome, and the other way round. The first time, press Enable bookmarks and allow access.|Ця вкладка працює зі справжніми закладками Chrome: що зміните тут, зміниться і в Chrome, і навпаки. Першого разу натисніть «Увімкнути закладки» й надайте доступ.|Ten widok działa na prawdziwych zakładkach Chrome: co zmienisz tutaj, zmieni się w Chrome i odwrotnie. Za pierwszym razem naciśnij „Włącz zakładki” i zezwól na dostęp.
+Bookmarks: the whole tree of your bookmarks.|Закладки: усе дерево ваших закладок.|Zakładki: całe drzewo Twoich zakładek.
+Save page: bookmark the page you are on, into the right folder.|Зберегти сторінку: додати поточну сторінку в закладки, одразу в потрібну теку.|Zapisz stronę: dodaj bieżącą stronę do zakładek, od razu do właściwego folderu.
+Duplicates: bookmarks saved more than once.|Дублікати: закладки, збережені більше одного разу.|Duplikaty: zakładki zapisane więcej niż raz.
+Site check: links that no longer work.|Перевірка сайтів: посилання, які більше не працюють.|Sprawdzanie stron: linki, które już nie działają.
+Filing history: what was filed automatically, with Undo.|Історія розкладання: що було розкладено автоматично, з можливістю скасувати.|Historia porządkowania: co zostało uporządkowane automatycznie, z możliwością cofnięcia.
+Open the bookmarks in a full tab when you need more room.|Відкрийте закладки в окремій вкладці браузера, коли потрібно більше місця.|Otwórz zakładki w pełnej karcie, gdy potrzebujesz więcej miejsca.
+The bookmark tree|Дерево закладок|Drzewo zakładek
+Browse, rename and move bookmarks without opening Chrome’s bookmark manager.|Переглядайте, перейменовуйте й переміщуйте закладки, не відкриваючи менеджер закладок Chrome.|Przeglądaj, zmieniaj nazwy i przenoś zakładki bez otwierania menedżera zakładek Chrome.
+Read later|Прочитати пізніше|Do przeczytania
+Filter: type to narrow the tree.|Фільтр: введіть текст, щоб звузити дерево.|Filtr: wpisz tekst, aby zawęzić drzewo.
+New folder and new bookmark.|Нова тека й нова закладка.|Nowy folder i nowa zakładka.
+Select several bookmarks, then move or delete them together.|Виберіть кілька закладок, а потім перемістіть або видаліть їх разом.|Zaznacz kilka zakładek, a potem przenieś je lub usuń razem.
+AI sort suggests better folders. You review every move. It needs a Gemini key.|ШІ-сортування пропонує кращі теки. Ви переглядаєте кожне переміщення. Потрібен ключ Gemini.|Sortowanie AI proponuje lepsze foldery. Przeglądasz każde przeniesienie. Wymaga klucza Gemini.
+On a row: save the current page into this folder, or open the menu to rename, sort A–Z or open everything inside.|У рядку: збережіть поточну сторінку в цю теку або відкрийте меню, щоб перейменувати, відсортувати за алфавітом чи відкрити все, що всередині.|W wierszu: zapisz bieżącą stronę w tym folderze albo otwórz menu, aby zmienić nazwę, posortować A–Z lub otworzyć wszystko w środku.
+Drag bookmarks and folders to move them.|Перетягуйте закладки й теки, щоб перемістити їх.|Przeciągaj zakładki i foldery, aby je przenosić.
+Click a bookmark to open it. If the page is already open, you go to that tab.|Клацніть закладку, щоб відкрити її. Якщо сторінка вже відкрита, ви перейдете до тієї вкладки.|Kliknij zakładkę, aby ją otworzyć. Jeśli strona jest już otwarta, przejdziesz do tej karty.
+Bookmarks the tab you are looking at and proposes a folder for it.|Додає в закладки вкладку, яку ви зараз переглядаєте, і пропонує для неї теку.|Dodaje do zakładek kartę, którą właśnie oglądasz, i proponuje dla niej folder.
+The title of the page, ready to edit.|Назва сторінки, яку можна одразу виправити.|Tytuł strony, gotowy do edycji.
+The suggested folder: the one that already holds your other links from this site.|Запропонована тека: та, де вже лежать інші ваші посилання з цього сайту.|Proponowany folder: ten, w którym są już inne Twoje linki z tej witryny.
+Save. If the page is already bookmarked, you see where it is and can move or remove it.|Зберегти. Якщо сторінка вже є в закладках, ви побачите, де саме, і зможете перемістити або видалити її.|Zapisz. Jeśli strona jest już w zakładkach, zobaczysz gdzie i możesz ją przenieść lub usunąć.
+Finds bookmarks saved more than once, so you keep one copy.|Знаходить закладки, збережені кілька разів, щоб ви лишили одну копію.|Znajduje zakładki zapisane kilka razy, abyś zostawił jedną kopię.
+Exact: the same page. Similar: the same address with other parameters. Same site: many links from one website.|Точні: та сама сторінка. Схожі: та сама адреса з іншими параметрами. Той самий сайт: багато посилань з одного сайту.|Dokładne: ta sama strona. Podobne: ten sam adres z innymi parametrami. Ta sama witryna: wiele linków z jednej witryny.
+In each group, choose the copy to keep.|У кожній групі виберіть копію, яку лишити.|W każdej grupie wybierz kopię do zachowania.
+Keep oldest of each cleans all exact copies in one go. You can undo right after.|«Залишити найстарішу з кожної» прибирає всі точні копії за один раз. Одразу після цього дію можна скасувати.|„Zachowaj najstarszą z każdej” usuwa wszystkie dokładne kopie za jednym razem. Zaraz potem możesz to cofnąć.
+Opens every bookmark quietly in the background and shows which links are dead.|Тихо відкриває кожну закладку у фоні й показує, які посилання не працюють.|Po cichu otwiera każdą zakładkę w tle i pokazuje, które linki są martwe.
+Alive: the page loads. Nothing to do.|Працює: сторінка завантажується. Нічого робити не треба.|Działa: strona się wczytuje. Nic nie trzeba robić.
+Page changed: the site works, but this page moved or is gone.|Сторінка змінилася: сайт працює, але цю сторінку перенесли або видалили.|Strona zmieniona: witryna działa, ale ta strona została przeniesiona lub usunięta.
+Site down: the whole site does not answer. The bookmark is safe to delete.|Сайт недоступний: увесь сайт не відповідає. Закладку можна сміливо видаляти.|Witryna nie działa: cała witryna nie odpowiada. Zakładkę można bezpiecznie usunąć.
+Nothing is deleted automatically. Mark as fine keeps a link that was reported by mistake.|Автоматично нічого не видаляється. «Позначити як справну» лишає посилання, яке потрапило в список помилково.|Nic nie jest usuwane automatycznie. „Oznacz jako sprawną” zachowuje link zgłoszony przez pomyłkę.
+Automatic filing and page snapshots|Автоматичне розкладання і знімки сторінок|Automatyczne porządkowanie i migawki stron
+Two extras for people who save a lot.|Дві додаткові можливості для тих, хто зберігає багато.|Dwa dodatki dla tych, którzy dużo zapisują.
+Automatic filing: press the star in Chrome and the new bookmark moves to the folder where it belongs. It is off by default; turn it on in Settings → Bookmarks.|Автоматичне розкладання: натисніть зірочку в Chrome — і нова закладка переїде в теку, де їй місце. Типово вимкнено; вмикається в Налаштуваннях → Закладки.|Automatyczne porządkowanie: naciśnij gwiazdkę w Chrome, a nowa zakładka trafi do folderu, w którym jest jej miejsce. Domyślnie wyłączone; włącz w Ustawieniach → Zakładki.
+Filing history lists every such move, each with Undo.|Історія розкладання показує кожне таке переміщення, і кожне можна скасувати.|Historia porządkowania pokazuje każde takie przeniesienie, a każde można cofnąć.
+Page snapshots keep a copy of a page on this device: an HTML archive, a full-page screenshot or a PDF. Find them in a bookmark’s menu.|Знімки сторінок зберігають копію сторінки на цьому пристрої: HTML-архів, знімок усієї сторінки або PDF. Шукайте їх у меню закладки.|Migawki stron przechowują kopię strony na tym urządzeniu: archiwum HTML, zrzut całej strony lub PDF. Znajdziesz je w menu zakładki.
+Where the day went|Куди подівся день|Na co poszedł dzień
+The tracker measures how long each site was in front of you. It is off until you turn it on, and the record stays in this browser.|Облік вимірює, скільки часу кожен сайт був у вас перед очима. Він вимкнений, доки ви його не ввімкнете, а записи лишаються в цьому браузері.|Rejestr mierzy, jak długo każda witryna była przed Twoimi oczami. Jest wyłączony, dopóki go nie włączysz, a zapis zostaje w tej przeglądarce.
+Pick a day with the arrows or the date.|Виберіть день стрілками або датою.|Wybierz dzień strzałkami lub datą.
+The recording status, with a button to pause and resume.|Стан запису з кнопкою паузи й відновлення.|Stan nagrywania z przyciskiem wstrzymania i wznowienia.
+The total active time of the day.|Загальний активний час за день.|Łączny aktywny czas w ciągu dnia.
+The bottom bar shows today’s time while you work.|Нижня панель показує час за сьогодні, поки ви працюєте.|Dolny pasek pokazuje dzisiejszy czas w trakcie pracy.
+Only the active tab of the focused window counts. Idle time, incognito windows and other apps are left out.|Рахується тільки активна вкладка вікна у фокусі. Простій, вікна інкогніто й інші програми не враховуються.|Liczy się tylko aktywna karta w oknie, które ma fokus. Bezczynność, okna incognito i inne aplikacje są pomijane.
+Four ways to read a day|Чотири способи подивитися на день|Cztery sposoby spojrzenia na dzień
+The same record, shown four ways. Switch at the top of the view.|Ті самі записи в чотирьох виглядах. Перемикач — угорі.|Ten sam zapis pokazany na cztery sposoby. Przełącznik jest u góry widoku.
+Links: time per site, grouped by your rules, by folder, or link by link.|Посилання: час по сайтах, згрупований за вашими правилами, за теками або по кожному посиланню окремо.|Linki: czas według witryn, pogrupowany według Twoich reguł, folderów lub link po linku.
+Map: which site led to which, with a replay of the day.|Карта: з якого сайту ви переходили на який, з відтворенням дня.|Mapa: z której witryny przechodziłeś do której, z odtworzeniem dnia.
+Timeline: every visit in order, with its start and end time.|Хронологія: кожне відвідування по порядку, з часом початку й кінця.|Oś czasu: każda wizyta po kolei, z godziną początku i końca.
+Compact: the same timeline, denser.|Компактно: та сама хронологія, але щільніше.|Kompaktowo: ta sama oś czasu, gęściej.
+Time per project|Час за проєктами|Czas według projektów
+Time is credited to the folder each tab sits in, so your tree doubles as a list of projects.|Час зараховується теці, у якій лежить вкладка, тож ваше дерево водночас є списком проєктів.|Czas jest przypisywany folderowi, w którym leży karta, więc Twoje drzewo jest zarazem listą projektów.
+Automatic: every tab counts toward its own folder.|Автоматично: кожна вкладка рахується у свою теку.|Automatycznie: każda karta liczy się do własnego folderu.
+Or pick one folder: everything counts toward it until you switch back. Handy when one job uses tabs from many folders.|Або виберіть одну теку: весь час ітиме в неї, доки ви не перемкнете назад. Зручно, коли для однієї справи потрібні вкладки з різних тек.|Albo wybierz jeden folder: wszystko liczy się do niego, dopóki nie przełączysz z powrotem. Przydatne, gdy jedno zadanie korzysta z kart z wielu folderów.
+Rules for time|Правила для часу|Reguły dla czasu
+Rules give your time names of your own, such as Deep work or Meetings.|Правила дають вашому часу власні назви, наприклад «Глибока робота» чи «Зустрічі».|Reguły nadają Twojemu czasowi własne nazwy, na przykład „Głęboka praca” lub „Spotkania”.
+Meetings|Зустрічі|Spotkania
+A rule has a name and a match: a domain, or a piece of text in the address.|Правило має назву й умову: домен або фрагмент тексту в адресі.|Reguła ma nazwę i warunek: domenę lub fragment tekstu w adresie.
+The first rule that matches wins, so the order matters.|Спрацьовує перше правило, яке підійшло, тому порядок важливий.|Wygrywa pierwsza pasująca reguła, więc kolejność ma znaczenie.
+Rules label past days too. See the result in Links → Group by → My rules.|Правила позначають і минулі дні. Результат дивіться в «Посилання» → «Групувати за» → «Мої правила».|Reguły oznaczają też minione dni. Wynik zobaczysz w „Linki” → „Grupuj według” → „Moje reguły”.
+Privacy and the day recap|Приватність і підсумок дня|Prywatność i podsumowanie dnia
+You decide how much is recorded. The settings are behind the sliders button.|Ви вирішуєте, скільки записувати. Налаштування — за кнопкою з повзунками.|Ty decydujesz, ile jest zapisywane. Ustawienia są pod przyciskiem z suwakami.
+Address detail: record only the domain, the address without its query, or the full address.|Деталізація адреси: записувати лише домен, адресу без параметрів запиту або повну адресу.|Szczegółowość adresu: zapisuj tylko domenę, adres bez parametrów zapytania albo pełny adres.
+Keep the record for 7, 30 or 90 days, or until you delete it.|Зберігайте записи 7, 30 чи 90 днів або доки самі їх не видалите.|Przechowuj zapis przez 7, 30 lub 90 dni albo do czasu, gdy go usuniesz.
+Excluded domains are never recorded.|Виключені домени ніколи не записуються.|Wykluczone domeny nigdy nie są zapisywane.
+Day recap: Gemini writes a short summary of the day. You see what is sent before it goes. It needs a Gemini key.|Підсумок дня: Gemini пише короткий підсумок дня. Перед надсиланням ви бачите, що саме буде надіслано. Потрібен ключ Gemini.|Podsumowanie dnia: Gemini pisze krótkie podsumowanie dnia. Przed wysłaniem widzisz, co zostanie wysłane. Wymaga klucza Gemini.
+A day can also be exported as a file or copied as text.|День також можна експортувати файлом або скопіювати як текст.|Dzień można też wyeksportować do pliku lub skopiować jako tekst.
+A small to-do list that lives next to your projects. Tasks are things to finish; habits are things to repeat.|Невеликий список справ поруч із вашими проєктами. Завдання — те, що треба завершити; звички — те, що треба повторювати.|Mała lista spraw obok Twoich projektów. Zadania to rzeczy do skończenia; nawyki to rzeczy do powtarzania.
+Switch between tasks and habits. The number shows the habits done today.|Перемикання між завданнями та звичками. Число показує, скільки звичок виконано сьогодні.|Przełączanie między zadaniami a nawykami. Liczba pokazuje nawyki wykonane dzisiaj.
+Project filter: show the tasks of one folder.|Фільтр за проєктом: показати завдання однієї теки.|Filtr projektu: pokaż zadania jednego folderu.
+Dictate a task by voice.|Надиктувати завдання голосом.|Podyktuj zadanie głosem.
+New task or habit, with all its options.|Нове завдання або звичка з усіма параметрами.|Nowe zadanie lub nawyk ze wszystkimi opcjami.
+Tasks are optional. Turn them on or off in Settings → Behaviour → Tasks and habits.|Завдання необов’язкові. Увімкнути чи вимкнути їх можна в Налаштуваннях → Поведінка → Завдання і звички.|Zadania są opcjonalne. Włącz lub wyłącz je w Ustawieniach → Zachowanie → Zadania i nawyki.
+Write it down in a second, add details only when you need them.|Запишіть за секунду, а деталі додайте лише тоді, коли вони потрібні.|Zapisz w sekundę, a szczegóły dodaj tylko wtedy, gdy są potrzebne.
+Send the report to the client|Надіслати звіт клієнту|Wysłać raport klientowi
+Review the design|Переглянути дизайн|Przejrzeć projekt graficzny
+Type a task and press Enter. A simple task needs nothing more.|Введіть завдання й натисніть Enter. Простому завданню більше нічого не треба.|Wpisz zadanie i naciśnij Enter. Proste zadanie nie potrzebuje niczego więcej.
+Tasks are grouped by deadline: Overdue, Today, Upcoming and No deadline.|Завдання згруповано за дедлайном: «Прострочені», «Сьогодні», «Найближчі» й «Без дедлайну».|Zadania są pogrupowane według terminu: „Zaległe”, „Dzisiaj”, „Nadchodzące” i „Bez terminu”.
+Click the circle to complete a task.|Клацніть кружечок, щоб позначити завдання виконаним.|Kliknij kółko, aby oznaczyć zadanie jako wykonane.
+Open a task to add a deadline, a reminder, a priority, a repeat, a project and linked pages.|Відкрийте завдання, щоб додати дедлайн, нагадування, пріоритет, повторення, проєкт і прив’язані сторінки.|Otwórz zadanie, aby dodać termin, przypomnienie, priorytet, powtarzanie, projekt i powiązane strony.
+A task with a project shows as a counter on that folder in the tree.|Завдання з проєктом видно як лічильник на відповідній теці в дереві.|Zadanie z projektem widać jako licznik na tym folderze w drzewie.
+A habit is something you tick off day by day. The grid shows how it is going.|Звичка — це те, що ви відмічаєте день за днем. Сітка показує, як ідуть справи.|Nawyk to coś, co odhaczasz dzień po dniu. Siatka pokazuje, jak Ci idzie.
+Read 20 pages|Прочитати 20 сторінок|Przeczytać 20 stron
+Tick the habit for today.|Відмітьте звичку за сьогодні.|Odhacz nawyk na dziś.
+Each square is a day. Click a square to mark it; right-click it to skip that day.|Кожен квадрат — це день. Клацніть квадрат, щоб відмітити його; права кнопка — пропустити цей день.|Każdy kwadrat to dzień. Kliknij kwadrat, aby go zaznaczyć; prawy przycisk pomija ten dzień.
+The streak: how many days, weeks or months in a row.|Серія: скільки днів, тижнів або місяців поспіль.|Seria: ile dni, tygodni lub miesięcy z rzędu.
+Schedule: every day, chosen days, a few times a week or a month, or every few days.|Розклад: щодня, у вибрані дні, кілька разів на тиждень чи місяць або раз на кілька днів.|Harmonogram: codziennie, w wybrane dni, kilka razy w tygodniu lub miesiącu albo co kilka dni.
+Goal: done once, an amount such as 8 glasses of water, or a list of steps.|Ціль: виконати один раз, певна кількість (наприклад, 8 склянок води) або перелік кроків.|Cel: wykonać raz, określona ilość (na przykład 8 szklanek wody) albo lista kroków.
+Make the habit view yours|Налаштуйте вигляд звичок під себе|Dopasuj widok nawyków do siebie
+The sliders button at the top of Habits changes how the habits are laid out.|Кнопка з повзунками вгорі «Звичок» змінює те, як розкладено звички.|Przycisk z suwakami u góry „Nawyków” zmienia sposób ułożenia nawyków.
+Layout: tiles, a grid or a list.|Вигляд: плитка, сітка або список.|Układ: kafelki, siatka lub lista.
+Groups: by part of the day (morning, afternoon, evening) or by category.|Групи: за частиною дня (ранок, день, вечір) або за категорією.|Grupy: według pory dnia (rano, popołudnie, wieczór) lub kategorii.
+Sort and filter: by name, by streak, or only what is still waiting today.|Сортування і фільтр: за назвою, за серією або лише те, що ще чекає сьогодні.|Sortowanie i filtr: według nazwy, serii albo tylko to, co jeszcze czeka dzisiaj.
+Reminders, voice and the tabs view|Нагадування, голос і вкладка «Вкладки»|Przypomnienia, głos i widok kart
+Tasks reach beyond their own view.|Завдання працюють не лише у своїй вкладці.|Zadania działają nie tylko we własnym widoku.
+“Project Website. Send the report. Tomorrow at three.”|«Проєкт Сайт. Надіслати звіт. Завтра о третій».|„Projekt Strona. Wysłać raport. Jutro o trzeciej”.
+Reminders: Chrome shows a notification at the time you set.|Нагадування: Chrome показує сповіщення у вказаний вами час.|Przypomnienia: Chrome pokazuje powiadomienie o ustawionej godzinie.
+Dictate: say the project, the task and the deadline in one go. It needs a Gemini key.|Диктування: назвіть проєкт, завдання й дедлайн одним реченням. Потрібен ключ Gemini.|Dyktowanie: powiedz projekt, zadanie i termin za jednym razem. Wymaga klucza Gemini.
+Today’s tasks can show in the Tabs view, above or below the pins: Settings → Behaviour → Tasks and habits.|Завдання на сьогодні можна показувати у «Вкладках», над закріпленими або під ними: Налаштування → Поведінка → Завдання і звички.|Dzisiejsze zadania można pokazywać w widoku kart, nad przypiętymi lub pod nimi: Ustawienia → Zachowanie → Zadania i nawyki.
+Search finds tasks too, and can add a new one.|Пошук знаходить і завдання, а також може додати нове.|Wyszukiwanie znajduje też zadania i może dodać nowe.
+How this view works|Як працює ця вкладка|Jak działa ten widok
+New here?|Ви тут уперше?|Pierwszy raz tutaj?
+See what Side Buddy is for and how to use it, in pictures.|Подивіться в картинках, для чого потрібен Side Buddy і як ним користуватися.|Zobacz na obrazkach, do czego służy Side Buddy i jak z niego korzystać.
+Show me|Показати|Pokaż
+How it works|Як це працює|Jak to działa
+An illustrated guide to the extension, view by view.|Ілюстрований довідник розширення, вкладка за вкладкою.|Ilustrowany przewodnik po rozszerzeniu, widok po widoku.
+Guides|Довідники|Przewodniki
+Step {0} of {1}|Крок {0} із {1}|Krok {0} z {1}
+Next step|Далі|Dalej
 `;
 const seen = new Set<string>();
 export const messages: Record<string, readonly [string, string]> = Object.fromEntries(
