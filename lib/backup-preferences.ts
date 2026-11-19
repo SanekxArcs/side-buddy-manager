@@ -3,6 +3,7 @@ import { validDay } from '../core/activity';
 import { applyTheme, readTheme, readAccent, preferredTheme, isDarkTheme } from './theme';
 import { readLanguage, setLanguage } from './i18n';
 import { featureRequest } from '../shared/features';
+import { readMenuPosition, writeMenuPosition } from './menu-position';
 
 export function readBackupPreferences(): BackupPreferences {
   let archiveExpanded = {};
@@ -18,6 +19,7 @@ export function readBackupPreferences(): BackupPreferences {
     lightTheme: preferredTheme(false),
     ...(readAccent() === 'theme' ? {} : { accent: readAccent() }),
     language: readLanguage(),
+    ...(readMenuPosition() === 'top' ? { menuPosition: 'top' } : {}),
     workspace: localStorage.getItem('nested-workspace'),
     trackerDay: day && validDay(day) ? day : null,
     archiveExpanded,
@@ -36,6 +38,7 @@ export function applyBackupPreferences(raw: BackupPreferences) {
   );
   if (prefs.accent) localStorage.setItem('nested-accent', prefs.accent);
   else localStorage.removeItem('nested-accent');
+  writeMenuPosition(prefs.menuPosition ?? 'bottom');
   localStorage.setItem('nested-archive-expanded', JSON.stringify(prefs.archiveExpanded));
   for (const [key, value] of [
     ['nested-workspace', prefs.workspace],

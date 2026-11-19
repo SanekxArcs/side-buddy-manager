@@ -66,9 +66,7 @@ export const activityBackupSchema = z
     settings: trackerSettingsSchema.strict(),
     rules: z.array(activityRuleSchema.strict()).max(200),
     intervals: z
-      .array(
-        interval.strict().refine((r) => r.end >= r.start, 'Invalid activity interval.'),
-      )
+      .array(interval.strict().refine((r) => r.end >= r.start, 'Invalid activity interval.'))
       .max(2000000),
     hops: z
       .array(
@@ -124,6 +122,7 @@ export const preferencesSchema = z
     lightTheme: z.enum(lightThemeIds).optional(),
     accent: z.union([z.enum(accentIds), z.string().regex(CUSTOM_ACCENT)]).optional(),
     language: z.enum(['en', 'uk', 'pl']),
+    menuPosition: z.enum(['top', 'bottom']).optional(),
     workspace: id.nullable(),
     trackerDay: day.nullable(),
     archiveExpanded: z

@@ -119,6 +119,8 @@ export type Command =
       /** Dragged out of the pinned grid: unpin first, then place it in the tree. */
       unpin?: boolean;
     }
+  /** Moves everything in folder `id` into `targetId`, then removes the emptied folder. */
+  | { type: 'mergeFolders'; id: string; targetId: string }
   | { type: 'native'; id: string; enabled: boolean }
   | {
       type: 'open' | 'close' | 'saveClose' | 'closeRemove' | 'remove';
@@ -227,6 +229,11 @@ export class Engine {
   private state?: State;
   private fresh = false;
   private formerlyLive = new Set<string>();
+  /**
+   * Entries made for tabs during startup recovery. Chrome can restore a tab before it has
+   * an address; once the address arrives, the tab goes back to its former entry.
+   */
+  private restoredNew = new Set<string>();
   /** Where each formerly live entry sat in Chrome before this session started. */
   private formerBindings = new Map<string, Binding>();
   private dirtyGeneration = 1;
@@ -465,6 +472,53 @@ export class Engine {
     return best;
   }
   /**
+   * A tab restored without an address got a new entry. Now that its address is known, it
+   * goes back to the former entry at that address, unless the new entry was already changed.
+   */
+  private reclaimFormer(
+    s: State,
+    b: Binding,
+    url: string,
+    byId: Map<string, TreeNode>,
+    used: Set<string>,
+    changed: Set<string>,
+  ) {
+    const own = byId.get(b.nodeId);
+    if (!own || own.url === url || Date.now() >= (s.recoveryUntil ?? 0)) return;
+    if (
+      own.notes ||
+      own.customTitle ||
+      own.status ||
+      own.icon ||
+      own.favorite ||
+      own.essential ||
+      own.keepOpen ||
+      s.nodes.some((n) => n.parentId === own.id || n.openedFrom === own.id)
+    )
+      return;
+    const former = s.nodes
+      .filter(
+        (n) =>
+          n.type === 'tab' && n.url === url && !used.has(n.id) && s.recoveryIds?.includes(n.id),
+      )
+      .sort(
+        (x, y) =>
+          Number(this.formerlyLive.has(y.id)) - Number(this.formerlyLive.has(x.id)) ||
+          x.position - y.position,
+      )[0];
+    if (!former) return;
+    s.nodes = s.nodes.filter((n) => n.id !== own.id);
+    byId.delete(own.id);
+    used.delete(own.id);
+    changed.delete(own.id);
+    this.restoredNew.delete(own.id);
+    b.nodeId = former.id;
+    used.add(former.id);
+    changed.add(former.id);
+    former.pending = false;
+    s.recoveryIds = s.recoveryIds?.filter((id) => id !== former.id);
+  }
+  /**
    * A pinned tab Chrome brings back mid-session (its window reopened while Chrome kept
    * running) is the closed pin at that address, not a second tile beside it.
    */
@@ -637,6 +691,7 @@ export class Engine {
             inherited.add(n.id);
           }
           if (fresh) fresh.nodeId = n.id;
+          if (recovering) this.restoredNew.add(n.id);
         }
         this.observedOpeners.delete(t.id!);
         b = {
@@ -653,10 +708,12 @@ export class Engine {
         changed.add(n.id);
         s.recoveryIds = s.recoveryIds?.filter((id) => id !== n.id);
       }
-      const n = node(b.nodeId);
       // Chrome can temporarily report an empty URL while committing navigation.
       // Preserve the last observed address until a non-empty URL arrives.
       const observedUrl = t.pendingUrl || this.observedUrls.get(t.id!) || t.url;
+      if (observedUrl && this.restoredNew.has(b.nodeId))
+        this.reclaimFormer(s, b, observedUrl, byId, used, changed);
+      const n = node(b.nodeId);
       if (observedUrl && n.url !== observedUrl) changed.add(n.id);
       n.pageTitle = t.title?.slice(0, 500) || n.pageTitle;
       n.title = (n.customTitle || t.title || n.title).slice(0, 500);
@@ -691,7 +748,12 @@ export class Engine {
           .filter((t) => t.groupId === g.id)
           .map((t) => byTab.get(t.id!)!)
           .filter(Boolean);
-        const parentIds = new Set(members.map((b) => node(b.nodeId).parentId));
+        // Tabs Chrome restored without an address got new entries at the top; the
+        // entries that kept their identity tell where the group belongs.
+        const known = members.filter((b) => !this.restoredNew.has(b.nodeId));
+        const parentIds = new Set(
+          (known.length ? known : members).map((b) => node(b.nodeId).parentId),
+        );
         let folder =
           parentIds.size === 1
             ? s.nodes.find(
@@ -782,13 +844,20 @@ export class Engine {
       const slots = members.map((m) => m.n.position).sort((a, b) => a - b);
       members.sort((a, b) => a.index - b.index).forEach((m, i) => (m.n.position = slots[i]!));
     }
-    if (this.fresh) {
-      for (const id of this.formerlyLive)
-        if (!s.bindings.some((b) => b.nodeId === id) && s.nodes.some((n) => n.id === id))
-          closeNode(s, id);
+    const recovering = Date.now() < (s.recoveryUntil ?? 0);
+    // Former entries of tabs that did not come back are closed, but not while Chrome
+    // still restores tabs without an address: those tabs may be them.
+    const addressless = tabs.some((t) => !(t.pendingUrl || this.observedUrls.get(t.id!) || t.url));
+    if (this.fresh || (this.formerlyLive.size && !(recovering && addressless))) {
+      if (!(recovering && addressless)) {
+        for (const id of this.formerlyLive)
+          if (!s.bindings.some((b) => b.nodeId === id) && s.nodes.some((n) => n.id === id))
+            closeNode(s, id);
+        this.formerlyLive.clear();
+      }
       this.fresh = false;
-      this.formerlyLive.clear();
     }
+    if (!recovering) this.restoredNew.clear();
     for (const id of changed) {
       if (inherited.has(id)) continue; // Like duplicates, opener-placed tabs stay put.
       const n = node(id);
@@ -1261,6 +1330,46 @@ export class Engine {
     s.rules = s.rules?.filter((r) => r.folderId !== id);
     s.mappings = s.mappings.filter((m) => m.folderId !== id);
   }
+  /**
+   * Joins two folders: everything inside `id` (tabs, links, subfolders) moves to the end of
+   * `targetId`, rules and agent returns follow it, and the emptied folder goes. Open tabs
+   * leave the old Chrome group and join the target's group when it has one.
+   */
+  private async mergeFolders(s: State, id: string, targetId: string) {
+    const from = getNode(s, id);
+    const to = getNode(s, targetId);
+    if (from.type !== 'folder' || to.type !== 'folder') throw Error('Choose two folders to merge.');
+    if (from.id === to.id) throw Error('Choose a different folder to merge into.');
+    if (subtree(s, from.id).some((n) => n.id === to.id))
+      throw Error('A folder cannot be merged into a folder inside it.');
+    for (const m of s.mappings.filter((m) => m.folderId === from.id)) {
+      const tabIds = s.bindings
+        .filter((b) => b.groupId === m.groupId && b.windowId === m.windowId)
+        .map((b) => b.tabId);
+      if (tabIds.length) {
+        await this.api.tabs.ungroup(tabIds as [number, ...number[]]).catch(() => {});
+        s.bindings.filter((b) => tabIds.includes(b.tabId)).forEach((b) => (b.groupId = -1));
+      }
+    }
+    for (const child of children(s, from.id)) {
+      moveNode(s, child.id, to.id);
+      if (child.placedIn === from.id) child.placedIn = to.id;
+    }
+    for (const n of s.nodes)
+      if (n.borrowedFrom?.parentId === from.id) n.borrowedFrom = { parentId: to.id };
+    for (const r of s.rules ?? []) if (r.folderId === from.id) r.folderId = to.id;
+    if (from.notes && from.notes !== to.notes)
+      to.notes = to.notes ? `${to.notes}\n\n${from.notes}` : from.notes;
+    for (const key of ['status', 'icon'] as const) if (!to[key] && from[key]) to[key] = from[key];
+    if (from.favorite) to.favorite = true;
+    if (from.essential) to.essential = true;
+    to.expanded = true;
+    to.updatedAt = Date.now();
+    s.nodes = s.nodes.filter((n) => n.id !== from.id);
+    s.mappings = s.mappings.filter((m) => m.folderId !== from.id);
+    delete s.agentActivity?.[from.id];
+    this.focus(s, to.id);
+  }
   private async run(c: Command): Promise<State | string> {
     const s = await this.init();
     const clean = this.observedGeneration === this.dirtyGeneration && !this.savePending;
@@ -1611,6 +1720,8 @@ export class Engine {
         moved.autoRouteDisabled = true;
         delete moved.borrowedFrom;
         if (s.foldersFirst && moved.type === 'tab') moved.placedIn = c.parentId;
+      } else if (c.type === 'mergeFolders') {
+        await this.mergeFolders(s, c.id, c.targetId);
       } else if (c.type === 'native') {
         const n = getNode(s, c.id);
         if (n.type !== 'folder') throw new Error('Only folders support native groups.');

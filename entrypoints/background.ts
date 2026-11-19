@@ -335,7 +335,7 @@ export default defineBackground(() => {
         .then(() => featureCommand(message.command, engine))
         .then((value) => {
           sendResponse({ ok: true, value });
-          if (message.command.type === 'aiApplyProposal' || message.command.type === 'openBookmark')
+          if (['aiApplyProposal', 'openBookmark', 'openUrl'].includes(message.command.type))
             notify();
         })
         .catch((error) =>

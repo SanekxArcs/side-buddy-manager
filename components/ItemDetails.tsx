@@ -592,6 +592,25 @@ export function ItemDetails({
             />
           </Row>
         )}
+        {n.type === 'folder' && (
+          <Row label={t('Merge into')}>
+            <SearchSelect
+              label={t('Merge this folder into')}
+              placeholder={t('Choose a folder…')}
+              value=""
+              className="w-full"
+              align="end"
+              disabled={busy}
+              onChange={async (targetId) => {
+                if (await run({ type: 'mergeFolders', id: n.id, targetId })) onClose();
+              }}
+              items={containerItems(
+                state,
+                state.nodes.filter((a) => a.type === 'folder' && !excluded.has(a.id)),
+              )}
+            />
+          </Row>
+        )}
         {tab && (
           <div className="flex flex-wrap gap-1">
             <MenuToggle

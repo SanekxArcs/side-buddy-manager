@@ -161,6 +161,104 @@ export function rankSearch(
     .slice(0, limit)
     .map((x) => x.item);
 }
+const HOST_LABEL = '[a-z0-9\\u00a1-\\uffff](?:[a-z0-9\\u00a1-\\uffff-]*[a-z0-9\\u00a1-\\uffff])?';
+const TAIL = '(?::\\d{1,5})?(?:[/?#]\\S*)?$';
+const LOCAL_HOST = new RegExp(
+  `^(?:localhost|\\d{1,3}(?:\\.\\d{1,3}){3}|\\[[0-9a-f:]+\\])${TAIL}`,
+  'i',
+);
+const DOMAIN = new RegExp(`^(?:${HOST_LABEL}\\.)+[a-z\\u00a1-\\uffff]{2,}${TAIL}`, 'i');
+/**
+ * The address this text would open when typed into the address bar, or nothing when it
+ * reads as a search. A bare domain gets https; localhost and IP addresses get http.
+ */
+export function addressOf(query: string): string | undefined {
+  const text = query.trim();
+  if (!text || text.length > 4000 || /\s/.test(text)) return undefined;
+  const candidate = /^(?:https?|file):\/\//i.test(text)
+    ? text
+    : LOCAL_HOST.test(text)
+      ? `http://${text}`
+      : DOMAIN.test(text)
+        ? `https://${text}`
+        : undefined;
+  if (!candidate) return undefined;
+  try {
+    return new URL(candidate).href;
+  } catch {
+    return undefined;
+  }
+}
+export interface SiteMatch {
+  host: string;
+  /** The site's front page, with the scheme its known pages use. */
+  url: string;
+  /** The typed text begins the host name itself, not a later part of it. */
+  prefix: boolean;
+}
+const sites = new WeakMap<SearchItem, { url: string; host: string; origin: string } | null>();
+function siteOf(item: SearchItem) {
+  const cached = sites.get(item);
+  if (cached !== undefined && (cached?.url ?? '') === item.url) return cached;
+  let value: { url: string; host: string; origin: string } | null = null;
+  if (/^https?:\/\//i.test(item.url))
+    try {
+      const parsed = new URL(item.url);
+      value = {
+        url: item.url,
+        host: parsed.hostname.replace(/^www\./, ''),
+        origin: parsed.origin,
+      };
+    } catch {
+      /* not an address */
+    }
+  sites.set(item, value);
+  return value;
+}
+/**
+ * Sites among the known pages whose host name begins with the typed text ("git" finds
+ * github.com, "luigi" finds app.luigisbox.com). The most used site comes first.
+ */
+export function siteMatches(query: string, items: SearchItem[], limit = 3): SiteMatch[] {
+  const typed = queryVariants(query.trim())
+    .map((q) => q.replace(/^https?:\/\//, '').replace(/^www\./, ''))
+    .filter((q) => q.length >= 2 && /^[a-z0-9.-]+$/.test(q));
+  if (!typed.length) return [];
+  const found = new Map<string, SiteMatch & { count: number; at: number }>();
+  for (const item of items) {
+    const site = siteOf(item);
+    if (!site) continue;
+    const prefix = typed.some((q) => site.host.startsWith(q));
+    // The last label is the top-level domain: "com" must not match every site.
+    if (
+      !prefix &&
+      !typed.some((q) => site.host.slice(0, site.host.lastIndexOf('.')).includes(`.${q}`))
+    )
+      continue;
+    const entry = found.get(site.host);
+    if (entry) {
+      entry.count++;
+      entry.at = Math.max(entry.at, item.at ?? 0);
+    } else
+      found.set(site.host, {
+        host: site.host,
+        url: `${site.origin}/`,
+        prefix,
+        count: 1,
+        at: item.at ?? 0,
+      });
+  }
+  return [...found.values()]
+    .sort(
+      (a, b) =>
+        Number(b.prefix) - Number(a.prefix) ||
+        b.count - a.count ||
+        b.at - a.at ||
+        a.host.localeCompare(b.host),
+    )
+    .slice(0, limit)
+    .map(({ host, url, prefix }) => ({ host, url, prefix }));
+}
 /** Mark the parts of `text` matching the query under the same folding ranking uses. */
 export function highlight(text: string, query: string): { text: string; match: boolean }[] {
   const terms = [

@@ -124,6 +124,7 @@ const shapes = {
   },
   pinTile: { id, tile, layout: z.record(id, tile).optional() },
   import: { text: z.string().max(20 * 1024 * 1024) },
+  mergeFolders: { id, targetId: id },
   savePlace: item,
   setHome: { id, url: z.string().min(1).max(32768), allowTemporary: z.boolean().optional() },
   returnHome: item,

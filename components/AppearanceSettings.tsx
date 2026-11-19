@@ -3,6 +3,7 @@ import { t } from '../lib/i18n';
 import { cn } from '../lib/utils';
 import { accents, isDarkTheme, themes, useAccent, type Theme } from '../lib/theme';
 import { accentColor, accentHex, CUSTOM_ACCENT } from '../core/themes';
+import { useMenuPosition, type MenuPosition } from '../lib/menu-position';
 
 /** Theme cards in dark and light groups, then the accent colour that works with any of them. */
 export function AppearanceSettings({
@@ -13,6 +14,7 @@ export function AppearanceSettings({
   onThemeChange: (theme: Theme) => void;
 }) {
   const [accent, setAccent] = useAccent();
+  const [menuPosition, setMenuPosition] = useMenuPosition();
   const hex = accentHex(accent),
     dark = isDarkTheme(theme),
     custom = accent.startsWith('#'),
@@ -136,6 +138,33 @@ export function AppearanceSettings({
             }}
           />
         </label>
+      </div>
+      <div className="space-y-0.5 px-1">
+        <h3 className="text-xs font-medium">{t('Menu position')}</h3>
+        <p className="text-[11px] leading-snug text-muted-foreground">
+          {t('Where the bar with views, search and settings sits in the panel.')}
+        </p>
+      </div>
+      <div
+        role="group"
+        aria-label={t('Menu position')}
+        className="mx-1 flex w-fit items-center gap-0.5 rounded-lg bg-muted p-0.5"
+      >
+        {(['top', 'bottom'] as MenuPosition[]).map((position) => (
+          <button
+            key={position}
+            aria-pressed={menuPosition === position}
+            onClick={() => setMenuPosition(position)}
+            className={cn(
+              'h-7 rounded-md px-3 text-xs transition-[background-color,color] duration-150',
+              menuPosition === position
+                ? 'bg-background text-foreground shadow-sm'
+                : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            {t(position === 'top' ? 'Top' : 'Bottom')}
+          </button>
+        ))}
       </div>
     </>
   );

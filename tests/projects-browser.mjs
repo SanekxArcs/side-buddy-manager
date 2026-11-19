@@ -304,6 +304,33 @@ try {
   await mkdir(path.join(root, 'screenshots'), { recursive: true });
   await routed.screenshot({ path: path.join(root, 'screenshots/command-palette-dark.png') });
   console.log('PASS command palette search, open, embedded iframe and Escape');
+  // Like the address bar: the start of a known site's name offers the site first, and a
+  // pasted address opens on Enter.
+  const go = await context.newPage();
+  go.on('pageerror', (e) => errors.push(e.message));
+  await go.setViewportSize({ width: 560, height: 450 });
+  await go.goto(`chrome-extension://${id}/palette.html`);
+  const goField = go.getByLabel('Find a workspace, folder or tab');
+  await goField.fill('proj');
+  const site = go.getByRole('option').first();
+  await site.waitFor();
+  assert.equal(await site.getAttribute('data-go'), 'site');
+  assert.match(await site.innerText(), /project\.test/);
+  await go.screenshot({ path: path.join(root, 'screenshots/command-palette-site.png') });
+  await goField.fill('https://project.test/pasted?x=1');
+  await go.locator('[data-go="address"]').waitFor();
+  assert.equal(await go.getByRole('option').first().getAttribute('data-go'), 'address');
+  await go.screenshot({ path: path.join(root, 'screenshots/command-palette-link.png') });
+  await goField.press('Enter');
+  // A tab the extension opens is not routed by the test, so ask Chrome what it holds.
+  await assert.doesNotReject(
+    panel.waitForFunction(async () =>
+      (await chrome.tabs.query({})).some(
+        (tab) => (tab.pendingUrl || tab.url) === 'https://project.test/pasted?x=1' && tab.active,
+      ),
+    ),
+  );
+  console.log('PASS search offers a known site and opens a pasted address');
   await panel.getByRole('combobox', { name: 'Workspace', exact: true }).click();
   await panel.getByRole('option', { name: 'Inbox', exact: true }).click();
   await panel.reload();

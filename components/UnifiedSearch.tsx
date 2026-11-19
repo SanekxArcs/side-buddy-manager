@@ -11,6 +11,8 @@ import {
   Settings2,
   Mic,
   Plus,
+  Globe,
+  CornerDownLeft,
 } from 'lucide-react';
 import { Input } from './ui/input';
 import { Button } from './ui/button';
@@ -18,6 +20,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import {
   rankSearch,
   searchItems,
+  addressOf,
+  siteMatches,
   highlight,
   type SearchItem,
   type SearchFilter,
@@ -34,8 +38,11 @@ import { useVoiceSearch } from '../lib/use-voice-search';
 import { dueClass, TaskCheck } from './tasks/TasksView';
 import { HabitTick } from './tasks/TaskStrip';
 import { dueLabel } from './tasks/format';
-/** A search result, or the offer to add what was typed as a new task or habit. */
-type Row = SearchItem & { add?: 'task' | 'habit' };
+/**
+ * A search result, the offer to add what was typed as a new task or habit, or a page to go
+ * straight to: the typed or pasted address, or a known site whose name was started.
+ */
+type Row = SearchItem & { add?: 'task' | 'habit'; go?: 'address' | 'site' };
 const BASE_FILTERS: SearchFilter[] = ['all', 'tabs', 'saved', 'bookmarks', 'projects'];
 const FILTER_NAMES: Record<SearchFilter, string> = {
   all: 'All',
@@ -57,7 +64,13 @@ export function Mark({ text, query }: { text: string; query: string }) {
     </>
   );
 }
-const key = (n: SearchItem) => `${n.kind}:${n.id}`;
+const key = (n: Row) => (n.go ? `go:${n.id}` : `${n.kind}:${n.id}`);
+/** A key named in the hints under the list. */
+const Key = ({ k }: { k: string }) => (
+  <kbd className="rounded border bg-muted px-1 font-sans text-[10px] leading-4 text-foreground/80">
+    {k}
+  </kbd>
+);
 export async function activateResult(n: SearchItem) {
   return featureRequest({
     type:
@@ -211,13 +224,55 @@ export function UnifiedSearch({
         )
       : [];
   const typed = query.trim().slice(0, 500);
+  // Like the address bar: a typed or pasted address opens on Enter, and the start of a
+  // known site's name offers that site before folders and tabs.
+  const address = useMemo(() => addressOf(query), [query]);
+  const linkTitle = useMemo(() => {
+    if (!address) return '';
+    const parsed = new URL(address);
+    return (
+      (parsed.host + (parsed.pathname === '/' ? '' : parsed.pathname)).slice(0, 500) || address
+    );
+  }, [address]);
+  const top = useMemo<Row[]>(() => {
+    if (filter !== 'all' || !query.trim()) return [];
+    const row = (go: 'address' | 'site', title: string, url: string): Row => ({
+      id: url,
+      kind: 'tab',
+      title,
+      url,
+      path: '',
+      go,
+    });
+    const sites = siteMatches(query, all).filter((site) => site.url !== address);
+    const known = sites.map((site) => row('site', site.host, site.url));
+    if (!address) return known;
+    const own = row('address', address, address);
+    // "github.co" is an address already, but the site being typed is github.com.
+    const guess = !/[/:]/.test(query.trim()) && sites[0]?.prefix;
+    return guess ? [known[0]!, own, ...known.slice(1)] : [own, ...known];
+  }, [query, filter, all, address]);
   const adds: Row[] =
     tasksOn && typed
       ? (['task', 'habit'] as const)
           .filter((kind) => filter === 'all' || filter === (kind === 'task' ? 'tasks' : 'habits'))
+          // A link becomes a task that carries it; a habit named after a link makes no sense.
+          .filter((kind) => kind === 'task' || !address)
           .map((kind) => ({ id: 'new', kind, title: typed, url: '', path: '', add: kind }))
       : [];
-  const results: Row[] = [...local, ...extra, ...adds];
+  const results: Row[] = [...top, ...local, ...extra, ...adds];
+  const aiFrom = top.length + local.length;
+  const addsFrom = aiFrom + extra.length;
+  const heading = (i: number) =>
+    i === 0 && top.length
+      ? t('Go to')
+      : i === top.length && top.length && local.length
+        ? t('Results')
+        : i === aiFrom && extra.length
+          ? t('Suggested by AI')
+          : i === addsFrom && adds.length && i > 0
+            ? t('Actions')
+            : '';
   useEffect(() => {
     setIndex(0);
   }, [query, filter]);
@@ -251,10 +306,20 @@ export function UnifiedSearch({
     choosing.current = true;
     setError('');
     try {
-      await taskRequest({ type: 'taskCreate', task: { kind, title: typed } });
+      await taskRequest({
+        type: 'taskCreate',
+        task:
+          kind === 'task' && address
+            ? { kind, title: linkTitle, links: [{ url: address, title: linkTitle }] }
+            : { kind, title: typed },
+      });
       setQuery('');
       setFilter(list);
-      setNote(kind === 'task' ? t('Task added: {0}', [typed]) : t('Habit added: {0}', [typed]));
+      setNote(
+        kind === 'task'
+          ? t('Task added: {0}', [address ? linkTitle : typed])
+          : t('Habit added: {0}', [typed]),
+      );
       input.current?.focus();
     } catch (e) {
       setError(String(e));
@@ -267,7 +332,8 @@ export function UnifiedSearch({
     if (choosing.current) return;
     choosing.current = true;
     try {
-      await activateResult(n);
+      if (n.go) await featureRequest({ type: 'openUrl', url: n.url });
+      else await activateResult(n);
       onOpened?.();
     } catch (e) {
       setError(String(e));
@@ -379,7 +445,7 @@ export function UnifiedSearch({
                     ? t('Find a task or type a new one…')
                     : filter === 'habits'
                       ? t('Find a habit or type a new one…')
-                      : t('Tabs, folders and bookmarks…')
+                      : t('Search, or paste a link…')
           }
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -491,16 +557,23 @@ export function UnifiedSearch({
           const task =
             n.add || (n.kind !== 'task' && n.kind !== 'habit') ? undefined : taskById.get(n.id);
           const due = task?.kind === 'task' && task.due ? dueState(task, now) : undefined;
-          const sub = n.add ? '' : n.path + (n.homeUrl || n.url ? ` · ${n.homeUrl || n.url}` : '');
+          const sub =
+            n.add || n.go ? '' : n.path + (n.homeUrl || n.url ? ` · ${n.homeUrl || n.url}` : '');
+          const head = heading(i);
           return (
             <Fragment key={key(n)}>
-              {i === local.length && extra.length > 0 && (
+              {head && (
                 <p
                   role="presentation"
                   aria-hidden="true"
-                  className="w-full px-2 py-2 text-[11px] text-primary"
+                  data-search-heading
+                  className={cn(
+                    'w-full px-2 pb-1 text-[11px]',
+                    i ? 'pt-2.5' : 'pt-1',
+                    i === aiFrom && extra.length ? 'text-primary' : 'text-muted-foreground',
+                  )}
                 >
-                  {t('Suggested by AI')}
+                  {head}
                 </p>
               )}
               {/* The highlight and hover live on the whole row, so they cover the checkbox too. */}
@@ -532,16 +605,19 @@ export function UnifiedSearch({
                 <button
                   role="option"
                   aria-selected={i === index}
-                  aria-description={!n.add && i >= local.length ? t('Suggested by AI') : undefined}
+                  aria-description={i >= aiFrom && i < addsFrom ? t('Suggested by AI') : undefined}
                   id={`search-${key(n)}`}
                   data-result={i}
                   data-add={n.add}
+                  data-go={n.go}
                   className={`flex min-w-0 flex-1 items-center gap-2 rounded-md py-2 pr-2 text-left ${task ? 'pl-1.5' : 'pl-2'}`}
                   onFocus={() => setIndex(i)}
                   onClick={() => void choose(n)}
                 >
                   {n.add ? (
                     <Plus className="size-3.5 shrink-0 text-primary" />
+                  ) : n.go ? (
+                    <Globe className="size-3.5 shrink-0 text-primary" />
                   ) : task ? null : n.kind === 'bookmark' ? (
                     <Bookmark className="size-3.5 shrink-0 text-primary" />
                   ) : n.kind === 'workspace' ? (
@@ -553,7 +629,11 @@ export function UnifiedSearch({
                   )}
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-xs">
-                      {n.add === 'task' ? (
+                      {n.add === 'task' && address ? (
+                        t('Add a task with this link')
+                      ) : n.go === 'address' ? (
+                        t('Open {0}', [n.title])
+                      ) : n.add === 'task' ? (
                         t('Add task “{0}”', [n.title])
                       ) : n.add === 'habit' ? (
                         t('Add habit “{0}”', [n.title])
@@ -589,22 +669,32 @@ export function UnifiedSearch({
                       ? n.add === (filter === 'habits' ? 'habit' : 'task')
                         ? 'Ctrl+Enter'
                         : ''
-                      : n.kind === 'task'
-                        ? t('Task')
-                        : n.kind === 'habit'
-                          ? t('Habit')
-                          : n.kind === 'bookmark'
-                            ? t('Bookmark')
-                            : n.kind === 'tab'
-                              ? n.live
-                                ? t('Live')
-                                : n.homeUrl
-                                  ? t('Saved')
-                                  : t('Tab')
-                              : n.kind === 'folder'
-                                ? t('Folder')
-                                : t('Workspace')}
+                      : n.go
+                        ? n.go === 'site'
+                          ? t('Site')
+                          : t('Link')
+                        : n.kind === 'task'
+                          ? t('Task')
+                          : n.kind === 'habit'
+                            ? t('Habit')
+                            : n.kind === 'bookmark'
+                              ? t('Bookmark')
+                              : n.kind === 'tab'
+                                ? n.live
+                                  ? t('Live')
+                                  : n.homeUrl
+                                    ? t('Saved')
+                                    : t('Tab')
+                                : n.kind === 'folder'
+                                  ? t('Folder')
+                                  : t('Workspace')}
                   </span>
+                  {index === i && (
+                    <CornerDownLeft
+                      aria-hidden="true"
+                      className="size-3 shrink-0 text-muted-foreground"
+                    />
+                  )}
                 </button>
               </m.div>
             </Fragment>
@@ -673,8 +763,29 @@ export function UnifiedSearch({
           </Button>
         )}
       </div>
-      <footer className="flex shrink-0 flex-wrap justify-between gap-1 border-t px-3 py-2 text-[10px] text-muted-foreground">
-        <span>{t('↑ ↓ navigate · Enter open · Esc close')}</span>
+      <footer className="flex shrink-0 flex-wrap items-center justify-between gap-1 border-t px-3 py-2 text-[10px] text-muted-foreground">
+        <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          <span className="flex items-center gap-1">
+            {t('Navigate')} <Key k="↑" />
+            <Key k="↓" />
+          </span>
+          <span className="flex items-center gap-1">
+            {t('Open')} <Key k="↵" />
+          </span>
+          <span className="flex items-center gap-1">
+            {t('Change type')} <Key k="←" />
+            <Key k="→" />
+          </span>
+          {tasksOn && (
+            <span className="flex items-center gap-1">
+              {t('Add task')} <Key k="Ctrl" />
+              <Key k="↵" />
+            </span>
+          )}
+          <span className="flex items-center gap-1">
+            {t('Close')} <Key k="Esc" />
+          </span>
+        </span>
         <span>
           {currentAI
             ? t('AI: {0}/{1} items', [currentAI.considered, currentAI.total])

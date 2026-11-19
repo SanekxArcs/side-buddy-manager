@@ -1,5 +1,13 @@
 # Changelog
 
+- A folder whose tabs were grouped in Chrome no longer splits in two after a browser restart. Chrome brings some tabs back before they have an address; such a tab used to get a new entry, and the group then got a second folder at the top of the workspace holding only the open tabs. Now the tab returns to its own entry once its address arrives, the group stays in its folder, and entries of tabs still being restored are not closed meanwhile.
+
+- Folders can be merged. In a folder's details, Merge into moves everything inside it (tabs, saved links, subfolders) to the end of another folder and removes the emptied one. Open tabs join the other folder's Chrome group, and its routing rules, notes, status and icon carry over. Undo splits them again.
+
+- Settings → Appearance → Menu position puts the bar with Tabs, Bookmarks, Tracker, Tasks, search and settings at the top or the bottom of the panel. Bottom stays the default; the choice is kept in full backups.
+
+- Search works like the address bar. Paste or type an address and press Enter to open it; a tab that already shows that address is brought forward instead. Start typing a site's name ("git" for github.com) and the site is offered first, above folders and tabs, taken from your open tabs, saved links and bookmarks. With Tasks on, a pasted link can become a task that carries the link (Ctrl+Enter). The list is split into Go to, Results and Actions, and the keys are shown under it.
+
 - The project is now called Side Buddy Manager. The links in Settings → About (repository, issues, privacy, changelog) point to the renamed GitHub repository, github.com/SanekxArcs/side-buddy-manager. Old links keep working because GitHub redirects them.
 
 - Guide: the panel now explains itself in pictures. A newcomer sees a card that opens a short introduction to what the extension is for: the whole nested project tree stays in the panel while the tabs themselves are closed and open again on a click. Every view (Tabs, Bookmarks, Tracker, Tasks) has a **?** button at the top that opens its own step-by-step guide, where each numbered mark on the drawing has its line in the list below, covering the top rows, the tree, pins, menus, search and the bottom bar. The guide follows the interface language, theme and accent.

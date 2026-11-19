@@ -17,6 +17,7 @@ const FEATURE_TYPES = new Set([
   'aiSearch',
   'aiApplyProposal',
   'openBookmark',
+  'openUrl',
 ]);
 const locks = new Set<string>();
 const planKey = (id: string) => `nestedAIPlan:${id}`;
@@ -28,6 +29,21 @@ async function settings(): Promise<AISettings> {
   return z
     .object({ apiKey: z.string().default(''), model: z.string().default(DEFAULT_AI.model) })
     .parse(data.nestedAI ?? {});
+}
+/** Shows the tab that already has this address, or opens it in the last used window. */
+async function showPage(url: string) {
+  const windows = await chrome.windows.getAll({ windowTypes: ['normal'] });
+  const allowed = new Set(windows.filter((w) => !w.incognito).map((w) => w.id));
+  const live = (await chrome.tabs.query({})).find(
+    (t) => t.url === url && !t.incognito && allowed.has(t.windowId),
+  );
+  if (live?.id != null) {
+    await chrome.tabs.update(live.id, { active: true });
+    await chrome.windows.update(live.windowId, { focused: true });
+  } else {
+    const w = await chrome.windows.getLastFocused({ windowTypes: ['normal'] });
+    await chrome.tabs.create({ url, active: true, windowId: w.id });
+  }
 }
 export async function featureCommand(raw: unknown, engine: Engine): Promise<unknown> {
   const base = z.object({ type: z.string() }).parse(raw);
@@ -123,18 +139,14 @@ export async function featureCommand(raw: unknown, engine: Engine): Promise<unkn
     const [bookmark] = await chrome.bookmarks.get(c.id);
     if (!bookmark?.url || !reopenable(bookmark.url))
       throw Error('This bookmark address cannot be opened by the extension.');
-    const windows = await chrome.windows.getAll({ windowTypes: ['normal'] });
-    const allowed = new Set(windows.filter((w) => !w.incognito).map((w) => w.id));
-    const live = (await chrome.tabs.query({})).find(
-      (t) => t.url === bookmark.url && !t.incognito && allowed.has(t.windowId),
-    );
-    if (live?.id != null) {
-      await chrome.tabs.update(live.id, { active: true });
-      await chrome.windows.update(live.windowId, { focused: true });
-    } else {
-      const w = await chrome.windows.getLastFocused({ windowTypes: ['normal'] });
-      await chrome.tabs.create({ url: bookmark.url, active: true, windowId: w.id });
-    }
+    await showPage(bookmark.url);
+    return true;
+  }
+  if (base.type === 'openUrl') {
+    // An address typed or pasted into search.
+    const c = z.object({ url: z.string().min(1).max(4000) }).parse(raw);
+    if (!reopenable(c.url)) throw Error('This address cannot be opened by the extension.');
+    await showPage(c.url);
     return true;
   }
   throw Error('Unsupported feature command.');

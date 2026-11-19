@@ -553,6 +553,11 @@ Time follows each tab’s folder.|Час враховується за теко�
 Recent folders|Недавні теки|Ostatnie foldery
 Choose a recent folder to reveal its tabs.|Виберіть недавню теку, щоб показати її вкладки.|Wybierz ostatni folder, aby pokazać jego karty.
 Bottom menu|Нижнє меню|Dolne menu
+Top menu|Верхнє меню|Górne menu
+Menu position|Розташування меню|Położenie menu
+Where the bar with views, search and settings sits in the panel.|Де в панелі стоїть смуга з розділами, пошуком і налаштуваннями.|Gdzie w panelu znajduje się pasek z widokami, wyszukiwaniem i ustawieniami.
+Top|Зверху|U góry
+Bottom|Знизу|Na dole
 More actions|Інші дії|Więcej działań
 New folder at root|Нова папка в корені|Nowy folder w katalogu głównym
 Create in|Створити в|Utwórz w
@@ -877,6 +882,15 @@ Status management|Керування статусами|Zarządzanie statusami
 Status name|Назва статусу|Nazwa statusu
 Subdomains are excluded too. Domain-only mode also replaces page titles with the domain. Workspace and folder labels are still recorded.|Піддомени також виключені. У режимі «Лише домен» назви сторінок замінюються доменом. Назви просторів і тек усе ще записуються.|Subdomeny też są wykluczone. Tryb „Tylko domena” zastępuje tytuły stron domeną. Nazwy obszarów i folderów nadal są zapisywane.
 Suggested by AI|Запропоновано ШІ|Propozycja AI
+Go to|Перейти|Przejdź do
+Results|Результати|Wyniki
+Actions|Дії|Akcje
+Navigate|Навігація|Nawigacja
+Change type|Змінити тип|Zmień typ
+Open {0}|Відкрити {0}|Otwórz {0}
+Add a task with this link|Додати завдання з цим посиланням|Dodaj zadanie z tym linkiem
+Search, or paste a link…|Пошук або вставте посилання…|Szukaj lub wklej link…
+This address cannot be opened by the extension.|Розширення не може відкрити цю адресу.|Rozszerzenie nie może otworzyć tego adresu.
 Suggestions|Пропозиції|Propozycje
 Summarize day with AI|Підсумувати день за допомогою ШІ|Podsumuj dzień z AI
 Switch to dark theme|Увімкнути темну тему|Włącz ciemny motyw
@@ -884,7 +898,6 @@ Switch to light theme|Увімкнути світлу тему|Włącz jasny mot
 Tab|Вкладка|Karta
 Tabs|Вкладки|Karty
 Tabs to send to Gemini|Вкладки для надсилання Gemini|Karty do wysłania do Gemini
-Tabs, folders and bookmarks…|Вкладки, теки й закладки…|Karty, foldery i zakładki…
 The key stays in this extension's local settings and is excluded from project exports. Bookmark Helper remains independent.|Ключ зберігається локально в налаштуваннях розширення й не експортується з проєктами. Bookmark Helper залишається незалежним.|Klucz pozostaje w lokalnych ustawieniach rozszerzenia i nie jest eksportowany z projektami. Bookmark Helper pozostaje niezależny.
 Theme|Тема|Motyw
 Theme {0}|Тема: {0}|Motyw: {0}
@@ -938,7 +951,6 @@ used|використано|użyto
 {0}{1} results|{0}{1} результатів|{0}{1} wyników
 {0} bookmarks available|Доступно закладок: {0}|Dostępne zakładki: {0}
 {0} · {1} used|{0} · використано: {1}|{0} · użyto: {1}
-↑ ↓ navigate · Enter open · Esc close|↑ ↓ навігація · Enter відкрити · Esc закрити|↑ ↓ nawigacja · Enter otwórz · Esc zamknij
 Action completed.|Дію виконано.|Działanie zakończone.
 Arrow keys navigate. Enter opens or expands. Space selects. Shift+F10 opens actions.|Стрілки — навігація. Enter — відкрити або розгорнути. Пробіл — вибрати. Shift+F10 — дії.|Strzałki — nawigacja. Enter — otwórz lub rozwiń. Spacja — wybierz. Shift+F10 — działania.
 All|Усе|Wszystko
@@ -1374,6 +1386,12 @@ No folders found.|Папок не знайдено.|Nie znaleziono folderów.
 Create “{0}” in {1}|Створити «{0}» у {1}|Utwórz „{0}” w {1}
 Create “{0}”|Створити «{0}»|Utwórz „{0}”
 Choose a folder|Виберіть папку|Wybierz folder
+Choose a folder…|Виберіть папку…|Wybierz folder…
+Merge into|Об’єднати з|Scal z
+Merge this folder into|Об’єднати цю папку з|Scal ten folder z
+Choose two folders to merge.|Виберіть дві папки для об’єднання.|Wybierz dwa foldery do scalenia.
+Choose a different folder to merge into.|Виберіть іншу папку для об’єднання.|Wybierz inny folder do scalenia.
+A folder cannot be merged into a folder inside it.|Папку не можна об’єднати з папкою всередині неї.|Folderu nie można scalić z folderem w jego wnętrzu.
 {0} of {1}|{0} з {1}|{0} z {1}
 Find a snapshot|Знайти знімок|Znajdź migawkę
 Find a snapshot…|Знайти знімок…|Znajdź migawkę…

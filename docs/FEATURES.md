@@ -36,7 +36,7 @@ A folder or workspace menu can **Copy links**, **Copy as Markdown** or **Downloa
 
 ## Search and bookmarks
 
-Open search from the panel or use **Alt+Shift+K**. Use arrow keys to navigate, Enter to open, and Escape to dismiss. Restricted pages may block the overlay; use panel search there.
+Open search from the panel or use **Alt+Shift+K**. Use arrow keys to navigate, Enter to open, and Escape to dismiss. Restricted pages may block the overlay; use panel search there. Paste or type an address and Enter opens it; the start of a known site's name ("git" for github.com) offers that site first, above folders and tabs. Sites come from your open tabs, saved links and bookmarks, not from browsing history.
 
 Local search ranks names, current/saved URLs, paths, statuses, and notes. It supports multiple words, accent-insensitive matching, and limited typo tolerance. Filters separate tabs, saved links, bookmarks, and workspaces. AI search appears once a Gemini key is saved.
 
