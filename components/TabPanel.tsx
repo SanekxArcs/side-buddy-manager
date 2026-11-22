@@ -29,7 +29,7 @@ import {
 import { formatActivity } from '../core/activity';
 import { temporaryHome } from '../core/home';
 import { useTheme, isDarkTheme } from '../lib/theme';
-import { useMenuPosition } from '../lib/menu-position';
+import { MenuBar } from './MenuBar';
 import { GeneralSettings } from './GeneralSettings';
 import {
   useCallback,
@@ -249,7 +249,6 @@ export default function TabPanel() {
   );
   const trackedClock = `${Math.floor(trackedMs / 3600000)}:${String(Math.floor(trackedMs / 60000) % 60).padStart(2, '0')}`;
   const showClock = !!todayActivity && (todayActivity.settings.enabled || trackedMs > 0);
-  const [menuPosition] = useMenuPosition();
   // Empty until chosen, so Move never sends items somewhere the user did not pick.
   const [bulkTarget, setBulkTarget] = useState('');
   useEffect(() => {
@@ -2316,16 +2315,7 @@ export default function TabPanel() {
             </button>
           </div>
         </Collapse>
-        <footer
-          aria-label={t(menuPosition === 'top' ? 'Top menu' : 'Bottom menu')}
-          data-menu-position={menuPosition}
-          className={cn(
-            'shrink-0 bg-background',
-            menuPosition === 'top'
-              ? 'order-first border-b'
-              : 'border-t pb-[env(safe-area-inset-bottom)]',
-          )}
-        >
+        <MenuBar>
           <nav aria-label={t('Panel views')} className="flex h-10 shrink-0 items-center gap-1 px-2">
             <div className="flex items-center gap-0.5 rounded-lg bg-muted p-0.5">
               <Button
@@ -2467,7 +2457,7 @@ export default function TabPanel() {
               />
             </div>
           </nav>
-        </footer>
+        </MenuBar>
         <Popover
           open={!!emptyMenu}
           onOpenChange={(open) => {

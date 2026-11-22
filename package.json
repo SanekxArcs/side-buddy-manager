@@ -1,6 +1,6 @@
 {
   "name": "side-buddy-manager",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "private": true,
   "type": "module",
   "engines": {
@@ -28,6 +28,7 @@
     "test:activity": "node tests/activity-browser.mjs",
     "test:new-tab": "node tests/new-tab-browser.mjs",
     "test:pin-order": "node tests/pin-order-browser.mjs",
+    "test:menu-position": "node tests/menu-position-browser.mjs",
     "test:follow": "node tests/follow-active-browser.mjs",
     "test:statuses": "node tests/statuses-browser.mjs",
     "test:archive": "node tests/folder-archive-browser.mjs",

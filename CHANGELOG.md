@@ -1,5 +1,7 @@
 # Changelog
 
+- Right-click the menu bar (Tabs, Bookmarks, Tracker, Tasks, search, settings) to move it to the top or the bottom of the panel, without going to Settings. The choice is the same one as in Settings → Appearance → Menu position. Search fields in the bar keep their usual copy and paste menu.
+
 - Pinned tabs: press and hold an open tile for a second to save & close it, without going through the menu. A plain click still switches to the tab: the hold shows nothing for the first moment, then a ring fills over the tile and the tab closes when it is full. Letting go early, moving the pointer or right-clicking cancels it. Tabs marked Keep open are left alone.
 
 - A folder whose tabs were grouped in Chrome no longer splits in two after a browser restart. Chrome brings some tabs back before they have an address; such a tab used to get a new entry, and the group then got a second folder at the top of the workspace holding only the open tabs. Now the tab returns to its own entry once its address arrives, the group stays in its folder, and entries of tabs still being restored are not closed meanwhile.

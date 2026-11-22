@@ -142,7 +142,8 @@ export function AppearanceSettings({
       <div className="space-y-0.5 px-1">
         <h3 className="text-xs font-medium">{t('Menu position')}</h3>
         <p className="text-[11px] leading-snug text-muted-foreground">
-          {t('Where the bar with views, search and settings sits in the panel.')}
+          {t('Where the bar with views, search and settings sits in the panel.')}{' '}
+          {t('You can also right-click the bar to move it.')}
         </p>
       </div>
       <div

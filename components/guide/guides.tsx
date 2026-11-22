@@ -344,7 +344,10 @@ function start(): GuideStep[] {
         t('Search everything. Alt+Shift+K opens it on any page.'),
         t('Light or dark theme, and Settings.'),
       ],
-      bullets: [t('Every view has a ? button at the top. It opens the guide for that view.')],
+      bullets: [
+        t('Every view has a ? button at the top. It opens the guide for that view.'),
+        t('Right-click the bar to move it to the top or the bottom of the panel.'),
+      ],
     },
   ];
 }

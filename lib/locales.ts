@@ -558,6 +558,10 @@ Menu position|Розташування меню|Położenie menu
 Where the bar with views, search and settings sits in the panel.|Де в панелі стоїть смуга з розділами, пошуком і налаштуваннями.|Gdzie w panelu znajduje się pasek z widokami, wyszukiwaniem i ustawieniami.
 Top|Зверху|U góry
 Bottom|Знизу|Na dole
+Menu at the top|Меню зверху|Menu u góry
+Menu at the bottom|Меню знизу|Menu na dole
+You can also right-click the bar to move it.|Також можна клацнути панель правою кнопкою, щоб перемістити її.|Możesz też kliknąć pasek prawym przyciskiem, aby go przenieść.
+Right-click the bar to move it to the top or the bottom of the panel.|Клацніть панель правою кнопкою, щоб перемістити її вгору або вниз.|Kliknij pasek prawym przyciskiem, aby przenieść go na górę lub na dół panelu.
 More actions|Інші дії|Więcej działań
 New folder at root|Нова папка в корені|Nowy folder w katalogu głównym
 Create in|Створити в|Utwórz w
