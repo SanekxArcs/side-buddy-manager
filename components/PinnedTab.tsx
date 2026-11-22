@@ -10,6 +10,8 @@ import { type TreeNode } from '../core/model';
 import { TabFavicon } from './TreeRow';
 import { m, settle, useIsPresent } from './motion';
 import { useGridTile } from './PinGrid';
+import { TabDown } from './icons';
+import { useHoldAction } from './useHoldAction';
 
 export function PinnedTab({
   node,
@@ -20,6 +22,7 @@ export function PinnedTab({
   open,
   onDetails,
   onOpen,
+  onSaveClose,
   onDuplicate,
   details,
   selection,
@@ -39,6 +42,8 @@ export function PinnedTab({
   open: boolean;
   onDetails: (open: boolean) => void;
   onOpen: () => void;
+  /** Press and hold runs this on an open tile; leave out where the tab must stay open. */
+  onSaveClose?: () => void;
   details: ReactNode;
   /** Playing sound: a pulsing speaker sits in the tile's corner. */
   audible?: boolean;
@@ -63,6 +68,9 @@ export function PinnedTab({
   const iconSize = big ? 'size-16 max-h-full max-w-full' : 'size-5 max-h-full max-w-full';
   // A tile on its way out (unpinned, moved) hands its menu over to wherever the item went.
   const present = useIsPresent();
+  // Press and hold an open tile to save & close it without opening the menu.
+  const canHold = live && !editing && !!onSaveClose;
+  const hold = useHoldAction(canHold ? onSaveClose : undefined);
   return (
     <Popover open={open} onOpenChange={onDetails}>
       <m.div
@@ -123,8 +131,13 @@ export function PinnedTab({
                 : live
                   ? t('Pinned · window {0}', [windowId])
                   : t('Saved pinned · click to reopen')
-            } · ${(!live && node.home ? node.home.url : node.url) ?? ''}`}
+            }${canHold ? ` · ${t('Hold to save & close')}` : ''} · ${(!live && node.home ? node.home.url : node.url) ?? ''}`}
+            {...hold.handlers}
             onClick={(event) => {
+              if (hold.consumeClick(event)) {
+                event.preventDefault();
+                return;
+              }
               if (event.ctrlKey || event.metaKey || event.shiftKey) {
                 event.preventDefault();
                 onCheck();
@@ -144,6 +157,7 @@ export function PinnedTab({
             }}
             onContextMenu={(e) => {
               e.preventDefault();
+              hold.stop();
               onDetails(true);
             }}
           >
@@ -196,6 +210,39 @@ export function PinnedTab({
                 className="absolute top-1.5 right-1.5 size-1 rounded-full bg-muted-foreground"
                 aria-label={t(dragDisabled ? 'Saved tab' : 'Saved pinned tab')}
               />
+            )}
+            {/* Shows only once a press outlasts a click, then fills until the tab closes. */}
+            {hold.progress !== undefined && (
+              <span
+                data-pin-hold
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-background/75 text-primary animate-in fade-in-0 duration-150"
+              >
+                <svg viewBox="0 0 40 40" className="size-10 max-h-[90%] max-w-[90%]">
+                  <circle
+                    cx="20"
+                    cy="20"
+                    r="16"
+                    fill="none"
+                    stroke="var(--border)"
+                    strokeWidth="3.5"
+                  />
+                  <circle
+                    cx="20"
+                    cy="20"
+                    r="16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="3.5"
+                    pathLength="1"
+                    strokeDasharray="1"
+                    strokeDashoffset={1 - hold.progress}
+                    strokeLinecap="round"
+                    transform="rotate(-90 20 20)"
+                  />
+                </svg>
+                <TabDown className="absolute size-[40%] max-h-4 max-w-4" />
+              </span>
             )}
           </Button>
         </PopoverAnchor>

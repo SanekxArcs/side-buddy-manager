@@ -243,6 +243,40 @@ try {
   });
   assert.deepEqual(backup.nodes.find((n) => n.id === target).pinTile, { x: 4, y: 2, w: 2, h: 2 });
   assert.ok(backup.nodes.find((n) => n.id === target).icon.startsWith('data:image/png'));
+  // Press and hold an open tile to save & close it; short presses show nothing.
+  const held = ids[1];
+  const bound = async (id) => (await cmd({ type: 'read' })).bindings.some((b) => b.nodeId === id);
+  const press = async (id) => {
+    await page.bringToFront();
+    const box = await surface(id).boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+  };
+  const holdShown = () => tile(held).locator('[data-pin-hold]').count();
+  await press(held);
+  await page.waitForTimeout(150);
+  assert.equal(await holdShown(), 0, 'A click-length press shows no hold ring');
+  await page.mouse.up();
+  // That click switched to the tab, hiding this page; let it land before pressing again.
+  await page.waitForTimeout(500);
+  await press(held);
+  await page.waitForTimeout(650);
+  assert.equal(await holdShown(), 1, 'The hold ring shows once a press outlasts a click');
+  await page.mouse.up();
+  assert.equal(await holdShown(), 0);
+  assert.ok(await bound(held), 'Letting go early keeps the tab open');
+  // Letting go early is a plain click: it switched to the tab, so let it land first.
+  await page.waitForTimeout(500);
+  await press(held);
+  await page.waitForTimeout(1300);
+  assert.ok(!(await bound(held)), 'A full hold saves and closes the tab');
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+  assert.ok(!(await bound(held)), 'The click that ends a hold does not reopen the tab');
+  assert.ok(
+    (await cmd({ type: 'read' })).nodes.some((n) => n.id === held),
+    'Pin stays saved',
+  );
   for (const width of [240, 300, 380]) {
     await page.setViewportSize({ width, height: 900 });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -268,7 +302,7 @@ try {
   });
   assert.deepEqual(errors, []);
   console.log(
-    'PASS: custom grid dimensions, 2x2 tile resizing, empty/occupied-cell dragging, right-click actions, emoji and uploaded image, saved-pin drag without opening, reopen/reload/native-order persistence, backups, clean tiles and 240–380px layouts.',
+    'PASS: custom grid dimensions, 2x2 tile resizing, empty/occupied-cell dragging, right-click actions, emoji and uploaded image, saved-pin drag without opening, hold to save & close, reopen/reload/native-order persistence, backups, clean tiles and 240–380px layouts.',
   );
 } finally {
   await context.close();

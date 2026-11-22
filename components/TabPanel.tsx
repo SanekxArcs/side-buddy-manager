@@ -1061,6 +1061,7 @@ export default function TabPanel() {
       open={tileMenuOpen(n, inner)}
       onDetails={openDetails(n.id, tileView(n, inner))}
       onOpen={() => void run({ type: 'open', id: n.id })}
+      onSaveClose={n.keepOpen ? undefined : () => void run({ type: 'saveClose', id: n.id })}
       details={tileMenuOpen(n, inner) ? menu(n) : null}
       audible={!!bindings.get(n.id)?.audible}
     />

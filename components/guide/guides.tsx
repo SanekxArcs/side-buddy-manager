@@ -106,7 +106,13 @@ const strip = [
 const many = Array.from({ length: 30 }, (_, i) => strip[i % strip.length]!);
 
 /** The bottom bar of the panel, as every view shows it. */
-function FooterBar({ on, pins }: { on: 'tabs' | 'bookmarks' | 'tracker' | 'tasks'; pins?: boolean }) {
+function FooterBar({
+  on,
+  pins,
+}: {
+  on: 'tabs' | 'bookmarks' | 'tracker' | 'tasks';
+  pins?: boolean;
+}) {
   const wrap = (n: number, node: ReactNode) =>
     pins ? (
       <Spot n={n} at="tr">
@@ -446,13 +452,12 @@ function tabs(): GuideStep[] {
       bullets: [
         t('To pin something, right-click a tab or a folder and choose Pin.'),
         t('Drag tiles to rearrange them. Right-click a tile to change its size or icon.'),
+        t('Press and hold an open tile for a second to save & close its tab.'),
       ],
     },
     {
       title: t('The tree'),
-      text: t(
-        'Below the pins is the tree of the workspace: folders, open tabs and saved links.',
-      ),
+      text: t('Below the pins is the tree of the workspace: folders, open tabs and saved links.'),
       art: (
         <Art className="gap-0">
           <FolderRow title={t('Client project')} count={4} end={<Num n={1} />} />
@@ -504,9 +509,7 @@ function tabs(): GuideStep[] {
     },
     {
       title: t('Buttons on a row'),
-      text: t(
-        'Point at a row and its buttons appear on the right. Which ones depends on the row.',
-      ),
+      text: t('Point at a row and its buttons appear on the right. Which ones depends on the row.'),
       art: (
         <Art>
           <TabRow
@@ -573,7 +576,9 @@ function tabs(): GuideStep[] {
           'On an open tab, Save & close keeps the link here and closes the tab in Chrome. Hold the button for 1.5 seconds to close without saving.',
         ),
         t('On a saved link, ✕ removes it from the tree.'),
-        t('On a folder, one button saves and closes all its open tabs, or opens all its saved links.'),
+        t(
+          'On a folder, one button saves and closes all its open tabs, or opens all its saved links.',
+        ),
         t(
           '⋯ opens the menu: pin, sleep, notes, status, move, rules and more. A right-click opens the same menu.',
         ),
@@ -627,9 +632,7 @@ function tabs(): GuideStep[] {
           'Ctrl-click or Shift-click rows to select several. Then move them, open them or save and close them together.',
         ),
       ],
-      bullets: [
-        t('Right-click an empty place to add a saved link by typing its address.'),
-      ],
+      bullets: [t('Right-click an empty place to add a saved link by typing its address.')],
     },
     {
       title: t('Search everything'),
@@ -678,9 +681,7 @@ function tabs(): GuideStep[] {
         </Art>
       ),
       points: [
-        t(
-          'Type a few letters. Names, addresses and notes are searched, and typos are forgiven.',
-        ),
+        t('Type a few letters. Names, addresses and notes are searched, and typos are forgiven.'),
         t('Each result says what it is: an open tab, a saved link, a folder or a bookmark.'),
         t('↑ and ↓ move, Enter opens, Esc closes.'),
       ],
@@ -770,9 +771,7 @@ function tabs(): GuideStep[] {
         t(
           'Snapshots: the whole tree is copied every 15 minutes when something changed. The last 8 copies are kept.',
         ),
-        t(
-          'Full backup: one file with everything. Make one before moving to another computer.',
-        ),
+        t('Full backup: one file with everything. Make one before moving to another computer.'),
       ],
       bullets: [t('All of this is in Settings → Data.')],
     },
@@ -976,9 +975,7 @@ function bookmarks(): GuideStep[] {
     },
     {
       title: t('Site check'),
-      text: t(
-        'Opens every bookmark quietly in the background and shows which links are dead.',
-      ),
+      text: t('Opens every bookmark quietly in the background and shows which links are dead.'),
       art: (
         <Art>
           <Card className="space-y-0.5">
@@ -1094,7 +1091,10 @@ function tracker(): GuideStep[] {
               </span>
               <ChevronRight className="size-3 text-muted-foreground" />
             </Spot>
-            <Spot n={2} className="ml-auto gap-1 py-0.5 pr-3 pl-1 text-[10px] text-muted-foreground">
+            <Spot
+              n={2}
+              className="ml-auto gap-1 py-0.5 pr-3 pl-1 text-[10px] text-muted-foreground"
+            >
               <span className="size-1.5 rounded-full bg-primary" />
               <span className="truncate">{t('Tracking')}</span>
               <Pause className="size-3" />
@@ -1212,7 +1212,9 @@ function tracker(): GuideStep[] {
             <FolderRow
               title={t('Research')}
               closed
-              end={<span className="text-[10px] text-muted-foreground tabular-nums">{'1h 40m'}</span>}
+              end={
+                <span className="text-[10px] text-muted-foreground tabular-nums">{'1h 40m'}</span>
+              }
             />
           </Card>
         </Art>
@@ -1290,7 +1292,9 @@ function tracker(): GuideStep[] {
         </Art>
       ),
       points: [
-        t('Address detail: record only the domain, the address without its query, or the full address.'),
+        t(
+          'Address detail: record only the domain, the address without its query, or the full address.',
+        ),
         t('Keep the record for 7, 30 or 90 days, or until you delete it.'),
         t('Excluded domains are never recorded.'),
         t(
@@ -1401,7 +1405,10 @@ function tasks(): GuideStep[] {
                 </span>
               </Spot>
               <span className="ml-1 truncate font-medium">{t('Read 20 pages')}</span>
-              <Spot n={3} className="ml-auto gap-0.5 py-0.5 pr-3 pl-1 text-[10px] text-warning-text">
+              <Spot
+                n={3}
+                className="ml-auto gap-0.5 py-0.5 pr-3 pl-1 text-[10px] text-warning-text"
+              >
                 <Flame className="size-3" />
                 <span className="tabular-nums">{'6'}</span>
               </Spot>
@@ -1417,7 +1424,8 @@ function tasks(): GuideStep[] {
                       state === 0 && 'bg-muted',
                       state === 2 &&
                         'flex items-center justify-center bg-muted text-[8px] leading-none text-muted-foreground',
-                      state === 3 && 'bg-primary ring-2 ring-foreground ring-offset-1 ring-offset-card',
+                      state === 3 &&
+                        'bg-primary ring-2 ring-foreground ring-offset-1 ring-offset-card',
                     )}
                   >
                     {state === 2 && '–'}
@@ -1435,9 +1443,7 @@ function tasks(): GuideStep[] {
         t('The streak: how many days, weeks or months in a row.'),
       ],
       bullets: [
-        t(
-          'Schedule: every day, chosen days, a few times a week or a month, or every few days.',
-        ),
+        t('Schedule: every day, chosen days, a few times a week or a month, or every few days.'),
         t('Goal: done once, an amount such as 8 glasses of water, or a list of steps.'),
       ],
     },
@@ -1448,7 +1454,9 @@ function tasks(): GuideStep[] {
         <Art>
           <Card className="space-y-1.5 p-2">
             <div className="flex items-center gap-1.5">
-              <span className="w-[4.75rem] shrink-0 truncate text-muted-foreground">{t('Layout')}</span>
+              <span className="w-[4.75rem] shrink-0 truncate text-muted-foreground">
+                {t('Layout')}
+              </span>
               <SegBar>
                 <Seg on>{t('Tiles')}</Seg>
                 <Seg>{t('Grid')}</Seg>
@@ -1457,13 +1465,17 @@ function tasks(): GuideStep[] {
               <Num n={1} className="ml-auto" />
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="w-[4.75rem] shrink-0 truncate text-muted-foreground">{t('Groups')}</span>
+              <span className="w-[4.75rem] shrink-0 truncate text-muted-foreground">
+                {t('Groups')}
+              </span>
               <Tag tone="var(--primary)">{t('Morning')}</Tag>
               <Tag>{t('Evening')}</Tag>
               <Num n={2} className="ml-auto" />
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="w-[4.75rem] shrink-0 truncate text-muted-foreground">{t('Sort')}</span>
+              <span className="w-[4.75rem] shrink-0 truncate text-muted-foreground">
+                {t('Sort')}
+              </span>
               <Tag>{t('By streak')}</Tag>
               <Num n={3} className="ml-auto" />
             </div>
@@ -1506,9 +1518,7 @@ function tasks(): GuideStep[] {
       ),
       points: [
         t('Reminders: Chrome shows a notification at the time you set.'),
-        t(
-          'Dictate: say the project, the task and the deadline in one go. It needs a Gemini key.',
-        ),
+        t('Dictate: say the project, the task and the deadline in one go. It needs a Gemini key.'),
         t(
           'Today’s tasks can show in the Tabs view, above or below the pins: Settings → Behaviour → Tasks and habits.',
         ),

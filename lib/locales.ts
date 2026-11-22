@@ -838,6 +838,8 @@ Save & close|Зберегти й закрити|Zapisz i zamknij
 Save & close all|Зберегти й закрити все|Zapisz i zamknij wszystko
 Save & close all {0} open tabs · keep group|Зберегти й закрити вкладки: {0} · зберегти групу|Zapisz i zamknij otwarte karty: {0} · zachowaj grupę
 Save & close · keep in extension|Зберегти й закрити · лишити в розширенні|Zapisz i zamknij · zachowaj w rozszerzeniu
+Hold to save & close|Утримуйте, щоб зберегти й закрити|Przytrzymaj, aby zapisać i zamknąć
+Press and hold an open tile for a second to save & close its tab.|Натисніть і утримуйте відкриту плитку секунду, щоб зберегти й закрити її вкладку.|Naciśnij i przytrzymaj otwarty kafelek przez sekundę, aby zapisać i zamknąć jego kartę.
 Save AI settings|Зберегти налаштування ШІ|Zapisz ustawienia AI
 Save a snapshot from a folder or workspace menu.|Збережіть знімок із меню теки чи простору.|Zapisz migawkę z menu folderu lub obszaru.
 Save domain exclusions|Зберегти виключення доменів|Zapisz wykluczenia domen
