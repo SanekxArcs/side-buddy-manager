@@ -97,7 +97,7 @@ function Chip({ children, strong }: { children: ReactNode; strong?: boolean }) {
 }
 
 /** Built on each render, so the words follow the interface language. */
-export const previews = () => ({
+export const previews = ({ bookmarks = true }: { bookmarks?: boolean } = {}) => ({
   foldersFirst: {
     off: (
       <>
@@ -402,10 +402,10 @@ export const previews = () => ({
     ),
   },
   tasks: {
-    off: <MenuStrip />,
+    off: <MenuStrip bookmarks={bookmarks} />,
     on: (
       <>
-        <MenuStrip tasks />
+        <MenuStrip tasks bookmarks={bookmarks} />
         <div className="flex items-center gap-1 px-1">
           <ListChecks className="size-3 text-primary" />
           <span className="truncate">{t('Send the report')}</span>
@@ -415,7 +415,16 @@ export const previews = () => ({
     ),
     legend: [
       { icon: <ListTree />, label: t('Tabs'), text: t('the tree of workspaces, folders and tabs.') },
-      { icon: <Bookmark />, label: t('Bookmarks'), text: t('Chrome bookmarks and saved pages.') },
+      // The Bookmarks view is in the bar only while bookmark access is on.
+      ...(bookmarks
+        ? [
+            {
+              icon: <Bookmark />,
+              label: t('Bookmarks'),
+              text: t('Chrome bookmarks and saved pages.'),
+            },
+          ]
+        : []),
       { icon: <Clock3 />, label: t('Tracker'), text: t('time spent on sites today.') },
       {
         icon: <ListTodo className="text-primary" />,
@@ -522,8 +531,8 @@ function PanelTop({ picker, sound }: { picker?: boolean; sound?: boolean }) {
   );
 }
 /** The real menu bar: view icons on the left (the open one filled), tools on the right. */
-function MenuStrip({ tasks }: { tasks?: boolean }) {
-  const views = [ListTree, Bookmark, Clock3, ...(tasks ? [ListTodo] : [])];
+function MenuStrip({ tasks, bookmarks }: { tasks?: boolean; bookmarks?: boolean }) {
+  const views = [ListTree, ...(bookmarks ? [Bookmark] : []), Clock3, ...(tasks ? [ListTodo] : [])];
   return (
     <div className="flex min-w-0 items-center gap-1">
       <span className="inline-flex min-w-0 items-center gap-0.5 rounded-md bg-muted p-0.5">

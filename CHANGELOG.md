@@ -1,5 +1,7 @@
 # Changelog
 
+- Without bookmark access the menu bar has no Bookmarks view; turn access on in Settings → Bookmarks to bring it back. The Tasks drawing in Settings → Behaviour and its icon list follow the same rule.
+
 - Settings → Behaviour drawings use the panel's real icons. Always show Close button shows the Save & close and Close icons on a tab row and the ring that fills while you hold Save & close; Tasks and habits shows the real menu bar. A "What the icons mean" list under them names each icon.
 
 - Settings → Behaviour → Volume bar has a chart of how loud each point of the bar is in Linear, Custom and Perceptual; point at it to read all three at that spot.

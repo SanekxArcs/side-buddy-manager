@@ -88,12 +88,9 @@ try {
   await page.keyboard.press('Escape');
   await dialog.waitFor({ state: 'hidden' });
 
-  await views.getByRole('button', { name: 'Bookmarks', exact: true }).click();
-  await help().click();
-  await dialog.waitFor();
-  assert.equal(await dialog.getAttribute('data-guide'), 'bookmarks');
-  await page.keyboard.press('Escape');
-  await dialog.waitFor({ state: 'hidden' });
+  // Bookmark access is off in this profile, so the bar has no Bookmarks view; the bookmarks
+  // guide was walked through above.
+  assert.equal(await views.getByRole('button', { name: 'Bookmarks', exact: true }).count(), 0);
 
   await views.getByRole('button', { name: 'Tracker', exact: true }).click();
   await help().click();

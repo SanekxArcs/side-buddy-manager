@@ -31,6 +31,7 @@ import { temporaryHome } from '../core/home';
 import { useTheme, isDarkTheme } from '../lib/theme';
 import { MenuBar } from './MenuBar';
 import { GeneralSettings } from './GeneralSettings';
+import { useBookmarkAccess } from '../lib/use-bookmarks';
 import {
   useCallback,
   useEffect,
@@ -238,6 +239,11 @@ export default function TabPanel() {
     if (tasksEnabled) tasksSeen.current = true;
     else if (tasksSeen.current && panelView === 'tasks') setPanelView('tabs');
   }, [tasksEnabled, panelView]);
+  // Without bookmark access the menu bar has no Bookmarks view; turn it on in Settings.
+  const bookmarkAccess = useBookmarkAccess();
+  useEffect(() => {
+    if (bookmarkAccess === false && panelView === 'bookmarks') setPanelView('tabs');
+  }, [bookmarkAccess, panelView]);
   const [state, setState] = useState<PanelState>();
   const [active, setActive] = useState(() => localStorage.getItem('nested-workspace') || INBOX);
   const [checked, setChecked] = useState<Set<string>>(new Set());
@@ -2331,19 +2337,21 @@ export default function TabPanel() {
                 <ListTree className="size-3.5" />
                 {panelView === 'tabs' ? t('Tabs') : <span className="sr-only">{t('Tabs')}</span>}
               </Button>
-              <Button
-                size="xs"
-                variant="ghost"
-                className="relative isolate h-7 gap-1.5 rounded-md px-2 text-xs hover:bg-transparent aria-pressed:text-foreground"
-                aria-pressed={panelView === 'bookmarks'}
-                onClick={() => setPanelView('bookmarks')}
-              >
-                {panelView === 'bookmarks' && <Pill id="panel-view" />}
-                <Bookmark className="size-3.5" />
-                <span className={panelView === 'bookmarks' ? undefined : 'sr-only'}>
-                  {t('Bookmarks')}
-                </span>
-              </Button>
+              {bookmarkAccess && (
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  className="relative isolate h-7 gap-1.5 rounded-md px-2 text-xs hover:bg-transparent aria-pressed:text-foreground"
+                  aria-pressed={panelView === 'bookmarks'}
+                  onClick={() => setPanelView('bookmarks')}
+                >
+                  {panelView === 'bookmarks' && <Pill id="panel-view" />}
+                  <Bookmark className="size-3.5" />
+                  <span className={panelView === 'bookmarks' ? undefined : 'sr-only'}>
+                    {t('Bookmarks')}
+                  </span>
+                </Button>
+              )}
               <Button
                 size="xs"
                 variant="ghost"

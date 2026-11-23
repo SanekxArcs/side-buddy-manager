@@ -34,6 +34,7 @@ import type { Command } from '../../core/engine';
 import { SettingOption, SettingsSection } from './SettingOption';
 import { previews } from './previews';
 import { VolumeCurves } from './VolumeCurves';
+import { useBookmarkAccess } from '../../lib/use-bookmarks';
 
 const VOLUME_MODE_LABELS: Record<VolumeMode, string> = {
   linear: 'Linear',
@@ -100,7 +101,8 @@ export function BehaviourSettings({
   preference: (patch: Preferences) => Promise<void>;
   setError: (message: string) => void;
 }) {
-  const art = previews();
+  // Drawings of the menu bar match it: no Bookmarks view without bookmark access.
+  const art = previews({ bookmarks: useBookmarkAccess() !== false });
   const mediaControls = useMediaControls();
   const mediaPanel = useMediaPanel();
   const volumeSnap = useVolumeSnap();
