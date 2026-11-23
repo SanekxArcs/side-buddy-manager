@@ -33,6 +33,7 @@ import type { State } from '../../core/model';
 import type { Command } from '../../core/engine';
 import { SettingOption, SettingsSection } from './SettingOption';
 import { previews } from './previews';
+import { VolumeCurves } from './VolumeCurves';
 
 const VOLUME_MODE_LABELS: Record<VolumeMode, string> = {
   linear: 'Linear',
@@ -45,6 +46,7 @@ type Preferences = Extract<Command, { type: 'preferences' }>;
 /** "After 15 min", "After 2 h", "After 3 days" or "Off". */
 function after(minutes: number) {
   if (!minutes) return t('Off');
+  if (minutes === 1440) return t('After 1 day');
   if (minutes >= 1440) return t('After {0} days', [minutes / 1440]);
   if (minutes >= 60) return t('After {0} h', [minutes / 60]);
   return t('After {0} min', [minutes]);
@@ -325,7 +327,7 @@ export function BehaviourSettings({
               id="settings-sleep-after"
               label={t('Sleep tabs unused for')}
               value={sleepMinutes}
-              options={[0, 15, 30, 60, 120, 240]}
+              options={[0, 15, 30, 60, 120, 240, 480, 1440]}
               disabled={saving}
               format={after}
               onChange={(value) =>
@@ -644,6 +646,7 @@ export function BehaviourSettings({
             </Select>
           }
         >
+          <VolumeCurves mode={volumeMode} />
           <p className="text-[11px] leading-snug text-muted-foreground">
             {t(
               'Perceptual follows decibels, the way loudness is heard, and shows how far along the bar you are rather than the raw volume: half way is about −35 dB. Switching modes keeps the current volume.',

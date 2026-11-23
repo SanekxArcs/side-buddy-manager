@@ -34,7 +34,7 @@ export function SettingOption({
   /** Whether the setting is on now; outlines the matching card. */
   active?: boolean;
   /** Small drawings of the panel for each state. */
-  preview?: { off: ReactNode; on: ReactNode };
+  preview?: { off: ReactNode; on: ReactNode; legend?: LegendItem[] };
   children?: ReactNode;
 }) {
   return (
@@ -91,7 +91,38 @@ export function SettingOption({
           })}
         </div>
       )}
+      {preview?.legend && <Legend items={preview.legend} />}
       {children}
+    </div>
+  );
+}
+
+/** One icon of a drawing and what it does in the real panel. */
+export type LegendItem = { icon: ReactNode; label: string; text: string };
+
+/** "What the icons mean": the drawings use the panel's real icons, so name each one. */
+export function Legend({ items }: { items: LegendItem[] }) {
+  return (
+    <div className="space-y-1 rounded-lg bg-muted/40 px-2 py-1.5">
+      <p className="text-[10px] leading-none font-semibold tracking-wide text-muted-foreground uppercase">
+        {t('What the icons mean')}
+      </p>
+      <ul className="space-y-1">
+        {items.map((item) => (
+          <li key={item.label} className="flex items-start gap-1.5 text-[10.5px] leading-snug">
+            <span
+              aria-hidden
+              className="mt-px flex size-4 shrink-0 items-center justify-center rounded text-foreground [&_svg]:size-3"
+            >
+              {item.icon}
+            </span>
+            <span className="min-w-0">
+              <span className="font-medium">{item.label}</span>
+              <span className="text-muted-foreground"> — {item.text}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

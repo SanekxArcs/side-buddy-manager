@@ -2173,6 +2173,24 @@ Now|Зараз|Teraz
 {0} of {1} on|Увімкнено {0} з {1}|Włączone {0} z {1}
 Shared across all folders and workspaces. Drag a status by its handle, or use ↑ / ↓, to set the order shown in folder selectors. Choose a status in a folder’s menu. Colors match Chrome’s group palette; enable Color follows status to also color its folder icon and mapped Chrome groups.|Спільні для всіх папок і просторів. Перетягніть статус за ручку або скористайтеся ↑ / ↓, щоб задати порядок у списках вибору. Статус вибирається в меню папки. Кольори відповідають палітрі груп Chrome; увімкніть «Колір за статусом», щоб також фарбувати значок папки та пов’язані групи Chrome.|Wspólne dla wszystkich folderów i obszarów. Przeciągnij status za uchwyt lub użyj ↑ / ↓, aby ustawić kolejność na listach wyboru. Status wybierasz w menu folderu. Kolory odpowiadają palecie grup Chrome; włącz „Kolor według statusu”, aby kolorować też ikonę folderu i powiązane grupy Chrome.
 Drag to reorder|Перетягніть, щоб змінити порядок|Przeciągnij, aby zmienić kolejność
+After 1 day|Через 1 день|Po 1 dniu
+Two buttons, no holding|Дві кнопки, без утримання|Dwa przyciski, bez przytrzymywania
+the tab closes and its link stays in the tree, to reopen later.|вкладка закривається, а посилання лишається в дереві, щоб відкрити пізніше.|karta się zamyka, a link zostaje w drzewie, aby otworzyć ją później.
+the tab closes without keeping its link. Shown only when this is on.|вкладка закривається без збереження посилання. Видно лише тоді, коли це ввімкнено.|karta się zamyka bez zachowania linku. Widoczne tylko, gdy to jest włączone.
+Hold to close|Утримати, щоб закрити|Przytrzymaj, aby zamknąć
+while this is off, keep Save & close pressed: a ring fills and the tab closes without saving.|поки це вимкнено, утримуйте «Зберегти й закрити»: кільце заповнюється, і вкладка закривається без збереження.|gdy to jest wyłączone, przytrzymaj „Zapisz i zamknij”: pierścień się wypełnia i karta zamyka się bez zapisywania.
+the tree of workspaces, folders and tabs.|дерево просторів, папок і вкладок.|drzewo obszarów, folderów i kart.
+Chrome bookmarks and saved pages.|закладки Chrome і збережені сторінки.|zakładki Chrome i zapisane strony.
+time spent on sites today.|час, проведений на сайтах сьогодні.|czas spędzony dziś na stronach.
+to-dos and habits. Appears only while this is on.|справи й звички. З’являється лише тоді, коли це ввімкнено.|zadania i nawyki. Pojawia się tylko, gdy to jest włączone.
+AI tools, with your Gemini key.|інструменти ШІ з вашим ключем Gemini.|narzędzia AI z Twoim kluczem Gemini.
+find tabs, links, bookmarks and tasks.|пошук вкладок, посилань, закладок і завдань.|wyszukiwanie kart, linków, zakładek i zadań.
+What the icons mean|Що означають іконки|Co oznaczają ikony
+Volume at each point of the bar|Гучність у кожній точці повзунка|Głośność w każdym punkcie suwaka
+Chart: volume along the bar for Linear, Custom and Perceptual|Графік: гучність уздовж повзунка для режимів «Лінійний», «Власний» і «Перцептивний»|Wykres: głośność wzdłuż suwaka dla trybów Liniowy, Własny i Percepcyjny
+Start of bar|Початок повзунка|Początek suwaka
+End|Кінець|Koniec
+At {0} of the bar:|На {0} повзунка:|Na {0} suwaka:
 `;
 const seen = new Set<string>();
 export const messages: Record<string, readonly [string, string]> = Object.fromEntries(

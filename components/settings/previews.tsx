@@ -1,17 +1,22 @@
 import type { ReactNode } from 'react';
 import {
   Bell,
+  Bookmark,
   BookmarkCheck,
   ChevronDown,
   Clock3,
   CornerDownRight,
   Folder,
   ListChecks,
+  ListTodo,
+  ListTree,
   Moon,
   Pause,
   Pin,
+  Search,
   SkipBack,
   SkipForward,
+  Sparkles,
   Trash2,
   Volume2,
   X,
@@ -19,6 +24,7 @@ import {
 import { t } from '../../lib/i18n';
 import { cn } from '../../lib/utils';
 import { Fav, FolderRow, Nest, TabRow, site } from '../guide/art';
+import { TabDown } from '../icons';
 
 /**
  * Small Off / On drawings for the Behaviour settings. They reuse the guide's building blocks,
@@ -174,22 +180,61 @@ export const previews = () => ({
   closeButton: {
     off: (
       <>
-        <Tab title={NAMES.Notion} letter="N" color={site.notion} active />
-        <div className="flex items-center gap-1 px-1">
-          <Chip strong>{t('Save & close')}</Chip>
-        </div>
+        <Tab
+          title={NAMES.Notion}
+          letter="N"
+          color={site.notion}
+          active
+          end={
+            <RowTool>
+              <TabDown />
+            </RowTool>
+          }
+        />
+        <Tab title={NAMES.Notion} letter="N" color={site.notion} active end={<HoldRing />} />
         <Hint>{t('Hold for 1.5 s to close')}</Hint>
       </>
     ),
     on: (
       <>
-        <Tab title={NAMES.Notion} letter="N" color={site.notion} active />
-        <div className="flex items-center gap-1 px-1">
-          <Chip strong>{t('Save & close')}</Chip>
-          <Chip>{t('Close')}</Chip>
-        </div>
+        <Tab
+          title={NAMES.Notion}
+          letter="N"
+          color={site.notion}
+          active
+          end={
+            <>
+              <RowTool>
+                <TabDown />
+              </RowTool>
+              <RowTool>
+                <X />
+              </RowTool>
+            </>
+          }
+        />
+        <Hint>{t('Two buttons, no holding')}</Hint>
       </>
     ),
+    legend: [
+      {
+        icon: <TabDown />,
+        label: t('Save & close'),
+        text: t('the tab closes and its link stays in the tree, to reopen later.'),
+      },
+      {
+        icon: <X />,
+        label: t('Close'),
+        text: t('the tab closes without keeping its link. Shown only when this is on.'),
+      },
+      {
+        icon: <HoldRing />,
+        label: t('Hold to close'),
+        text: t(
+          'while this is off, keep Save & close pressed: a ring fills and the tab closes without saving.',
+        ),
+      },
+    ],
   },
   switchToExisting: {
     off: (
@@ -368,6 +413,18 @@ export const previews = () => ({
         </div>
       </>
     ),
+    legend: [
+      { icon: <ListTree />, label: t('Tabs'), text: t('the tree of workspaces, folders and tabs.') },
+      { icon: <Bookmark />, label: t('Bookmarks'), text: t('Chrome bookmarks and saved pages.') },
+      { icon: <Clock3 />, label: t('Tracker'), text: t('time spent on sites today.') },
+      {
+        icon: <ListTodo className="text-primary" />,
+        label: t('Tasks'),
+        text: t('to-dos and habits. Appears only while this is on.'),
+      },
+      { icon: <Sparkles />, label: t('AI'), text: t('AI tools, with your Gemini key.') },
+      { icon: <Search />, label: t('Search'), text: t('find tabs, links, bookmarks and tasks.') },
+    ],
   },
   mediaControls: {
     off: (
@@ -464,24 +521,60 @@ function PanelTop({ picker, sound }: { picker?: boolean; sound?: boolean }) {
     </div>
   );
 }
-/** The menu bar with its views. */
+/** The real menu bar: view icons on the left (the open one filled), tools on the right. */
 function MenuStrip({ tasks }: { tasks?: boolean }) {
-  const views = [t('Tabs'), t('Bookmarks'), t('Tracker'), ...(tasks ? [t('Tasks')] : [])];
+  const views = [ListTree, Bookmark, Clock3, ...(tasks ? [ListTodo] : [])];
   return (
-    <div className="flex min-w-0 flex-wrap gap-0.5 rounded-md bg-muted p-0.5">
-      {views.map((name, i) => (
-        <span
-          key={name}
-          className={cn(
-            'rounded px-1 text-[9px] leading-4 whitespace-nowrap',
-            i === views.length - 1 && tasks
-              ? 'bg-primary/15 font-medium text-primary'
-              : 'text-muted-foreground',
-          )}
-        >
-          {name}
-        </span>
-      ))}
+    <div className="flex min-w-0 items-center gap-1">
+      <span className="inline-flex min-w-0 items-center gap-0.5 rounded-md bg-muted p-0.5">
+        {views.map((Icon, i) => (
+          <span
+            key={i}
+            className={cn(
+              'flex size-[18px] shrink-0 items-center justify-center rounded text-muted-foreground',
+              i === 0 && 'active-fill text-foreground',
+              tasks && Icon === ListTodo && 'bg-primary/15 text-primary ring-1 ring-primary/40',
+            )}
+          >
+            <Icon className="size-3" />
+          </span>
+        ))}
+      </span>
+      <span className="ml-auto flex shrink-0 items-center gap-0.5 text-muted-foreground">
+        <Sparkles className="size-3" />
+        <Search className="size-3" />
+      </span>
     </div>
+  );
+}
+/** A small icon button at the end of a tab row, as in the tree. */
+function RowTool({ children }: { children: ReactNode }) {
+  return (
+    <span className="flex size-4 items-center justify-center rounded text-muted-foreground [&_svg]:size-3">
+      {children}
+    </span>
+  );
+}
+/** Save & close while it is held: the red X inside a ring that fills. */
+function HoldRing() {
+  return (
+    <span className="relative flex size-4 items-center justify-center text-destructive">
+      <svg viewBox="0 0 20 20" className="absolute inset-0 size-4 -rotate-90">
+        <circle cx="10" cy="10" r="8" fill="none" stroke="var(--border)" strokeWidth="2" />
+        <circle
+          cx="10"
+          cy="10"
+          r="8"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          pathLength="1"
+          strokeDasharray="1"
+          strokeDashoffset="0.35"
+          strokeLinecap="round"
+        />
+      </svg>
+      <X className="size-2" />
+    </span>
   );
 }

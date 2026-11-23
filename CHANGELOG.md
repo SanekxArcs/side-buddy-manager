@@ -1,5 +1,11 @@
 # Changelog
 
+- Settings → Behaviour drawings use the panel's real icons. Always show Close button shows the Save & close and Close icons on a tab row and the ring that fills while you hold Save & close; Tasks and habits shows the real menu bar. A "What the icons mean" list under them names each icon.
+
+- Settings → Behaviour → Volume bar has a chart of how loud each point of the bar is in Linear, Custom and Perceptual; point at it to read all three at that spot.
+
+- Sleep unused tabs can now wait 8 hours or 1 day.
+
 - Settings → Behaviour is sorted into sections you open like an accordion: Tree and folders, Opening pages and duplicates, Closing and cleanup, AI agent tabs, Tasks and habits, Sound and media, Keyboard shortcuts. Each section header says how many of its settings are on. Every setting now shows what it does when off and when on, side by side, most of them with a small drawing of the panel; the card that matches your current choice is outlined. No more "Learn more" to click.
 
 - Settings → Appearance: Menu position comes right after Language, with a drawing of the panel for Top and Bottom.
