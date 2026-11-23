@@ -23,7 +23,7 @@
 
 Side Buddy Manager turns Chrome's side panel into a persistent, nested workspace. Keep live tabs and saved links together, arrange projects into folders, and reopen what you need without keeping every tab running.
 
-**Core tab management works locally, without an account or API key.** AI and Work Buddy connections are optional and require separate setup.
+**Core tab management works locally, without an account or API key.** AI features are optional and require separate setup.
 
 <p align="center">
   <img src="docs/images/side-panel.png" width="280" alt="Dark side panel with pinned tabs, live tabs, saved links, and nested project folders">
@@ -91,7 +91,7 @@ The tab library lives in the extension's local IndexedDB; settings use local Chr
 | `tabGroups`              | Read and manage native Chrome tab groups.                                   |
 | `sidePanel`              | Show the extension in Chrome's side panel.                                  |
 | `storage`                | Store settings and extension state.                                         |
-| `alarms`                 | Schedule maintenance and optional tracker/integration work.                 |
+| `alarms`                 | Schedule maintenance and optional tracker work.                             |
 | `idle`                   | Exclude Chrome-reported idle/locked periods from activity recording.        |
 | `favicon`                | Display site icons through Chrome's favicon API.                            |
 | `activeTab`, `scripting` | Open bundled search after a user action; run optional media controls after site access is granted.                        |
@@ -107,9 +107,8 @@ Additional host access is optional:
 
 - **HTTP(S) websites:** optional media controls and full-status bookmark link checks. Basic link checks still contact target websites without broad grants.
 - **Google Gemini:** `generativelanguage.googleapis.com`, for explicit AI actions using your key. Review selected titles, URLs, or recap evidence before sending.
-- **Work Buddy cloud backup:** `https://*.convex.site`, for your configured deployment. Once a day it uploads activity/project data, not the saved-tab library.
 
-**Backups are unencrypted.** Full backups include library data, retained activity, recaps, and preferences; a Gemini key can be explicitly included. Work Buddy keys are excluded. Never commit backups, connection files, or personal screenshots to GitHub.
+**Backups are unencrypted.** Full backups include library data, retained activity, recaps, and preferences; a Gemini key can be explicitly included. Never commit backups or personal screenshots to GitHub.
 
 Read the [privacy policy](PRIVACY.md) for payload details, retention, credentials, and deletion behavior.
 
@@ -156,7 +155,7 @@ Automated checks do not prove live AI quality, native permission prompts, OS sho
 ## Limitations
 
 - Targets Chrome; Firefox is not supported. Other Chromium browsers are not guaranteed to support the same side-panel APIs.
-- No general tab-library cloud/device sync or collaboration. Optional Work Buddy connections transfer activity/project information only.
+- No tab-library cloud/device sync or collaboration.
 - Backups do not contain cookies, passwords, page bodies, or navigation sessions. Reopening a saved link does not restore its live form/login state.
 - Chrome's saved-but-closed native groups cannot be read until opened. Tree drag order does not reorder the native tab strip.
 - Chrome API operations and IndexedDB writes cannot be one transaction. Keep external backups of important work.

@@ -12,4 +12,4 @@ Checked 2026-11-09. Dashboard field limits below also come from the publisher’
 - Trader declaration: https://developer.chrome.com/docs/webstore/program-policies/trader-disclosure
 - Manifest description: https://developer.chrome.com/docs/extensions/reference/manifest/description
 
-Code evidence is attached to every permission in permissions.json. Privacy-specific implementation: core/activity-service.ts, core/ai.ts, core/workbuddy-sync.ts, core/full-backup-service.ts, lib/bookmarks/automation.ts, lib/bookmarks/settings.ts, lib/bookmarks/gemini.ts, lib/bookmarks/site-check.ts, lib/bookmarks/snapshot-capture.ts, lib/media.ts, lib/media-script.ts.
+Code evidence is attached to every permission in permissions.json. Privacy-specific implementation: core/activity-service.ts, core/ai.ts, core/full-backup-service.ts, lib/bookmarks/automation.ts, lib/bookmarks/settings.ts, lib/bookmarks/gemini.ts, lib/bookmarks/site-check.ts, lib/bookmarks/snapshot-capture.ts, lib/media.ts, lib/media-script.ts.

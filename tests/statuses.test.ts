@@ -32,6 +32,17 @@ describe('custom folder statuses', () => {
     expect(s.statuses).toEqual(original);
     s = (await e.execute({ type: 'statusMove', id: first.id, direction: 'up' })) as State;
     expect(s.statuses).toEqual(original);
+    // Dragging puts a status at any place in one step.
+    const last = original.length - 1;
+    s = (await e.execute({ type: 'statusMove', id: first.id, to: last })) as State;
+    expect(s.statuses!.map((v) => v.id)).toEqual([
+      ...original.slice(1).map((v) => v.id),
+      first.id,
+    ]);
+    s = (await e.execute({ type: 'statusMove', id: first.id, to: 0 })) as State;
+    expect(s.statuses).toEqual(original);
+    s = (await e.execute({ type: 'statusMove', id: first.id, to: 99 })) as State;
+    expect(s.statuses!.at(-1)!.id).toBe(first.id);
     await expect(e.execute({ type: 'statusMove', id: 'missing', direction: 'up' })).rejects.toThrow(
       'no longer exists',
     );

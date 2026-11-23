@@ -2,7 +2,6 @@
 const rows = `
 Privacy policy|Політика приватності|Polityka prywatności
 How your data is handled|Як обробляються ваші дані|Jak przetwarzamy Twoje dane
-A local home for tabs, bookmarks and projects. No account or analytics. Optional activity recording stays local unless you export it or enable sharing. Gemini and Work Buddy use external services only when configured.|Локальний простір для вкладок, закладок і проєктів. Без акаунта й аналітики. Необов’язкові записи активності залишаються локально до експорту або ввімкнення передачі. Gemini і Work Buddy використовують зовнішні сервіси лише після налаштування.|Lokalna przestrzeń na karty, zakładki i projekty. Bez konta i analityki. Opcjonalne dane aktywności pozostają lokalnie do eksportu lub włączenia udostępniania. Gemini i Work Buddy korzystają z usług zewnętrznych dopiero po konfiguracji.
 AI sends titles, URLs, folder metadata and your request to Google Gemini. Search can include up to 2,000 selected-source items. Recaps send reviewed activity data. If automatic bookmark filing is enabled, new bookmarks can trigger AI requests without another prompt. Page bodies, cookies and passwords are not sent to Gemini.|ШІ надсилає назви, URL, метадані тек і ваш запит до Google Gemini. Пошук може включати до 2000 елементів вибраного джерела. Підсумки надсилають переглянуті дані активності. Увімкнене автоматичне впорядкування закладок може запускати ШІ без додаткового запиту. Вміст сторінок, cookies і паролі не надсилаються Gemini.|AI wysyła tytuły, URL, metadane folderów i zapytanie do Google Gemini. Wyszukiwanie może obejmować do 2000 elementów wybranego źródła. Podsumowania wysyłają przejrzane dane aktywności. Włączone automatyczne porządkowanie zakładek może uruchamiać AI bez dodatkowego pytania. Treść stron, pliki cookie i hasła nie trafiają do Gemini.
 Only bookmarks saved to a default location are eligible; a folder you choose is respected. With a Gemini key, Gemini chooses the destination; without a key, local domain matching is used. Imports and manual moves are skipped. Filing history provides Undo.|Обробляються лише закладки, збережені в типовому місці; вибрана вами тека зберігається. З ключем Gemini теку вибирає ШІ, без ключа — локальне зіставлення доменів. Імпорт і ручні переміщення пропускаються. Історія містить скасування.|Dotyczy zakładek zapisanych w domyślnej lokalizacji; wybrany ręcznie folder jest zachowany. Z kluczem Gemini folder wybiera AI, bez klucza działa lokalne dopasowanie domen. Import i ręczne przenoszenie są pomijane. Historia pozwala cofnąć zmianę.
 Automatically move newly saved bookmarks. With a Gemini key configured, each eligible bookmark title, URL and folder list is sent to Google without a separate prompt. Off by default.|Автоматично переміщуйте нові закладки. Якщо налаштовано ключ Gemini, назва, URL і список тек надсилаються Google без окремого запиту. Типово вимкнено.|Automatycznie przenoś nowe zakładki. Przy skonfigurowanym kluczu Gemini tytuł, URL i lista folderów trafiają do Google bez osobnego pytania. Domyślnie wyłączone.
@@ -414,7 +413,7 @@ Save & close all pinned|Зберегти й закрити всі закріпл
 The full source code is public on GitHub under the MIT licence. Anyone can download it, build it, study it and modify it for free. Bug reports and focused pull requests are welcome.|Повний вихідний код відкритий на GitHub за ліцензією MIT. Кожен може безкоштовно завантажити, зібрати, вивчити та змінити його. Повідомлення про помилки та сфокусовані pull request вітаються.|Pełny kod źródłowy jest publiczny na GitHub na licencji MIT. Każdy może bezpłatnie go pobrać, zbudować, przestudiować i zmodyfikować. Zgłoszenia błędów i konkretne pull requesty są mile widziane.
 Sleep unused tabs|Присипляти невикористані вкладки|Usypiaj nieużywane karty
 Unload open tabs nobody looked at for this long; they reload when opened.|Вивантажувати відкриті вкладки, на які ніхто не дивився стільки часу; вони перезавантажаться при відкритті.|Wyładowuj otwarte karty, na które nikt nie patrzył tak długo; wczytają się ponownie po otwarciu.
-The tab you are viewing, tabs playing sound and tabs set to Never sleep stay loaded. Chrome keeps the tab and its address; only the page is unloaded.|Вкладка, яку ви переглядаєте, вкладки зі звуком і вкладки з «Ніколи не присипляти» лишаються завантаженими. Chrome зберігає вкладку та її адресу; вивантажується лише сторінка.|Karta, którą oglądasz, karty odtwarzające dźwięk i karty z „Nigdy nie usypiaj” pozostają wczytane. Chrome zachowuje kartę i jej adres; wyładowana jest tylko strona.
+The tab you are viewing, tabs playing sound and tabs set to Never sleep stay loaded. Chrome keeps the tab and its address; only the page is unloaded.|Вкладка, яку ви переглядаєте, вкладки зі звуком і вкладки з «Не присипляти» лишаються завантаженими. Chrome зберігає вкладку та її адресу; вивантажується лише сторінка.|Karta, którą oglądasz, karty odtwarzające dźwięk i karty z „Nie usypiaj” pozostają wczytane. Chrome zachowuje kartę i jej adres; wyładowana jest tylko strona.
 Sleep tabs unused for|Присипляти вкладки, невикористані протягом|Usypiaj karty nieużywane przez
 After {0} h|Через {0} год|Po {0} godz.
 After {0} min|Через {0} хв|Po {0} min
@@ -478,10 +477,6 @@ Undo · Ctrl+Z|Скасувати · Ctrl+Z|Cofnij · Ctrl+Z
 Open quick search with {0}. Change extension shortcuts in Chrome → Extensions → Keyboard shortcuts.|Швидкий пошук відкривається через {0}. Змінити комбінації клавіш розширення можна в Chrome → Розширення → Комбінації клавіш.|Szybkie wyszukiwanie otwiera {0}. Skróty rozszerzenia zmienisz w Chrome → Rozszerzenia → Skróty klawiszowe.
 Set up AI|Налаштувати ШІ|Skonfiguruj AI
 Set up AI in Settings → AI to search by meaning.|Налаштуйте ШІ в Налаштування → ШІ, щоб шукати за змістом.|Skonfiguruj AI w Ustawienia → AI, aby szukać według znaczenia.
-Cloud backup|Резервна копія в хмарі|Kopia w chmurze
-Once a day, retained activity is copied to your own Convex deployment, where Work Buddy can read it on any PC. Sync now uploads immediately.|Раз на день збережена активність копіюється у ваш власний Convex-деплоймент, звідки Work Buddy може прочитати її на будь-якому ПК. «Синхронізувати зараз» завантажує негайно.|Raz dziennie zachowana aktywność jest kopiowana do Twojego własnego wdrożenia Convex, skąd Work Buddy może ją odczytać na dowolnym komputerze. „Synchronizuj teraz” wysyła natychmiast.
-Next backup|Наступна резервна копія|Następna kopia
-Syncing…|Синхронізація…|Synchronizacja…
 Browser storage is full. Export a backup, then empty Recently removed or delete old snapshots.|Сховище браузера заповнене. Експортуйте резервну копію, потім очистьте «Нещодавно видалені» або видаліть старі знімки.|Pamięć przeglądarki jest pełna. Wyeksportuj kopię zapasową, a potem opróżnij „Ostatnio usunięte” lub usuń stare migawki.
 About|Про розширення|O rozszerzeniu
 About Side Buddy Manager|Про Side Buddy Manager|O Side Buddy Manager
@@ -510,21 +505,6 @@ Tabs, links and unselected folders move to the parent or Inbox. Open tabs stay o
 Delete selected|Видалити вибрані|Usuń zaznaczone
 Select only empty folders without routing rules.|Виберіть лише порожні папки без правил маршрутизації.|Wybierz tylko puste foldery bez reguł kierowania.
 This container is empty.|Цей контейнер порожній.|Ten kontener jest pusty.
-Shared project links|Спільні зв’язки проєктів|Wspólne powiązania projektów
-Link browser folders to Work Buddy projects. Links are shared across both apps and survive folder renames. Only folder labels are shared.|Пов’яжіть папки браузера з проєктами Work Buddy. Зв’язки спільні для обох застосунків і зберігаються після перейменування папок. Передаються лише назви папок.|Połącz foldery przeglądarki z projektami Work Buddy. Powiązania są wspólne dla obu aplikacji i pozostają po zmianie nazw folderów. Udostępniane są tylko etykiety folderów.
-Refresh projects|Оновити проєкти|Odśwież projekty
-Sync Work Buddy on your PC first to share its projects.|Спочатку синхронізуйте Work Buddy на ПК, щоб поділитися проєктами.|Najpierw zsynchronizuj Work Buddy na komputerze, aby udostępnić projekty.
-Work Buddy project|Проєкт Work Buddy|Projekt Work Buddy
-No shared link|Без спільного зв’язку|Bez wspólnego powiązania
-Sync now|Синхронізувати зараз|Synchronizuj teraz
-Work Buddy connection|Підключення Work Buddy|Połączenie Work Buddy
-Send browser activity to Work Buddy|Надсилати активність браузера у Work Buddy|Wysyłaj aktywność przeglądarki do Work Buddy
-Share recorded browser activity and project labels with your Work Buddy daily timeline. Query strings and fragments are removed. No page content is sent.|Додавайте записану активність браузера та назви проєктів до хронології Work Buddy. Параметри URL і фрагменти видаляються. Вміст сторінок не надсилається.|Dodawaj zarejestrowaną aktywność przeglądarki i nazwy projektów do osi czasu Work Buddy. Parametry adresów i fragmenty są usuwane. Treść stron nie jest wysyłana.
-Import Work Buddy connection|Імпортувати підключення Work Buddy|Importuj połączenie Work Buddy
-Connect and allow server access|Підключити й дозволити доступ до сервера|Połącz i zezwól na dostęp do serwera
-Paired PC|Пов’язаний ПК|Sparowany komputer
-Last synced|Остання синхронізація|Ostatnia synchronizacja
-Import .env.workbuddy-sync from your PC. Its write key stays in this extension profile; it is not included in the build or backups. Local deletions update the cloud copy on the next successful sync. Cloud retention is at most 90 days.|Імпортуйте .env.workbuddy-sync з вашого ПК. Ключ запису зберігається в цьому профілі розширення, не у збірці чи резервних копіях. Локальні видалення оновлять хмарну копію після успішної синхронізації. Хмарне зберігання — до 90 днів.|Zaimportuj .env.workbuddy-sync z komputera. Klucz zapisu pozostaje w tym profilu rozszerzenia, poza kompilacją i kopiami zapasowymi. Usunięcia lokalne zaktualizują chmurę przy kolejnej udanej synchronizacji. Dane w chmurze są przechowywane do 90 dni.
 Move to workspace root|Перемістити в корінь простору|Przenieś do katalogu głównego obszaru
 Tracked today|Відстежено сьогодні|Śledzono dzisiaj
 Selection controls|Дії з вибраним|Działania zaznaczenia
@@ -1184,9 +1164,6 @@ Delete all activity and the AI summary for {0}? Tracking continues if enabled.|�
 {0} visits|{0} відвідувань|{0} wizyt
 {0} visits · {1}|{0} відвідувань · {1}|{0} wizyt · {1}
 {0} links · {1} omitted · {2}|{0} посилань · {1} пропущено · {2}|{0} linków · {1} pominięto · {2}
-Connection file is too large|Файл підключення завеликий|Plik połączenia jest za duży
-Invalid Work Buddy server|Недійсний сервер Work Buddy|Nieprawidłowy serwer Work Buddy
-Server access was not granted|Доступ до сервера не надано|Nie przyznano dostępu do serwera
 {0} moves · {1} conflicts|{0} переміщень · {1} конфліктів|{0} przeniesień · {1} konfliktów
 Delete “{0}”? It will be cleared from {1} current items and saved snapshots. Folders and tabs stay.|Видалити «{0}»? Його буде видалено з {1} поточних елементів і збережених знімків. Теки й вкладки залишаться.|Usunąć „{0}”? Zostanie usunięty z {1} bieżących elementów i zapisanych migawek. Foldery i karty zostają.
 Move status {0} up|Перемістити статус {0} вище|Przenieś status {0} w górę
@@ -1230,17 +1207,6 @@ Use 2–12 columns and 1–24 rows.|Використовуйте 2–12 стов
 Choose a pinned tab.|Виберіть закріплену вкладку.|Wybierz przypiętą kartę.
 Choose a tile size and position inside the grid.|Виберіть розмір і положення плитки в межах сітки.|Wybierz rozmiar i położenie kafelka w obrębie siatki.
 Tree contains a cycle or missing parent.|Дерево містить цикл або відсутню батьківську папку.|Drzewo zawiera cykl lub brakujący element nadrzędny.
-Enable the Work Buddy connection first|Спочатку ввімкніть підключення Work Buddy|Najpierw włącz połączenie Work Buddy
-Invalid project catalog|Недійсний каталог проєктів|Nieprawidłowy katalog projektów
-Wait for Work Buddy sync to finish|Зачекайте завершення синхронізації Work Buddy|Poczekaj na zakończenie synchronizacji Work Buddy
-Invalid Work Buddy connection|Недійсне підключення Work Buddy|Nieprawidłowe połączenie Work Buddy
-Use your https://deployment.convex.site URL|Використовуйте свою адресу https://deployment.convex.site|Użyj swojego adresu https://deployment.convex.site
-Import the Work Buddy connection file to pair this PC|Імпортуйте файл підключення Work Buddy, щоб пов’язати цей ПК|Zaimportuj plik połączenia Work Buddy, aby sparować ten komputer
-Enter the write key for the new deployment|Введіть ключ запису для нового розгортання|Wprowadź klucz zapisu dla nowego wdrożenia
-A Work Buddy write key is required|Потрібен ключ запису Work Buddy|Wymagany jest klucz zapisu Work Buddy
-Allow access to the Work Buddy server first|Спочатку дозвольте доступ до сервера Work Buddy|Najpierw zezwól na dostęp do serwera Work Buddy
-Browser activity day exceeds the 5 MB sync limit|День активності браузера перевищує ліміт синхронізації 5 МБ|Dzień aktywności przeglądarki przekracza limit synchronizacji 5 MB
-Invalid Work Buddy sync confirmation|Недійсне підтвердження синхронізації Work Buddy|Nieprawidłowe potwierdzenie synchronizacji Work Buddy
 Sleep|Приспати|Uśpij
 Sleep all tabs|Приспати всі вкладки|Uśpij wszystkie karty
 Sleep all tabs ({0})|Приспати всі вкладки ({0})|Uśpij wszystkie karty ({0})
@@ -1299,10 +1265,7 @@ General|Загальне|Ogólne
 Tabs & folders|Вкладки й теки|Karty i foldery
 Time tracking|Облік часу|Rejestr czasu
 Advanced|Додатково|Zaawansowane
-Work Buddy|Work Buddy|Work Buddy
-Internet · Convex|Інтернет · Convex|Internet · Convex
 Recorded time stays in this browser until you send it somewhere.|Записаний час лишається в цьому браузері, доки ви його нікуди не надішлете.|Zapisany czas zostaje w tej przeglądarce, dopóki go gdzieś nie wyślesz.
-Back this time up to Work Buddy through the cloud, once a day.|Робіть резервну копію цього часу у Work Buddy через хмару раз на день.|Twórz kopię tego czasu w Work Buddy przez chmurę raz dziennie.
 Kept open|Не закривається|Nie zamyka się
 Keep open|Не закривати|Nie zamykaj
 Never sleep|Не присипляти|Nie usypiaj
@@ -1481,13 +1444,6 @@ Duplicate activity IDs in full backup.|Повторні ID активності 
 Duplicate summary days in full backup.|Повторні дні підсумків у повній резервній копії.|Powtórzone dni podsumowań w pełnej kopii zapasowej.
 Duplicate time rule IDs in full backup.|Повторні ID правил часу в повній резервній копії.|Powtórzone ID reguł czasu w pełnej kopii zapasowej.
 Restore was interrupted. Reopen the extension to recover the previous data.|Відновлення перервано. Знову відкрийте розширення, щоб повернути попередні дані.|Przywracanie zostało przerwane. Otwórz ponownie rozszerzenie, aby odzyskać poprzednie dane.
-Project link changed in another app. Refresh projects and try again.|Посилання на проєкт змінено в іншому застосунку. Оновіть проєкти й спробуйте ще раз.|Powiązanie projektu zmieniono w innej aplikacji. Odśwież projekty i spróbuj ponownie.
-Project sync returned HTTP {0}|Синхронізація проєктів повернула HTTP {0}|Synchronizacja projektów zwróciła HTTP {0}
-Work Buddy write key was rejected|Ключ запису Work Buddy відхилено|Klucz zapisu Work Buddy został odrzucony
-Work Buddy holds a newer upload for {0}; retrying on the next sync|Work Buddy має новіше завантаження за {0}; повторимо під час наступної синхронізації|Work Buddy ma nowsze przesłanie za {0}; ponowimy przy następnej synchronizacji
-Work Buddy sync failed|Не вдалося синхронізувати з Work Buddy|Synchronizacja z Work Buddy nie powiodła się
-Work Buddy sync returned HTTP {0} for {1}: {2}|Синхронізація Work Buddy повернула HTTP {0} за {1}: {2}|Synchronizacja Work Buddy zwróciła HTTP {0} za {1}: {2}
-Work Buddy sync returned HTTP {0} for {1}|Синхронізація Work Buddy повернула HTTP {0} за {1}|Synchronizacja Work Buddy zwróciła HTTP {0} za {1}
 Removed {0} duplicates.|Видалено дублікатів: {0}.|Usunięto duplikatów: {0}.
 {0} of sound|Звук: {0}|Dźwięk: {0}
 Ungrouped|Без групи|Bez grupy
@@ -1779,9 +1735,6 @@ Without query|Без параметрів запиту|Bez parametrów zapytania
 Copy today as text|Копіювати сьогодні як текст|Kopiuj dzisiejszy dzień jako tekst
 Sites and visit times, for pasting into a chat. No titles or full addresses.|Сайти й час відвідувань, щоб вставити в чат. Без назв і повних адрес.|Witryny i czasy wizyt do wklejenia w czacie. Bez tytułów i pełnych adresów.
 Copy|Копіювати|Kopiuj
-Work Buddy backup|Резервна копія Work Buddy|Kopia zapasowa Work Buddy
-Once a day, through the cloud.|Раз на день, через хмару.|Raz dziennie, przez chmurę.
-Open Work Buddy settings|Відкрити налаштування Work Buddy|Otwórz ustawienia Work Buddy
 Delete {0}…|Видалити {0}…|Usuń {0}…
 Delete all activity…|Видалити всю активність…|Usuń całą aktywność…
 Deep work|Глибока робота|Głęboka praca
@@ -2125,6 +2078,101 @@ An illustrated guide to the extension, view by view.|Ілюстрований д
 Guides|Довідники|Przewodniki
 Step {0} of {1}|Крок {0} із {1}|Krok {0} z {1}
 Next step|Далі|Dalej
+A local home for tabs, bookmarks and projects. No account or analytics. Optional activity recording stays in this browser unless you export it. Gemini is used only when you add your own key.|Локальний простір для вкладок, закладок і проєктів. Без акаунта й аналітики. Необов’язкові записи активності залишаються в цьому браузері, доки ви їх не експортуєте. Gemini використовується лише тоді, коли ви додасте власний ключ.|Lokalna przestrzeń na karty, zakładki i projekty. Bez konta i analityki. Opcjonalne dane aktywności zostają w tej przeglądarce, dopóki ich nie wyeksportujesz. Gemini działa tylko wtedy, gdy dodasz własny klucz.
+More extensions by the author|Інші розширення автора|Inne rozszerzenia autora
+Other free Chrome extensions from the same author. Opens in the Chrome Web Store.|Інші безкоштовні розширення Chrome від того ж автора. Відкриваються в Chrome Web Store.|Inne darmowe rozszerzenia Chrome od tego samego autora. Otwierają się w Chrome Web Store.
+No mouse or keyboard for this long stops the clock, so a page left open while you are away is not counted. It starts again with your next move. A locked screen always pauses. Tabs playing sound still count as background time if that is on.|Якщо стільки часу не торкатися миші чи клавіатури, облік зупиняється, тож сторінка, залишена відкритою, поки вас немає, не рахується. Облік продовжується з вашою наступною дією. Заблокований екран завжди ставить на паузу. Вкладки зі звуком і далі рахуються як фонові, якщо це ввімкнено.|Brak ruchu myszy i klawiatury przez ten czas zatrzymuje licznik, więc strona zostawiona otwarta pod Twoją nieobecność nie jest liczona. Licznik rusza przy następnym ruchu. Zablokowany ekran zawsze wstrzymuje. Karty z dźwiękiem nadal liczą się jako czas w tle, jeśli to jest włączone.
+Hide key|Сховати ключ|Ukryj klucz
+Show key|Показати ключ|Pokaż klucz
+Copy key|Копіювати ключ|Kopiuj klucz
+Chrome needs your permission to reach Gemini.|Chrome потрібен ваш дозвіл на доступ до Gemini.|Chrome potrzebuje Twojej zgody na dostęp do Gemini.
+Allow|Дозволити|Zezwól
+Default: Gemini 3.5 Flash-Lite. Load models to see every model your key can use.|Типово: Gemini 3.5 Flash-Lite. Завантажте моделі, щоб побачити всі, доступні для вашого ключа.|Domyślnie: Gemini 3.5 Flash-Lite. Wczytaj modele, aby zobaczyć wszystkie dostępne dla Twojego klucza.
+Changes save automatically|Зміни зберігаються автоматично|Zmiany zapisują się automatycznie
+Go back to the settings you had when you opened this page|Повернути налаштування, які були, коли ви відкрили цю сторінку|Przywróć ustawienia, które były po otwarciu tej strony
+Undo changes|Скасувати зміни|Cofnij zmiany
+Default model and recap language; the key is kept|Типова модель і мова підсумків; ключ залишається|Domyślny model i język podsumowań; klucz zostaje
+Reset to defaults|Типові налаштування|Przywróć domyślne
+Removes the key from this browser. AI features stop until you add one again.|Видаляє ключ із цього браузера. Функції ШІ не працюватимуть, доки ви не додасте його знову.|Usuwa klucz z tej przeglądarki. Funkcje AI przestaną działać, dopóki nie dodasz go ponownie.
+Views and search above the tree, like a browser toolbar.|Вкладки й пошук над деревом, як панель інструментів браузера.|Widoki i wyszukiwanie nad drzewem, jak pasek narzędzi przeglądarki.
+Views and search under the tree, close to the thumb on a touch screen.|Вкладки й пошук під деревом, ближче до пальця на сенсорному екрані.|Widoki i wyszukiwanie pod drzewem, bliżej kciuka na ekranie dotykowym.
+Workspaces as a JSON file|Простори у файлі JSON|Obszary w pliku JSON
+A file with your workspaces, folders and saved links only, to move them to another browser or share one workspace. Settings, activity and tasks are not in it; Full backup above keeps everything.|Файл лише з вашими просторами, папками й збереженими посиланнями, щоб перенести їх в інший браузер або поділитися одним простором. Налаштувань, активності й завдань у ньому немає; повна резервна копія вище зберігає все.|Plik tylko z Twoimi obszarami, folderami i zapisanymi linkami, aby przenieść je do innej przeglądarki lub udostępnić jeden obszar. Nie ma w nim ustawień, aktywności ani zadań; pełna kopia zapasowa powyżej zachowuje wszystko.
+Importing adds the saved links to what you have, without deleting anything. Routing rules from the file arrive turned off.|Імпорт додає збережені посилання до наявних і нічого не видаляє. Правила розподілу з файлу надходять вимкненими.|Import dodaje zapisane linki do istniejących i niczego nie usuwa. Reguły kierowania z pliku trafiają wyłączone.
+Open a section to see its settings. Each one shows what happens when it is off and when it is on; the outlined card is the current choice.|Розгорніть розділ, щоб побачити його налаштування. Кожне показує, що відбувається, коли його вимкнено і коли ввімкнено; виділена картка — поточний вибір.|Rozwiń sekcję, aby zobaczyć jej ustawienia. Każde pokazuje, co się dzieje, gdy jest wyłączone, a co, gdy włączone; obramowana karta to obecny wybór.
+Tree and folders|Дерево й папки|Drzewo i foldery
+How folders and tabs are ordered and grouped.|Як упорядковуються та групуються папки й вкладки.|Jak foldery i karty są ułożone i grupowane.
+Folders and tabs keep the order they were added in, so a tab can sit between folders.|Папки й вкладки йдуть у порядку додавання, тож вкладка може опинитися між папками.|Foldery i karty zachowują kolejność dodania, więc karta może stać między folderami.
+New and moved-in tabs go below the folders. A tab stays between folders only when you drag it there.|Нові та перенесені вкладки стають під папками. Вкладка опиниться між папками, лише якщо ви перетягнете її туди.|Nowe i przeniesione karty trafiają pod foldery. Karta stoi między folderami tylko wtedy, gdy ją tam przeciągniesz.
+A tab opened from another one is placed right after it, at the same level.|Вкладка, відкрита з іншої, стає одразу після неї, на тому ж рівні.|Karta otwarta z innej staje zaraz po niej, na tym samym poziomie.
+It is also indented under that tab with a small arrow. Both stay in the same folder.|Вона ще й зсувається під ту вкладку з маленькою стрілкою. Обидві лишаються в тій самій папці.|Dodatkowo jest wcięta pod tą kartą z małą strzałką. Obie zostają w tym samym folderze.
+A tab opened from a pin lands in the open folder, like any other new tab.|Вкладка, відкрита із закріпленої, потрапляє у відкриту папку, як будь-яка нова вкладка.|Karta otwarta z przypiętej trafia do otwartego folderu, jak każda nowa karta.
+A folder named after the pin appears first in its workspace and collects the tabs the pin opens. It disappears once it is empty.|На початку простору з’являється папка з назвою закріпленої вкладки й збирає вкладки, які та відкриває. Порожня папка зникає.|Na początku obszaru pojawia się folder nazwany jak przypięta karta i zbiera otwierane z niej karty. Pusty folder znika.
+The row is hidden and the panel shows a single workspace.|Рядок приховано, панель показує один простір.|Wiersz jest ukryty, a panel pokazuje jeden obszar.
+A row at the top of the panel shows the current workspace. Click it to switch to another one.|Рядок угорі панелі показує поточний простір. Натисніть його, щоб перейти до іншого.|Wiersz u góry panelu pokazuje bieżący obszar. Kliknij go, aby przełączyć na inny.
+Opening pages and duplicates|Відкриття сторінок і дублікати|Otwieranie stron i duplikaty
+What happens when a page you open is already open or saved.|Що відбувається, коли сторінка, яку ви відкриваєте, вже відкрита чи збережена.|Co się dzieje, gdy otwierana strona jest już otwarta lub zapisana.
+For saved links you open from the tree.|Для збережених посилань, які ви відкриваєте з дерева.|Dla zapisanych linków otwieranych z drzewa.
+Every click on a saved link opens a new tab, even when the page is already open.|Кожне натискання на збережене посилання відкриває нову вкладку, навіть якщо сторінка вже відкрита.|Każde kliknięcie zapisanego linku otwiera nową kartę, nawet gdy strona jest już otwarta.
+Chrome jumps to the tab that already has this address, in any window.|Chrome переходить на вкладку, де ця адреса вже відкрита, у будь-якому вікні.|Chrome przechodzi do karty, która ma już ten adres, w dowolnym oknie.
+For links, bookmarks, pages from other apps and addresses typed in a new tab.|Для посилань, закладок, сторінок з інших програм і адрес, введених у новій вкладці.|Dla linków, zakładek, stron z innych aplikacji i adresów wpisanych w nowej karcie.
+Every page opens as a new tab next to the one it came from.|Кожна сторінка відкривається новою вкладкою поруч із тією, з якої її відкрито.|Każda strona otwiera się jako nowa karta obok tej, z której pochodzi.
+An open copy is shown and the new tab closes; a saved link becomes the new tab, in its own folder. Pinned tabs, archived folders and tabs restored at startup are left alone.|Показується вже відкрита копія, а нова вкладка закривається; збережене посилання стає новою вкладкою у своїй папці. Закріплені вкладки, архівні папки та вкладки, відновлені під час запуску, не зачіпаються.|Pokazywana jest otwarta kopia, a nowa karta się zamyka; zapisany link staje się nową kartą we własnym folderze. Przypięte karty, zarchiwizowane foldery i karty przywrócone przy starcie zostają bez zmian.
+Closing and cleanup|Закриття й прибирання|Zamykanie i porządki
+Closing tabs, and tidying what you no longer use.|Закриття вкладок і прибирання того, чим ви більше не користуєтеся.|Zamykanie kart i porządkowanie tego, czego już nie używasz.
+Only Save & close is shown. Hold it for 1.5 seconds to close the tab without saving.|Показано лише «Зберегти й закрити». Утримуйте її 1,5 секунди, щоб закрити вкладку без збереження.|Widoczne jest tylko „Zapisz i zamknij”. Przytrzymaj 1,5 sekundy, aby zamknąć kartę bez zapisywania.
+Close sits beside Save & close and closes the tab without keeping its link.|«Закрити» стоїть поруч із «Зберегти й закрити» і закриває вкладку, не зберігаючи посилання.|„Zamknij” stoi obok „Zapisz i zamknij” i zamyka kartę bez zachowania linku.
+With a time set|Із заданим часом|Z ustawionym czasem
+No suggestions; folders stay as they are.|Без пропозицій; папки лишаються як є.|Bez propozycji; foldery zostają bez zmian.
+Open tabs stay loaded and keep using memory until you close them.|Відкриті вкладки лишаються завантаженими й займають пам’ять, доки ви їх не закриєте.|Otwarte karty zostają załadowane i zajmują pamięć, dopóki ich nie zamkniesz.
+Chrome keeps the tab and its address; only the page is unloaded. The tab you are viewing, tabs playing sound and tabs set to Never sleep stay loaded.|Chrome зберігає вкладку та її адресу; вивантажується лише сторінка. Вкладка, яку ви переглядаєте, вкладки зі звуком і позначені «Не присипляти» лишаються завантаженими.|Chrome zachowuje kartę i jej adres; zwalniana jest tylko strona. Oglądana karta, karty z dźwiękiem i oznaczone „Nie usypiaj” zostają załadowane.
+Turns open tabs you forgot about into saved links.|Перетворює забуті відкриті вкладки на збережені посилання.|Zamienia zapomniane otwarte karty w zapisane linki.
+Open tabs stay open, however long they go unused.|Відкриті вкладки лишаються відкритими, хоч би скільки ними не користувалися.|Otwarte karty zostają otwarte, niezależnie od tego, jak długo są nieużywane.
+Once an hour, tabs untouched for this long are saved and closed; the link stays in the same place. The tab you are viewing, pinned tabs, tabs playing sound and tabs set to Keep open stay.|Щогодини вкладки, яких стільки часу не торкалися, зберігаються й закриваються; посилання лишається на тому ж місці. Вкладка, яку ви переглядаєте, закріплені, зі звуком і позначені «Не закривати» лишаються.|Co godzinę karty nieużywane przez ten czas są zapisywane i zamykane; link zostaje w tym samym miejscu. Oglądana karta, przypięte, z dźwiękiem i oznaczone „Nie zamykaj” zostają.
+AI agent tabs|Вкладки ШІ-агентів|Karty agentów AI
+Tab groups that AI agents such as Claude open in Chrome.|Групи вкладок, які ШІ-агенти, як-от Claude, відкривають у Chrome.|Grupy kart, które agenci AI, tacy jak Claude, otwierają w Chrome.
+Agent groups are listed with your other folders.|Групи агентів показуються разом з іншими вашими папками.|Grupy agentów są wyświetlane razem z innymi folderami.
+A group whose name starts with an emoji, like Claude’s ✅ and ⌛ groups, goes to Agents. Right-click a folder to move it in or out yourself.|Група, назва якої починається з емодзі, як-от групи ✅ і ⌛ від Claude, потрапляє в «Агенти». Клацніть папку правою кнопкою, щоб перемістити її туди чи звідти вручну.|Grupa, której nazwa zaczyna się od emoji, jak grupy ✅ i ⌛ Claude’a, trafia do „Agentów”. Kliknij folder prawym przyciskiem, aby samodzielnie go tam przenieść lub stamtąd wyjąć.
+Agent groups stay open until you close them.|Групи агентів лишаються відкритими, доки ви їх не закриєте.|Grupy agentów zostają otwarte, dopóki ich nie zamkniesz.
+The clock restarts whenever the agent changes the group or you look at one of its tabs. Closed tabs go to Recently removed; saved links, tabs playing sound, Keep open tabs and the tab you are viewing stay.|Відлік починається знову щоразу, коли агент змінює групу або ви дивитеся одну з її вкладок. Закриті вкладки потрапляють у «Нещодавно видалені»; збережені посилання, вкладки зі звуком, позначені «Не закривати» і вкладка, яку ви переглядаєте, лишаються.|Licznik startuje od nowa, gdy agent zmieni grupę lub gdy zajrzysz do jednej z jej kart. Zamknięte karty trafiają do „Ostatnio usuniętych”; zapisane linki, karty z dźwiękiem, oznaczone „Nie zamykaj” i oglądana karta zostają.
+To-dos with deadlines and reminders, and daily habits.|Справи з термінами й нагадуваннями та щоденні звички.|Zadania z terminami i przypomnieniami oraz codzienne nawyki.
+The Tasks view and reminders are hidden. Your tasks are kept.|Вкладку «Завдання» й нагадування приховано. Ваші завдання зберігаються.|Widok zadań i przypomnienia są ukryte. Twoje zadania zostają zachowane.
+Tasks can belong to a workspace, a folder or a tab. Folders show how many open tasks they hold. Reminders use Chrome notifications.|Завдання можуть належати до простору, папки чи вкладки. Папки показують, скільки в них відкритих завдань. Нагадування приходять сповіщеннями Chrome.|Zadania mogą należeć do obszaru, folderu lub karty. Foldery pokazują, ile mają otwartych zadań. Przypomnienia przychodzą jako powiadomienia Chrome.
+Sound and media|Звук і медіа|Dźwięk i multimedia
+Controls for tabs that play sound, and the volume bar.|Керування вкладками зі звуком і повзунок гучності.|Sterowanie kartami z dźwiękiem i suwak głośności.
+Tabs playing sound show only the speaker and mute.|Вкладки зі звуком показують лише динамік і вимкнення звуку.|Karty z dźwiękiem pokazują tylko głośnik i wyciszenie.
+Play/pause, previous and next appear on the tab, with a volume bar when you hover the speaker. Chrome asks once for access to sites, because the buttons work inside the page.|На вкладці з’являються відтворення/пауза, попередній і наступний, а при наведенні на динамік — повзунок гучності. Chrome один раз попросить доступ до сайтів, бо кнопки працюють усередині сторінки.|Na karcie pojawiają się odtwarzanie/pauza, poprzedni i następny, a po najechaniu na głośnik — suwak głośności. Chrome raz poprosi o dostęp do stron, bo przyciski działają wewnątrz strony.
+Click the speaker in the header to see what is playing.|Натисніть динамік у заголовку, щоб побачити, що грає.|Kliknij głośnik w nagłówku, aby zobaczyć, co gra.
+The panel opens by itself when a tab makes sound and closes when nothing is playing, paused or muted.|Панель відкривається сама, коли вкладка відтворює звук, і закривається, коли нічого не грає, не на паузі й не вимкнено.|Panel otwiera się sam, gdy karta wydaje dźwięk, i zamyka, gdy nic nie gra, nie jest wstrzymane ani wyciszone.
+The bar stops at any whole percent.|Повзунок зупиняється на будь-якому цілому відсотку.|Suwak zatrzymuje się na dowolnym pełnym procencie.
+The volume moves in whole percents.|Гучність змінюється цілими відсотками.|Głośność zmienia się o pełne procenty.
+Dragging and the arrow keys move the volume by 0.1 %, and the number shows one decimal. Snapping to marks turns off. YouTube and some players round to whole percents.|Перетягування й клавіші-стрілки змінюють гучність на 0,1 %, а число показує один знак після коми. Прив’язка до позначок вимикається. YouTube і деякі плеєри округлюють до цілих відсотків.|Przeciąganie i strzałki zmieniają głośność o 0,1 %, a liczba pokazuje jedno miejsce po przecinku. Przyciąganie do znaczników się wyłącza. YouTube i niektóre odtwarzacze zaokrąglają do pełnych procentów.
+Keyboard shortcuts|Сполучення клавіш|Skróty klawiszowe
+Keys for search and other panel commands.|Клавіші для пошуку та інших команд панелі.|Klawisze do wyszukiwania i innych poleceń panelu.
+Search results|Результати пошуку|Wyniki wyszukiwania
+Article|Стаття|Artykuł
+Video|Відео|Wideo
+Inbox|Вхідні|Skrzynka
+Pull request|Пул-реквест|Pull request
+Hold for 1.5 s to close|Утримуйте 1,5 с, щоб закрити|Przytrzymaj 1,5 s, aby zamknąć
+Shown|Показано|Pokazana
+No second tab|Без другої вкладки|Bez drugiej karty
+The new copy closes|Нова копія закривається|Nowa kopia się zamyka
+Old project|Старий проєкт|Stary projekt
+Unused for {0} days|Не використовувалася {0} дн.|Nieużywany od {0} dni
+Both keep using memory|Обидві займають пам’ять|Obie zajmują pamięć
+Reloads when opened|Перезавантажиться під час відкриття|Wczyta się po otwarciu
+Stays open|Лишається відкритою|Zostaje otwarta
+Saved link, same place|Збережене посилання на тому ж місці|Zapisany link w tym samym miejscu
+Agent task|Завдання агента|Zadanie agenta
+Stays until you close it|Лишається, доки ви не закриєте|Zostaje, dopóki jej nie zamkniesz
+Moved to Recently removed|Переміщено в «Нещодавно видалені»|Przeniesiono do „Ostatnio usuniętych”
+Send the report|Надіслати звіт|Wysłać raport
+On|Увімкнено|Włączone
+Now|Зараз|Teraz
+{0} of {1} on|Увімкнено {0} з {1}|Włączone {0} z {1}
+Shared across all folders and workspaces. Drag a status by its handle, or use ↑ / ↓, to set the order shown in folder selectors. Choose a status in a folder’s menu. Colors match Chrome’s group palette; enable Color follows status to also color its folder icon and mapped Chrome groups.|Спільні для всіх папок і просторів. Перетягніть статус за ручку або скористайтеся ↑ / ↓, щоб задати порядок у списках вибору. Статус вибирається в меню папки. Кольори відповідають палітрі груп Chrome; увімкніть «Колір за статусом», щоб також фарбувати значок папки та пов’язані групи Chrome.|Wspólne dla wszystkich folderów i obszarów. Przeciągnij status za uchwyt lub użyj ↑ / ↓, aby ustawić kolejność na listach wyboru. Status wybierasz w menu folderu. Kolory odpowiadają palecie grup Chrome; włącz „Kolor według statusu”, aby kolorować też ikonę folderu i powiązane grupy Chrome.
+Drag to reorder|Перетягніть, щоб змінити порядок|Przeciągnij, aby zmienić kolejność
 `;
 const seen = new Set<string>();
 export const messages: Record<string, readonly [string, string]> = Object.fromEntries(

@@ -140,7 +140,6 @@ try {
       'Statuses',
       'Duplicates',
       'Tracker',
-      'Work Buddy',
       'AI',
       'Data',
       'About',
@@ -167,6 +166,7 @@ try {
     .getByRole('navigation', { name: 'Settings sections' })
     .getByRole('button', { name: 'Behaviour', exact: true })
     .click();
+  await page.getByRole('button', { name: /^Tree and folders/ }).click();
   await page.getByRole('switch', { name: 'Folders on top' }).click();
   await page.waitForFunction(async () => {
     const s = await chrome.runtime.sendMessage({

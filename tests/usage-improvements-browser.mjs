@@ -180,7 +180,6 @@ try {
   await page.evaluate(() => {
     chrome.permissions.request = async () => true;
   });
-  await page.getByRole('button', { name: 'Save AI settings', exact: true }).click();
   await page.waitForFunction(
     async () => (await chrome.storage.local.get('nestedAI')).nestedAI?.recapLanguage === 'pl',
   );

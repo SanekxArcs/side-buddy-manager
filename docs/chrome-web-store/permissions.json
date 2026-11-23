@@ -21,12 +21,12 @@
     "permission": "storage",
     "kind": "required",
     "justification": "Persist user preferences, optional API credentials, bookmark settings, local check results and session state in extension storage. The tab library, activity records and page snapshots use local IndexedDB. No Chrome storage sync is used for extension-owned records.",
-    "evidence": "lib/bookmarks/settings.ts; core/features.ts; core/workbuddy-sync.ts; db/"
+    "evidence": "lib/bookmarks/settings.ts; core/features.ts; db/"
   },
   {
     "permission": "alarms",
     "kind": "required",
-    "justification": "Schedule tab reconciliation, idle-tab sleeping, stale-tab handling, local recovery snapshots and activity checkpoints. If the user separately connects Work Buddy, alarms also schedule its uploads and retries. These tasks support preserving and resuming the user’s browser workspace.",
+    "justification": "Schedule tab reconciliation, idle-tab sleeping, stale-tab handling, local recovery snapshots and activity checkpoints. These tasks support preserving and resuming the user’s browser workspace.",
     "evidence": "entrypoints/background.ts"
   },
   {
@@ -96,12 +96,6 @@
     "evidence": "core/ai.ts; lib/bookmarks/gemini.ts; lib/bookmarks/automation.ts"
   },
   {
-    "permission": "https://*.convex.site/*",
-    "kind": "optional_host",
-    "justification": "Only after the user imports a Work Buddy connection and grants access to its specific HTTPS deployment, upload privacy-filtered activity intervals and a project folder catalog to that configured server. This supports the same browser project/time workflow. Sharing is off by default. It does not upload the saved-tab library, page snapshots or Gemini key.",
-    "evidence": "components/WorkBuddyConnection.tsx; core/workbuddy-sync.ts"
-  },
-  {
     "permission": "http://*/*",
     "kind": "optional_host",
     "justification": "Optional HTTP site access supports user-enabled media playback controls on arbitrary HTTP pages and full-status checking of user-selected HTTP bookmarks. Media code is bundled and inspects player state/buttons; it does not transmit page content. Link checks contact the bookmarked site and its root directly, omit cookies, follow redirects and store status results locally. Basic checks can make no-cors requests without this permission. HTTP traffic to an HTTP site is not encrypted.",
@@ -110,7 +104,7 @@
   {
     "permission": "https://*/*",
     "kind": "optional_host",
-    "justification": "Optional HTTPS site access supports user-enabled media playback controls across arbitrary HTTPS pages and full-status checking of HTTPS bookmarks. A fixed site list cannot cover the user’s own library and players. Link checks contact the target and its root directly with credentials omitted; results stay local. Media scripts are bundled. Permission alone does not enable media, tracking, AI or cloud sharing; each feature has its own settings.",
+    "justification": "Optional HTTPS site access supports user-enabled media playback controls across arbitrary HTTPS pages and full-status checking of HTTPS bookmarks. A fixed site list cannot cover the user’s own library and players. Link checks contact the target and its root directly with credentials omitted; results stay local. Media scripts are bundled. Permission alone does not enable media, tracking or AI; each feature has its own settings.",
     "evidence": "lib/media.ts; lib/media-script.ts; lib/bookmarks/site-check.ts"
   }
 ]

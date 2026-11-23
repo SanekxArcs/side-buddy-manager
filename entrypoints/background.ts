@@ -3,7 +3,7 @@ import {
   saveSuggestedBookmark,
   recordFiling,
 } from '../lib/bookmarks/automation';
-import { WorkBuddySync } from '../core/workbuddy-sync';
+import { removeWorkBuddy } from '../lib/remove-work-buddy';
 import { ActivityService } from '../core/activity-service';
 import { Engine } from '../core/engine';
 import type { State } from '../core/model';
@@ -43,7 +43,6 @@ export default defineBackground(() => {
   const repository = new Database();
   const engine = new Engine(chrome, repository);
   const activity = new ActivityService(engine);
-  const workBuddy = new WorkBuddySync(activity, undefined, () => engine.workBuddyProjects());
   const backup = new FullBackupService(engine, activity, repository);
   // Startup recovery must never take the whole worker down: tree commands keep working and
   // the activity/backup features report the storage problem instead of a raw Dexie error.
@@ -93,8 +92,14 @@ export default defineBackground(() => {
   // Detailed paths (typed, search, bookmark, back) with the optional webNavigation permission.
   let navigationWatched = false;
   const watchNavigation = () => {
-    if (navigationWatched || !chrome.webNavigation) return;
+    if (!chrome.webNavigation) return;
+    engine.watchLinkTargets(true);
+    if (navigationWatched) return;
     navigationWatched = true;
+    // Only pages that opened a tab count as its opener, not apps outside Chrome.
+    chrome.webNavigation.onCreatedNavigationTarget.addListener((d) => {
+      engine.observeLinkTarget(d.tabId, d.sourceTabId);
+    });
     chrome.webNavigation.onCommitted.addListener((d) => {
       if (d.frameId === 0)
         activity.noteNavigation(d.tabId, d.transitionType, d.transitionQualifiers);
@@ -102,6 +107,9 @@ export default defineBackground(() => {
   };
   watchNavigation();
   chrome.permissions.onAdded.addListener(watchNavigation);
+  chrome.permissions.onRemoved.addListener((p) => {
+    if (p.permissions?.includes('webNavigation')) engine.watchLinkTargets(false);
+  });
   chrome.windows.onFocusChanged.addListener(() => track());
   chrome.idle.onStateChanged.addListener(() => track());
   chrome.runtime.onStartup.addListener(() => track());
@@ -176,10 +184,6 @@ export default defineBackground(() => {
     if (alarm.name === 'stale-tabs') housekeeping('autoSaveClose');
     if (alarm.name === 'agent-groups') housekeeping('autoCloseAgents');
     if (alarm.name === 'auto-snapshot') housekeeping('autoSnapshot');
-    if (alarm.name === 'workbuddy-sync')
-      void storageReady()
-        .then(() => workBuddy.sync())
-        .catch(console.error);
   });
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (
@@ -188,35 +192,6 @@ export default defineBackground(() => {
       typeof message.command?.type !== 'string'
     )
       return;
-    if (message.command.type.startsWith('workBuddy')) {
-      if (sender.url?.split(/[?#]/)[0] !== chrome.runtime.getURL('/sidepanel.html')) {
-        sendResponse({ ok: false, error: 'Open the Work Buddy connection in the side panel.' });
-        return;
-      }
-      void storageReady()
-        .then(async () => {
-          if (message.command.type === 'workBuddyProjects')
-            return workBuddy.projects(message.command.refresh !== false);
-          if (message.command.type === 'workBuddyProjectLink')
-            return workBuddy.linkProject(message.command.link);
-          if (message.command.type === 'workBuddyStatus') return workBuddy.status();
-          if (message.command.type === 'workBuddyConfigure')
-            return workBuddy.configure(message.command.config);
-          if (message.command.type === 'workBuddySync') {
-            await workBuddy.sync(true);
-            return workBuddy.status();
-          }
-          throw Error('Unknown Work Buddy command');
-        })
-        .then((value) => sendResponse({ ok: true, value }))
-        .catch((error) =>
-          sendResponse({
-            ok: false,
-            error: error instanceof Error ? error.message : String(error),
-          }),
-        );
-      return true;
-    }
     if (message.command.type === 'handshake') {
       sendResponse({ ok: true, value: { version: BUILD_VERSION, protocol: PROTOCOL_VERSION } });
       return;
@@ -308,15 +283,7 @@ export default defineBackground(() => {
     if (message.command.type.startsWith('tracker')) {
       void storageReady()
         .then(() => activity.command(message.command))
-        .then(async (value) => {
-          if (
-            ['trackerSettings', 'trackerDeleteDay', 'trackerDeleteAll'].includes(
-              message.command.type,
-            )
-          ) {
-            // Settings/deletions must be re-uploaded after a possibly stale in-flight run.
-            await workBuddy.resync();
-          }
+        .then((value) => {
           if (!['trackerRead', 'trackerSummaryPreview'].includes(message.command.type))
             trackerChanged();
           return value;
@@ -525,11 +492,8 @@ export default defineBackground(() => {
     'stale-tabs': 60,
     'agent-groups': 1,
     'auto-snapshot': 15,
-    // The cloud backup runs once a day; the alarm only checks whether that time has come.
-    'workbuddy-sync': 30,
   }).catch(console.error);
-  void storageReady()
-    .then(() => workBuddy.sync())
-    .catch(console.error);
+  // Work Buddy sync was removed: drop its alarm, stored connection and site access.
+  void removeWorkBuddy().catch(console.error);
   reconcile();
 });

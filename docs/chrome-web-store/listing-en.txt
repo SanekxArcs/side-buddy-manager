@@ -22,7 +22,6 @@ Automatic bookmark filing is a separate opt-in setting. With a configured Gemini
 LOCAL STORAGE AND CLEAR CHOICES
 Core organization needs no account or API key. There is no advertising analytics or telemetry. The extension still handles browsing data locally; optional features may contact external services:
 • Gemini processes configured AI requests.
-• Work Buddy can receive activity intervals and project folders at your configured Convex deployment when sharing is enabled.
 • Bookmark availability checks contact the bookmarked websites directly.
 • Optional media controls need HTTP(S) site access to operate page players.
 

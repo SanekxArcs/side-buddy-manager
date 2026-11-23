@@ -1,6 +1,15 @@
 import { t, errorText } from '../lib/i18n';
-import { useState } from 'react';
-import { ArrowUp, ArrowDown, Check, Pencil, Plus, Settings2, Trash2 } from 'lucide-react';
+import { useRef, useState } from 'react';
+import {
+  ArrowUp,
+  ArrowDown,
+  Check,
+  GripVertical,
+  Pencil,
+  Plus,
+  Settings2,
+  Trash2,
+} from 'lucide-react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
@@ -114,7 +123,32 @@ export function StatusSettings({ state, run }: { state: State; run: Run }) {
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
     [deleting, setDeleting] = useState<string>();
+  // Drag and drop: the status being dragged and the gap (0…n) it would land in.
+  const [dragging, setDragging] = useState<string>();
+  const [gap, setGap] = useState<number>();
+  const rows = useRef<HTMLDivElement>(null);
   const statuses = state.statuses ?? [];
+  const move = async (command: Extract<Command, { type: 'statusMove' }>) => {
+    setBusy(true);
+    setError('');
+    try {
+      if (!(await run(command))) setError('Could not change the status order.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const endDrag = () => {
+    setDragging(undefined);
+    setGap(undefined);
+  };
+  const drop = () => {
+    const from = statuses.findIndex((s) => s.id === dragging);
+    if (from >= 0 && gap !== undefined) {
+      const to = gap > from ? gap - 1 : gap;
+      if (to !== from) void move({ type: 'statusMove', id: dragging!, to });
+    }
+    endDrag();
+  };
   const reset = () => {
     setEditing(undefined);
     setName('');
@@ -132,11 +166,11 @@ export function StatusSettings({ state, run }: { state: State; run: Run }) {
     <section aria-label={t('Status management')} className="space-y-3 text-xs">
       <p className="text-[11px] leading-relaxed text-muted-foreground">
         {t(
-          'Shared across all folders and workspaces. Use ↑ / ↓ to set the order shown in folder selectors. Choose a status in a folder’s menu. Colors match Chrome’s group palette; enable Color follows status to also color its folder icon and mapped Chrome groups.',
+          'Shared across all folders and workspaces. Drag a status by its handle, or use ↑ / ↓, to set the order shown in folder selectors. Choose a status in a folder’s menu. Colors match Chrome’s group palette; enable Color follows status to also color its folder icon and mapped Chrome groups.',
         )}
       </p>
       <form
-        className="space-y-2 rounded-lg border p-3"
+        className="space-y-2 rounded-xl bg-card p-3 ring-1 ring-foreground/[0.08]"
         onSubmit={async (e) => {
           e.preventDefault();
           const value = name.trim();
@@ -222,12 +256,61 @@ export function StatusSettings({ state, run }: { state: State; run: Run }) {
           {t('No statuses yet. Add your first one above.')}
         </p>
       )}
-      <div className="space-y-1">
+      <div
+        ref={rows}
+        className="space-y-1"
+        onDragOver={(e) => {
+          if (!dragging) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'move';
+          // The gap is the first row whose middle is below the pointer.
+          const items = [
+            ...(rows.current?.querySelectorAll<HTMLElement>('[data-status-row]') ?? []),
+          ];
+          const index = items.findIndex((item) => {
+            const r = item.getBoundingClientRect();
+            return e.clientY < r.top + r.height / 2;
+          });
+          setGap(index < 0 ? items.length : index);
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          drop();
+        }}
+      >
         {statuses.map((status, index) => {
           const count = state.nodes.filter((n) => n.status === status.name).length;
           return (
-            <div key={status.id} className="min-w-0 rounded-lg border p-2">
+            <div
+              key={status.id}
+              data-status-row
+              className={cn(
+                'relative min-w-0 rounded-lg bg-card p-2 ring-1 ring-foreground/[0.08] transition-opacity',
+                dragging === status.id && 'opacity-40',
+              )}
+            >
+              {dragging && gap === index && <DropLine at="top" />}
+              {dragging && gap === statuses.length && index === statuses.length - 1 && (
+                <DropLine at="bottom" />
+              )}
               <div className="flex min-w-0 items-center gap-1">
+                <span
+                  draggable={!busy}
+                  role="img"
+                  aria-label={t('Drag to reorder')}
+                  title={t('Drag to reorder')}
+                  className="-ml-1 flex h-6 w-4 shrink-0 cursor-grab items-center justify-center text-muted-foreground hover:text-foreground active:cursor-grabbing"
+                  onDragStart={(e) => {
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', status.name);
+                    const row = e.currentTarget.closest<HTMLElement>('[data-status-row]');
+                    if (row) e.dataTransfer.setDragImage(row, 16, row.offsetHeight / 2);
+                    setDragging(status.id);
+                  }}
+                  onDragEnd={endDrag}
+                >
+                  <GripVertical className="size-3.5" />
+                </span>
                 <span
                   className="size-2.5 shrink-0 rounded-full"
                   style={{ backgroundColor: COLOR_HEX[status.color] }}
@@ -257,16 +340,7 @@ export function StatusSettings({ state, run }: { state: State; run: Run }) {
                     disabled={
                       busy || (direction === 'up' ? index === 0 : index === statuses.length - 1)
                     }
-                    onClick={async () => {
-                      setBusy(true);
-                      setError('');
-                      try {
-                        if (!(await run({ type: 'statusMove', id: status.id, direction })))
-                          setError('Could not change the status order.');
-                      } finally {
-                        setBusy(false);
-                      }
-                    }}
+                    onClick={() => void move({ type: 'statusMove', id: status.id, direction })}
                   >
                     {direction === 'up' ? (
                       <ArrowUp className="size-3" />
@@ -334,5 +408,18 @@ export function StatusSettings({ state, run }: { state: State; run: Run }) {
         })}
       </div>
     </section>
+  );
+}
+
+/** Where a dragged status will land: a line in the gap above or below a row. */
+function DropLine({ at }: { at: 'top' | 'bottom' }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'pointer-events-none absolute inset-x-1 z-10 h-0.5 rounded-full bg-primary',
+        at === 'top' ? '-top-[3px]' : '-bottom-[3px]',
+      )}
+    />
   );
 }

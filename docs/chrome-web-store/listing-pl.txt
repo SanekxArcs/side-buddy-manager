@@ -22,7 +22,6 @@ Automatyczne porządkowanie zakładek wymaga osobnego włączenia. Przy skonfigu
 LOKALNE DANE I JASNE USTAWIENIA
 Podstawowe funkcje nie wymagają konta ani klucza API. Brak analityki reklamowej i telemetrii. Rozszerzenie przetwarza dane przeglądarki lokalnie, a funkcje opcjonalne mogą łączyć się z usługami zewnętrznymi:
 • Gemini obsługuje skonfigurowane zapytania AI.
-• Work Buddy otrzymuje aktywność i katalog projektów na Twoim serwerze Convex po włączeniu udostępniania.
 • Sprawdzanie linków łączy się bezpośrednio z docelowymi stronami.
 • Opcjonalne sterowanie multimediami wymaga dostępu do stron HTTP(S).
 

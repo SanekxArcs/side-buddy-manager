@@ -3,6 +3,7 @@ import { temporaryHome } from './home';
 import { transientTabs } from './transient-tabs';
 import {
   initializePinOrder,
+  pinEntries,
   setFolderPinned,
   mainWindowId,
   reorderPin,
@@ -84,7 +85,7 @@ export type Command =
   | { type: 'statusDelete'; id: string }
   | { type: 'pinGrid'; id: string; columns: number; rows: number; keepAspect?: boolean }
   | { type: 'pinTile'; id: string; tile: Tile; layout?: Record<string, Tile> }
-  | { type: 'statusMove'; id: string; direction: 'up' | 'down' }
+  | { type: 'statusMove'; id: string; direction?: 'up' | 'down'; to?: number }
   | { type: 'reorderPin'; id: string; targetId: string; placement: 'before' | 'after' }
   | {
       type: 'create';
@@ -254,6 +255,20 @@ export class Engine {
     this.invalidate();
   }
   /**
+   * Chrome also names the active tab as the opener of a page another app opens. With the
+   * optional webNavigation permission, only a page that really opened the tab (a link or
+   * window.open) counts as its opener.
+   */
+  private linkTargets = new Map<number, number>();
+  private linkTargetsWatched = false;
+  watchLinkTargets(on: boolean): void {
+    this.linkTargetsWatched = on;
+  }
+  observeLinkTarget(tabId: number, sourceTabId: number): void {
+    this.linkTargets.set(tabId, sourceTabId);
+    this.invalidate();
+  }
+  /**
    * Tabs Chrome just opened (a link, a bookmark, another app or a blank new tab). With
    * Prevent duplicates on, each is checked once it shows a web address: an address that is
    * already open or saved in the tree goes to that entry instead of a second copy.
@@ -266,6 +281,7 @@ export class Engine {
   forgetTab(tabId: number): void {
     this.observedUrls.delete(tabId);
     this.observedOpeners.delete(tabId);
+    this.linkTargets.delete(tabId);
     this.newTabs.delete(tabId);
     this.invalidate();
   }
@@ -354,28 +370,6 @@ export class Engine {
       this.checkRecovery();
       const value = await this.run(command);
       return typeof value === 'string' ? value : view(value);
-    });
-    this.tail = task.catch(() => undefined);
-    return task;
-  }
-  /** Tracker needs two labels, not copies of the full library and 30 undo snapshots. */
-  workBuddyProjects(): Promise<Array<{ id: string; name: string; archived: boolean }>> {
-    const task = this.tail.then(async () => {
-      const s = (await this.run({ type: 'read' })) as State;
-      return s.nodes
-        .filter((n) => n.type === 'folder')
-        .map((n) => {
-          const path = ancestors(s, n.id);
-          return {
-            id: n.id,
-            name: [...path]
-              .reverse()
-              .map((p) => p.title)
-              .join(' / ')
-              .slice(0, 1000),
-            archived: path.some((p) => p.archived),
-          };
-        });
     });
     this.tail = task.catch(() => undefined);
     return task;
@@ -694,6 +688,7 @@ export class Engine {
           if (recovering) this.restoredNew.add(n.id);
         }
         this.observedOpeners.delete(t.id!);
+        this.linkTargets.delete(t.id!);
         b = {
           nodeId: n.id,
           tabId: t.id!,
@@ -867,6 +862,14 @@ export class Engine {
     }
     for (const n of s.nodes)
       if (n.borrowedFrom && !byId.get(n.parentId!)?.importedGroup) delete n.borrowedFrom;
+    // Pins live in the grid, not the tree, so a pin folder whose tabs were all pinned looks
+    // empty. Its pins move up to where the folder was, and the emptied folder goes below.
+    const pins = new Set(pinEntries(s).map((n) => n.id));
+    for (const f of s.nodes.filter((n) => n.type === 'folder' && n.pinSource && n.parentId)) {
+      const inside = children(s, f.id);
+      if (inside.length && inside.every((n) => pins.has(n.id)))
+        for (const n of inside) moveNode(s, n.id, f.parentId!, f.id);
+    }
     // Only disposable Chrome imports and emptied pin folders are pruned. Saved/pending
     // tabs, nested folders, rules and user metadata make a folder worth retaining, and so
     // does a tab an agent borrowed from it, which goes back there later.
@@ -1019,7 +1022,9 @@ export class Engine {
     oldBindings: Binding[],
     byId: Map<string, TreeNode>,
   ): TreeNode | undefined {
-    const openerTabId = t.openerTabId ?? this.observedOpeners.get(t.id!);
+    const openerTabId = this.linkTargetsWatched
+      ? this.linkTargets.get(t.id!)
+      : (t.openerTabId ?? this.observedOpeners.get(t.id!));
     let binding =
       openerTabId == null ? undefined : oldBindings.find((b) => b.tabId === openerTabId);
     if (!binding) {
@@ -1558,13 +1563,18 @@ export class Engine {
           if (node.status === name && node.colorByStatus) node.color = c.color;
         }
       } else if (c.type === 'statusMove') {
-        if (c.direction !== 'up' && c.direction !== 'down') throw Error('Choose up or down.');
+        const dragged = typeof c.to === 'number' && Number.isInteger(c.to) && c.to >= 0;
+        if (!dragged && c.direction !== 'up' && c.direction !== 'down')
+          throw Error('Choose up or down.');
         const definitions = s.statuses ?? [],
           index = definitions.findIndex((status) => status.id === c.id);
         if (index < 0) throw Error('Status no longer exists.');
-        const target = index + (c.direction === 'up' ? -1 : 1);
-        if (target >= 0 && target < definitions.length)
-          [definitions[index], definitions[target]] = [definitions[target]!, definitions[index]!];
+        // A drag names the place the status lands in; the arrows move it one step.
+        const target = dragged
+          ? Math.min(c.to!, definitions.length - 1)
+          : index + (c.direction === 'up' ? -1 : 1);
+        if (target >= 0 && target < definitions.length && target !== index)
+          definitions.splice(target, 0, ...definitions.splice(index, 1));
       } else if (c.type === 'statusDelete') {
         const definition = s.statuses?.find((v) => v.id === c.id);
         if (!definition) throw Error('Status no longer exists.');

@@ -279,7 +279,6 @@ export default function TabPanel() {
   const [statusRequest, setStatusRequest] = useState(0);
   const [backupRequest, setBackupRequest] = useState(0);
   const [duplicateRequest, setDuplicateRequest] = useState(0);
-  const [workBuddyRequest, setWorkBuddyRequest] = useState(0);
   const [sectionRequest, setSectionRequest] = useState<{ section: string; at: number }>();
   const [incomingFullFile, setIncomingFullFile] = useState<File>();
   // A short confirmation after a tree change, with Undo while the change can be undone.
@@ -1414,7 +1413,7 @@ export default function TabPanel() {
               </IconButton>
               <GuideButton guide="tracker" />
             </div>
-            <ActivityTracker onWorkBuddy={() => setWorkBuddyRequest((n) => n + 1)} />
+            <ActivityTracker />
           </m.div>
         ) : panelView === 'tasks' ? (
           <m.div
@@ -2439,7 +2438,6 @@ export default function TabPanel() {
               <GeneralSettings
                 backupRequest={backupRequest}
                 duplicateRequest={duplicateRequest}
-                workBuddyRequest={workBuddyRequest}
                 sectionRequest={sectionRequest}
                 incomingFullFile={incomingFullFile}
                 onIncomingConsumed={() => setIncomingFullFile(undefined)}

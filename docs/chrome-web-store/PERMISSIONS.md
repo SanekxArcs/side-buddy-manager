@@ -24,13 +24,13 @@ Evidence: `entrypoints/background.ts; entrypoints/sidepanel/main.tsx`. Character
 
 Persist user preferences, optional API credentials, bookmark settings, local check results and session state in extension storage. The tab library, activity records and page snapshots use local IndexedDB. No Chrome storage sync is used for extension-owned records.
 
-Evidence: `lib/bookmarks/settings.ts; core/features.ts; core/workbuddy-sync.ts; db/`. Characters: 264.
+Evidence: `lib/bookmarks/settings.ts; core/features.ts; db/`. Characters: 264.
 
 ## `alarms` — required
 
-Schedule tab reconciliation, idle-tab sleeping, stale-tab handling, local recovery snapshots and activity checkpoints. If the user separately connects Work Buddy, alarms also schedule its uploads and retries. These tasks support preserving and resuming the user’s browser workspace.
+Schedule tab reconciliation, idle-tab sleeping, stale-tab handling, local recovery snapshots and activity checkpoints. These tasks support preserving and resuming the user’s browser workspace.
 
-Evidence: `entrypoints/background.ts`. Characters: 282.
+Evidence: `entrypoints/background.ts`. Characters: 192.
 
 ## `idle` — required
 
@@ -98,12 +98,6 @@ Connect directly to Google Gemini with the user’s own API key for requested gr
 
 Evidence: `core/ai.ts; lib/bookmarks/gemini.ts; lib/bookmarks/automation.ts`. Characters: 454.
 
-## `https://*.convex.site/*` — optional_host
-
-Only after the user imports a Work Buddy connection and grants access to its specific HTTPS deployment, upload privacy-filtered activity intervals and a project folder catalog to that configured server. This supports the same browser project/time workflow. Sharing is off by default. It does not upload the saved-tab library, page snapshots or Gemini key.
-
-Evidence: `components/WorkBuddyConnection.tsx; core/workbuddy-sync.ts`. Characters: 355.
-
 ## `http://*/*` — optional_host
 
 Optional HTTP site access supports user-enabled media playback controls on arbitrary HTTP pages and full-status checking of user-selected HTTP bookmarks. Media code is bundled and inspects player state/buttons; it does not transmit page content. Link checks contact the bookmarked site and its root directly, omit cookies, follow redirects and store status results locally. Basic checks can make no-cors requests without this permission. HTTP traffic to an HTTP site is not encrypted.
@@ -112,10 +106,10 @@ Evidence: `lib/media.ts; lib/media-script.ts; lib/bookmarks/site-check.ts`. Char
 
 ## `https://*/*` — optional_host
 
-Optional HTTPS site access supports user-enabled media playback controls across arbitrary HTTPS pages and full-status checking of HTTPS bookmarks. A fixed site list cannot cover the user’s own library and players. Link checks contact the target and its root directly with credentials omitted; results stay local. Media scripts are bundled. Permission alone does not enable media, tracking, AI or cloud sharing; each feature has its own settings.
+Optional HTTPS site access supports user-enabled media playback controls across arbitrary HTTPS pages and full-status checking of HTTPS bookmarks. A fixed site list cannot cover the user’s own library and players. Link checks contact the target and its root directly with credentials omitted; results stay local. Media scripts are bundled. Permission alone does not enable media, tracking or AI; each feature has its own settings.
 
-Evidence: `lib/media.ts; lib/media-script.ts; lib/bookmarks/site-check.ts`. Characters: 445.
+Evidence: `lib/media.ts; lib/media-script.ts; lib/bookmarks/site-check.ts`. Characters: 430.
 
 ## Combined host justification, if the Dashboard provides one field
 
-Optional host access enables specific user-selected features: Google Gemini at generativelanguage.googleapis.com for AI requests with a user-supplied key; the user-configured HTTPS Convex deployment for optional Work Buddy activity/project uploads; and arbitrary HTTP(S) sites for optional media playback controls and bookmark availability checks. No static content script runs on every site at installation. Media scripts are bundled and registered only after the media setting and site access are enabled. Bookmark checks contact the chosen sites directly, omit cookies and store results locally. Basic no-cors checks can run without broad host access. Broad HTTP(S) grants also cover the narrower hosts, but feature settings and API credentials are still required. No downloaded code is executed.
+Optional host access enables specific user-selected features: Google Gemini at generativelanguage.googleapis.com for AI requests with a user-supplied key, and arbitrary HTTP(S) sites for optional media playback controls and bookmark availability checks. No static content script runs on every site at installation. Media scripts are bundled and registered only after the media setting and site access are enabled. Bookmark checks contact the chosen sites directly, omit cookies and store results locally. Basic no-cors checks can run without broad host access. Broad HTTP(S) grants also cover the narrower hosts, but feature settings and API credentials are still required. No downloaded code is executed.

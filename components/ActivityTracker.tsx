@@ -177,18 +177,7 @@ function ConfirmDelete({
     </div>
   );
 }
-function Preferences({
-  data,
-  act,
-  busy,
-  onWorkBuddy,
-}: {
-  data: TrackerView;
-  act: Action;
-  busy: boolean;
-  /** Opens the Work Buddy settings, which send this recorded time to the app. */
-  onWorkBuddy?: () => void;
-}) {
+function Preferences({ data, act, busy }: { data: TrackerView; act: Action; busy: boolean }) {
   const [domains, setDomains] = useState(data.settings.excludedDomains.join('\n'));
   const [confirmAll, setConfirmAll] = useState(false);
   const domainsHint = useId();
@@ -204,7 +193,7 @@ function Preferences({
   return (
     <section aria-label={t('Tracker preferences')} className="space-y-5 text-xs">
       {!data.settings.privacyReviewed && (
-        <div role="status" className="space-y-2 rounded-lg border p-2.5 text-[11px]">
+        <div role="status" className="settings-card space-y-2 p-2.5 text-[11px]">
           <p>
             {t(
               'Choose what to record. New installations start paused. Existing recording choices are preserved until you change them.',
@@ -216,7 +205,7 @@ function Preferences({
         </div>
       )}
       <Group title={t('Recording')}>
-        <div className="divide-y rounded-lg border">
+        <div className="settings-card">
           <Row htmlFor="activity-enabled" label={t('Record activity')}>
             <Switch
               id="activity-enabled"
@@ -252,36 +241,48 @@ function Preferences({
               onCheckedChange={(recordBackground) => void save({ recordBackground })}
             />
           </Row>
-          <Row htmlFor="activity-idle" label={t('Pause when idle after')}>
-            <Select
-              value={String(data.settings.idleSeconds)}
-              disabled={busy}
-              onValueChange={(value) => void save({ idleSeconds: Number(value) })}
-            >
-              <SelectTrigger id="activity-idle" className="compact-select w-40 shrink-0">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent position="popper">
-                {[
-                  [30, '30 seconds'],
-                  [60, '1 minute'],
-                  [120, '2 minutes'],
-                  [300, '5 minutes'],
-                ].map(([value, name]) => (
-                  <SelectItem key={value} value={String(value)}>
-                    {t(String(name))}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Row>
+          {/* The explanation runs under the whole row: it is too long for the label column. */}
+          <div>
+            <Row htmlFor="activity-idle" label={t('Pause when idle after')}>
+              <Select
+                value={String(data.settings.idleSeconds)}
+                disabled={busy}
+                onValueChange={(value) => void save({ idleSeconds: Number(value) })}
+              >
+                <SelectTrigger
+                  id="activity-idle"
+                  aria-describedby="activity-idle-hint"
+                  className="compact-select w-40 shrink-0"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent position="popper">
+                  {[
+                    [30, '30 seconds'],
+                    [60, '1 minute'],
+                    [120, '2 minutes'],
+                    [300, '5 minutes'],
+                  ].map(([value, name]) => (
+                    <SelectItem key={value} value={String(value)}>
+                      {t(String(name))}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Row>
+            <p id="activity-idle-hint" className={cn(HINT, '-mt-1 px-2.5 pb-2 leading-snug')}>
+              {t(
+                'No mouse or keyboard for this long stops the clock, so a page left open while you are away is not counted. It starts again with your next move. A locked screen always pauses. Tabs playing sound still count as background time if that is on.',
+              )}
+            </p>
+          </div>
         </div>
       </Group>
       <Group
         title={t('Privacy')}
         note={t('Recorded time stays in this browser until you send it somewhere.')}
       >
-        <div className="divide-y rounded-lg border">
+        <div className="settings-card">
           <Row htmlFor="activity-address" label={t('Address detail')}>
             <Select
               value={data.settings.urlMode}
@@ -379,20 +380,7 @@ function Preferences({
         </details>
       </Group>
       <Group title={t('Data')}>
-        <div className="divide-y rounded-lg border">
-          {onWorkBuddy && (
-            <Row label={t('Work Buddy backup')} note={t('Once a day, through the cloud.')}>
-              <Button
-                size="xs"
-                variant="outline"
-                className="h-7 shrink-0"
-                aria-label={t('Open Work Buddy settings')}
-                onClick={onWorkBuddy}
-              >
-                {t('Open')}
-              </Button>
-            </Row>
-          )}
+        <div className="settings-card">
           <Row label={t('Delete all activity')} note={t('Every day and every AI recap.')}>
             <Button
               id="tracker-delete-all"
@@ -429,12 +417,12 @@ function Preferences({
     </section>
   );
 }
-export function TrackerPreferences({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
+export function TrackerPreferences() {
   const { data, error, busy, act } = useActivity();
   return (
     <div className="space-y-3">
       {data ? (
-        <Preferences data={data} act={act} busy={busy} onWorkBuddy={onWorkBuddy} />
+        <Preferences data={data} act={act} busy={busy} />
       ) : (
         <p className="text-xs text-muted-foreground">{t('Loading tracker…')}</p>
       )}
@@ -460,7 +448,7 @@ function Rules({ rules, act, busy }: { rules: ActivityRule[]; act: Action; busy:
         )}
       </p>
       {rules.length > 0 && (
-        <ul className="divide-y rounded-lg border">
+        <ul className="settings-card overflow-hidden">
           {rules.map((r, index) =>
             deleting === r.id ? (
               <li key={r.id}>
@@ -661,7 +649,7 @@ function TrackedURL({ url }: { url: string }) {
 }
 type DataView = 'links' | 'map' | 'timeline' | 'compact';
 const DATA_VIEWS: DataView[] = ['links', 'map', 'timeline', 'compact'];
-export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
+export function ActivityTracker() {
   const [day, setDay] = useState(() => {
     const saved = localStorage.getItem('nested-tracker-day');
     return saved && validDay(saved) ? saved : localDay();
@@ -921,7 +909,7 @@ export function ActivityTracker({ onWorkBuddy }: { onWorkBuddy?: () => void }) {
         )}
         {data &&
           (panel === 'options' ? (
-            <Preferences data={data} act={act} busy={busy} onWorkBuddy={onWorkBuddy} />
+            <Preferences data={data} act={act} busy={busy} />
           ) : panel === 'rules' ? (
             <Rules rules={data.rules} act={act} busy={busy} />
           ) : !rows.length ? (

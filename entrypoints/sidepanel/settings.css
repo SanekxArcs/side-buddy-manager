@@ -45,6 +45,13 @@
   .settings-row {
     padding: 0.5rem 0.75rem;
   }
+  /* Settings inside an open Behaviour section are separated like rows of a card. */
+  .settings-section-body > * + * {
+    border-top: 1px solid color-mix(in oklab, var(--border) 70%, transparent);
+  }
+  .settings-section-body > .settings-row {
+    padding-block: 0.625rem;
+  }
   /* "Learn more" stays quiet until it is opened. */
   .settings-more > summary {
     list-style: none;

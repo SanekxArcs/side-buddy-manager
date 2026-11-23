@@ -93,6 +93,9 @@ try {
       .getByRole('navigation', { name: 'Settings sections' })
       .getByRole('button', { name: 'Behaviour', exact: true })
       .click();
+    // Behaviour opens with its sections folded; the sound settings live in one of them.
+    const media = page.getByRole('button', { name: /^Sound and media/ });
+    if ((await media.getAttribute('aria-expanded')) !== 'true') await media.click();
   };
   await behaviour();
   await page.getByRole('switch', { name: 'Media controls' }).click();

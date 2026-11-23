@@ -168,13 +168,11 @@ try {
   assert.match(await modelSelect.innerText(), /Gemini 3.5 Flash-Lite/);
   await modelSelect.click();
   await page.getByRole('option', { name: 'Fixture Gemini', exact: true }).click();
-  await page.getByRole('button', { name: 'Save AI settings', exact: true }).click();
   await page.waitForFunction(
     async () => (await chrome.storage.local.get('nestedAI')).nestedAI?.model === 'gemini-3.8-flash',
   );
   await modelSelect.click();
   await page.getByRole('option', { name: 'Gemini 3.5 Flash-Lite', exact: true }).click();
-  await page.getByRole('button', { name: 'Save AI settings', exact: true }).click();
   await page.waitForFunction(
     async () =>
       (await chrome.storage.local.get('nestedAI')).nestedAI?.model === 'gemini-3.5-flash-lite',

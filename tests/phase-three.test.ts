@@ -275,7 +275,6 @@ describe('explicit UI localization', () => {
       'Bookmark not found',
       'Cancelled.',
       'Backup preferences unavailable.',
-      'Unknown Work Buddy command',
       'No active page',
       'This page is not tracked by the extension.',
       'Invalid translation row',
@@ -390,8 +389,8 @@ describe('explicit UI localization', () => {
     );
     expect(errorText('Close tab failed')).toBe('Close tab failed');
     expect(
-      errorText('Error: Work Buddy sync returned HTTP 400 for 2026-11-10: Invalid activity day'),
-    ).toBe('Синхронізація Work Buddy повернула HTTP 400 за 2026-11-10: Invalid activity day');
+      errorText('Error: Gemini request failed (400). No changes were made.'),
+    ).toBe('Запит Gemini завершився помилкою (400). Змін не внесено.');
     setLanguage('pl');
     expect(t('Settings')).toBe('Ustawienia');
     storage.set('nested-language', 'unknown');

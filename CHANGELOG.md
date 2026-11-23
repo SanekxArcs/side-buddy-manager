@@ -1,5 +1,21 @@
 # Changelog
 
+- Settings → Behaviour is sorted into sections you open like an accordion: Tree and folders, Opening pages and duplicates, Closing and cleanup, AI agent tabs, Tasks and habits, Sound and media, Keyboard shortcuts. Each section header says how many of its settings are on. Every setting now shows what it does when off and when on, side by side, most of them with a small drawing of the panel; the card that matches your current choice is outlined. No more "Learn more" to click.
+
+- Settings → Appearance: Menu position comes right after Language, with a drawing of the panel for Top and Bottom.
+
+- Settings → Statuses: drag a status by its handle to reorder it. The arrows still work.
+
+- Settings → AI saves as you go: no Save button. Undo changes goes back to what was set when you opened the page, Reset to defaults restores the default model and recap language and keeps the key. The key field has buttons to show or hide the key and to copy it. If Chrome has not yet allowed access to Gemini, an Allow button says so.
+
+- Settings → Tracker looks like the other settings pages (filled cards instead of outlines), and Pause when idle after explains what it does: no mouse or keyboard for that long stops the clock until you are back.
+
+- Settings → Data explains what the workspace JSON export holds and what importing it does. Settings → About lists the author's other extensions, starting with Fix Errors AI.
+
+- Work Buddy sync is removed from the extension, with its settings page, the Tracker shortcut to it and its access to Convex sites. Updating deletes its stored connection, write key and daily alarm.
+
+- Tabs opened from a pin: a page another app opens (a link in a chat or mail app, for example) no longer lands in the folder of the pin you happened to be looking at. Chrome names the active tab as the opener of such pages; with Tracker → Detailed paths on, only a page the pin really opened (a link or a pop-up) joins its folder, and the rest go to the Inbox. Without that permission the folder works as before. A pin folder whose tabs were all pinned too now goes away instead of staying in the list as an empty folder; those pins keep their tiles.
+
 - Right-click the menu bar (Tabs, Bookmarks, Tracker, Tasks, search, settings) to move it to the top or the bottom of the panel, without going to Settings. The choice is the same one as in Settings → Appearance → Menu position. Search fields in the bar keep their usual copy and paste menu.
 
 - Pinned tabs: press and hold an open tile for a second to save & close it, without going through the menu. A plain click still switches to the tab: the hold shows nothing for the first moment, then a ring fills over the tile and the tab closes when it is full. Letting go early, moving the pointer or right-clicking cancels it. Tabs marked Keep open are left alone.

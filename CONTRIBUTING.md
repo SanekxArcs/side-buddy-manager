@@ -45,7 +45,7 @@ Open a GitHub issue with:
 - Whether the issue occurs after rebuilding and reloading.
 - Sanitized screenshots or errors, if useful. Prefer a disposable profile.
 
-Do not post full backups, activity exports, API keys, Work Buddy connection files, personal URLs, or screenshots showing private browsing data. **Share diagnostics** is designed for aggregate diagnostics; review anything before publishing it.
+Do not post full backups, activity exports, API keys, personal URLs, or screenshots showing private browsing data. **Share diagnostics** is designed for aggregate diagnostics; review anything before publishing it.
 
 ## Repository hygiene
 

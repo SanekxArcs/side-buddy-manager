@@ -47,7 +47,7 @@ Local search ranks names, current/saved URLs, paths, statuses, and notes. It sup
 - **Undo/redo and snapshots:** recover logical library changes, not complete browser sessions.
 - **Recently removed:** recover removed entries while retained.
 - **Workspace JSON export:** a portable library-only merge format, without tracker history, preferences, or credentials.
-- **Full backup:** portable library records, retained activity and recaps, settings, and preferences. Gemini credentials are excluded by default and can be explicitly included. Work Buddy keys are never included.
+- **Full backup:** portable library records, retained activity and recaps, settings, and preferences. Gemini credentials are excluded by default and can be explicitly included.
 
 Full restore validates the file, shows a review, and requires confirmation before replacing extension data. Current Chrome tabs remain open; imported open-tab references become saved links. Cookies, passwords, page contents, and navigation sessions are not included. Repeat Chrome permission grants on a different installation.
 
@@ -77,17 +77,9 @@ These actions send selected metadata, not page bodies or cookies. Requests may i
 
 New installations start paused. Enable recording for foreground HTTP(S) activity, not retroactive Chrome history. Chrome-reported idle/locked periods, incognito, and browser-internal pages are excluded.
 
-Choose domain-only, cleaned-address, or full-address detail; set exclusions/retention; attribute future activity to a project; and export or clear recorded days. Privacy changes affect future capture; recap and integration payloads also reapply current filtering. Older local records remain until deleted or expired.
+Choose domain-only, cleaned-address, or full-address detail; set exclusions/retention; attribute future activity to a project; and export or clear recorded days. Privacy changes affect future capture; recap payloads also reapply current filtering. Older local records remain until deleted or expired.
 
 Observed browser time is not proof of attention or a complete work-time measurement.
-
-## Optional Work Buddy connection
-
-Work Buddy is a separate application, not required for tab management. The connection starts disabled and requires importing a connection file and granting optional host permission for your own Convex deployment.
-
-- **Cloud backup:** once a day, retained activity intervals and project labels are copied to your configured Convex deployment, where Work Buddy can read them on any PC. **Sync now** uploads immediately. A failed upload is retried after 30 minutes. This is not full tab-library sync.
-
-The write key stays in the extension profile and is excluded from backups and diagnostics. See the privacy policy for shared fields, URL filtering, retained copies, and deletion/retry behavior.
 
 ## About and support
 

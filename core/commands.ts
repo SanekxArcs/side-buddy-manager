@@ -88,7 +88,11 @@ const shapes = {
     color,
   },
   statusDelete: item,
-  statusMove: { id, direction: z.enum(['up', 'down']) },
+  statusMove: {
+    id,
+    direction: z.enum(['up', 'down']).optional(),
+    to: z.number().int().min(0).optional(),
+  },
   move: { id, parentId: id, beforeId: id.optional(), unpin: z.boolean().optional() },
   native: { id, enabled: z.boolean() },
   open: item,

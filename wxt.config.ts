@@ -28,7 +28,6 @@ export default defineConfig({
     // Sites stay off-limits until Media controls is turned on and Chrome asks the user.
     optional_host_permissions: [
       'https://generativelanguage.googleapis.com/*',
-      'https://*.convex.site/*',
       'http://*/*',
       'https://*/*',
     ],

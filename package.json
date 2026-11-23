@@ -1,6 +1,6 @@
 {
   "name": "side-buddy-manager",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -34,7 +34,6 @@
     "test:archive": "node tests/folder-archive-browser.mjs",
     "test:folder-reorder": "node tests/folder-reorder-browser.mjs",
     "test:full-backup": "node tests/full-backup-browser.mjs",
-    "test:workbuddy": "node tests/workbuddy-sync-browser.mjs",
     "test:sleep": "node tests/sleep-browser.mjs",
     "test:tab-locks": "node tests/tab-locks-browser.mjs",
     "test:pinned-remove": "node tests/pinned-remove-browser.mjs",

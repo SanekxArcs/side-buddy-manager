@@ -1,5 +1,5 @@
 import { SideBuddyLogo } from './SideBuddyLogo';
-import { BookOpen, Bug, ExternalLink, Heart } from 'lucide-react';
+import { BookOpen, Bug, ExternalLink, Heart, Puzzle, Wrench } from 'lucide-react';
 import { t } from '../lib/i18n';
 import { Button } from './ui/button';
 import { BUILD_VERSION } from '../shared/protocol';
@@ -13,6 +13,16 @@ export const ABOUT_LINKS = {
   author: 'https://github.com/SanekxArcs',
   support: 'https://tunerfest.app/support',
 } as const;
+
+/** The author's other Chrome extensions, shown under "More extensions by the author". */
+export const OTHER_EXTENSIONS = [
+  {
+    name: 'Fix Errors AI',
+    href: 'https://chromewebstore.google.com/detail/fix-errors-ai/ajciieiekaghgpjemofeemhfmiihgbao?utm_source=ext_sidebar',
+    hint: 'Chrome Web Store',
+    icon: <Wrench className="size-3.5" />,
+  },
+] as const;
 
 function GitHubMark(props: { className?: string }) {
   return (
@@ -58,7 +68,7 @@ export function AboutSettings() {
 
       <p className="px-1 text-[11px] leading-relaxed text-muted-foreground">
         {t(
-          'A local home for tabs, bookmarks and projects. No account or analytics. Optional activity recording stays local unless you export it or enable sharing. Gemini and Work Buddy use external services only when configured.',
+          'A local home for tabs, bookmarks and projects. No account or analytics. Optional activity recording stays in this browser unless you export it. Gemini is used only when you add your own key.',
         )}
       </p>
 
@@ -71,7 +81,12 @@ export function AboutSettings() {
             )}
           </p>
         </div>
-        <LinkRow href={ABOUT_LINKS.privacy} icon={<BookOpen className="size-3.5" />} label={t('Privacy policy')} hint={t('How your data is handled')} />
+        <LinkRow
+          href={ABOUT_LINKS.privacy}
+          icon={<BookOpen className="size-3.5" />}
+          label={t('Privacy policy')}
+          hint={t('How your data is handled')}
+        />
         <LinkRow
           href={ABOUT_LINKS.repository}
           icon={<GitHubMark className="size-3.5" />}
@@ -107,6 +122,27 @@ export function AboutSettings() {
           label={t('More projects by the author')}
           hint="github.com/SanekxArcs"
         />
+      </div>
+
+      <div className="settings-card overflow-hidden">
+        <div className="settings-row space-y-1">
+          <h3 className="flex items-center gap-1.5 text-xs font-medium">
+            <Puzzle className="size-3.5 text-primary" />
+            {t('More extensions by the author')}
+          </h3>
+          <p className="text-[11px] leading-relaxed text-muted-foreground">
+            {t('Other free Chrome extensions from the same author. Opens in the Chrome Web Store.')}
+          </p>
+        </div>
+        {OTHER_EXTENSIONS.map((extension) => (
+          <LinkRow
+            key={extension.href}
+            href={extension.href}
+            icon={extension.icon}
+            label={extension.name}
+            hint={extension.hint}
+          />
+        ))}
       </div>
 
       <div className="settings-card">

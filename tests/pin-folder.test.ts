@@ -76,6 +76,43 @@ describe('tabs opened from a pin', () => {
     expect(s.nodes.some((n) => n.id === folder.id)).toBe(false);
   });
 
+  it('goes away when its last tab is pinned too, and the new pin moves up', async () => {
+    const h = harness(seed());
+    h.addTab(1, 'https://jira.test/board', 1, -1, true);
+    const e = new Engine(h.api, h.repo);
+    let s = (await e.execute({ type: 'read' })) as State;
+    open(h, 2, 'https://jira.test/issue/1', 1);
+    e.invalidate();
+    s = (await e.execute({ type: 'reconcile' })) as State;
+    const folder = s.nodes.find((n) => n.pinSource)!;
+    const child = getNode(s, s.bindings.find((b) => b.tabId === 2)!.nodeId);
+    s = (await e.execute({ type: 'pin', id: child.id, pinned: true })) as State;
+    e.invalidate();
+    s = (await e.execute({ type: 'reconcile' })) as State;
+    expect(s.nodes.some((n) => n.id === folder.id)).toBe(false);
+    expect(getNode(s, child.id).parentId).toBe(INBOX);
+  });
+
+  it('with webNavigation, only a tab the pin really opened joins its folder', async () => {
+    const h = harness(seed());
+    h.addTab(1, 'https://jira.test/board', 1, -1, true);
+    const e = new Engine(h.api, h.repo);
+    e.watchLinkTargets(true);
+    let s = (await e.execute({ type: 'read' })) as State;
+    // Another app opened a page while the pin was active: Chrome still names the pin.
+    open(h, 2, 'https://chat.test/message', 1);
+    // A link clicked in the pin.
+    open(h, 3, 'https://jira.test/issue/1', 1);
+    e.observeLinkTarget(3, 1);
+    e.invalidate();
+    s = (await e.execute({ type: 'reconcile' })) as State;
+    const folder = s.nodes.find((n) => n.pinSource)!;
+    const of = (tabId: number) => getNode(s, s.bindings.find((b) => b.tabId === tabId)!.nodeId);
+    expect(of(2).parentId).toBe(INBOX);
+    expect(of(2).openedFrom).toBeUndefined();
+    expect(of(3).parentId).toBe(folder.id);
+  });
+
   it('stays off when the preference is off', async () => {
     const h = harness(seed());
     h.addTab(1, 'https://jira.test/board', 1, -1, true);
