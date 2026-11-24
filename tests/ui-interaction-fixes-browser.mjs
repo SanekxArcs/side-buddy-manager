@@ -1,13 +1,13 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
+import { makeTempDir } from './temp-dir.mjs';
 const extension = path.resolve('.output/chrome-mv3');
 const out = path.resolve('.artifacts/ui/interaction-fixes');
 await mkdir(out, { recursive: true });
 const context = await chromium.launchPersistentContext(
-  await mkdtemp(path.join(tmpdir(), 'nested-ui-fixes-')),
+  await makeTempDir('nested-ui-fixes-'),
   {
     channel: 'chromium',
     headless: true,

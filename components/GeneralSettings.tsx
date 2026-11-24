@@ -1,11 +1,12 @@
 import { t, useLanguage, errorText, readLanguage, type Language } from '../lib/i18n';
 import { StatusSettings } from './StatusSettings';
-import { DuplicateManager } from './DuplicateManager';
+import { WorkspaceSettings } from './WorkspaceSettings';
 import { FullBackupControls } from './FullBackupControls';
 import { TrackerPreferences } from './ActivityTracker';
 import { BehaviourSettings } from './settings/BehaviourSettings';
 import { useEffect, useRef, useState } from 'react';
 import { SideBuddyLogo } from './SideBuddyLogo';
+import { Settings as SettingsIcon } from 'lucide-react';
 import { Button } from './ui/button';
 import { m, Pill } from './motion';
 import {
@@ -31,7 +32,6 @@ type Props = {
   incomingFullFile?: File;
   onIncomingConsumed?: () => void;
   statusRequest?: number;
-  duplicateRequest?: number;
   /** Opens settings at a section from elsewhere in the panel (Bookmarks, AI…). */
   sectionRequest?: { section: string; at: number };
   state: State;
@@ -39,6 +39,8 @@ type Props = {
   theme: Theme;
   onThemeChange: (theme: Theme) => void;
   activeWorkspace: string;
+  /** Shows a workspace in the panel. */
+  onSwitchWorkspace: (id: string) => void;
   onImport: () => void;
   onExport: (workspaceId?: string) => void;
   onRecovery: () => void;
@@ -50,7 +52,7 @@ type Props = {
 /** Sections grouped by what they are about; the narrow panel shows them as one row of chips. */
 const groups = [
   { name: 'General', sections: ['Appearance', 'Behaviour'] },
-  { name: 'Tabs & folders', sections: ['Statuses', 'Duplicates'] },
+  { name: 'Tabs & folders', sections: ['Workspaces', 'Statuses'] },
   { name: 'Bookmarks', sections: ['Bookmarks'] },
   { name: 'Time tracking', sections: ['Tracker'] },
   { name: 'Advanced', sections: ['AI', 'Data', 'About'] },
@@ -165,12 +167,6 @@ export function GeneralSettings(props: Props) {
   const tabs = useRef<HTMLElement>(null);
   const tabDrag = useRef<{ x: number; scroll: number; moved: boolean } | null>(null);
   useEffect(() => {
-    if (props.duplicateRequest) {
-      setSection('Duplicates');
-      setOpen(true);
-    }
-  }, [props.duplicateRequest]);
-  useEffect(() => {
     if (props.backupRequest) {
       setSection('Data');
       setOpen(true);
@@ -226,9 +222,16 @@ export function GeneralSettings(props: Props) {
           size="icon-xs"
           aria-label={t('General settings')}
           title={t('General settings')}
-          className="buddy-trigger shrink-0 text-muted-foreground"
+          className="buddy-trigger relative shrink-0 text-muted-foreground"
         >
           <SideBuddyLogo className="size-6" />
+          {/* The logo alone does not read as a button; the gear says it opens settings. */}
+          <span
+            aria-hidden
+            className="absolute -right-1 -bottom-1 grid size-3.5 place-items-center rounded-full border border-border bg-background text-foreground shadow-sm"
+          >
+            <SettingsIcon className="size-2.5" />
+          </span>
         </Button>
       </DialogTrigger>
       <DialogContent
@@ -313,18 +316,19 @@ export function GeneralSettings(props: Props) {
             animate={{ opacity: 1, y: 0 }}
           >
             <h2 className="sr-only">{t(section)}</h2>
+            {section === 'Workspaces' && (
+              <WorkspaceSettings
+                state={props.state}
+                run={props.run}
+                activeWorkspace={props.activeWorkspace}
+                onOpen={(id) => leave(() => props.onSwitchWorkspace(id))}
+              />
+            )}
             {section === 'Statuses' && <StatusSettings state={props.state} run={props.run} />}
             {section === 'Tracker' && (
               <div className="settings-tracker">
                 <TrackerPreferences />
               </div>
-            )}
-            {section === 'Duplicates' && (
-              <DuplicateManager
-                state={props.state}
-                run={props.run}
-                activeWorkspace={props.activeWorkspace}
-              />
             )}
             {section === 'Appearance' && (
               <section aria-label={t('Appearance settings')} className="space-y-3">

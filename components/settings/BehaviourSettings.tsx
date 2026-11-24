@@ -133,6 +133,7 @@ export function BehaviourSettings({
     closeButton = state.showCloseButton === true,
     switchToExisting = state.switchToExisting !== false,
     preventDuplicates = state.preventDuplicates !== false,
+    closeBlankTabs = state.closeBlankTabs !== false,
     archiveDays = state.archiveAfterDays ?? ARCHIVE_AFTER_DAYS,
     sleepMinutes = state.sleepAfterMinutes ?? 0,
     staleDays = state.staleTabDays ?? 0,
@@ -226,8 +227,8 @@ export function BehaviourSettings({
         icon={<Copy />}
         title={t('Opening pages and duplicates')}
         description={t('What happens when a page you open is already open or saved.')}
-        enabled={count(switchToExisting, preventDuplicates)}
-        total={2}
+        enabled={count(switchToExisting, preventDuplicates, closeBlankTabs)}
+        total={3}
       >
         <SettingOption
           id="settings-switch-existing"
@@ -254,13 +255,29 @@ export function BehaviourSettings({
           active={preventDuplicates}
           off={t('Every page opens as a new tab next to the one it came from.')}
           on={t(
-            'An open copy is shown and the new tab closes; a saved link becomes the new tab, in its own folder. Pinned tabs, archived folders and tabs restored at startup are left alone.',
+            "An open copy is shown and the new tab closes; a saved link becomes the new tab, in its own folder. Pinned tabs, archived folders and tabs restored at startup are left alone. A copy you make on purpose stays: Chrome's Duplicate, a middle click on Reload, or Duplicate in the panel.",
           )}
           preview={art.preventDuplicates}
           control={toggle(
             'settings-prevent-duplicates',
             preventDuplicates,
             (value) => void preference({ type: 'preferences', preventDuplicates: value }),
+          )}
+        />
+        <SettingOption
+          id="settings-close-blank-tabs"
+          label={t('Close empty tabs')}
+          summary={t('For about:blank pages and extra New Tab pages.')}
+          active={closeBlankTabs}
+          off={t('Empty tabs stay open until you close them.')}
+          on={t(
+            'about:blank tabs in the background close after a few seconds, and each window keeps only one New Tab page. The tab you are viewing, pinned tabs and pages still loading are left alone.',
+          )}
+          preview={art.closeBlankTabs}
+          control={toggle(
+            'settings-close-blank-tabs',
+            closeBlankTabs,
+            (value) => void preference({ type: 'preferences', closeBlankTabs: value }),
           )}
         />
       </SettingsSection>

@@ -1,13 +1,12 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { makeTempDir } from './temp-dir.mjs';
 // A pinned folder sits in the pinned grid, opens into its tabs in place of the grid,
 // keeps open while its tabs are used, nests into subfolders and steps back with Back/Esc.
 const root = path.resolve(import.meta.dirname, '..'),
   extension = path.join(root, '.output/chrome-mv3'),
-  profile = await mkdtemp(path.join(tmpdir(), 'nested-pinned-folders-')),
+  profile = await makeTempDir('nested-pinned-folders-'),
   shots = process.env.PINNED_FOLDER_SHOTS;
 const context = await chromium.launchPersistentContext(profile, {
   channel: 'chromium',

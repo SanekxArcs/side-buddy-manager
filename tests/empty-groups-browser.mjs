@@ -1,10 +1,9 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { makeTempDir } from './temp-dir.mjs';
 const extension = path.resolve('.output/chrome-mv3');
-const profile = await mkdtemp(path.join(tmpdir(), 'nested-empty-groups-'));
+const profile = await makeTempDir('nested-empty-groups-');
 const context = await chromium.launchPersistentContext(profile, {
   channel: 'chromium',
   headless: true,

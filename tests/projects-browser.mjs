@@ -1,9 +1,9 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, readFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import ts from 'typescript';
+import { makeTempDir } from './temp-dir.mjs';
 // Item-menu sections stay as the viewer left them, so open one only when it is closed.
 const expandSection = async (page, name) => {
   const button = page
@@ -12,7 +12,7 @@ const expandSection = async (page, name) => {
   if ((await button.getAttribute('aria-expanded')) === 'false') await button.click();
 };
 const root = path.resolve(import.meta.dirname, '..');
-const profile = await mkdtemp(path.join(tmpdir(), 'nested-projects-'));
+const profile = await makeTempDir('nested-projects-');
 const extension = path.join(root, '.output/chrome-mv3');
 const context = await chromium.launchPersistentContext(profile, {
   channel: 'chromium',

@@ -69,7 +69,7 @@ describe('keep open', () => {
     let s = (await e.execute({ type: 'edit', id: node(1), keepOpen: true })) as State;
     s = (await e.execute({ type: 'edit', id: node(3), keepOpen: true })) as State;
     // Both copies are kept open, so neither is offered for cleanup or AI grouping removal.
-    const [group] = duplicatePreview(s, 'open').groups;
+    const [group] = duplicatePreview(s).groups;
     expect(group!.members.map((m) => m.protected)).toEqual(['keepOpen', 'keepOpen']);
     expect(group!.suggested).toEqual([]);
     expect(duplicateExtras(s, [node(1), node(3)])).toEqual([]);

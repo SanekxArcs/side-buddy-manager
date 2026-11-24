@@ -1,12 +1,12 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, readFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { makeTempDir } from './temp-dir.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const extension = path.join(root, '.output/chrome-mv3');
-const profile = await mkdtemp(path.join(tmpdir(), 'nested-usage-review-'));
+const profile = await makeTempDir('nested-usage-review-');
 const context = await chromium.launchPersistentContext(profile, {
   channel: 'chromium',
   headless: true,

@@ -1,11 +1,11 @@
 // Production worker/UI, isolated profile. Gemini and machine idle state are fixtures.
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import { mkdtemp, cp, readFile, writeFile, mkdir } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { cp, readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
+import { makeTempDir } from './temp-dir.mjs';
 const root = path.resolve(import.meta.dirname, '..'),
-  tmp = await mkdtemp(path.join(tmpdir(), 'nested-activity-')),
+  tmp = await makeTempDir('nested-activity-'),
   extension = path.join(tmp, 'extension');
 await cp(path.join(root, '.output/chrome-mv3'), extension, { recursive: true });
 const manifest = JSON.parse(await readFile(path.join(extension, 'manifest.json'), 'utf8'));

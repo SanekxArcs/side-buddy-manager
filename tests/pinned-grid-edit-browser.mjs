@@ -1,9 +1,9 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { makeTempDir } from './temp-dir.mjs';
 // Pinned grid: a tile dropped on another trades places with it (the rest of the grid stays),
 // edit mode shows the cells, resize and unpin handles and an inline columns/rows toolbar.
 // With tests/fixtures/local/full-backup.json present (a personal full backup, gitignored),
@@ -13,7 +13,7 @@ const root = path.resolve(import.meta.dirname, '..'),
   fixture =
     process.env.PINNED_GRID_FIXTURE ?? path.join(root, 'tests/fixtures/local/full-backup.json'),
   shots = path.join(root, '.artifacts/pinned-grid'),
-  profile = await mkdtemp(path.join(tmpdir(), 'nested-pinned-grid-'));
+  profile = await makeTempDir('nested-pinned-grid-');
 await mkdir(shots, { recursive: true });
 const context = await chromium.launchPersistentContext(profile, {
   channel: 'chromium',

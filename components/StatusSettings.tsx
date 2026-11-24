@@ -412,7 +412,7 @@ export function StatusSettings({ state, run }: { state: State; run: Run }) {
 }
 
 /** Where a dragged status will land: a line in the gap above or below a row. */
-function DropLine({ at }: { at: 'top' | 'bottom' }) {
+export function DropLine({ at }: { at: 'top' | 'bottom' }) {
   return (
     <span
       aria-hidden

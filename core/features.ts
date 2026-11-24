@@ -4,6 +4,7 @@ import {
   DEFAULT_AI,
   listModels,
   proposeGroups,
+  proposeRules,
   semanticSearch,
   type AIPlan,
   type AISettings,
@@ -14,6 +15,7 @@ import { Engine } from './engine';
 const FEATURE_TYPES = new Set([
   'aiModels',
   'aiPropose',
+  'aiProposeRules',
   'aiSearch',
   'aiApplyProposal',
   'openBookmark',
@@ -54,6 +56,8 @@ export async function featureCommand(raw: unknown, engine: Engine): Promise<unkn
   )
     throw Error('Enable Gemini access in AI settings first.');
   if (base.type === 'aiModels') return listModels(await settings());
+  if (base.type === 'aiProposeRules')
+    return proposeRules((await engine.execute({ type: 'read' })) as State, await settings());
   if (base.type === 'aiPropose') {
     const c = z
       .object({

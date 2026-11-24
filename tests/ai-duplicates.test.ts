@@ -36,9 +36,9 @@ describe('duplicate cleanup during AI grouping', () => {
         .sort(),
     ).toEqual([node(1), node(2)].sort());
     expect(duplicateExtras(s, [1, 2, 3, 4].map(node))[0]!.keeperId).toBe(node(3));
-    // A copy outside the grouped tabs does not count.
-    expect(duplicateExtras(s, [node(1), node(4)])).toEqual([]);
-    expect(duplicateExtras(s, [node(1), node(2)]).map((d) => d.id)).toHaveLength(1);
+    // A pinned copy is never grouped but still keeps its address, so one grouped copy goes.
+    expect(duplicateExtras(s, [node(1), node(4)]).map((d) => d.id)).toEqual([node(1)]);
+    expect(duplicateExtras(s, [node(1), node(2)]).map((d) => d.id)).toHaveLength(2);
   });
 
   it('closes reviewed copies to Recently removed and groups the rest', async () => {
@@ -58,7 +58,8 @@ describe('duplicate cleanup during AI grouping', () => {
     expect(h.tabs.map((t) => t.id).sort()).toEqual([3, 4]);
     expect(after.nodes.some((n) => n.id === node(1) || n.id === node(2))).toBe(false);
     expect(after.trash!.map((x) => x.node.id).sort()).toEqual([node(1), node(2)].sort());
-    expect(after.lastAIReport).toMatchObject({ moved: 2, duplicates: 2 });
+    // The pinned copy stays in the pin bar; only the other group's tab moves.
+    expect(after.lastAIReport).toMatchObject({ moved: 1, duplicates: 2 });
   });
 
   it('refuses copies that are not safe extras of the applied groups', async () => {

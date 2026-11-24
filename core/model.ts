@@ -138,7 +138,7 @@ export interface State {
     active: boolean;
   }[];
   /** `at` orders requests that arrive out of sequence; a reveal does not bump the revision. */
-  focusRequest?: { id: string; token: string; at?: number };
+  focusRequest?: { id: string; token: string; at?: number; follow?: boolean };
   foldersFirst?: boolean;
   /** Suggest archiving folders unused for this many days; 0 turns it off. Default 30. */
   archiveAfterDays?: number;
@@ -156,13 +156,23 @@ export interface State {
   switchToExisting?: boolean;
   /** A tab opened at an address already open or saved goes to that entry instead. Default on. */
   preventDuplicates?: boolean;
+  /** Close background about:blank tabs and all but one New Tab per window. Default on. */
+  closeBlankTabs?: boolean;
   /** Indent tabs under the tab they were opened from. Default off. */
   nestByOpener?: boolean;
   /** Tabs opened from a pinned tab gather in a folder named after the pin. Default on. */
   groupFromPins?: boolean;
   /** Show the workspace picker row at the top of the panel. Default on. */
   showWorkspacePicker?: boolean;
+  /** The workspace the panel opens in; unset reopens the one used last. */
+  startWorkspace?: string;
+  /** Switching to a Chrome tab saved in another workspace switches the panel too. Default off. */
+  followAcrossWorkspaces?: boolean;
+  /** New tabs without a folder land in the current workspace (true, default) or in Inbox. */
+  newTabsToCurrent?: boolean;
   showCloseButton?: boolean;
+  /** The workspace the panel shows; the last panel to switch sets it. */
+  activeWorkspace?: string;
   /** The last stale-tab sweep: when it closed something and how much. */
   lastAutoClose?: { at: number; count: number; agents?: boolean };
   /** When the stale-tab sweep last ran; it runs at most once an hour. */
@@ -177,9 +187,13 @@ export const PREFERENCE_KEYS = [
   'agentCloseAfterMinutes',
   'switchToExisting',
   'preventDuplicates',
+  'closeBlankTabs',
   'nestByOpener',
   'groupFromPins',
   'showWorkspacePicker',
+  'startWorkspace',
+  'followAcrossWorkspaces',
+  'newTabsToCurrent',
   'showCloseButton',
 ] as const;
 /** Chrome's own URL length limit (kMaxURLChars); saved URLs may be this long. */

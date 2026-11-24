@@ -1,13 +1,13 @@
 // Reproduce a new panel talking to a worker left running from an older build.
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import { cp, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { makeTempDir } from './temp-dir.mjs';
 
 const project = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const temp = await mkdtemp(path.join(tmpdir(), 'nested-upgrade-'));
+const temp = await makeTempDir('nested-upgrade-');
 const extension = path.join(temp, 'extension');
 const source = path.join(project, '.output/chrome-mv3');
 const buildVersion = JSON.parse(await readFile(path.join(project, 'package.json'), 'utf8')).version;

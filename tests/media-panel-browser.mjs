@@ -3,18 +3,18 @@
 // background keeps a paused player listed, and Settings turns the buttons on and off.
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import { cp, mkdtemp, readFile, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { cp, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { makeTempDir } from './temp-dir.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 // Chrome cannot show the site-access prompt here, so a copy of the build has it granted.
-const extension = await mkdtemp(path.join(tmpdir(), 'nested-media-ext-'));
+const extension = await makeTempDir('nested-media-ext-');
 await cp(path.join(root, '.output/chrome-mv3'), extension, { recursive: true });
 const manifest = JSON.parse(await readFile(path.join(extension, 'manifest.json'), 'utf8'));
 manifest.host_permissions = ['http://*/*', 'https://*/*'];
 await writeFile(path.join(extension, 'manifest.json'), JSON.stringify(manifest));
-const profile = await mkdtemp(path.join(tmpdir(), 'nested-media-'));
+const profile = await makeTempDir('nested-media-');
 const context = await chromium.launchPersistentContext(profile, {
   channel: 'chromium',
   headless: true,

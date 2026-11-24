@@ -1,7 +1,15 @@
 import { describe, it, expect, vi } from 'vitest';
 import { initialState, INBOX, makeNode, type State } from '../core/model';
 import { rankSearch, highlight, bookmarkItems, type SearchItem } from '../core/search';
-import { validatePlan, applyPlan, generateJSON, proposeGroups } from '../core/ai';
+import {
+  validatePlan,
+  applyPlan,
+  generateJSON,
+  proposeGroups,
+  proposeRules,
+  groupingInput,
+  validateRuleProposal,
+} from '../core/ai';
 import { harness } from './helpers';
 import { Engine } from '../core/engine';
 function seed() {
@@ -20,7 +28,7 @@ function seed() {
       windowId: i === 0 ? 1 : 2,
       groupId: -1,
       index: i,
-      pinned: i === 0,
+      pinned: false,
     });
   }
   return s;
@@ -78,7 +86,8 @@ describe('AI grouping validation and application', () => {
     reply.groups[0]!.title = 'Brand new';
     expect(validatePlan(reply, s).groups[0]).toMatchObject({ folderId: null, parentId: INBOX });
     reply.groups[0]!.folderId = INBOX;
-    expect(validatePlan(reply, s).groups[0]).toMatchObject({ folderId: null, parentId: INBOX });
+    // A workspace is not a folder: those tabs stay loose where they are.
+    expect(validatePlan(reply, s).groups.map((g) => g.title)).toEqual(['Video']);
     reply.groups[0]!.folderId = existing.id;
     reply.groups[0]!.parentId = 'fake';
     expect(validatePlan(reply, s).groups[0]).toMatchObject({
@@ -131,10 +140,10 @@ describe('AI grouping validation and application', () => {
       vi.unstubAllGlobals();
     }
   });
-  it('reuses existing groups, creates new ones, preserves saved homes and pins, and creates rules only when enabled', () => {
+  it('reuses existing groups, creates new ones, preserves saved homes, and creates rules only when enabled', () => {
     const s = seed();
     const first = s.nodes.find((n) => n.type === 'tab')!;
-    first.home = { url: 'https://design.test/home', title: 'Home', pinned: true, at: 1 };
+    first.home = { url: 'https://design.test/home', title: 'Home', pinned: false, at: 1 };
     const p = validatePlan(raw(s), s);
     const a = structuredClone(s);
     const report = applyPlan(
@@ -146,7 +155,6 @@ describe('AI grouping validation and application', () => {
     );
     expect(report).toEqual({ moved: 3, skipped: 0, folders: 1, rules: 0 });
     expect(a.nodes.find((n) => n.id === first.id)?.home).toEqual(first.home);
-    expect(a.bindings[0]?.pinned).toBe(true);
     expect(a.nodes.find((n) => n.title === 'Video')?.nativeEnabled).toBe(true);
     const b = structuredClone(s);
     expect(
@@ -364,5 +372,177 @@ describe('Gemini structured client', () => {
           async () => new Response(JSON.stringify(reply)),
         ),
       ).rejects.toThrow();
+  });
+});
+
+describe('AI grouping keeps pins and workspaces as they are', () => {
+  it('leaves pinned tabs out of the grouping input', () => {
+    const s = seed();
+    s.bindings[0]!.pinned = true;
+    const saved = { ...makeNode('tab', 'Saved pin', INBOX, 9), url: 'https://pin.test/' };
+    saved.home = { url: saved.url, title: 'Saved pin', pinned: true, at: 1 };
+    s.nodes.push(saved);
+    const ids = groupingInput(s).tabs.map((t) => t.id);
+    expect(ids).not.toContain(s.bindings[0]!.nodeId);
+    expect(ids).not.toContain(saved.id);
+    expect(ids).toHaveLength(2);
+  });
+  it('drops a new folder named after the workspace, so loose tabs stay loose', () => {
+    const s = seed();
+    const reply = raw(s);
+    reply.groups[1]!.title = 'inbox ';
+    s.nodes.find((n) => n.id === INBOX)!.title = 'Inbox';
+    expect(validatePlan(reply, s).groups.map((g) => g.title)).toEqual(['Existing']);
+  });
+});
+
+describe('AI grouping proposes only real changes', () => {
+  it('drops tabs already in their folder and maps a "new" folder that exists by name', () => {
+    const s = seed();
+    const folder = s.nodes.find((n) => n.type === 'folder')!;
+    const tabs = s.nodes.filter((n) => n.type === 'tab');
+    tabs[0]!.parentId = folder.id;
+    const reply = raw(s);
+    // Group 1 re-proposes the folder with the tab it already holds: nothing to do.
+    // Group 2 asks for a "new" folder called "existing", which is the same folder.
+    reply.groups[1]!.title = ' existing';
+    const p = validatePlan(reply, s);
+    expect(p.groups).toHaveLength(1);
+    expect(p.groups[0]).toMatchObject({
+      folderId: folder.id,
+      tabIds: tabs.slice(1).map((n) => n.id),
+    });
+  });
+  it('keeps only new rules and lists repeats of the folder rules separately', () => {
+    const s = seed();
+    const folder = s.nodes.find((n) => n.type === 'folder')!;
+    s.rules = [
+      {
+        id: 'r',
+        folderId: folder.id,
+        kind: 'domain',
+        pattern: 'video.test',
+        enabled: true,
+        priority: 0,
+      },
+    ];
+    const reply = raw(s);
+    reply.groups[1]!.folderId = folder.id;
+    reply.groups[1]!.rules = [
+      { kind: 'domain', pattern: 'video.test' },
+      { kind: 'url', pattern: 'video.test/1' },
+    ];
+    reply.groups[0]!.rules = [{ kind: 'domain', pattern: 'design.test' }] as never;
+    const p = validatePlan(reply, s);
+    const video = p.groups.find((g) => g.tabIds.length === 2)!;
+    expect(video.rules).toEqual([]);
+    expect(video.knownRules).toEqual([
+      { kind: 'domain', pattern: 'video.test', status: 'exists' },
+      { kind: 'url', pattern: 'video.test/1', status: 'covered' },
+    ]);
+    expect(p.groups.find((g) => g.tabIds.length === 1)!.rules).toEqual([
+      { kind: 'domain', pattern: 'design.test' },
+    ]);
+  });
+});
+
+describe('AI rule suggestions', () => {
+  function library() {
+    const s = initialState();
+    const design = makeNode('folder', 'Design', INBOX);
+    const video = makeNode('folder', 'Video', INBOX);
+    s.nodes.push(design, video);
+    const tab = (parentId: string, url: string) =>
+      s.nodes.push({ ...makeNode('tab', url, parentId), url });
+    tab(design.id, 'https://figma.com/file/1');
+    tab(design.id, 'https://figma.com/file/2');
+    tab(video.id, 'https://youtube.com/watch?v=1');
+    tab(INBOX, 'https://figma.com/file/3');
+    return { s, design, video };
+  }
+  it('keeps safe rules, counts loose tabs they bring in and drops unsafe ones', () => {
+    const { s, design, video } = library();
+    const rules = validateRuleProposal(
+      {
+        rules: [
+          {
+            folderId: design.id,
+            kind: 'domain',
+            pattern: 'https://www.Figma.com/x',
+            reason: 'Design files',
+          },
+          { folderId: design.id, kind: 'domain', pattern: 'figma.com', reason: 'again' },
+          { folderId: video.id, kind: 'url', pattern: '.com', reason: 'too broad' },
+          { folderId: video.id, kind: 'domain', pattern: 'vimeo.com', reason: 'matches nothing' },
+          { folderId: INBOX, kind: 'domain', pattern: 'figma.com', reason: 'not a folder' },
+          { folderId: 'missing', kind: 'domain', pattern: 'youtube.com', reason: 'gone' },
+        ],
+      },
+      s,
+    );
+    // www.figma.com matches no tab (they are on figma.com), so the second figma.com rule
+    // is the one kept; it also brings in the loose figma tab.
+    expect(rules).toEqual([
+      {
+        folderId: design.id,
+        kind: 'domain',
+        pattern: 'figma.com',
+        covers: 2,
+        brings: 1,
+        reason: 'again',
+        status: 'new',
+      },
+    ]);
+  });
+  it('marks rules that already exist or that the folder rules already cover', () => {
+    const { s, design } = library();
+    s.rules = [
+      {
+        id: 'r',
+        folderId: design.id,
+        kind: 'domain',
+        pattern: 'figma.com',
+        enabled: true,
+        priority: 0,
+      },
+    ];
+    const marked = validateRuleProposal(
+      {
+        rules: [
+          { folderId: design.id, kind: 'domain', pattern: 'figma.com', reason: '' },
+          { folderId: design.id, kind: 'url', pattern: 'figma.com/file', reason: '' },
+        ],
+      },
+      s,
+    );
+    expect(marked.map((r) => [r.pattern, r.status])).toEqual([
+      ['figma.com', 'exists'],
+      ['figma.com/file', 'covered'],
+    ]);
+    expect(() => validateRuleProposal({ rules: 'nope' }, s)).toThrow(/invalid rule/i);
+  });
+  it('sends short folder labels and maps the reply back', async () => {
+    const { s, design } = library();
+    let prompt = '';
+    const fetcher = (async (_url: string, init: RequestInit) => {
+      prompt = JSON.parse(String(init.body)).contents[0].parts[0].text;
+      const data = JSON.parse(prompt.slice(prompt.lastIndexOf('DATA:') + 5));
+      const folder = data.folders.find((f: { path: string }) => f.path.endsWith('Design'));
+      const reply = {
+        rules: [{ folderId: folder.id, kind: 'domain', pattern: 'figma.com', reason: 'Files' }],
+      };
+      return new Response(
+        JSON.stringify({
+          candidates: [
+            { finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(reply) }] } },
+          ],
+        }),
+      );
+    }) as unknown as typeof fetch;
+    const rules = await proposeRules(s, { apiKey: 'k', model: 'm' }, fetcher);
+    expect(prompt).not.toContain(design.id);
+    expect(rules).toMatchObject([
+      { folderId: design.id, pattern: 'figma.com', covers: 2, brings: 1 },
+    ]);
   });
 });

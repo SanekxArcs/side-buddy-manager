@@ -1,21 +1,26 @@
-import type { Binding, State, TreeNode } from './model';
+import { INBOX, type Binding, type State, type TreeNode } from './model';
 import { treeIndex } from './tree-index';
 
-export type DuplicateMode = 'open' | 'saved';
 export type DuplicateProtection =
   | 'active'
   | 'pinned'
   | 'audible'
   | 'away'
   | 'essential'
-  | 'keepOpen';
+  | 'keepOpen'
+  | 'nested';
 export interface DuplicateItem {
   node: TreeNode;
   binding?: Binding;
   path: string;
   protected?: DuplicateProtection;
+  /** User data that the scan never ticks for removal on its own. */
   metadata: boolean;
   archived: boolean;
+  /** 2: in a folder (or under a tab), 1: loose in a workspace other than Inbox, 0: loose in Inbox. */
+  place: number;
+  /** A pinned copy whose pin is not protected because another pinned copy stays. */
+  extraPin?: boolean;
 }
 export interface DuplicateGroup {
   id: string;
@@ -52,7 +57,11 @@ export function duplicateProtection(
               : undefined;
 }
 
-export function duplicatePreview(s: State, mode: DuplicateMode, workspaceId?: string) {
+/**
+ * Every copy of an exact HTTP(S) address, open tabs and saved links together. An open tab
+ * counts at its current address, a saved link at its saved home.
+ */
+export function duplicatePreview(s: State, workspaceId?: string) {
   const index = treeIndex(s, true);
   if (workspaceId && index.byId.get(workspaceId)?.type !== 'workspace')
     throw Error('Choose a workspace for duplicate review.');
@@ -67,7 +76,7 @@ export function duplicatePreview(s: State, mode: DuplicateMode, workspaceId?: st
       node.id,
       node.type,
       node.parentId,
-      node.type !== 'tab' || mode === 'saved' ? node.title : node.customTitle,
+      node.type !== 'tab' || !binding ? node.title : node.customTitle,
       node.url,
       node.customTitle,
       node.home
@@ -95,18 +104,21 @@ export function duplicatePreview(s: State, mode: DuplicateMode, workspaceId?: st
           ]
         : null,
     ]);
-    if (node.type !== 'tab' || node.pending || !!binding !== (mode === 'open')) continue;
+    if (node.type !== 'tab' || node.pending) continue;
     const url = binding ? node.url : (node.home?.url ?? node.url);
     if (!url || !/^https?:\/\//i.test(url)) continue;
-    const protection = duplicateProtection(node, binding);
+    // Removing a copy that holds other items would orphan them.
+    const protection =
+      duplicateProtection(node, binding) ?? (index.byParent.has(node.id) ? 'nested' : undefined);
+    const parent = node.parentId ? index.byId.get(node.parentId) : undefined;
     const item: DuplicateItem = {
       node,
       binding,
       protected: protection,
       path: index.paths.get(node.parentId!) ?? '',
       archived: index.archived.has(node.id),
+      // A saved address alone is not user data: every saved link has one.
       metadata: !!(
-        node.home ||
         node.customTitle ||
         node.notes ||
         node.icon ||
@@ -114,6 +126,7 @@ export function duplicatePreview(s: State, mode: DuplicateMode, workspaceId?: st
         node.essential ||
         index.archived.has(node.id)
       ),
+      place: parent?.type !== 'workspace' ? 2 : parent.id !== INBOX ? 1 : 0,
     };
     const list = groups.get(url) ?? [];
     list.push(item);
@@ -122,28 +135,41 @@ export function duplicatePreview(s: State, mode: DuplicateMode, workspaceId?: st
   const result: DuplicateGroup[] = [];
   for (const [url, members] of groups) {
     if (members.length < 2) continue;
+    // The copy listed first stays by default. Priority: protected (pinned before the rest),
+    // then the best place (a folder, then a workspace other than Inbox, then Inbox),
+    // then copies with user data, then open tabs. Equal copies keep the oldest entry.
     members.sort(
       (a, b) =>
         Number(!!b.protected) - Number(!!a.protected) ||
+        Number(b.protected === 'pinned') - Number(a.protected === 'pinned') ||
+        b.place - a.place ||
         Number(b.metadata) - Number(a.metadata) ||
+        Number(!!b.binding) - Number(!!a.binding) ||
         a.node.id.localeCompare(b.node.id),
     );
     const keeperId = members[0]!.node.id;
+    // One pinned copy is enough: further pinned copies of the same address may go.
+    let pinned = false;
+    for (const m of members) {
+      if (m.protected === 'pinned' && pinned) {
+        m.protected = undefined;
+        m.extraPin = true;
+      }
+      // An active pinned tab is protected as active and still counts as the pin that stays.
+      if (m.binding ? m.binding.pinned : m.node.home?.pinned) pinned = true;
+    }
     result.push({
-      id: `${mode}:${keeperId}`,
+      id: keeperId,
       url,
       members,
       keeperId,
-      suggested:
-        mode === 'open'
-          ? members
-              .filter((m) => m.node.id !== keeperId && !m.protected && !m.metadata)
-              .map((m) => m.node.id)
-          : [],
+      suggested: members
+        .filter((m) => m.node.id !== keeperId && !m.protected && !m.metadata)
+        .map((m) => m.node.id),
     });
   }
   result.sort((a, b) => a.url.localeCompare(b.url));
-  const source = JSON.stringify([mode, workspaceId, observations]);
+  const source = JSON.stringify([workspaceId, observations]);
   // Stale UI guard only; authorization and semantic validation remain independent.
   let a = 2166136261,
     b = 5381;
@@ -174,7 +200,14 @@ export function duplicateExtras(
     string,
     { node: TreeNode; open: boolean; guarded: boolean; annotated: boolean }[]
   >();
-  for (const id of new Set(tabIds)) {
+  // Pinned tabs are never grouped, but a pinned copy still keeps its address.
+  const pins = s.nodes
+    .filter((n) => {
+      const b = index.bindings.get(n.id);
+      return n.type === 'tab' && (b ? b.pinned : n.home?.pinned);
+    })
+    .map((n) => n.id);
+  for (const id of new Set([...tabIds, ...pins])) {
     const node = index.byId.get(id);
     if (node?.type !== 'tab' || node.pending) continue;
     const binding = index.bindings.get(id);
@@ -216,14 +249,13 @@ export function duplicateExtras(
 
 export function validateDuplicateCleanup(
   s: State,
-  mode: DuplicateMode,
   ids: string[],
   expected: string,
   workspaceId?: string,
 ) {
   if (!ids.length || ids.length > 100 || new Set(ids).size !== ids.length)
     throw Error('Select between 1 and 100 distinct duplicate copies.');
-  const preview = duplicatePreview(s, mode, workspaceId);
+  const preview = duplicatePreview(s, workspaceId);
   if (preview.fingerprint !== expected)
     throw Error('Duplicates changed since this review. Scan again before applying.');
   const selected = new Set(ids),

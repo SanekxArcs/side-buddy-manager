@@ -1,11 +1,11 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, mkdir } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
+import { makeTempDir } from './temp-dir.mjs';
 const root = path.resolve(import.meta.dirname, '..');
 const extension = path.join(root, '.output/chrome-mv3');
-const profile = await mkdtemp(path.join(tmpdir(), 'nested-full-backup-'));
+const profile = await makeTempDir('nested-full-backup-');
 const context = await chromium.launchPersistentContext(profile, {
   channel: 'chromium',
   headless: true,

@@ -1,11 +1,10 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { makeTempDir } from './temp-dir.mjs';
 const root = path.resolve(import.meta.dirname, '..'),
   extension = path.join(root, '.output/chrome-mv3');
-const profile = await mkdtemp(path.join(tmpdir(), 'nested-pinned-remove-'));
+const profile = await makeTempDir('nested-pinned-remove-');
 const context = await chromium.launchPersistentContext(profile, {
   channel: 'chromium',
   headless: true,

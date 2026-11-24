@@ -34,6 +34,7 @@ import {
   Trash2,
   Undo2,
   X,
+  Layers,
 } from 'lucide-react';
 import { t } from '../lib/i18n';
 import { cn } from '../lib/utils';
@@ -263,6 +264,7 @@ export function ItemDetails({
   error,
   onClose,
   onManageStatuses,
+  onManageWorkspaces,
   onMoveBack,
   onRename,
   onNewFolder,
@@ -280,6 +282,8 @@ export function ItemDetails({
   error: ReactNode;
   onClose: () => void;
   onManageStatuses: () => void;
+  /** Opens Settings → Workspaces. */
+  onManageWorkspaces?: () => void;
   /** Present when the tab, or an open tab inside the folder, lives outside the main window. */
   onMoveBack?: () => void;
   onRename: () => void;
@@ -820,6 +824,15 @@ export function ItemDetails({
                   }}
                 />
               )}
+              {n.type === 'workspace' && onManageWorkspaces && (
+                <MenuAction
+                  icon={<Layers />}
+                  className="w-auto"
+                  label={t('Manage workspaces')}
+                  title={t('Add, reorder, merge or delete workspaces in Settings.')}
+                  onClick={onManageWorkspaces}
+                />
+              )}
               {n.id !== INBOX && (
                 <MenuAction
                   icon={<Trash2 />}
@@ -828,7 +841,7 @@ export function ItemDetails({
                   className="ml-auto"
                   disabled={busy}
                   aria-label={t('Delete')}
-                  title={t('Delete folder')}
+                  title={n.type === 'workspace' ? t('Delete workspace') : t('Delete folder')}
                   label={t('Delete')}
                   onClick={onDelete}
                 />

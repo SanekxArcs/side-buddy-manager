@@ -1,6 +1,40 @@
 # Changelog
 
+- Tabs in a folder keep the order you gave them. Before, a tab that went to sleep and woke up, or a tab closing anywhere else in the window, could shuffle open tabs into Chrome's tab strip order (a woken tab often jumped to the end of its folder). Now only a tab you drag yourself in Chrome's tab strip moves in the tree, and only that tab.
+
+- The Side Buddy button that opens Settings now has a small gear in its corner, so it is clear that it opens Settings.
+
+- Group tabs proposes only real changes. A tab that is already in the folder Gemini picked is not listed again, and a group with nothing to move is dropped. A "new" folder whose name already exists in that place is treated as that existing folder. Each group says what applying it does: "Moves N tabs into this existing folder" or "Creates this folder and moves N tabs into it". Gemini now also sees each folder's rules and is asked to prefer existing folders.
+
+- Rules are marked New rule, Already exists or Repeats a rule this folder has, both in Rules → Suggest rules with AI and in the rules of each proposed group. Only new rules can be ticked and added; repeats are shown for clarity and never added twice.
+
+- Auto grouping → Rules has a Suggest rules with AI button: Gemini reads your folders and the titles and addresses of their tabs and proposes domain or address rules for each folder. A rule is listed only if it matches tabs of its own folder and none filed in another folder; it shows how many loose tabs it would bring in and why Gemini suggested it. Tick the ones you want and add them with the same button as the local suggestions.
+
+- AI grouping leaves pinned tabs out: they stay in the pin bar instead of being moved into a folder. It also never puts tabs into a folder named after their workspace; tabs that fit no topic stay where they are. A pinned copy still counts as the copy that stays when grouping removes duplicates.
+
+- Duplicates moved from Settings to the Auto grouping window (the ✨ button), next to Rules, Active rules and Group tabs, so everything that tidies the tree is in one place.
+
+- Duplicates finds every copy of an address in one scan: open tabs and saved links together, in all workspaces by default (pick one workspace to narrow it). There are no Open/Saved modes any more.
+
+- The scan picks the best copy of each address to keep: a pinned copy first, then one in a folder, then one in a workspace other than Inbox, then one in Inbox; it is marked "Best copy". Every other plain copy is ticked for removal right away. Of two pinned copies of the same address, one may go.
+
+- Each copy has one checkbox, and a click anywhere on the copy ticks or unticks it: ticked copies are removed, the rest stay, and every row says "Stays" or "Will be removed". "Keep only this one" ticks all other copies of that address. The last copy that stays cannot be ticked, and protected copies (active, pinned, playing audio, essential, kept open, holding nested items) say why. Removed open tabs close, and every removed copy, open or saved, goes to Recently removed with its notes and settings.
+
+- Settings → Behaviour → Prevent duplicates now says which copies it leaves on purpose: Chrome's Duplicate, a middle click on Reload, and Duplicate in the panel.
+
+- Close empty tabs (Settings → Behaviour → Opening pages and duplicates, on by default): about:blank tabs in the background close after a few seconds, and each window keeps only one New Tab page. The tab you are viewing, pinned tabs, pages still loading and tabs Chrome restores at startup are left alone. A closed blank tab no longer leaves a saved "New tab" link in the tree.
+
 - Without bookmark access the menu bar has no Bookmarks view; turn access on in Settings → Bookmarks to bring it back. The Tasks drawing in Settings → Behaviour and its icon list follow the same rule.
+
+- New Settings → Workspaces page. Add workspaces with a name and colour, rename and recolour them, reorder them by dragging or with the arrows, and show any of them in the panel. Each row says how many folders, tabs and open tabs it holds. The workspace menu in the panel has a Manage workspaces button that opens this page.
+
+- Delete or merge workspaces: choose where a workspace's folders and tabs go (into any other workspace) or delete them with it. Keep a single workspace merges every other workspace into Inbox in one step. Inbox is the main workspace and always stays. Undo brings removed workspaces back.
+
+- The panel remembers the workspace you used last. Before, reopening the panel jumped to the workspace of the active Chrome tab, usually Inbox. Open the panel in can also be set to always open one chosen workspace.
+
+- New tabs join the current workspace: a new tab opened outside any folder lands in the workspace shown in the panel instead of Inbox. Turn it off in Settings → Workspaces to keep the old behaviour.
+
+- Follow the active tab to other workspaces (Settings → Workspaces, off by default): when on, switching to a Chrome tab saved in another workspace switches the panel to that workspace, as before.
 
 - Settings → Behaviour drawings use the panel's real icons. Always show Close button shows the Save & close and Close icons on a tab row and the ring that fills while you hold Save & close; Tasks and habits shows the real menu bar. A "What the icons mean" list under them names each icon.
 

@@ -3,9 +3,9 @@
 // Restores a real full backup through Settings > Data, then captures the main panel
 // states to .artifacts/ui/<label>/. Captures whose selectors fail are skipped, not fatal.
 import { chromium } from 'playwright';
-import { mkdtemp, mkdir, writeFile, readdir } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, writeFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
+import { makeTempDir } from './temp-dir.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const extension = path.join(root, '.output/chrome-mv3');
@@ -17,7 +17,7 @@ const backupFile =
 const PANEL = { width: 340, height: 760 };
 await mkdir(out, { recursive: true });
 
-const profile = await mkdtemp(path.join(tmpdir(), 'nested-ui-shots-'));
+const profile = await makeTempDir('nested-ui-shots-');
 const context = await chromium.launchPersistentContext(profile, {
   channel: 'chromium',
   headless: true,

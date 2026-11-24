@@ -2,11 +2,11 @@
 // Optional permissions are pregranted in a copied manifest so no native prompt appears.
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import { mkdtemp, cp, readFile, writeFile, mkdir } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { cp, readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
+import { makeTempDir } from './temp-dir.mjs';
 
-const extension = await mkdtemp(path.join(tmpdir(), 'nested-bookmarks-ext-'));
+const extension = await makeTempDir('nested-bookmarks-ext-');
 await cp(path.resolve('.output/chrome-mv3'), extension, { recursive: true });
 const manifest = JSON.parse(await readFile(path.join(extension, 'manifest.json'), 'utf8'));
 manifest.permissions.push(...manifest.optional_permissions);
@@ -16,7 +16,7 @@ const out = path.resolve('.artifacts/ui/bookmarks');
 await mkdir(out, { recursive: true });
 
 const context = await chromium.launchPersistentContext(
-  await mkdtemp(path.join(tmpdir(), 'nested-bookmarks-')),
+  await makeTempDir('nested-bookmarks-'),
   {
     channel: 'chromium',
     headless: true,

@@ -1,9 +1,9 @@
 // Production UI, isolated profile, pregranted fixture permission, mocked Gemini transport.
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import { cp, mkdtemp, mkdir, readFile, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { makeTempDir } from './temp-dir.mjs';
 // Item-menu sections stay as the viewer left them, so open one only when it is closed.
 const expandSection = async (page, name) => {
   const button = page
@@ -12,7 +12,7 @@ const expandSection = async (page, name) => {
   if ((await button.getAttribute('aria-expanded')) === 'false') await button.click();
 };
 const root = path.resolve(import.meta.dirname, '..');
-const tmp = await mkdtemp(path.join(tmpdir(), 'nested-phase-three-'));
+const tmp = await makeTempDir('nested-phase-three-');
 const extension = path.join(tmp, 'extension');
 await cp(path.join(root, '.output/chrome-mv3'), extension, { recursive: true });
 const manifest = JSON.parse(await readFile(path.join(extension, 'manifest.json'), 'utf8'));

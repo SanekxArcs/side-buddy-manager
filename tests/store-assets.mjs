@@ -4,10 +4,10 @@
 // language and captures panel states to .artifacts/store-raw/<lang>/.
 // tests/store-compose.mjs turns them into store images.
 import { chromium } from 'playwright';
-import { mkdtemp, cp, readFile, writeFile, mkdir } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { cp, readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { parseLang, translator, templateRegex, demo, BROWSER_LOCALE } from './store-i18n.mjs';
+import { makeTempDir } from './temp-dir.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const lang = parseLang();
@@ -15,7 +15,7 @@ const T = translator(lang);
 const D = demo(lang);
 const out = path.join(root, '.artifacts/store-raw', lang);
 await mkdir(out, { recursive: true });
-const extension = await mkdtemp(path.join(tmpdir(), 'store-assets-ext-'));
+const extension = await makeTempDir('store-assets-ext-');
 await cp(path.join(root, '.output/chrome-mv3'), extension, { recursive: true });
 const manifest = JSON.parse(await readFile(path.join(extension, 'manifest.json'), 'utf8'));
 manifest.permissions.push(...(manifest.optional_permissions ?? []));
@@ -24,7 +24,7 @@ await writeFile(path.join(extension, 'manifest.json'), JSON.stringify(manifest))
 
 const PANEL = { width: 380, height: 720 };
 const context = await chromium.launchPersistentContext(
-  await mkdtemp(path.join(tmpdir(), 'store-assets-')),
+  await makeTempDir('store-assets-'),
   {
     channel: 'chromium',
     headless: true,

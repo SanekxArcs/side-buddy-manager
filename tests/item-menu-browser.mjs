@@ -1,14 +1,14 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
+import { makeTempDir } from './temp-dir.mjs';
 
 // The item menu (sticky title and closing bar, toggle buttons, one-step Remove) and
 // dragging between the tree and the pinned grid.
 const root = path.resolve(import.meta.dirname, '..'),
   extension = path.join(root, '.output/chrome-mv3'),
-  profile = await mkdtemp(path.join(tmpdir(), 'nested-item-menu-'));
+  profile = await makeTempDir('nested-item-menu-');
 const context = await chromium.launchPersistentContext(profile, {
   channel: 'chromium',
   headless: true,

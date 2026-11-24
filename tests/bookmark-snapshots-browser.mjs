@@ -1,11 +1,11 @@
 // Real Chrome capture + IndexedDB + offline viewers; no live AI requests or real bookmarks.
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import { mkdtemp, cp, readFile, writeFile, mkdir } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { cp, readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
+import { makeTempDir } from './temp-dir.mjs';
 
 const server = createServer((req, res) => {
   if (req.url === '/style.css') {
@@ -20,7 +20,7 @@ const server = createServer((req, res) => {
 });
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const origin = `http://127.0.0.1:${server.address().port}`;
-const temp = await mkdtemp(path.join(tmpdir(), 'nested-snapshots-'));
+const temp = await makeTempDir('nested-snapshots-');
 const out = path.resolve('.artifacts/ui/bookmark-snapshots');
 await mkdir(out, { recursive: true });
 const extension = path.join(temp, 'extension');

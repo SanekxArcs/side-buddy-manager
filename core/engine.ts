@@ -44,13 +44,19 @@ import { leavesHistoryUntouched } from './history-policy';
 import { agentActivityKey, agentGroups, isAgentGroup } from './agent-groups';
 import { applyPlan, type AIPlan } from './ai';
 import { normalizePattern, ruleDestination, routingFingerprint } from './rules';
-import {
-  duplicateExtras,
-  validateDuplicateCleanup,
-  type DuplicateMode,
-  type DuplicateReport,
-} from './duplicates';
+import { duplicateExtras, validateDuplicateCleanup, type DuplicateReport } from './duplicates';
 import { treeIndex } from './tree-index';
+import { followChromeMoves } from './live-order';
+
+/** Where a new tab with no folder of its own lands: the current workspace, or Inbox. */
+function landing(s: State): string {
+  const id = s.activeWorkspace;
+  return s.newTabsToCurrent !== false &&
+    id &&
+    s.nodes.some((n) => n.id === id && n.type === 'workspace')
+    ? id
+    : INBOX;
+}
 
 /** The host of a web address, or '' for anything else. */
 function siteOf(url: string) {
@@ -93,6 +99,7 @@ export type Command =
       parentId?: string;
       title: string;
       url?: string;
+      color?: Color;
     }
   | {
       type: 'edit';
@@ -142,13 +149,22 @@ export type Command =
         | 'duplicate'
         | 'saveCloseTree'
         | 'openTree'
-        | 'reveal'
         | 'sleep'
         | 'openWindow'
         | 'dismissArchiveHint';
       id: string;
     }
   | { type: 'returnSeparated'; id?: string }
+  /** `follow`: the panel following Chrome's active tab, not the user asking to see it. */
+  | { type: 'reveal'; id: string; follow?: boolean }
+  /**
+   * Removes workspaces in one undoable step. With `moveTo` everything inside moves there
+   * (a merge); without it the contents go too: open tabs close, saved links go to the trash.
+   */
+  | { type: 'removeWorkspaces'; ids: string[]; moveTo?: string }
+  | { type: 'reorderWorkspace'; id: string; to: number }
+  /** The workspace a panel shows; new tabs land there. Not an undoable change. */
+  | { type: 'setActiveWorkspace'; id: string }
   | {
       type: 'bulk';
       ids: string[];
@@ -182,7 +198,6 @@ export type Command =
     }
   | {
       type: 'deduplicate';
-      mode: DuplicateMode;
       workspaceId?: string;
       ids: string[];
       expected: string;
@@ -199,9 +214,13 @@ export type Command =
       agentCloseAfterMinutes?: number;
       switchToExisting?: boolean;
       preventDuplicates?: boolean;
+      closeBlankTabs?: boolean;
       nestByOpener?: boolean;
       groupFromPins?: boolean;
       showWorkspacePicker?: boolean;
+      startWorkspace?: string;
+      followAcrossWorkspaces?: boolean;
+      newTabsToCurrent?: boolean;
       showCloseButton?: boolean;
     }
   /** Timer-driven housekeeping; each returns without changes when its setting is off. */
@@ -578,7 +597,11 @@ export class Engine {
     const oldBindings = [...s.bindings];
     const nodeIds = new Set(s.nodes.map((n) => n.id));
     for (const b of oldBindings)
-      if (!tabIds.has(b.tabId) && nodeIds.has(b.nodeId)) closeNode(s, b.nodeId);
+      if (!tabIds.has(b.tabId) && nodeIds.has(b.nodeId)) {
+        // A closed blank page leaves nothing behind, not a saved "New tab" link.
+        const n = s.nodes.find((x) => x.id === b.nodeId);
+        closeNode(s, b.nodeId, n && blankPage(n) ? 'remove' : undefined);
+      }
     if (s.recoveryBindings && !this.fresh && Date.now() >= (s.recoveryUntil ?? 0)) {
       delete s.recoveryBindings;
       this.formerBindings.clear();
@@ -662,7 +685,12 @@ export class Engine {
             : undefined);
         if (!n) {
           n = {
-            ...makeNode('tab', (t.title || url || 'New tab').slice(0, 500), INBOX, s.nodes.length),
+            ...makeNode(
+              'tab',
+              (t.title || url || 'New tab').slice(0, 500),
+              landing(s),
+              s.nodes.length,
+            ),
             url,
           };
           s.nodes.push(n);
@@ -794,6 +822,13 @@ export class Engine {
     }
     const shifted = new Map<string, { parentId: string | null; windowId: number }>();
     const wasOpen = new Set(oldBindings.map((b) => b.tabId));
+    // Where each open tab was at the previous sync; the loop below overwrites bindings.
+    const before = new Map(
+      oldBindings.map((b) => [
+        b.tabId,
+        { windowId: b.windowId, index: b.index, parentId: byId.get(b.nodeId)?.parentId },
+      ]),
+    );
     for (const t of tabs) {
       const b = byTab.get(t.id!)!;
       const n = node(b.nodeId);
@@ -829,15 +864,24 @@ export class Engine {
       if (n.keepAwake && t.autoDiscardable)
         void this.api.tabs.update(t.id!, { autoDiscardable: false }).catch(() => {});
     }
-    // Live siblings follow the Chrome tab strip only among the slots they already
-    // hold. Folders and saved tabs keep their places, so closing or dragging a tab
-    // never interleaves loose tabs between folders.
+    // The tree is the order the user keeps. Only a tab the user dragged in the Chrome
+    // strip moves in it; other tabs opening, closing or joining a group shift indexes
+    // without reordering anything. Folders and saved tabs keep their places.
     for (const { parentId, windowId } of shifted.values()) {
       const members = s.bindings
         .filter((b) => b.windowId === windowId && byId.get(b.nodeId)?.parentId === parentId)
-        .map((b) => ({ n: node(b.nodeId), index: b.index }));
-      const slots = members.map((m) => m.n.position).sort((a, b) => a - b);
-      members.sort((a, b) => a.index - b.index).forEach((m, i) => (m.n.position = slots[i]!));
+        .map((b) => {
+          const was = before.get(b.tabId);
+          const same = !!was && was.windowId === windowId && was.parentId === parentId;
+          return {
+            id: b.nodeId,
+            position: node(b.nodeId).position,
+            index: b.index,
+            ...(same ? { before: was.index } : {}),
+            ...(was && !same ? { arrived: true } : {}),
+          };
+        });
+      for (const [id, position] of followChromeMoves(members)) node(id).position = position;
     }
     const recovering = Date.now() < (s.recoveryUntil ?? 0);
     // Former entries of tabs that did not come back are closed, but not while Chrome
@@ -1331,9 +1375,37 @@ export class Engine {
     }
     for (const child of s.nodes.filter((item) => item.parentId === id))
       child.parentId = n.parentId ?? INBOX;
+    if (s.activeWorkspace === id) delete s.activeWorkspace;
+    if (s.startWorkspace === id) delete s.startWorkspace;
     s.nodes = s.nodes.filter((item) => item.id !== id);
     s.rules = s.rules?.filter((r) => r.folderId !== id);
     s.mappings = s.mappings.filter((m) => m.folderId !== id);
+  }
+  /**
+   * Removes workspaces (never Inbox, the one that always stays). With `moveTo`, their folders
+   * and tabs join that workspace after its own items; without it, they go with the workspace.
+   */
+  private async removeWorkspaces(s: State, ids: string[], moveTo?: string) {
+    const targets = [...new Set(ids)].map((id) => getNode(s, id));
+    if (targets.some((n) => n.type !== 'workspace')) throw Error('Choose workspaces to remove.');
+    if (targets.some((n) => n.id === INBOX)) throw Error('The Inbox cannot be deleted.');
+    const gone = new Set(targets.map((n) => n.id));
+    if (moveTo !== undefined) {
+      const into = getNode(s, moveTo);
+      if (into.type !== 'workspace' || gone.has(into.id))
+        throw Error('Choose a workspace that stays.');
+      let position = Math.max(-1, ...children(s, into.id).map((n) => n.position)) + 1;
+      for (const from of targets)
+        for (const child of children(s, from.id)) {
+          child.parentId = into.id;
+          // Pinned tiles keep their size; the grid moves any that overlap to a free cell.
+          child.position = position++;
+        }
+      s.nodes = s.nodes.filter((n) => !gone.has(n.id));
+    } else for (const n of targets) await this.deleteContainer(s, n.id, true);
+    if (s.activeWorkspace && gone.has(s.activeWorkspace)) s.activeWorkspace = moveTo;
+    if (s.startWorkspace && gone.has(s.startWorkspace)) delete s.startWorkspace;
+    children(s, null).forEach((n, index) => (n.position = index));
   }
   /**
    * Joins two folders: everything inside `id` (tabs, links, subfolders) moves to the end of
@@ -1393,10 +1465,11 @@ export class Engine {
         if (binding) binding.tabId = c.added;
       }
       // Revealing the active tab happens on every tab switch; Chrome was just read.
-      if (!(c.type === 'reveal' && clean)) await this.pull(s);
+      // A panel also names its workspace whenever it gets focus.
+      if (!((c.type === 'reveal' || c.type === 'setActiveWorkspace') && clean)) await this.pull(s);
       const cleanup =
         c.type === 'deduplicate'
-          ? validateDuplicateCleanup(s, c.mode, c.ids, c.expected, c.workspaceId)
+          ? validateDuplicateCleanup(s, c.ids, c.expected, c.workspaceId)
           : undefined;
       if (
         (c.type === 'ruleUpsert' || c.type === 'applyRules') &&
@@ -1422,29 +1495,27 @@ export class Engine {
           skipped: 0,
           failed: 0,
         };
-        if (c.mode === 'saved') {
-          const ids = new Set(c.ids);
-          const removed = cleanup!.map(({ item }) => ({
-            id: uid(),
-            at: Date.now(),
-            node: structuredClone(item.node),
-          }));
+        // Saved copies go to Recently removed at once; open ones after their tab closes.
+        const savedIds = new Set(
+          cleanup!.filter(({ item }) => !item.binding).map((x) => x.item.node.id),
+        );
+        if (savedIds.size) {
+          const removed = s.nodes
+            .filter((n) => savedIds.has(n.id))
+            .map((n) => ({ id: uid(), at: Date.now(), node: structuredClone(n) }));
           s.trash = [...removed, ...(s.trash ?? [])].slice(0, 100);
-          s.nodes = s.nodes.filter((n) => !ids.has(n.id));
+          s.nodes = s.nodes.filter((n) => !savedIds.has(n.id));
           report.removed = removed.length;
-        } else {
-          const trial = structuredClone(s);
-          for (const { item } of cleanup!)
-            if (!item.node.home) this.savePlace(trial, getNode(trial, item.node.id));
-          s.nodes = trial.nodes;
-          // All selected addresses must be durable before the first Chrome close.
-          await this.repo.save(s);
-          for (let i = 0; i < cleanup!.length; i++) {
-            const { item, group } = cleanup![i]!;
+        }
+        const live = cleanup!.filter(({ item }) => item.binding);
+        if (live.length) {
+          for (let i = 0; i < live.length; i++) {
+            const { item, group } = live[i]!;
             const eligible = (tab: chrome.tabs.Tab) =>
               !tab.incognito &&
               !tab.active &&
-              !tab.pinned &&
+              // A pinned copy goes only when the review showed another pinned copy staying.
+              (!tab.pinned || !!item.extraPin) &&
               !tab.audible &&
               (tab.pendingUrl || tab.url) === group.url &&
               tab.windowId === item.binding!.windowId;
@@ -1457,6 +1528,15 @@ export class Engine {
               }
               let survivor = false;
               for (const other of group.members.filter((m) => !c.ids.includes(m.node.id))) {
+                if (!other.binding) {
+                  // A kept saved link counts while it is still saved at this address.
+                  const kept = s.nodes.find((n) => n.id === other.node.id);
+                  if (kept && !kept.pending && (kept.home?.url ?? kept.url) === group.url) {
+                    survivor = true;
+                    break;
+                  }
+                  continue;
+                }
                 try {
                   const kept = await this.api.tabs.get(other.binding!.tabId);
                   if (!kept.incognito && (kept.pendingUrl || kept.url) === group.url) {
@@ -1480,11 +1560,12 @@ export class Engine {
               }
               await this.keepWindowsOpen([item.binding!.tabId]);
               await this.api.tabs.remove(item.binding!.tabId);
-              closeNode(s, item.node.id, 'save');
+              // Another copy stays, so this entry goes to Recently removed with its metadata.
+              closeNode(s, item.node.id, 'removeSaved');
               report.closed++;
             } catch {
               // Do not retry a potentially completed native operation or continue blindly.
-              report.failed = cleanup!.length - i;
+              report.failed = live.length - i;
               this.invalidate();
               break;
             }
@@ -1658,6 +1739,7 @@ export class Engine {
           throw new Error('Use an http, https, file URL, or a blank tab.');
         s.nodes.push({
           ...makeNode(c.kind, title, parent?.id ?? null, s.nodes.length),
+          ...(c.color ? { color: c.color } : {}),
           ...(c.kind === 'tab'
             ? {
                 url: c.url,
@@ -1975,8 +2057,20 @@ export class Engine {
       } else if (c.type === 'emptyTrash') {
         s.trash = [];
       } else if (c.type === 'reveal') {
-        for (const n of ancestors(s, c.id)) n.expanded = true;
-        s.focusRequest = { id: c.id, token: uid(), at: Date.now() };
+        // Following the active tab into another workspace is the panel's call; keep that
+        // workspace's folders as they were unless the panel will actually go there.
+        const stays =
+          c.follow &&
+          !s.followAcrossWorkspaces &&
+          s.activeWorkspace &&
+          workspace(s, c.id).id !== s.activeWorkspace;
+        if (!stays) for (const n of ancestors(s, c.id)) n.expanded = true;
+        s.focusRequest = {
+          id: c.id,
+          token: uid(),
+          at: Date.now(),
+          ...(c.follow ? { follow: true } : {}),
+        };
       } else if (c.type === 'sort') {
         const nodes = s.nodes.filter((n) => n.parentId === c.id);
         const key = (n: TreeNode) => {
@@ -2281,6 +2375,18 @@ export class Engine {
         closeNode(s, c.id, c.decision);
       } else if (c.type === 'deleteContainer') {
         await this.deleteContainer(s, c.id, c.withContents);
+      } else if (c.type === 'removeWorkspaces') {
+        await this.removeWorkspaces(s, c.ids, c.moveTo);
+      } else if (c.type === 'reorderWorkspace') {
+        const list = children(s, null);
+        const from = list.findIndex((n) => n.id === c.id);
+        if (from < 0) throw Error('This workspace no longer exists.');
+        list.splice(Math.min(c.to, list.length - 1), 0, ...list.splice(from, 1));
+        list.forEach((n, index) => (n.position = index));
+      } else if (c.type === 'setActiveWorkspace') {
+        if (getNode(s, c.id).type !== 'workspace') throw Error('Choose a workspace.');
+        if (s.activeWorkspace === c.id) skip = true;
+        else s.activeWorkspace = c.id;
       } else if (c.type === 'import') importBackup(s, c.text);
       if (recordHistory && !skip) {
         s.history = [...(s.history ?? []), before!].slice(-30);

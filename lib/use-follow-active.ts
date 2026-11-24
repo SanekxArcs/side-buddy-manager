@@ -40,7 +40,7 @@ export function useFollowActive(onState: (state: PanelState) => void) {
       if (generation !== locateGeneration.current) return;
       const binding = fresh.bindings.find((b) => b.tabId === tab.id);
       if (!binding) return;
-      const revealed = await request({ type: 'reveal', id: binding.nodeId });
+      const revealed = await request({ type: 'reveal', id: binding.nodeId, follow: true });
       if (generation !== locateGeneration.current) return;
       lastLocated.current = key;
       if (typeof revealed !== 'string') onState(revealed);

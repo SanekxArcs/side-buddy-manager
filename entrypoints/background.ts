@@ -16,6 +16,7 @@ import { ancestors, INBOX } from '../core/model';
 import { trackMediaTabs } from '../lib/media';
 import { registerSnapshotCapture } from '../lib/bookmarks/snapshot-capture';
 import { ensureAlarms } from '../lib/alarms';
+import { createBlankTabSweeper } from '../lib/blank-tab-sweeper';
 import { SHOW_TASK, TaskService } from '../core/task-service';
 import { isTaskCommand } from '../core/tasks';
 import { currentLanguage, t } from '../lib/i18n-core';
@@ -123,13 +124,17 @@ export default defineBackground(() => {
     rebuildMenus();
   };
   let scheduled: ReturnType<typeof setTimeout> | undefined;
+  const sweepBlankTabs = createBlankTabSweeper();
   const reconcile = () => {
     engine.invalidate();
     clearTimeout(scheduled);
     scheduled = setTimeout(() => {
       void activityReady
         .then(() => engine.execute({ type: 'reconcile' }))
-        .then(notify)
+        .then((state) => {
+          notify(state);
+          if (typeof state === 'object') void sweepBlankTabs(state);
+        })
         .catch((e) => {
           console.error('Reconciliation:', e);
           notify();

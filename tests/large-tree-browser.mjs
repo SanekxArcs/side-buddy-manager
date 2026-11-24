@@ -1,10 +1,10 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { makeTempDir } from './temp-dir.mjs';
 const root = path.resolve(import.meta.dirname, '..');
-const profile = await mkdtemp(path.join(tmpdir(), 'nested-large-tree-'));
+const profile = await makeTempDir('nested-large-tree-');
 const extension = path.join(root, '.output/chrome-mv3');
 const context = await chromium.launchPersistentContext(profile, {
   channel: 'chromium',

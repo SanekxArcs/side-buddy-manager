@@ -7,10 +7,13 @@ import { Switch } from './ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from './ui/dialog';
 import { AISettings } from './AISettings';
-import { groupingInput, type AIPlan } from '../core/ai';
+import { groupingInput, type AIPlan, type AIRuleSuggestion } from '../core/ai';
 import { duplicateExtras } from '../core/duplicates';
 import { displayPath, uid, type FolderRule, type PanelState, type State } from '../core/model';
 import { featureRequest } from '../shared/features';
+import { cn } from '../lib/utils';
+import type { Command } from '../core/engine';
+import { DuplicateManager } from './DuplicateManager';
 import { suggestRules, type RuleSuggestion } from '../core/rule-suggestions';
 
 /** Every routing rule in the library, grouped by folder, with its switch and a delete. */
@@ -105,13 +108,60 @@ function ActiveRules({ state, onState }: { state: State; onState: (s: PanelState
  * tabs of one folder share and no tab elsewhere uses. Local, instant, no key needed.
  */
 function RuleSuggestions({ state, onState }: { state: State; onState: (s: PanelState) => void }) {
-  const suggestions = useMemo(() => suggestRules(state), [state]);
-  const key = (x: RuleSuggestion) => `${x.folderId}|${x.kind}|${x.pattern}`;
+  const [ai, setAI] = useState<AIRuleSuggestion[]>([]);
+  const local = useMemo(() => suggestRules(state), [state]);
+  type Suggestion = RuleSuggestion & {
+    reason?: string;
+    brings?: number;
+    status: AIRuleSuggestion['status'];
+  };
+  const key = (x: Pick<RuleSuggestion, 'folderId' | 'kind' | 'pattern'>) =>
+    `${x.folderId}|${x.kind}|${x.pattern}`;
+  // Local patterns first, then what Gemini adds. Gemini's repeats of existing rules stay,
+  // marked; a new one the user has just added drops out.
+  const suggestions = useMemo((): Suggestion[] => {
+    const have = new Set(local.map(key));
+    const added = new Set((state.rules ?? []).map(key));
+    return [
+      ...local.map((x) => ({ ...x, status: 'new' as const })),
+      ...ai.filter((x) => !have.has(key(x)) && !(x.status === 'new' && added.has(key(x)))),
+    ];
+  }, [local, ai, state.rules]);
   const [skipped, setSkipped] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
+  const [thinking, setThinking] = useState(false);
   const [message, setMessage] = useState('');
-  const chosen = suggestions.filter((x) => !skipped.has(key(x)));
-  const byFolder = new Map<string, RuleSuggestion[]>();
+  const chosen = suggestions.filter((x) => x.status === 'new' && !skipped.has(key(x)));
+  const statusLabel = (x: Suggestion) =>
+    x.status === 'exists'
+      ? t('Already exists')
+      : x.status === 'covered'
+        ? t('Repeats a rule this folder has')
+        : t('New rule');
+  const askAI = async () => {
+    setThinking(true);
+    setMessage('');
+    try {
+      const result = await featureRequest<AIRuleSuggestion[]>({ type: 'aiProposeRules' });
+      setAI(result);
+      const fresh = result.filter((x) => x.status === 'new').length;
+      setMessage(
+        fresh
+          ? t('Gemini suggested {0} new rules and repeated {1} you already have.', [
+              fresh,
+              result.length - fresh,
+            ])
+          : result.length
+            ? t('Gemini only repeated rules you already have. Nothing new to add.')
+            : t('Gemini found no safe rules to add.'),
+      );
+    } catch (e) {
+      setMessage(errorText(e instanceof Error ? e.message : String(e)));
+    } finally {
+      setThinking(false);
+    }
+  };
+  const byFolder = new Map<string, Suggestion[]>();
   for (const x of suggestions) byFolder.set(x.folderId, [...(byFolder.get(x.folderId) ?? []), x]);
   const apply = async () => {
     setBusy(true);
@@ -145,6 +195,15 @@ function RuleSuggestions({ state, onState }: { state: State; onState: (s: PanelS
           'Patterns that two or more tabs of one folder share and no tab elsewhere uses. Adding a rule routes matching tabs now and in the future; saved addresses and manually moved tabs stay put.',
         )}
       </p>
+      <Button size="xs" variant="outline" disabled={busy || thinking} onClick={() => void askAI()}>
+        <Sparkles className="size-3" />
+        {thinking ? t('Working…') : t('Suggest rules with AI')}
+      </Button>
+      <p className="text-[11px] text-muted-foreground">
+        {t(
+          'Gemini reads folder names and the titles and addresses of their tabs, and proposes rules for each folder. A rule is shown only if it matches tabs of its folder and none in another folder.',
+        )}
+      </p>
       {!suggestions.length && (
         <p className="text-muted-foreground">
           {t(
@@ -158,26 +217,49 @@ function RuleSuggestions({ state, onState }: { state: State; onState: (s: PanelS
             {displayPath(state, folderId)}
           </p>
           {items.map((x) => (
-            <label key={key(x)} className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                className="size-3.5 accent-primary"
-                checked={!skipped.has(key(x))}
-                disabled={busy}
-                onChange={(e) =>
-                  setSkipped((old) => {
-                    const next = new Set(old);
-                    if (e.target.checked) next.delete(key(x));
-                    else next.add(key(x));
-                    return next;
-                  })
-                }
-              />
-              <span className="min-w-0 flex-1 truncate" title={x.pattern}>
-                {t(x.kind === 'domain' ? 'Domain' : 'URL contains')}: {x.pattern}
+            <label key={key(x)} className="block space-y-0.5">
+              <span className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  className="size-3.5 accent-primary"
+                  aria-label={`${x.pattern} · ${statusLabel(x)}`}
+                  checked={x.status === 'new' && !skipped.has(key(x))}
+                  disabled={busy || x.status !== 'new'}
+                  onChange={(e) =>
+                    setSkipped((old) => {
+                      const next = new Set(old);
+                      if (e.target.checked) next.delete(key(x));
+                      else next.add(key(x));
+                      return next;
+                    })
+                  }
+                />
+                <span
+                  className={cn(
+                    'min-w-0 flex-1 truncate',
+                    x.status !== 'new' && 'text-muted-foreground',
+                  )}
+                  title={x.pattern}
+                >
+                  {t(x.kind === 'domain' ? 'Domain' : 'URL contains')}: {x.pattern}
+                </span>
+                <span className="shrink-0 text-[11px] text-muted-foreground">
+                  {x.brings
+                    ? t('{0} tabs · +{1} loose', [x.covers, x.brings])
+                    : t('{0} tabs', [x.covers])}
+                </span>
               </span>
-              <span className="shrink-0 text-[11px] text-muted-foreground">
-                {t('{0} tabs', [x.covers])}
+              <span className="block pl-5 text-[10px] leading-snug text-muted-foreground">
+                <span
+                  className={cn(
+                    'mr-1 rounded px-1',
+                    x.status === 'new' ? 'bg-primary/15 text-primary' : 'bg-muted',
+                  )}
+                >
+                  {x.reason !== undefined ? `${t('AI')} · ` : ''}
+                  {statusLabel(x)}
+                </span>
+                {x.reason}
               </span>
             </label>
           ))}
@@ -200,13 +282,15 @@ export function AITools({
   state,
   onState,
   workspaceId,
+  run,
 }: {
   state: State;
   onState: (s: PanelState) => void;
   workspaceId?: string;
+  run: (c: Command) => Promise<boolean>;
 }) {
   const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<'group' | 'rules' | 'active' | 'settings'>('group');
+  const [tab, setTab] = useState<'group' | 'rules' | 'active' | 'duplicates' | 'settings'>('group');
   const suggestionCount = useMemo(() => (open ? suggestRules(state).length : 0), [open, state]);
   const [rules, setRules] = useState(false);
   const [native, setNative] = useState(true);
@@ -276,7 +360,9 @@ export function AITools({
           <DialogHeader className="shrink-0 gap-0.5 border-b px-3 py-2.5 text-left">
             <DialogTitle className="text-sm">{t('Auto grouping')}</DialogTitle>
             <DialogDescription className="text-[11px]">
-              {t('Organize tabs with rules from your folders, or with AI.')}
+              {t(
+                'Organize tabs with rules from your folders or with AI, and clear out duplicates.',
+              )}
             </DialogDescription>
           </DialogHeader>
           <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto px-3 py-3">
@@ -314,6 +400,13 @@ export function AITools({
               </Button>
               <Button
                 size="xs"
+                variant={tab === 'duplicates' ? 'secondary' : 'ghost'}
+                onClick={() => setTab('duplicates')}
+              >
+                {t('Duplicates')}
+              </Button>
+              <Button
+                size="xs"
                 variant={tab === 'settings' ? 'secondary' : 'ghost'}
                 onClick={() => setTab('settings')}
               >
@@ -322,6 +415,8 @@ export function AITools({
             </div>
             {tab === 'rules' ? (
               <RuleSuggestions state={state} onState={onState} />
+            ) : tab === 'duplicates' ? (
+              <DuplicateManager state={state} run={run} />
             ) : tab === 'active' ? (
               <ActiveRules state={state} onState={onState} />
             ) : tab === 'settings' ? (
@@ -429,7 +524,7 @@ export function AITools({
                 </label>
                 <p className="text-[11px] text-muted-foreground">
                   {t(
-                    'Chrome groups are created separately per window. Pinned tabs keep their pin and only move in the logical tree. Saved home addresses stay intact.',
+                    'Chrome groups are created separately per window. Pinned tabs are left out and stay in the pin bar. Tabs are never put into a folder named after their workspace. Saved home addresses stay intact.',
                   )}
                 </p>
                 <Button
@@ -507,8 +602,15 @@ export function AITools({
                                 >
                                   {g.folderId ? dest?.title : g.title}
                                 </span>
-                                <span className="shrink-0 text-[10px] text-primary">
-                                  {g.folderId ? t('Existing') : t('New')}
+                                <span
+                                  className={cn(
+                                    'shrink-0 rounded px-1 text-[10px]',
+                                    g.folderId
+                                      ? 'bg-muted text-muted-foreground'
+                                      : 'bg-primary/15 text-primary',
+                                  )}
+                                >
+                                  {g.folderId ? t('Existing folder') : t('New folder')}
                                 </span>
                               </span>
                               <span
@@ -521,6 +623,16 @@ export function AITools({
                               </span>
                             </span>
                           </label>
+                          {/* What applying this group does, in words. */}
+                          <p className="text-[11px] font-medium">
+                            {g.folderId
+                              ? t('Moves {0} tabs into this existing folder.', [
+                                  g.tabIds.filter((id) => !excluded.has(id)).length,
+                                ])
+                              : t('Creates this folder and moves {0} tabs into it.', [
+                                  g.tabIds.filter((id) => !excluded.has(id)).length,
+                                ])}
+                          </p>
                           <p className="text-[11px] leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
                             {g.reason}
                           </p>
@@ -566,9 +678,25 @@ export function AITools({
                             </div>
                           </details>
                           {rules && g.rules.length > 0 && (
-                            <p className="break-all text-[11px] text-muted-foreground">
-                              {t('Rules: {0}', [
+                            <p className="break-all text-[11px]">
+                              {t('New rules: {0}', [
                                 g.rules.map((r) => `${r.kind}: ${r.pattern}`).join(', '),
+                              ])}
+                            </p>
+                          )}
+                          {rules && !!g.knownRules?.length && (
+                            <p className="break-all text-[11px] text-muted-foreground">
+                              {t('Already in place, not added again: {0}', [
+                                g.knownRules
+                                  .map(
+                                    (r) =>
+                                      `${r.kind}: ${r.pattern} (${
+                                        r.status === 'exists'
+                                          ? t('already exists')
+                                          : t('repeats a rule this folder has')
+                                      })`,
+                                  )
+                                  .join(', '),
                               ])}
                             </p>
                           )}
@@ -651,12 +779,13 @@ export function AITools({
                           onState(s);
                           const r = s.lastAIReport!;
                           setReport(
-                            t('Moved {0} tabs · {1} new folders · {2} rules · {3} changed/closed tabs skipped.', [
-                              r.moved,
-                              r.folders,
-                              r.rules,
-                              r.skipped,
-                            ]) + (r.duplicates ? ' ' + t('Removed {0} duplicates.', [r.duplicates]) : ''),
+                            t(
+                              'Moved {0} tabs · {1} new folders · {2} rules · {3} changed/closed tabs skipped.',
+                              [r.moved, r.folders, r.rules, r.skipped],
+                            ) +
+                              (r.duplicates
+                                ? ' ' + t('Removed {0} duplicates.', [r.duplicates])
+                                : ''),
                           );
                           setPlan(undefined);
                         } catch (e) {

@@ -138,6 +138,8 @@ function toastFor(command: Command): string | undefined {
             : undefined;
     case 'deleteContainer':
       return command.withContents ? t('Deleted with contents.') : t('Deleted.');
+    case 'removeWorkspaces':
+      return command.moveTo ? t('Merged.') : t('Deleted with contents.');
     case 'closeAgentGroups':
       return t('Agent tabs closed.');
     case 'edit':
@@ -284,7 +286,6 @@ export default function TabPanel() {
   const [dragRow, setDragRow] = useState<string>();
   const [statusRequest, setStatusRequest] = useState(0);
   const [backupRequest, setBackupRequest] = useState(0);
-  const [duplicateRequest, setDuplicateRequest] = useState(0);
   const [sectionRequest, setSectionRequest] = useState<{ section: string; at: number }>();
   const [incomingFullFile, setIncomingFullFile] = useState<File>();
   // A short confirmation after a tree change, with Undo while the change can be undone.
@@ -312,6 +313,54 @@ export default function TabPanel() {
     localStorage.setItem('nested-workspace', active);
     setChecked(new Set());
   }, [active]);
+  // The first state decides where the panel opens: the chosen start workspace, else the one
+  // any panel used last. After that, switching here tells the background, so new tabs land in
+  // this workspace and the next panel opens on it.
+  const opened = useRef(false);
+  const sentWorkspace = useRef<string | undefined>(undefined);
+  const shownWorkspace = useRef(active);
+  const sendWorkspace = (id: string) => {
+    sentWorkspace.current = id;
+    void request({ type: 'setActiveWorkspace', id }).catch(() => {});
+  };
+  useEffect(() => {
+    if (!state) return;
+    const isWorkspace = (id?: string) =>
+      !!id && state.nodes.some((n) => n.id === id && n.type === 'workspace');
+    if (!opened.current) {
+      opened.current = true;
+      const start = isWorkspace(state.startWorkspace)
+        ? state.startWorkspace!
+        : isWorkspace(active)
+          ? active
+          : isWorkspace(state.activeWorkspace)
+            ? state.activeWorkspace!
+            : INBOX;
+      shownWorkspace.current = start;
+      if (start !== active) {
+        setActive(start);
+        return;
+      }
+    }
+    // Only this panel's own switches are sent; another window's panel may show another one.
+    const shown = isWorkspace(active) ? active : INBOX;
+    shownWorkspace.current = shown;
+    if (sentWorkspace.current !== shown && state.activeWorkspace !== shown) sendWorkspace(shown);
+    else sentWorkspace.current = shown;
+  }, [state?.session, active]);
+  // Coming back to this window's panel makes its workspace the current one again.
+  useEffect(() => {
+    const back = () => {
+      if (document.visibilityState === 'visible' && opened.current)
+        sendWorkspace(shownWorkspace.current);
+    };
+    window.addEventListener('focus', back);
+    document.addEventListener('visibilitychange', back);
+    return () => {
+      window.removeEventListener('focus', back);
+      document.removeEventListener('visibilitychange', back);
+    };
+  }, []);
   /** The pinned folder opened in place of the grid, then any folders opened inside it. */
   const [pinPath, setPinPath] = useState<string[]>([]);
   useEffect(() => {
@@ -319,8 +368,15 @@ export default function TabPanel() {
     if (!state || !f || focusToken.current === f.token || !state.nodes.some((n) => n.id === f.id))
       return;
     focusToken.current = f.token;
-    setKeyboardFocus(undefined);
     localStorage.setItem('nested-focus-token', f.token);
+    // Following Chrome's active tab stays in this workspace unless the user asked otherwise.
+    if (
+      f.follow &&
+      !state.followAcrossWorkspaces &&
+      workspace(state, f.id).id !== shownWorkspace.current
+    )
+      return;
+    setKeyboardFocus(undefined);
     setActive(workspace(state, f.id).id);
     setSelected(f.id);
     // An item inside a pinned folder has no row in the list: open the folder in the grid.
@@ -998,6 +1054,10 @@ export default function TabPanel() {
       onManageStatuses={() => {
         setDetailsId(undefined);
         setStatusRequest((value) => value + 1);
+      }}
+      onManageWorkspaces={() => {
+        setDetailsId(undefined);
+        setSectionRequest({ section: 'Workspaces', at: Date.now() });
       }}
       onMoveBack={n.type === 'tab' ? moveBack(n.id) : moveBackTree(n.id)}
       onRename={() => {
@@ -2420,7 +2480,7 @@ export default function TabPanel() {
               </m.span>
             )}
             <div className="ml-auto flex shrink-0 items-center gap-0.5">
-              <AITools state={state} onState={applyState} workspaceId={current.id} />
+              <AITools state={state} onState={applyState} workspaceId={current.id} run={run} />
               <IconButton
                 label={t('Search everything · Alt+Shift+K')}
                 className="size-7"
@@ -2445,7 +2505,6 @@ export default function TabPanel() {
               </IconButton>
               <GeneralSettings
                 backupRequest={backupRequest}
-                duplicateRequest={duplicateRequest}
                 sectionRequest={sectionRequest}
                 incomingFullFile={incomingFullFile}
                 onIncomingConsumed={() => setIncomingFullFile(undefined)}
@@ -2455,6 +2514,11 @@ export default function TabPanel() {
                 theme={theme}
                 onThemeChange={setTheme}
                 activeWorkspace={current.id}
+                onSwitchWorkspace={(id) => {
+                  setActive(id);
+                  setSelected(undefined);
+                  setDetailsId(undefined);
+                }}
                 onImport={() => fileRef.current?.click()}
                 onExport={(id) => void exportFile(id)}
                 onRecovery={() => setLibraryOpen(true)}

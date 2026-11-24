@@ -1,10 +1,10 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
+import { makeTempDir } from './temp-dir.mjs';
 const root = path.resolve(import.meta.dirname, '..');
-const profile = await mkdtemp(path.join(tmpdir(), 'nested-duplicates-'));
+const profile = await makeTempDir('nested-duplicates-');
 const extension = path.join(root, '.output/chrome-mv3');
 const context = await chromium.launchPersistentContext(profile, {
   channel: 'chromium',
@@ -125,8 +125,9 @@ try {
   for (const id of Object.values(liveIds))
     await command({ type: 'move', id, parentId: workspace.id });
   await command({ type: 'reveal', id: workspace.id });
-  await page.getByRole('button', { name: 'General settings', exact: true }).click();
-  await page.getByRole('button', { name: 'Duplicates', exact: true }).click();
+  // Duplicates live in the Auto grouping window, next to rules and AI grouping.
+  await page.getByRole('button', { name: 'Auto group', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Duplicates', exact: true }).click();
   scanState = await command({ type: 'read' });
   await page.getByRole('button', { name: 'Scan duplicates', exact: true }).click();
   const manager = page.getByRole('region', { name: 'Duplicate manager', exact: true });
@@ -136,24 +137,29 @@ try {
     (
       await page.getByRole('combobox', { name: 'Duplicate scope', exact: true }).textContent()
     ).trim(),
-    workspace.title,
+    'All workspaces',
   );
   assert.equal(await row(liveIds.keeper).getByRole('checkbox').isDisabled(), true);
   assert.equal(await row(liveIds.pinned).getByRole('checkbox').isDisabled(), true);
   assert.equal(await row(liveIds.different).count(), 0);
-  await page.getByRole('button', { name: 'Select safe extras', exact: true }).click();
+  // Plain extra copies are ticked right after the scan, open and saved alike.
   assert.equal(await row(liveIds.a).getByRole('checkbox').isChecked(), true);
   assert.equal(await row(liveIds.b).getByRole('checkbox').isChecked(), true);
+  assert.equal(await row(otherCopy.id).count(), 1, 'All workspaces are scanned by default');
+  await page.getByRole('button', { name: 'Untick all', exact: true }).click();
+  assert.equal(await row(liveIds.a).getByRole('checkbox').isChecked(), false);
+  // The whole copy is a click target, not only its checkbox.
+  await row(liveIds.a).locator('p').first().click();
+  assert.equal(await row(liveIds.a).getByRole('checkbox').isChecked(), true);
+  await row(liveIds.b).getByRole('checkbox').check();
   assert.equal(
     (await command({ type: 'read' })).bindings.filter((b) =>
       Object.values(liveIds).includes(b.nodeId),
     ).length,
     5,
   );
-  await page.getByRole('button', { name: 'Review selected copies', exact: true }).click();
-  await page
-    .getByText('Links and extension metadata are saved before closing.', { exact: false })
-    .waitFor();
+  await page.getByRole('button', { name: 'Remove 2 copies…', exact: true }).click();
+  await page.getByText('2 open tabs close.', { exact: false }).waitFor();
   assert.equal(
     (await command({ type: 'read' })).bindings.filter((b) =>
       Object.values(liveIds).includes(b.nodeId),
@@ -161,23 +167,20 @@ try {
     5,
     'Review must not close native tabs',
   );
-  await page.getByRole('button', { name: 'Confirm save and close', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirm removal', exact: true }).click();
   await page.getByText('Closed: 2 · removed: 0', { exact: false }).waitFor();
   s = await command({ type: 'read' });
   for (const key of ['a', 'b']) {
     assert.equal(
-      s.bindings.some((b) => b.nodeId === liveIds[key]),
+      s.nodes.some((n) => n.id === liveIds[key]),
       false,
     );
-    assert.equal(
-      s.nodes.find((n) => n.id === liveIds[key]).home.url,
-      'https://copies.test/page?account=one#section',
-    );
+    assert.ok(s.trash.some((t) => t.node.id === liveIds[key]));
   }
   for (const key of ['keeper', 'pinned', 'different'])
     assert.ok(s.bindings.some((b) => b.nodeId === liveIds[key]));
   console.log(
-    'PASS exact-URL live duplicate review, active/pinned protection and save-before-close confirmation',
+    'PASS exact-URL duplicate review across workspaces, active/pinned protection and close into Recently removed',
   );
   // Closing tabs keeps reporting Chrome changes for a moment; a review scanned before
   // they settle is correctly marked stale. Scan once two reconciles agree.
@@ -187,10 +190,19 @@ try {
     last = revision;
     if (!settled) await page.waitForTimeout(300);
   }
-  await page.getByRole('button', { name: 'Saved duplicates', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Duplicate scope', exact: true }).click();
+  await page.getByRole('option', { name: workspace.title, exact: true }).click();
   await page.getByRole('button', { name: 'Scan duplicates', exact: true }).click();
   await row(savedExtra.id).waitFor();
-  assert.equal(await row(otherCopy.id).count(), 0, 'Other workspace is outside the default scope');
+  assert.equal(await row(otherCopy.id).count(), 0, 'Other workspace is outside the chosen scope');
+  await page.getByRole('button', { name: 'Untick all', exact: true }).click();
+  // "Keep only this one" ticks the other copies; the last copy that stays cannot be ticked.
+  await row(find('Group 0 copy 1').id)
+    .getByRole('button', { name: 'Keep only this one', exact: true })
+    .click();
+  assert.equal(await row(find('Group 0 copy 0').id).getByRole('checkbox').isChecked(), true);
+  assert.equal(await row(find('Group 0 copy 1').id).getByRole('checkbox').isDisabled(), true);
+  await page.getByRole('button', { name: 'Untick all', exact: true }).click();
   const paged = manager.getByRole('region', {
     name: 'Duplicate address https://paginated.test/',
     exact: true,
@@ -200,7 +212,7 @@ try {
   assert.equal(await paged.locator('[data-duplicate-id]').count(), 5);
   await paged.getByRole('checkbox').filter({ visible: true }).first().check();
   await paged.getByRole('button', { name: 'Previous copies', exact: true }).click();
-  await page.getByRole('button', { name: 'Review selected copies', exact: true }).click();
+  await page.getByRole('button', { name: 'Remove 1 copies…', exact: true }).click();
   assert.equal(
     await manager
       .getByRole('region', { name: 'Confirm duplicate cleanup', exact: true })
@@ -209,13 +221,12 @@ try {
     1,
   );
   await page.getByRole('button', { name: 'Back to selection', exact: true }).click();
-  await page.getByRole('button', { name: 'Clear selection', exact: true }).click();
+  await page.getByRole('button', { name: 'Untick all', exact: true }).click();
   await page.getByRole('button', { name: 'Next groups', exact: true }).click();
   assert.ok((await manager.locator('[data-duplicate-id]').count()) > 0);
   await page.getByRole('button', { name: 'Previous groups', exact: true }).click();
-  await row(savedKeeper.id).getByRole('radio').check();
   await row(savedExtra.id).getByRole('checkbox').check();
-  await page.getByRole('button', { name: 'Review selected copies', exact: true }).click();
+  await page.getByRole('button', { name: 'Remove 1 copies…', exact: true }).click();
   await command({ type: 'edit', id: savedKeeper.id, notes: 'Changed after review' });
   await manager
     .getByRole('alert')
@@ -226,9 +237,9 @@ try {
     true,
   );
   await page.getByRole('button', { name: 'Scan duplicates', exact: true }).click();
-  await row(savedKeeper.id).getByRole('radio').check();
+  await page.getByRole('button', { name: 'Untick all', exact: true }).click();
   await row(savedExtra.id).getByRole('checkbox').check();
-  await page.getByRole('button', { name: 'Review selected copies', exact: true }).click();
+  await page.getByRole('button', { name: 'Remove 1 copies…', exact: true }).click();
   await page.getByRole('button', { name: 'Confirm removal', exact: true }).click();
   await page.getByText('Closed: 0 · removed: 1', { exact: false }).waitFor();
   s = await command({ type: 'read' });
@@ -239,9 +250,13 @@ try {
   assert.ok(s.nodes.some((n) => n.id === savedKeeper.id));
   assert.ok(s.nodes.some((n) => n.id === otherCopy.id));
   assert.equal(s.trash[0].node.notes, 'Preserve these notes');
+  await page.keyboard.press('Escape');
+  await page.getByRole('dialog').waitFor({ state: 'detached' });
+  await page.getByRole('button', { name: 'General settings', exact: true }).click();
   await page.getByRole('button', { name: 'Data', exact: true }).click();
   await page.getByRole('button', { name: 'Snapshots and recovery', exact: true }).click();
-  await page.getByRole('button', { name: 'Restore', exact: true }).click();
+  // The newest entry is the saved copy; the closed tabs are listed after it.
+  await page.getByRole('button', { name: 'Restore', exact: true }).first().click();
   await page.waitForFunction(
     async (id) =>
       (
@@ -265,8 +280,10 @@ try {
   await page.getByRole('button', { name: 'Appearance', exact: true }).click();
   await page.getByRole('combobox', { name: 'Language', exact: true }).click();
   await page.getByRole('option', { name: 'Українська', exact: true }).click();
-  await page.getByRole('button', { name: 'Дублікати', exact: true }).click();
-  await page.getByRole('button', { name: 'Збережені дублікати', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Закрити', exact: true }).click();
+  await page.getByRole('dialog').waitFor({ state: 'detached' });
+  await page.getByRole('button', { name: 'Автогрупування', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Дублікати', exact: true }).click();
   await page.getByRole('button', { name: 'Шукати дублікати', exact: true }).click();
   await page
     .getByRole('region', { name: 'Менеджер дублікатів', exact: true })

@@ -43,6 +43,8 @@ const NAMES = {
   MDN: 'MDN',
   Spotify: 'Spotify',
 } as const;
+/** Chrome's own address, the same in every language. */
+const BLANK = 'about:blank';
 
 function Folder1({ title, count, end }: { title: string; count?: number; end?: ReactNode }) {
   return <FolderRow title={title} count={count} closed className={row} end={end} />;
@@ -282,6 +284,24 @@ export const previews = ({ bookmarks = true }: { bookmarks?: boolean } = {}) => 
         <Hint className="flex items-center gap-1">
           <X className="size-2.5" />
           {t('The new copy closes')}
+        </Hint>
+      </>
+    ),
+  },
+  closeBlankTabs: {
+    off: (
+      <>
+        <Tab title={t('New tab')} letter="+" color={site.wiki} />
+        <Tab title={BLANK} letter="·" color={site.wiki} />
+        <Tab title={t('New tab')} letter="+" color={site.wiki} active />
+      </>
+    ),
+    on: (
+      <>
+        <Tab title={t('New tab')} letter="+" color={site.wiki} active />
+        <Hint className="flex items-center gap-1">
+          <X className="size-2.5" />
+          {t('Empty tabs close')}
         </Hint>
       </>
     ),

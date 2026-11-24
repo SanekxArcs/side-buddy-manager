@@ -9,6 +9,7 @@ const NO_HISTORY: readonly string[] = [
   'export',
   'replace',
   'reveal',
+  'setActiveWorkspace',
   'statusUpsert',
   'statusDelete',
   'statusMove',

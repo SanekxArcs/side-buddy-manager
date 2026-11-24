@@ -2,12 +2,11 @@
 // events are injected: OS drag delivery is a separate manual verification boundary.
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { makeTempDir } from './temp-dir.mjs';
 
 const extension = path.resolve(import.meta.dirname, '../.output/chrome-mv3');
-const profile = await mkdtemp(path.join(tmpdir(), 'nested-detach-'));
+const profile = await makeTempDir('nested-detach-');
 const context = await chromium.launchPersistentContext(profile, {
   channel: 'chromium',
   headless: !process.env.HEADED,

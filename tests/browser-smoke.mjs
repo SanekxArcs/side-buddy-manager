@@ -1,10 +1,10 @@
 // Run after npm run build. This uses an isolated Chromium profile, never your tabs.
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { makeTempDir } from './temp-dir.mjs';
 // Item-menu sections stay as the viewer left them, so open one only when it is closed.
 const expandSection = async (page, name) => {
   const button = page
@@ -15,7 +15,7 @@ const expandSection = async (page, name) => {
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const extension = path.join(root, '.output/chrome-mv3');
-const profile = await mkdtemp(path.join(tmpdir(), 'nested-tabs-smoke-'));
+const profile = await makeTempDir('nested-tabs-smoke-');
 console.log('Launching isolated Chromium…');
 const context = await chromium.launchPersistentContext(profile, {
   channel: 'chromium',

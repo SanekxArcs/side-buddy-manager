@@ -73,6 +73,7 @@ describe('duplicates across open tabs and saved links', () => {
     expect(extras.map((d) => d.id).sort()).toEqual([open, link.id, copy.id].sort());
     expect(new Set(extras.map((d) => d.keeperId))).toEqual(new Set([pinned.id]));
     // Without a protected copy, the older saved link stays and the open tab goes.
+    pinned.home!.pinned = false;
     const plain = duplicateExtras(s, [open, link.id, copy.id]);
     expect(plain).toEqual([
       { id: copy.id, keeperId: link.id, open: false },

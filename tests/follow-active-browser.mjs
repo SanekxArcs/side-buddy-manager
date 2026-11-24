@@ -1,11 +1,11 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
+import { makeTempDir } from './temp-dir.mjs';
 const root = path.resolve(import.meta.dirname, '..'),
   extension = path.join(root, '.output/chrome-mv3'),
-  profile = await mkdtemp(path.join(tmpdir(), 'nested-follow-'));
+  profile = await makeTempDir('nested-follow-');
 const context = await chromium.launchPersistentContext(profile, {
   channel: 'chromium',
   headless: true,
@@ -41,6 +41,8 @@ try {
   const folder = s.nodes.find((n) => n.title === 'Deep project');
   s = await cmd({ type: 'create', kind: 'folder', title: 'Nested folder', parentId: folder.id });
   const nested = s.nodes.find((n) => n.title === 'Nested folder');
+  // Following into another workspace is opt-in; the panel stays put by default (below).
+  await cmd({ type: 'preferences', followAcrossWorkspaces: true });
   const native = await worker.evaluate(async () => {
     const w = await chrome.windows.getLastFocused({ windowTypes: ['normal'] }),
       a = await chrome.tabs.create({ url: 'https://follow.test/a', windowId: w.id, active: false }),
@@ -160,6 +162,17 @@ try {
   await page.bringToFront();
   await page.keyboard.press('Escape');
   await page.getByRole('dialog').waitFor({ state: 'hidden' });
+  // Off: activating a tab saved in another workspace leaves the panel where it is, and a
+  // reopened panel comes back to the workspace used last.
+  await cmd({ type: 'preferences', followAcrossWorkspaces: false });
+  await activate(native.a, native.wa);
+  await page.waitForTimeout(800);
+  const picker = () => page.locator('[aria-label="Workspace"]').textContent();
+  assert.match(await picker(), /Client B/);
+  await page.reload();
+  await page.getByLabel('Workspace folders and tabs').waitFor();
+  await page.waitForTimeout(800);
+  assert.match(await picker(), /Client B/);
   for (const width of [240, 300, 380]) {
     await page.setViewportSize({ width, height: 760 });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

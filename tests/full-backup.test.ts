@@ -240,9 +240,13 @@ it('keeps every current tree preference on restore', () => {
     agentCloseAfterMinutes: 44,
     switchToExisting: true,
     preventDuplicates: false,
+    closeBlankTabs: false,
     nestByOpener: false,
     groupFromPins: false,
     showWorkspacePicker: false,
+    startWorkspace: 'inbox',
+    followAcrossWorkspaces: true,
+    newTabsToCurrent: false,
     showCloseButton: true,
   };
   for (const key of PREFERENCE_KEYS) {

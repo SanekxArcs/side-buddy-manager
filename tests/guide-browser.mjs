@@ -1,15 +1,15 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
+import { makeTempDir } from './temp-dir.mjs';
 
 // The illustrated guide: the newcomer card, the "?" button of every view, walking every step
 // of every guide, and the three interface languages.
 // GUIDE_SHOTS=<dir> also writes a PNG of each step (GUIDE_LANG=en|uk|pl, GUIDE_THEME=dark|light).
 const root = path.resolve(import.meta.dirname, '..'),
   extension = path.join(root, '.output/chrome-mv3'),
-  profile = await mkdtemp(path.join(tmpdir(), 'nested-guide-')),
+  profile = await makeTempDir('nested-guide-'),
   shots = process.env.GUIDE_SHOTS,
   shotLang = process.env.GUIDE_LANG ?? 'en',
   shotTheme = process.env.GUIDE_THEME ?? 'dark';

@@ -1,5 +1,48 @@
 // English keys remain stable across languages. Names, URLs and user-defined statuses are data.
 const rows = `
+Manage workspaces|Керувати просторами|Zarządzaj obszarami
+Add, reorder, merge or delete workspaces in Settings.|Додавайте, впорядковуйте, об’єднуйте чи видаляйте простори в налаштуваннях.|Dodawaj, porządkuj, scalaj lub usuwaj obszary w ustawieniach.
+Delete workspace|Видалити простір|Usuń obszar
+Merged.|Об’єднано.|Scalono.
+Workspace color|Колір простору|Kolor obszaru
+Workspace color {0}|Колір простору: {0}|Kolor obszaru: {0}
+{0} folders · {1} tabs · {2} open|Тек: {0} · вкладок: {1} · відкритих: {2}|Foldery: {0} · karty: {1} · otwarte: {2}
+Workspace management|Керування просторами|Zarządzanie obszarami
+A workspace is a separate set of folders, saved links and pinned tabs. {0} is the main workspace: it always stays, and a deleted workspace can hand everything over to it.|Простір — це окремий набір тек, збережених посилань і закріплених вкладок. {0} — головний простір: він лишається завжди, і видалений простір може передати йому все своє.|Obszar to osobny zestaw folderów, zapisanych linków i przypiętych kart. {0} to główny obszar: zostaje zawsze, a usuwany obszar może przekazać mu całą zawartość.
+Open the panel in|Відкривати панель у|Otwieraj panel w
+The last used workspace|Останньому використаному просторі|Ostatnio używanym obszarze
+The panel remembers the workspace you used last, or always opens the one you choose here.|Панель пам’ятає останній простір або завжди відкриває той, що ви оберете тут.|Panel pamięta ostatnio używany obszar albo zawsze otwiera ten, który wybierzesz tutaj.
+New tabs join the current workspace|Нові вкладки — у поточний простір|Nowe karty trafiają do bieżącego obszaru
+A new tab opened outside any folder lands in the workspace shown in the panel. Off: it always lands in {0}.|Нова вкладка поза будь-якою текою потрапляє в простір, відкритий у панелі. Вимкнено: завжди потрапляє в {0}.|Nowa karta otwarta poza folderem trafia do obszaru widocznego w panelu. Wyłączone: zawsze trafia do {0}.
+Follow the active tab to other workspaces|Переходити за активною вкладкою в інші простори|Podążaj za aktywną kartą do innych obszarów
+On: switching to a Chrome tab saved in another workspace opens that workspace in the panel. Off: the panel stays in the workspace you chose.|Увімкнено: перехід на вкладку Chrome з іншого простору відкриває цей простір у панелі. Вимкнено: панель лишається в обраному вами просторі.|Włączone: przejście do karty Chrome z innego obszaru otwiera ten obszar w panelu. Wyłączone: panel zostaje w wybranym obszarze.
+Workspace name|Назва простору|Nazwa obszaru
+Add workspace|Додати простір|Dodaj obszar
+Main|Головний|Główny
+Current|Поточний|Bieżący
+Move workspace {0} up|Перемістити простір {0} вгору|Przenieś obszar {0} w górę
+Move workspace {0} down|Перемістити простір {0} вниз|Przenieś obszar {0} w dół
+Show in the panel|Показати в панелі|Pokaż w panelu
+Show workspace {0} in the panel|Показати простір {0} у панелі|Pokaż obszar {0} w panelu
+Edit workspace {0}|Редагувати простір {0}|Edytuj obszar {0}
+Delete or merge|Видалити чи об’єднати|Usuń lub scal
+Delete or merge workspace {0}|Видалити чи об’єднати простір {0}|Usuń lub scal obszar {0}
+This workspace is empty.|Цей простір порожній.|Ten obszar jest pusty.
+Where should its folders and tabs go?|Куди перенести його теки й вкладки?|Gdzie przenieść jego foldery i karty?
+Move its folders and tabs to|Перенести його теки й вкладки до|Przenieś jego foldery i karty do
+Merge into {0}|Об’єднати з {0}|Scal z {0}
+Delete them too|Видалити їх теж|Usuń je również
+Everything moves over, open tabs stay open. Undo puts it back.|Усе переїде, відкриті вкладки лишаться відкритими. Скасування все поверне.|Wszystko zostanie przeniesione, otwarte karty zostaną otwarte. Cofnij przywróci stan.
+Open tabs inside close; saved links go to Recently removed. Undo puts it back.|Відкриті вкладки всередині закриються, збережені посилання підуть у «Нещодавно видалені». Скасування все поверне.|Otwarte karty w środku zostaną zamknięte, zapisane linki trafią do „Ostatnio usuniętych”. Cofnij przywróci stan.
+Merge and delete|Об’єднати й видалити|Scal i usuń
+Keep a single workspace|Лишити один простір|Zostaw jeden obszar
+Merges every other workspace into {0}. Folders, saved links and open tabs move there; nothing is deleted, and Undo puts the workspaces back.|Об’єднує всі інші простори з {0}. Теки, збережені посилання й відкриті вкладки переїдуть туди; нічого не видаляється, а скасування поверне простори.|Scala wszystkie inne obszary z {0}. Foldery, zapisane linki i otwarte karty zostaną tam przeniesione; nic nie jest usuwane, a Cofnij przywróci obszary.
+Merge {0} workspaces|Об’єднати простори ({0})|Scal obszary ({0})
+Merge all into {0}|Об’єднати все з {0}|Scal wszystko z {0}
+Could not create the workspace. Try again.|Не вдалося створити простір. Спробуйте ще раз.|Nie udało się utworzyć obszaru. Spróbuj ponownie.
+Choose workspaces to remove.|Оберіть простори для видалення.|Wybierz obszary do usunięcia.
+Choose a workspace that stays.|Оберіть простір, який залишиться.|Wybierz obszar, który zostaje.
+This workspace no longer exists.|Цього простору більше не існує.|Ten obszar już nie istnieje.
 Privacy policy|Політика приватності|Polityka prywatności
 How your data is handled|Як обробляються ваші дані|Jak przetwarzamy Twoje dane
 AI sends titles, URLs, folder metadata and your request to Google Gemini. Search can include up to 2,000 selected-source items. Recaps send reviewed activity data. If automatic bookmark filing is enabled, new bookmarks can trigger AI requests without another prompt. Page bodies, cookies and passwords are not sent to Gemini.|ШІ надсилає назви, URL, метадані тек і ваш запит до Google Gemini. Пошук може включати до 2000 елементів вибраного джерела. Підсумки надсилають переглянуті дані активності. Увімкнене автоматичне впорядкування закладок може запускати ШІ без додаткового запиту. Вміст сторінок, cookies і паролі не надсилаються Gemini.|AI wysyła tytuły, URL, metadane folderów i zapytanie do Google Gemini. Wyszukiwanie może obejmować do 2000 elementów wybranego źródła. Podsumowania wysyłają przejrzane dane aktywności. Włączone automatyczne porządkowanie zakładek może uruchamiać AI bez dodatkowego pytania. Treść stron, pliki cookie i hasła nie trafiają do Gemini.
@@ -398,7 +441,7 @@ New tab in {0}|Нова вкладка в {0}|Nowa karta w {0}
 New tab in this folder|Нова вкладка в цій теці|Nowa karta w tym folderze
 Auto group|Автогрупування|Autogrupowanie
 Auto grouping|Автоматичне групування|Automatyczne grupowanie
-Organize tabs with rules from your folders, or with AI.|Упорядковуйте вкладки за правилами з ваших тек або за допомогою ШІ.|Porządkuj karty regułami z Twoich folderów albo z pomocą AI.
+Organize tabs with rules from your folders or with AI, and clear out duplicates.|Упорядковуйте вкладки за правилами з ваших тек або за допомогою ШІ й прибирайте дублікати.|Porządkuj karty regułami z Twoich folderów albo z pomocą AI i usuwaj duplikaty.
 Rules|Правила|Reguły
 Patterns that two or more tabs of one folder share and no tab elsewhere uses. Adding a rule routes matching tabs now and in the future; saved addresses and manually moved tabs stay put.|Шаблони, спільні для двох чи більше вкладок однієї теки й відсутні деінде. Додане правило спрямовує відповідні вкладки зараз і надалі; збережені адреси та вручну переміщені вкладки лишаються на місці.|Wzorce wspólne dla co najmniej dwóch kart jednego folderu i nieużywane nigdzie indziej. Dodana reguła kieruje pasujące karty teraz i w przyszłości; zapisane adresy i ręcznie przeniesione karty zostają na miejscu.
 No suggestions right now. They appear when two or more tabs in one folder share a domain or address part no other folder uses.|Наразі пропозицій немає. Вони з’являються, коли дві чи більше вкладок однієї теки мають спільний домен або частину адреси, яких не використовує жодна інша тека.|Brak sugestii. Pojawiają się, gdy co najmniej dwie karty jednego folderu mają wspólną domenę lub część adresu, której nie używa żaden inny folder.
@@ -632,7 +675,25 @@ Change status for {0}|Змінити статус для {0}|Zmień status dla {
 Choose what to record. New installations start paused. Existing recording choices are preserved until you change them.|Виберіть, що записувати. Нове встановлення починає з паузи. Попередні налаштування зберігаються, доки ви їх не зміните.|Wybierz, co rejestrować. Nowa instalacja zaczyna od pauzy. Dotychczasowe ustawienia pozostają do czasu ich zmiany.
 Choose your model and manage the local API key. AI grouping and AI search run only when you request them.|Виберіть модель і налаштуйте локальний API-ключ. ШІ-групування та пошук працюють лише за вашим запитом.|Wybierz model i zarządzaj lokalnym kluczem API. Grupowanie i wyszukiwanie AI działają tylko na żądanie.
 Chrome groups|Групи Chrome|Grupy Chrome
-Chrome groups are created separately per window. Pinned tabs keep their pin and only move in the logical tree. Saved home addresses stay intact.|Групи Chrome створюються окремо для кожного вікна. Закріплені вкладки лишаються закріпленими й переміщуються лише в дереві. Домашні адреси зберігаються.|Grupy Chrome powstają osobno w każdym oknie. Przypięte karty zachowują przypięcie i zmieniają miejsce tylko w drzewie. Adresy domowe pozostają bez zmian.
+Chrome groups are created separately per window. Pinned tabs are left out and stay in the pin bar. Tabs are never put into a folder named after their workspace. Saved home addresses stay intact.|Групи Chrome створюються окремо для кожного вікна. Закріплені вкладки не беруть участі й лишаються в панелі закріплених. Вкладки ніколи не складаються в папку з назвою їхнього простору. Домашні адреси не змінюються.|Grupy Chrome są tworzone osobno dla każdego okna. Przypięte karty są pomijane i zostają na pasku przypiętych. Karty nigdy nie trafiają do folderu nazwanego jak ich obszar. Adresy domowe pozostają bez zmian.
+Suggest rules with AI|Запропонувати правила за допомогою ШІ|Zaproponuj reguły z pomocą AI
+Gemini reads folder names and the titles and addresses of their tabs, and proposes rules for each folder. A rule is shown only if it matches tabs of its folder and none in another folder.|Gemini читає назви папок і заголовки та адреси їхніх вкладок і пропонує правила для кожної папки. Правило показується, лише якщо воно підходить вкладкам своєї папки й жодній вкладці в іншій папці.|Gemini czyta nazwy folderów oraz tytuły i adresy ich kart i proponuje reguły dla każdego folderu. Reguła jest pokazywana tylko wtedy, gdy pasuje do kart swojego folderu i do żadnej karty w innym folderze.
+Gemini suggested {0} new rules and repeated {1} you already have.|Gemini запропонував нових правил: {0}, а ще {1} повторюють наявні.|Gemini zaproponował nowych reguł: {0}, a {1} powtarza istniejące.
+Gemini only repeated rules you already have. Nothing new to add.|Gemini лише повторив правила, які вже є. Нового нічого додати.|Gemini tylko powtórzył reguły, które już masz. Nie ma nic nowego do dodania.
+Already exists|Вже існує|Już istnieje
+Repeats a rule this folder has|Повторює правило цієї папки|Powtarza regułę tego folderu
+Existing folder|Наявна папка|Istniejący folder
+Moves {0} tabs into this existing folder.|Переносить вкладки ({0}) у цю наявну папку.|Przenosi karty ({0}) do tego istniejącego folderu.
+Creates this folder and moves {0} tabs into it.|Створює цю папку й переносить у неї вкладки ({0}).|Tworzy ten folder i przenosi do niego karty ({0}).
+New rules: {0}|Нові правила: {0}|Nowe reguły: {0}
+Already in place, not added again: {0}|Вже є, повторно не додаються: {0}|Już są, nie zostaną dodane ponownie: {0}
+already exists|вже існує|już istnieje
+repeats a rule this folder has|повторює правило цієї папки|powtarza regułę tego folderu
+Gemini found no safe rules to add.|Gemini не знайшов безпечних правил для додавання.|Gemini nie znalazł bezpiecznych reguł do dodania.
+{0} tabs · +{1} loose|Вкладок: {0} · +{1} без папки|Kart: {0} · +{1} bez folderu
+Create folders first: rules route tabs into folders.|Спершу створіть папки: правила розкладають вкладки по папках.|Najpierw utwórz foldery: reguły kierują karty do folderów.
+AI returned invalid rule suggestions. Nothing was added.|ШІ повернув недійсні пропозиції правил. Нічого не додано.|AI zwróciło nieprawidłowe propozycje reguł. Nic nie dodano.
+The library is too large for one AI request. Archive some folders and try again.|Бібліотека завелика для одного запиту до ШІ. Заархівуйте кілька папок і спробуйте ще раз.|Biblioteka jest za duża na jedno zapytanie AI. Zarchiwizuj kilka folderów i spróbuj ponownie.
 Clear all activity…|Очистити всю активність…|Wyczyść całą aktywność…
 Clear this day|Очистити цей день|Wyczyść ten dzień
 Client work|Робота для клієнта|Praca dla klienta
@@ -1073,18 +1134,32 @@ Duplicates|Дублікати|Duplikaty
 Archived copy|Архівна копія|Zarchiwizowana kopia
 Duplicate manager|Менеджер дублікатів|Menedżer duplikatów
 Find duplicates|Знайти дублікати|Znajdź duplikaty
-Only identical HTTP(S) addresses match, including query parameters and fragments. Open tabs and saved copies are reviewed separately. Nothing changes during scanning.|Збігаються лише повністю однакові HTTP(S)-адреси, включно з параметрами й фрагментами. Відкриті вкладки та збережені копії розглядаються окремо. Пошук нічого не змінює.|Pasują tylko identyczne adresy HTTP(S), wraz z parametrami i fragmentami. Otwarte karty i zapisane kopie są sprawdzane osobno. Skanowanie niczego nie zmienia.
+Finds open tabs and saved links with exactly the same address, including query parameters and fragments. Nothing changes until you confirm.|Знаходить відкриті вкладки й збережені посилання з повністю однаковою адресою, включно з параметрами й фрагментами. Нічого не змінюється, доки ви не підтвердите.|Znajduje otwarte karty i zapisane linki o dokładnie tym samym adresie, wraz z parametrami i fragmentami. Nic się nie zmienia, dopóki nie potwierdzisz.
+{0} copies · {1} stay|Копій: {0} · залишаться: {1}|Kopie: {0} · zostaną: {1}
+Remove copy {0}|Видалити копію {0}|Usuń kopię {0}
+Will be removed|Буде видалено|Zostanie usunięta
+Stays|Залишиться|Zostaje
+Open tab|Відкрита вкладка|Otwarta karta
+Saved link|Збережене посилання|Zapisany link
+Has items inside|Містить вкладені елементи|Zawiera elementy w środku
+At least one copy stays|Хоча б одна копія залишається|Co najmniej jedna kopia zostaje
+Keep only this one|Залишити лише цю|Zostaw tylko tę
+Removed copies are in Recently removed. Scan again before another cleanup.|Видалені копії — у нещодавно видалених. Перед наступним очищенням повторіть пошук.|Usunięte kopie są w ostatnio usuniętych. Przed kolejnym czyszczeniem przeskanuj ponownie.
+{0} duplicate groups · {1} copies to remove (maximum 100)|Груп дублікатів: {0} · до видалення: {1} (максимум 100)|Grupy duplikatów: {0} · do usunięcia: {1} (maksymalnie 100)
+The best copy of each address stays: pinned first, then one in a folder, then one in a workspace other than Inbox. The others are ticked for removal; click a copy to change that. Copies with notes, a custom name, icon or favorite are never ticked for you, and active, audible or essential tabs cannot be removed here.|Найкраща копія кожної адреси залишається: спершу закріплена, потім та, що в папці, потім та, що в просторі, а не у Вхідних. Решту позначено до видалення; клацніть копію, щоб це змінити. Копії з нотатками, власною назвою, піктограмою чи в обраному ніколи не позначаються автоматично, а активні, озвучувані чи важливі вкладки тут видалити не можна.|Najlepsza kopia każdego adresu zostaje: najpierw przypięta, potem ta w folderze, potem ta w obszarze innym niż Skrzynka. Pozostałe są zaznaczone do usunięcia; kliknij kopię, aby to zmienić. Kopie z notatkami, własną nazwą, ikoną lub w ulubionych nigdy nie są zaznaczane automatycznie, a aktywnych, odtwarzających dźwięk lub niezbędnych kart nie można tu usunąć.
+Best copy|Найкраща копія|Najlepsza kopia
+Tick plain extra copies|Позначити зайві копії|Zaznacz zbędne kopie
+Untick all|Зняти всі позначки|Odznacz wszystko
+Remove {0} copies…|Видалити копії ({0})…|Usuń kopie ({0})…
+Remove {0} copies?|Видалити копії ({0})?|Usunąć kopie ({0})?
+{0} open tabs close. Every removed copy goes to Recently removed with its notes and settings: up to 100 entries for 30 days. Forms and page history of closed tabs cannot be restored.|Відкриті вкладки закриються ({0}). Кожна видалена копія з нотатками й налаштуваннями потрапить у нещодавно видалені: до 100 записів на 30 днів. Форми й історію сторінки закритих вкладок відновити не можна.|Otwarte karty zostaną zamknięte ({0}). Każda usunięta kopia z notatkami i ustawieniami trafi do ostatnio usuniętych: do 100 wpisów przez 30 dni. Formularzy i historii stron zamkniętych kart nie da się przywrócić.
+Every removed copy goes to Recently removed with its notes and settings: up to 100 entries for 30 days.|Кожна видалена копія з нотатками й налаштуваннями потрапить у нещодавно видалені: до 100 записів на 30 днів.|Każda usunięta kopia z notatkami i ustawieniami trafi do ostatnio usuniętych: do 100 wpisów przez 30 dni.
 Duplicate scope|Область пошуку дублікатів|Zakres wyszukiwania duplikatów
 All workspaces|Усі простори|Wszystkie obszary
 Duplicate type|Тип дублікатів|Typ duplikatów
-Open duplicates|Відкриті дублікати|Otwarte duplikaty
-Saved duplicates|Збережені дублікати|Zapisane duplikaty
 Scan duplicates|Шукати дублікати|Skanuj duplikaty
 Duplicate address {0}|Повторна адреса {0}|Powtórzony adres {0}
 {0} copies|Копій: {0}|Kopie: {0}
-Clean up copy {0}|Очистити копію {0}|Usuń nadmiarową kopię {0}
-Keep copy {0}|Залишити копію {0}|Zachowaj kopię {0}
-Keep this copy|Залишити цю копію|Zachowaj tę kopię
 Active tab|Активна вкладка|Aktywna karta
 Pinned|Закріплена|Przypięta
 Playing audio|Відтворює звук|Odtwarza dźwięk
@@ -1095,19 +1170,9 @@ Next copies|Наступні копії|Następne kopie
 Previous groups|Попередні групи|Poprzednie grupy
 Next groups|Наступні групи|Następne grupy
 Closed: {0} · removed: {1} · changed/skipped: {2} · unfinished: {3}|Закрито: {0} · видалено: {1} · змінено/пропущено: {2} · не завершено: {3}|Zamknięto: {0} · usunięto: {1} · zmieniono/pominięto: {2} · niedokończone: {3}
-Closed tabs remain saved. Removed saved copies are in Recently removed. Scan again before another cleanup.|Закриті вкладки залишаються збереженими. Видалені копії — у нещодавно видалених. Перед наступним очищенням повторіть пошук.|Zamknięte karty pozostają zapisane. Usunięte kopie są w ostatnio usuniętych. Przed kolejnym czyszczeniem przeskanuj ponownie.
-{0} duplicate groups · {1} selected (maximum 100)|Груп дублікатів: {0} · вибрано: {1} (максимум 100)|Grupy duplikatów: {0} · wybrano: {1} (maksymalnie 100)
-Active, pinned, audible, essential and away-from-home tabs are protected. Safe selection also leaves copies with saved metadata untouched.|Активні, закріплені, озвучувані, важливі вкладки та вкладки поза домашньою адресою захищені. Безпечний вибір також залишає копії зі збереженими метаданими.|Aktywne, przypięte, odtwarzające dźwięk, niezbędne karty i karty poza adresem domowym są chronione. Bezpieczny wybór zachowuje też kopie z zapisanymi metadanymi.
-Select safe extras|Вибрати безпечні зайві копії|Wybierz bezpieczne nadmiarowe kopie
 Clear selection|Скасувати вибір|Wyczyść wybór
 No duplicate addresses in this scope.|У цій області однакових адрес немає.|Brak powtórzonych adresów w tym zakresie.
-Review selected copies|Переглянути вибрані копії|Sprawdź wybrane kopie
 Confirm duplicate cleanup|Підтвердження очищення дублікатів|Potwierdzenie czyszczenia duplikatów
-Save and close selected duplicates|Зберегти й закрити вибрані дублікати|Zapisz i zamknij wybrane duplikaty
-Remove selected saved copies|Видалити вибрані збережені копії|Usuń wybrane zapisane kopie
-Links and extension metadata are saved before closing. Forms, navigation history and page sessions cannot be restored from a saved link.|Адреси й метадані розширення зберігаються перед закриттям. Форми, історію переходів і стан сторінки неможливо відновити зі збереженого посилання.|Adresy i metadane rozszerzenia są zapisywane przed zamknięciem. Formularzy, historii nawigacji i sesji strony nie można przywrócić z zapisanego linku.
-Each selected saved copy and its metadata go to Recently removed: up to 100 entries for 30 days.|Кожна вибрана збережена копія з метаданими потрапить у нещодавно видалені: до 100 записів на 30 днів.|Każda wybrana zapisana kopia z metadanymi trafi do ostatnio usuniętych: do 100 wpisów przez 30 dni.
-Confirm save and close|Підтвердити збереження й закриття|Potwierdź zapis i zamknięcie
 Confirm removal|Підтвердити видалення|Potwierdź usunięcie
 Back to selection|Назад до вибору|Wróć do wyboru
 Cleanup could not finish. Scan again and review the remaining copies.|Очищення не завершено. Повторіть пошук і перевірте решту копій.|Nie udało się zakończyć czyszczenia. Przeskanuj ponownie i sprawdź pozostałe kopie.
@@ -2117,7 +2182,7 @@ Every click on a saved link opens a new tab, even when the page is already open.
 Chrome jumps to the tab that already has this address, in any window.|Chrome переходить на вкладку, де ця адреса вже відкрита, у будь-якому вікні.|Chrome przechodzi do karty, która ma już ten adres, w dowolnym oknie.
 For links, bookmarks, pages from other apps and addresses typed in a new tab.|Для посилань, закладок, сторінок з інших програм і адрес, введених у новій вкладці.|Dla linków, zakładek, stron z innych aplikacji i adresów wpisanych w nowej karcie.
 Every page opens as a new tab next to the one it came from.|Кожна сторінка відкривається новою вкладкою поруч із тією, з якої її відкрито.|Każda strona otwiera się jako nowa karta obok tej, z której pochodzi.
-An open copy is shown and the new tab closes; a saved link becomes the new tab, in its own folder. Pinned tabs, archived folders and tabs restored at startup are left alone.|Показується вже відкрита копія, а нова вкладка закривається; збережене посилання стає новою вкладкою у своїй папці. Закріплені вкладки, архівні папки та вкладки, відновлені під час запуску, не зачіпаються.|Pokazywana jest otwarta kopia, a nowa karta się zamyka; zapisany link staje się nową kartą we własnym folderze. Przypięte karty, zarchiwizowane foldery i karty przywrócone przy starcie zostają bez zmian.
+An open copy is shown and the new tab closes; a saved link becomes the new tab, in its own folder. Pinned tabs, archived folders and tabs restored at startup are left alone. A copy you make on purpose stays: Chrome's Duplicate, a middle click on Reload, or Duplicate in the panel.|Показується вже відкрита копія, а нова вкладка закривається; збережене посилання стає новою вкладкою у своїй папці. Закріплені вкладки, архівні папки та вкладки, відновлені під час запуску, не зачіпаються. Копія, зроблена навмисно, залишається: «Дублювати» в Chrome, клік середньою кнопкою миші на «Оновити» або «Дублювати» в панелі.|Pokazywana jest otwarta kopia, a nowa karta się zamyka; zapisany link staje się nową kartą we własnym folderze. Przypięte karty, zarchiwizowane foldery i karty przywrócone przy starcie zostają bez zmian. Kopia zrobiona celowo zostaje: „Duplikuj” w Chrome, kliknięcie środkowym przyciskiem na „Odśwież” albo „Duplikuj” w panelu.
 Closing and cleanup|Закриття й прибирання|Zamykanie i porządki
 Closing tabs, and tidying what you no longer use.|Закриття вкладок і прибирання того, чим ви більше не користуєтеся.|Zamykanie kart i porządkowanie tego, czego już nie używasz.
 Only Save & close is shown. Hold it for 1.5 seconds to close the tab without saving.|Показано лише «Зберегти й закрити». Утримуйте її 1,5 секунди, щоб закрити вкладку без збереження.|Widoczne jest tylko „Zapisz i zamknij”. Przytrzymaj 1,5 sekundy, aby zamknąć kartę bez zapisywania.
@@ -2158,6 +2223,11 @@ Hold for 1.5 s to close|Утримуйте 1,5 с, щоб закрити|Przytrz
 Shown|Показано|Pokazana
 No second tab|Без другої вкладки|Bez drugiej karty
 The new copy closes|Нова копія закривається|Nowa kopia się zamyka
+Close empty tabs|Закривати порожні вкладки|Zamykaj puste karty
+For about:blank pages and extra New Tab pages.|Для сторінок about:blank і зайвих нових вкладок.|Dla stron about:blank i nadmiarowych nowych kart.
+Empty tabs stay open until you close them.|Порожні вкладки лишаються відкритими, доки ви їх не закриєте.|Puste karty zostają otwarte, dopóki ich nie zamkniesz.
+about:blank tabs in the background close after a few seconds, and each window keeps only one New Tab page. The tab you are viewing, pinned tabs and pages still loading are left alone.|Вкладки about:blank у фоні закриваються за кілька секунд, а в кожному вікні лишається лише одна нова вкладка. Вкладка, яку ви переглядаєте, закріплені вкладки та сторінки, що ще завантажуються, не зачіпаються.|Karty about:blank w tle zamykają się po kilku sekundach, a w każdym oknie zostaje tylko jedna nowa karta. Karta, którą oglądasz, przypięte karty i strony, które wciąż się ładują, pozostają bez zmian.
+Empty tabs close|Порожні вкладки закриваються|Puste karty się zamykają
 Old project|Старий проєкт|Stary projekt
 Unused for {0} days|Не використовувалася {0} дн.|Nieużywany od {0} dni
 Both keep using memory|Обидві займають пам’ять|Obie zajmują pamięć

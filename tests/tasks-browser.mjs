@@ -4,23 +4,23 @@
 // new project and created.
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import { cp, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import ts from 'typescript';
+import { makeTempDir } from './temp-dir.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const shots = process.env.TASK_SHOTS;
 if (shots) await mkdir(shots, { recursive: true });
 // Chrome cannot show the Gemini access prompt here, so a copy of the build has it granted.
-const extension = await mkdtemp(path.join(tmpdir(), 'nested-tasks-ext-'));
+const extension = await makeTempDir('nested-tasks-ext-');
 await cp(path.join(root, '.output/chrome-mv3'), extension, { recursive: true });
 const manifest = JSON.parse(await readFile(path.join(extension, 'manifest.json'), 'utf8'));
 manifest.host_permissions = ['https://generativelanguage.googleapis.com/*'];
 // The reminder permission prompt cannot be answered here either.
 manifest.permissions.push('notifications');
 await writeFile(path.join(extension, 'manifest.json'), JSON.stringify(manifest));
-const profile = await mkdtemp(path.join(tmpdir(), 'nested-tasks-'));
+const profile = await makeTempDir('nested-tasks-');
 const context = await chromium.launchPersistentContext(profile, {
   channel: 'chromium',
   headless: true,

@@ -3,11 +3,11 @@
 // Gemini is replaced at the worker fetch boundary; no paid/live API key is used.
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import { mkdtemp, cp, readFile, writeFile, mkdir } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { cp, readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
+import { makeTempDir } from './temp-dir.mjs';
 const root = path.resolve(import.meta.dirname, '..');
-const tmp = await mkdtemp(path.join(tmpdir(), 'nested-ai-search-'));
+const tmp = await makeTempDir('nested-ai-search-');
 const extension = path.join(tmp, 'extension');
 await cp(path.join(root, '.output/chrome-mv3'), extension, { recursive: true });
 const manifest = JSON.parse(await readFile(path.join(extension, 'manifest.json'), 'utf8'));
@@ -248,7 +248,7 @@ try {
     'Duplicate cleanup is on by default',
   );
   await page.getByRole('button', { name: 'Apply selected groups', exact: true }).click();
-  await page.getByText(/Moved 3 tabs.*Removed 1 duplicates/).waitFor();
+  await page.getByText(/Moved 2 tabs.*Removed 1 duplicates/).waitFor();
   s = await command({ type: 'read' });
   assert.equal(s.lastAIReport.duplicates, 1);
   assert.equal(
@@ -274,6 +274,8 @@ try {
   assert.equal(s.nodes.find((n) => n.id === node.a).home.url, 'https://design.test/home');
   assert.equal(s.bindings.find((b) => b.nodeId === node.p).pinned, true);
   assert.equal(s.bindings.find((b) => b.nodeId === node.p).groupId, -1);
+  // Pinned tabs are never sent for grouping, so the pin stays where it was.
+  assert.equal(s.nodes.find((n) => n.id === node.p).parentId, 'inbox');
   assert.equal(s.mappings.length, 2);
   console.log(
     'PASS AI settings, model discovery, review, stale-tab skip, duplicate cleanup, existing/new native groups, preserved homes/pins and opt-in rules',

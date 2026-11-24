@@ -1,16 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
-import {
-  duplicatePreview,
-  type DuplicateGroup,
-  type DuplicateItem,
-  type DuplicateMode,
-} from '../core/duplicates';
+import { duplicatePreview, type DuplicateGroup, type DuplicateItem } from '../core/duplicates';
 import { uid, type State } from '../core/model';
 import type { Command } from '../core/engine';
 import { featureRequest } from '../shared/features';
 import { t, errorText } from '../lib/i18n';
+import { cn } from '../lib/utils';
 import { Button } from './ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+
+const MAX = 100;
 
 const protectionLabel = (item: DuplicateItem) =>
   item.protected === 'active'
@@ -25,95 +23,117 @@ const protectionLabel = (item: DuplicateItem) =>
             ? t('Essential')
             : item.protected === 'keepOpen'
               ? t('Kept open')
-              : '';
+              : item.protected === 'nested'
+                ? t('Has items inside')
+                : '';
 
 function Group({
   group,
-  keeper,
   selected,
   busy,
-  onKeep,
-  onSelect,
+  onToggle,
+  onKeepOnly,
 }: {
   group: DuplicateGroup;
-  keeper: string;
   selected: Set<string>;
   busy: boolean;
-  onKeep: (id: string) => void;
-  onSelect: (id: string) => void;
+  onToggle: (id: string) => void;
+  onKeepOnly: (id: string) => void;
 }) {
   const [page, setPage] = useState(0);
   const count = Math.ceil(group.members.length / 20);
+  const staying = group.members.filter((m) => !selected.has(m.node.id)).length;
   return (
     <section
       aria-label={t('Duplicate address {0}', [group.url])}
       className="min-w-0 space-y-2 rounded border p-2"
     >
       <p className="break-all text-[11px] text-muted-foreground">{group.url}</p>
-      <p className="text-[11px]">{t('{0} copies', [group.members.length])}</p>
-      {group.members.slice(page * 20, (page + 1) * 20).map((item) => (
-        <div
-          key={item.node.id}
-          className="min-w-0 space-y-1 border-t pt-2"
-          data-duplicate-id={item.node.id}
-        >
-          <label className="flex min-w-0 items-start gap-2">
-            <input
-              type="checkbox"
-              className="mt-0.5 shrink-0"
-              aria-label={t('Clean up copy {0}', [item.node.title])}
-              disabled={
-                busy ||
-                !!item.protected ||
-                keeper === item.node.id ||
-                (!selected.has(item.node.id) && selected.size >= 100)
-              }
-              checked={selected.has(item.node.id)}
-              onChange={() => onSelect(item.node.id)}
-            />
-            <span className="min-w-0 break-words text-[11px]" title={item.node.title}>
-              {item.node.title}
-            </span>
-          </label>
-          <p className="break-words text-[11px] text-muted-foreground">
-            {item.path}
-            {item.binding ? ` · ${t('Window')} ${item.binding.windowId}` : ''}
-          </p>
-          <div className="flex flex-wrap items-center gap-2 text-[10px]">
-            <label className="flex items-center gap-1">
+      <p className="text-[11px]">{t('{0} copies · {1} stay', [group.members.length, staying])}</p>
+      {group.members.slice(page * 20, (page + 1) * 20).map((item) => {
+        const removing = selected.has(item.node.id);
+        const last = !removing && staying <= 1;
+        const blocked = busy || !!item.protected || last || (!removing && selected.size >= MAX);
+        return (
+          <div
+            key={item.node.id}
+            // The whole copy is one click target; its buttons and notes keep their own clicks.
+            onClick={(e) => {
+              if (blocked || (e.target as HTMLElement).closest('button, input, summary, details'))
+                return;
+              onToggle(item.node.id);
+            }}
+            className={cn(
+              '-mx-1 min-w-0 space-y-1 rounded border-t px-1 pt-2 pb-1',
+              blocked ? 'cursor-default' : 'cursor-pointer hover:bg-accent/60',
+              removing && 'bg-destructive/5',
+            )}
+            data-duplicate-id={item.node.id}
+          >
+            <div className="flex min-w-0 items-start gap-2">
               <input
-                type="radio"
-                name={`keep-${group.id}`}
-                aria-label={t('Keep copy {0}', [item.node.title])}
-                checked={keeper === item.node.id}
-                disabled={busy}
-                onChange={() => onKeep(item.node.id)}
+                type="checkbox"
+                className="mt-0.5 shrink-0"
+                aria-label={t('Remove copy {0}', [item.node.title])}
+                disabled={blocked}
+                checked={removing}
+                onChange={() => onToggle(item.node.id)}
               />
-              {t('Keep this copy')}
-            </label>
-            {item.protected && <span className="text-primary">{protectionLabel(item)}</span>}
-            {item.node.home && <span>{t('Saved address')}</span>}
-            {item.node.favorite && <span>{t('Favorite')}</span>}
-            {item.archived && <span>{t('Archived copy')}</span>}
+              <span
+                className={cn(
+                  'min-w-0 break-words text-[11px]',
+                  removing && 'text-muted-foreground line-through',
+                )}
+                title={item.node.title}
+              >
+                {item.node.title}
+              </span>
+            </div>
+            <p className="break-words text-[11px] text-muted-foreground">{item.path}</p>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px]">
+              <span className={removing ? 'text-destructive' : 'font-medium text-primary'}>
+                {removing ? t('Will be removed') : t('Stays')}
+              </span>
+              {item.node.id === group.keeperId && !removing && (
+                <span className="text-primary">{t('Best copy')}</span>
+              )}
+              <span>{item.binding ? t('Open tab') : t('Saved link')}</span>
+              {item.protected && <span className="text-primary">{protectionLabel(item)}</span>}
+              {item.extraPin && <span>{t('Pinned')}</span>}
+              {last && !item.protected && <span>{t('At least one copy stays')}</span>}
+              {item.node.favorite && <span>{t('Favorite')}</span>}
+              {item.archived && <span>{t('Archived copy')}</span>}
+              {group.members.some((m) => m.node.id !== item.node.id && !m.protected) && (
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  className="h-5 px-1 text-[10px]"
+                  disabled={busy}
+                  onClick={() => onKeepOnly(item.node.id)}
+                >
+                  {t('Keep only this one')}
+                </Button>
+              )}
+            </div>
+            {(item.node.notes || item.node.icon || item.node.customTitle) && (
+              <details className="text-[10px] text-muted-foreground">
+                <summary className="cursor-pointer">{t('Saved metadata')}</summary>
+                {item.node.customTitle && (
+                  <p className="break-words">
+                    {t('Custom name')}: {item.node.customTitle}
+                  </p>
+                )}
+                {item.node.icon && <p>{t('Custom icon')}</p>}
+                {item.node.notes && (
+                  <p className="max-h-24 overflow-y-auto whitespace-pre-wrap break-words">
+                    {item.node.notes}
+                  </p>
+                )}
+              </details>
+            )}
           </div>
-          {(item.node.notes || item.node.icon || item.node.customTitle) && (
-            <details className="text-[10px] text-muted-foreground">
-              <summary className="cursor-pointer">{t('Saved metadata')}</summary>
-              {item.node.customTitle && (
-                <p className="break-words">
-                  {t('Custom name')}: {item.node.customTitle}
-                </p>
-              )}
-              {item.node.icon && <p>{t('Custom icon')}</p>}
-              {item.node.notes && (
-                <p className="max-h-24 overflow-y-auto whitespace-pre-wrap break-words">
-                  {item.node.notes}
-                </p>
-              )}
-            </details>
-          )}
-        </div>
-      ))}
+        );
+      })}
       {count > 1 && (
         <div className="flex items-center justify-between gap-1 text-[10px]">
           <Button
@@ -141,21 +161,21 @@ function Group({
   );
 }
 
-type Preview = ReturnType<typeof duplicatePreview> & { mode: DuplicateMode; workspaceId?: string };
+/** Copies the scan suggests removing: every unprotected copy without user data but the first. */
+const suggestion = (groups: DuplicateGroup[]) =>
+  new Set(groups.flatMap((g) => g.suggested).slice(0, MAX));
+
+type Preview = ReturnType<typeof duplicatePreview> & { workspaceId?: string };
 export function DuplicateManager({
   state,
-  activeWorkspace,
   run,
 }: {
   state: State;
-  activeWorkspace: string;
   run: (c: Command) => Promise<boolean>;
 }) {
-  const [scope, setScope] = useState(activeWorkspace),
-    [mode, setMode] = useState<DuplicateMode>('open');
+  const [scope, setScope] = useState('__all__');
   const [preview, setPreview] = useState<Preview>();
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [keepers, setKeepers] = useState<Record<string, string>>({});
   const [page, setPage] = useState(0),
     [busy, setBusy] = useState(false),
     [confirm, setConfirm] = useState(false);
@@ -167,22 +187,20 @@ export function DuplicateManager({
     setConfirm(false);
     setError('');
     setPage(0);
-  }, [scope, mode]);
+  }, [scope]);
   const revision = state.revision ?? 0;
   // Only a new engine revision can change the duplicate set; skip the scan on unrelated renders.
   const stale = useMemo(() => {
     if (!preview || revision < preview.revision) return false;
     try {
-      return (
-        duplicatePreview(state, preview.mode, preview.workspaceId).fingerprint !==
-        preview.fingerprint
-      );
+      return duplicatePreview(state, preview.workspaceId).fingerprint !== preview.fingerprint;
     } catch {
       return true;
     }
   }, [revision, preview]);
   const selectedItems =
     preview?.groups.flatMap((g) => g.members.filter((m) => selected.has(m.node.id))) ?? [];
+  const closing = selectedItems.filter((m) => m.binding).length;
   const report = state.lastDuplicateReport?.id === resultId ? state.lastDuplicateReport : undefined;
   const scan = async () => {
     setBusy(true);
@@ -191,10 +209,9 @@ export function DuplicateManager({
     try {
       const fresh = await featureRequest<State>({ type: 'reconcile' });
       const workspaceId = scope === '__all__' ? undefined : scope;
-      const result = duplicatePreview(fresh, mode, workspaceId);
-      setPreview({ ...result, mode, workspaceId });
-      setKeepers(Object.fromEntries(result.groups.map((g) => [g.id, g.keeperId])));
-      setSelected(new Set());
+      const result = duplicatePreview(fresh, workspaceId);
+      setPreview({ ...result, workspaceId });
+      setSelected(suggestion(result.groups));
       setPage(0);
       setResultId('');
     } catch (e) {
@@ -208,7 +225,7 @@ export function DuplicateManager({
       <h3 className="font-medium">{t('Find duplicates')}</h3>
       <p className="text-[11px] text-muted-foreground">
         {t(
-          'Only identical HTTP(S) addresses match, including query parameters and fragments. Open tabs and saved copies are reviewed separately. Nothing changes during scanning.',
+          'Finds open tabs and saved links with exactly the same address, including query parameters and fragments. Nothing changes until you confirm.',
         )}
       </p>
       <div className="space-y-1">
@@ -233,26 +250,6 @@ export function DuplicateManager({
           </SelectContent>
         </Select>
       </div>
-      <div role="group" aria-label={t('Duplicate type')} className="flex flex-wrap gap-1">
-        <Button
-          size="xs"
-          disabled={busy}
-          aria-pressed={mode === 'open'}
-          variant={mode === 'open' ? 'secondary' : 'outline'}
-          onClick={() => setMode('open')}
-        >
-          {t('Open duplicates')}
-        </Button>
-        <Button
-          size="xs"
-          disabled={busy}
-          aria-pressed={mode === 'saved'}
-          variant={mode === 'saved' ? 'secondary' : 'outline'}
-          onClick={() => setMode('saved')}
-        >
-          {t('Saved duplicates')}
-        </Button>
-      </div>
       <Button size="xs" disabled={busy} onClick={() => void scan()}>
         {busy ? t('Working…') : t('Scan duplicates')}
       </Button>
@@ -271,17 +268,13 @@ export function DuplicateManager({
               report.failed,
             ])}
           </p>
-          <p>
-            {t(
-              'Closed tabs remain saved. Removed saved copies are in Recently removed. Scan again before another cleanup.',
-            )}
-          </p>
+          <p>{t('Removed copies are in Recently removed. Scan again before another cleanup.')}</p>
         </div>
       )}
       {preview && (
         <>
           <p role="status" className="text-[11px]">
-            {t('{0} duplicate groups · {1} selected (maximum 100)', [
+            {t('{0} duplicate groups · {1} copies to remove (maximum 100)', [
               preview.groups.length,
               selected.size,
             ])}
@@ -291,47 +284,33 @@ export function DuplicateManager({
               {t('Duplicates changed since this review. Scan again before applying.')}
             </p>
           )}
-          {mode === 'open' && (
+          {!!preview.groups.length && (
             <p className="text-[11px] text-muted-foreground">
               {t(
-                'Active, pinned, audible, essential and away-from-home tabs are protected. Safe selection also leaves copies with saved metadata untouched.',
+                'The best copy of each address stays: pinned first, then one in a folder, then one in a workspace other than Inbox. The others are ticked for removal; click a copy to change that. Copies with notes, a custom name, icon or favorite are never ticked for you, and active, audible or essential tabs cannot be removed here.',
               )}
             </p>
           )}
-          <div className="flex flex-wrap gap-1">
-            {mode === 'open' && (
+          {!!preview.groups.length && (
+            <div className="flex flex-wrap gap-1">
               <Button
                 size="xs"
                 variant="outline"
                 disabled={busy || stale || confirm}
-                onClick={() =>
-                  setSelected(
-                    new Set(
-                      preview.groups
-                        .flatMap((g) =>
-                          g.members
-                            .filter(
-                              (m) => m.node.id !== keepers[g.id] && !m.protected && !m.metadata,
-                            )
-                            .map((m) => m.node.id),
-                        )
-                        .slice(0, 100),
-                    ),
-                  )
-                }
+                onClick={() => setSelected(suggestion(preview.groups))}
               >
-                {t('Select safe extras')}
+                {t('Tick plain extra copies')}
               </Button>
-            )}
-            <Button
-              size="xs"
-              variant="ghost"
-              disabled={busy || confirm}
-              onClick={() => setSelected(new Set())}
-            >
-              {t('Clear selection')}
-            </Button>
-          </div>
+              <Button
+                size="xs"
+                variant="ghost"
+                disabled={busy || confirm}
+                onClick={() => setSelected(new Set())}
+              >
+                {t('Untick all')}
+              </Button>
+            </div>
+          )}
           {!preview.groups.length && <p>{t('No duplicate addresses in this scope.')}</p>}
           {!confirm &&
             preview.groups.slice(page * 10, (page + 1) * 10).map((group) => (
@@ -339,24 +318,24 @@ export function DuplicateManager({
                 key={`${preview.fingerprint}:${group.id}`}
                 group={group}
                 selected={selected}
-                keeper={keepers[group.id]!}
                 busy={busy || stale}
-                onSelect={(id) =>
+                onToggle={(id) =>
                   setSelected((old) => {
                     const next = new Set(old);
                     if (next.has(id)) next.delete(id);
-                    else if (next.size < 100) next.add(id);
+                    else if (next.size < MAX) next.add(id);
                     return next;
                   })
                 }
-                onKeep={(id) => {
-                  setKeepers((old) => ({ ...old, [group.id]: id }));
+                onKeepOnly={(id) =>
                   setSelected((old) => {
                     const next = new Set(old);
                     next.delete(id);
+                    for (const m of group.members)
+                      if (m.node.id !== id && !m.protected && next.size < MAX) next.add(m.node.id);
                     return next;
-                  });
-                }}
+                  })
+                }
               />
             ))}
           {!confirm && preview.groups.length > 10 && (
@@ -382,13 +361,13 @@ export function DuplicateManager({
               </Button>
             </div>
           )}
-          {!confirm && (
+          {!confirm && !!preview.groups.length && (
             <Button
               size="xs"
               disabled={busy || stale || !selected.size}
               onClick={() => setConfirm(true)}
             >
-              {t('Review selected copies')}
+              {t('Remove {0} copies…', [selected.size])}
             </Button>
           )}
           {confirm && (
@@ -396,28 +375,24 @@ export function DuplicateManager({
               aria-label={t('Confirm duplicate cleanup')}
               className="space-y-2 rounded border p-2"
             >
-              <h4 className="font-medium">
-                {mode === 'open'
-                  ? t('Save and close selected duplicates')
-                  : t('Remove selected saved copies')}
-              </h4>
+              <h4 className="font-medium">{t('Remove {0} copies?', [selected.size])}</h4>
               <p className="text-[11px]">
-                {mode === 'open'
+                {closing
                   ? t(
-                      'Links and extension metadata are saved before closing. Forms, navigation history and page sessions cannot be restored from a saved link.',
+                      '{0} open tabs close. Every removed copy goes to Recently removed with its notes and settings: up to 100 entries for 30 days. Forms and page history of closed tabs cannot be restored.',
+                      [closing],
                     )
                   : t(
-                      'Each selected saved copy and its metadata go to Recently removed: up to 100 entries for 30 days.',
+                      'Every removed copy goes to Recently removed with its notes and settings: up to 100 entries for 30 days.',
                     )}
               </p>
               <div className="max-h-48 space-y-2 overflow-y-auto text-[10px]">
                 {selectedItems.map((item) => (
                   <div key={item.node.id} className="break-words">
-                    <p className="font-medium">{item.node.title}</p>
-                    <p>{item.path}</p>
-                    <p className="break-all">
-                      {mode === 'open' ? item.node.url : (item.node.home?.url ?? item.node.url)}
+                    <p className="font-medium">
+                      {item.node.title} · {item.binding ? t('Open tab') : t('Saved link')}
                     </p>
+                    <p>{item.path}</p>
                   </div>
                 ))}
               </div>
@@ -434,7 +409,6 @@ export function DuplicateManager({
                       if (
                         await run({
                           type: 'deduplicate',
-                          mode: preview.mode,
                           workspaceId: preview.workspaceId,
                           ids: [...selected],
                           expected: preview.fingerprint,
@@ -446,7 +420,9 @@ export function DuplicateManager({
                         setConfirm(false);
                       } else
                         setError(
-                          'Cleanup could not finish. Scan again and review the remaining copies.',
+                          t(
+                            'Cleanup could not finish. Scan again and review the remaining copies.',
+                          ),
                         );
                     } catch (e) {
                       setError(String(e));
@@ -455,7 +431,7 @@ export function DuplicateManager({
                     }
                   }}
                 >
-                  {mode === 'open' ? t('Confirm save and close') : t('Confirm removal')}
+                  {t('Confirm removal')}
                 </Button>
                 <Button
                   size="xs"
