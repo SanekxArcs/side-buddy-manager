@@ -1,5 +1,9 @@
 # Changelog
 
+- The Tasks list on the main panel names the project of each task (with its colour dot), so you can tell which project a task belongs to without opening the Tasks view. Tasks filed in the open workspace itself show no name.
+
+- The Tasks list on the main panel has a microphone and a + button: dictate a task or add one with the full editor without leaving the tabs. The heading with these buttons stays even when there is nothing to do.
+
 - Tabs in a folder keep the order you gave them. Before, a tab that went to sleep and woke up, or a tab closing anywhere else in the window, could shuffle open tabs into Chrome's tab strip order (a woken tab often jumped to the end of its folder). Now only a tab you drag yourself in Chrome's tab strip moves in the tree, and only that tab.
 
 - The Side Buddy button that opens Settings now has a small gear in its corner, so it is clear that it opens Settings.

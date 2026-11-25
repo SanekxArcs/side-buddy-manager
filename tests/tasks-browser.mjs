@@ -297,6 +297,14 @@ try {
   const strip = page.locator('[data-task-strip]');
   await strip.waitFor();
   assert.match(await strip.innerText(), /Pay the invoice/);
+  // Each task names its project, and the heading adds one by hand or by voice.
+  const reportRow = strip.locator('[data-strip-task]', { hasText: 'Send the report' });
+  assert.match(await reportRow.locator('[data-strip-project]').innerText(), /Accounting/);
+  await strip.getByRole('button', { name: 'Dictate a task', exact: true }).waitFor();
+  await strip.getByRole('button', { name: 'New task', exact: true }).click();
+  await page.getByRole('dialog').waitFor();
+  await page.keyboard.press('Escape');
+  await page.getByRole('dialog').waitFor({ state: 'detached' });
   await page.locator('[data-task-badge]').first().waitFor();
   // Four views share the bottom bar, so Auto group is an icon.
   const auto = await page.getByRole('button', { name: 'Auto group', exact: true }).boundingBox();

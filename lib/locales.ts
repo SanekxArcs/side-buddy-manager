@@ -1528,6 +1528,7 @@ Before pinned tabs|Перед закріпленими|Przed przypiętymi
 After pinned tabs|Після закріплених|Po przypiętych
 Add task|Додати завдання|Dodaj zadanie
 Tasks|Завдання|Zadania
+Open Tasks|Відкрити завдання|Otwórz zadania
 {0} to do today|На сьогодні: {0}|Na dziś: {0}
 Every day|Щодня|Codziennie
 Every week|Щотижня|Co tydzień
