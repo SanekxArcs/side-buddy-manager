@@ -12,7 +12,7 @@ import {
   habitPending,
   type Task,
 } from '../../core/tasks';
-import { taskRequest, useNow, useTaskStore } from '../../lib/use-tasks';
+import { taskRequest, useNow, useTaskListRows, useTaskStore } from '../../lib/use-tasks';
 import { useTaskIcons } from '../../lib/task-icons';
 import { IconButton } from '../CompactControls';
 import { dueClass, TaskCheck } from './TasksView';
@@ -108,6 +108,7 @@ export function TaskStrip({
   }, [state.nodes, workspaceId]);
   const nodes = useMemo(() => new Map(state.nodes.map((n) => [n.id, n])), [state.nodes]);
   const icons = useTaskIcons(store.tasks);
+  const rows = useTaskListRows();
   const [draft, setDraft] = useState<TaskDraft>();
   const [voice, setVoice] = useState(false);
   const [expanded, setExpanded] = useState(() => localStorage.getItem(EXPANDED) === '1');
@@ -147,7 +148,12 @@ export function TaskStrip({
           </IconButton>
         </div>
         {(open.length > 0 || habits.length > 0) && (
-          <ul className="max-h-[40vh] scroll-py-1 overflow-y-auto">
+          // Every row is 1.5rem tall, so the list shows exactly the chosen number before it scrolls.
+          <ul
+            data-strip-list
+            className="scroll-py-1 overflow-y-auto overscroll-contain"
+            style={{ maxHeight: `${rows * 1.5}rem` }}
+          >
             {tasks.map((task) => {
               const due = dueState(task, now);
               // The open workspace itself says nothing, so only a project inside it is named.

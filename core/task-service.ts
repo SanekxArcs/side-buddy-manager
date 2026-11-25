@@ -16,6 +16,15 @@ import { languageReady } from '../lib/worker-language';
 export const TASKS_ENABLED = 'tasksEnabled';
 /** Where today's tasks are listed in the tabs view: 'off', 'before' or 'after' the pinned tabs. */
 export const TASKS_PLACE = 'tasksInTree';
+/** How many rows today's tasks show before the list scrolls inside. */
+export const TASKS_ROWS = 'tasksInTreeRows';
+export const TASK_ROW_CHOICES = [3, 4, 5, 6, 7, 8, 10, 12, 15, 20] as const;
+export const DEFAULT_TASK_ROWS = 8;
+/** A stored row count, or the default when missing or out of range. */
+export const readTaskRows = (raw: unknown): number =>
+  typeof raw === 'number' && Number.isInteger(raw) && raw >= 3 && raw <= 20
+    ? raw
+    : DEFAULT_TASK_ROWS;
 /** The language dictation listens for: 'auto' follows the interface, or 'en', 'uk', 'pl'. */
 export const VOICE_LANGUAGE = 'taskVoiceLanguage';
 /** Session storage: a task picked in search, for the side panel to open in its editor. */

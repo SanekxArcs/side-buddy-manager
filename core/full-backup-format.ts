@@ -154,6 +154,8 @@ const tasksBackupSchema = z
     place: z.enum(['off', 'before', 'after']),
     /** Absent in files written before dictation had its own language. */
     voiceLanguage: z.enum(['auto', 'en', 'uk', 'pl']).optional(),
+    /** Rows the list in the tabs view shows before it scrolls; absent in older files. */
+    rows: z.number().int().min(3).max(20).optional(),
     store: taskStoreSchema,
     /** How habits are shown, their categories and parts of the day; absent in older files. */
     habitView: habitViewSchema.optional(),

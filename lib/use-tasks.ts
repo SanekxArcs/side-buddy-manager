@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react';
 import { emptyTaskStore, parseTaskStore, TASKS_KEY, type TaskCommand, type TaskStore } from '../core/tasks';
-import { TASKS_ENABLED, TASKS_PLACE as PLACE, VOICE_LANGUAGE } from '../core/task-service';
+import {
+  DEFAULT_TASK_ROWS,
+  readTaskRows,
+  TASKS_ENABLED,
+  TASKS_PLACE as PLACE,
+  TASKS_ROWS,
+  VOICE_LANGUAGE,
+} from '../core/task-service';
 import type { Language } from './i18n-core';
 import {
   defaultHabitView,
@@ -49,6 +56,9 @@ export const setTasksEnabled = (on: boolean) => chrome.storage.local.set({ [TASK
 export const useTaskListPlace = () => useStored(PLACE, readPlace, 'off');
 export const setTaskListPlace = (place: TaskListPlace) =>
   chrome.storage.local.set({ [PLACE]: place });
+/** How many rows today's tasks show before the list scrolls inside. */
+export const useTaskListRows = () => useStored(TASKS_ROWS, readTaskRows, DEFAULT_TASK_ROWS);
+export const setTaskListRows = (rows: number) => chrome.storage.local.set({ [TASKS_ROWS]: rows });
 /** The language dictation listens for; 'auto' follows the language of the interface. */
 export type VoiceLanguage = 'auto' | Language;
 export const LANGUAGE_NAMES: Record<Language, string> = {

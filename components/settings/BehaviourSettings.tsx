@@ -20,15 +20,18 @@ import { VOLUME_MODES, type VolumeMode } from '../../lib/volume-scale';
 import {
   LANGUAGE_NAMES,
   setTaskListPlace,
+  setTaskListRows,
   setTasksEnabled,
   setVoiceLanguage,
   useTaskListPlace,
+  useTaskListRows,
   useTasksEnabled,
   useVoiceLanguage,
   type TaskListPlace,
   type VoiceLanguage,
 } from '../../lib/use-tasks';
 import { ARCHIVE_AFTER_DAYS } from '../../core/folder-archive';
+import { TASK_ROW_CHOICES } from '../../core/task-service';
 import type { State } from '../../core/model';
 import type { Command } from '../../core/engine';
 import { SettingOption, SettingsSection } from './SettingOption';
@@ -110,6 +113,7 @@ export function BehaviourSettings({
   const volumeMode = useVolumeMode();
   const tasksEnabled = useTasksEnabled();
   const taskPlace = useTaskListPlace();
+  const taskRows = useTaskListRows();
   const voiceLanguage = useVoiceLanguage();
   const changeMediaControls = async (value: boolean) => {
     try {
@@ -505,6 +509,40 @@ export function BehaviourSettings({
                   <SelectItem value="off">{t('Off')}</SelectItem>
                   <SelectItem value="before">{t('Before pinned tabs')}</SelectItem>
                   <SelectItem value="after">{t('After pinned tabs')}</SelectItem>
+                </SelectContent>
+              </Select>
+            }
+          />
+        )}
+        {tasksEnabled && taskPlace !== 'off' && (
+          <SettingOption
+            id="settings-tasks-rows"
+            label={t('Rows before scrolling')}
+            summary={t(
+              'How many tasks and habits the list in the tabs view shows at once. When there are more, the list scrolls inside.',
+            )}
+            control={
+              <Select
+                value={String(taskRows)}
+                onValueChange={(value) =>
+                  void setTaskListRows(Number(value)).catch(() =>
+                    setError('Could not change Tasks. Please try again.'),
+                  )
+                }
+              >
+                <SelectTrigger
+                  id="settings-tasks-rows"
+                  aria-label={t('Rows before scrolling')}
+                  className="compact-select w-36"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {TASK_ROW_CHOICES.map((rows) => (
+                    <SelectItem key={rows} value={String(rows)}>
+                      {rows}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             }

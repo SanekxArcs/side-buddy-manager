@@ -7,7 +7,15 @@ import { AI_ORIGIN } from './ai';
 import { BUILD_VERSION } from '../shared/protocol';
 import { parseTaskStore, TASKS_KEY } from './tasks';
 import { HABIT_VIEW_KEY, parseHabitView } from './habit-view';
-import { ICON_KEY, ICON_REF, TASKS_ENABLED, TASKS_PLACE, VOICE_LANGUAGE } from './task-service';
+import {
+  ICON_KEY,
+  ICON_REF,
+  readTaskRows,
+  TASKS_ENABLED,
+  TASKS_PLACE,
+  TASKS_ROWS,
+  VOICE_LANGUAGE,
+} from './task-service';
 import { uid, INBOX, PREFERENCE_KEYS, type State, reopenable } from './model';
 import {
   fullBackupCounts,
@@ -22,7 +30,14 @@ import {
 } from './full-backup-format';
 
 const OWNED_SETTINGS = ['nestedAI', 'nestedAIModels', 'nestedPendingPreferences'];
-const TASK_SETTINGS = [TASKS_KEY, TASKS_ENABLED, TASKS_PLACE, VOICE_LANGUAGE, HABIT_VIEW_KEY];
+const TASK_SETTINGS = [
+  TASKS_KEY,
+  TASKS_ENABLED,
+  TASKS_PLACE,
+  TASKS_ROWS,
+  VOICE_LANGUAGE,
+  HABIT_VIEW_KEY,
+];
 const voices = ['auto', 'en', 'uk', 'pl'] as const;
 const places = ['off', 'before', 'after'] as const;
 const jobId = z.string().uuid();
@@ -194,6 +209,7 @@ export class FullBackupService {
               tasks: {
                 enabled: stored[TASKS_ENABLED] === true,
                 place,
+                rows: readTaskRows(stored[TASKS_ROWS]),
                 voiceLanguage: voices.find((v) => v === stored[VOICE_LANGUAGE]) ?? 'auto',
                 store,
                 ...(stored[HABIT_VIEW_KEY] !== undefined
@@ -332,6 +348,9 @@ export class FullBackupService {
               nextSettings[TASKS_KEY] = data.tasks.store;
               nextSettings[TASKS_ENABLED] = data.tasks.enabled;
               nextSettings[TASKS_PLACE] = data.tasks.place;
+              if (data.tasks.rows) nextSettings[TASKS_ROWS] = data.tasks.rows;
+              else if (oldSettings[TASKS_ROWS] !== undefined)
+                nextSettings[TASKS_ROWS] = oldSettings[TASKS_ROWS];
               if (data.tasks.voiceLanguage)
                 nextSettings[VOICE_LANGUAGE] = data.tasks.voiceLanguage;
               if (data.tasks.habitView) nextSettings[HABIT_VIEW_KEY] = data.tasks.habitView;

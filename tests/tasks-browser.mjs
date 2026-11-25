@@ -320,6 +320,21 @@ try {
   assert.ok((await upcoming.locator('[data-due]').innerText()).trim().length > 0);
   await shot(page, 'tabs-strip-dates');
 
+  // With a row limit the list shows that many rows and scrolls inside for the rest.
+  const list = strip.locator('[data-strip-list]');
+  const rowCount = await list.locator(':scope > li').count();
+  assert.ok(rowCount > 3, `the fixture lists more than 3 rows (${rowCount})`);
+  await worker.evaluate(() => chrome.storage.local.set({ tasksInTreeRows: 3 }));
+  await page.waitForFunction(
+    () => document.querySelector('[data-strip-list]')?.style.maxHeight === '4.5rem',
+  );
+  const box = await list.evaluate((el) => ({ client: el.clientHeight, scroll: el.scrollHeight }));
+  const rowHeight = await list.locator(':scope > li').first().evaluate((el) => el.offsetHeight);
+  assert.equal(box.client, rowHeight * 3, 'exactly three rows are visible');
+  assert.ok(box.scroll > box.client, 'the rest scrolls inside the list');
+  await shot(page, 'tabs-strip-rows');
+  await worker.evaluate(() => chrome.storage.local.remove('tasksInTreeRows'));
+
   // The search opened by the shortcut: tasks and habits have their own lists there.
   const palette = await context.newPage();
   await palette.setViewportSize({ width: 560, height: 450 });

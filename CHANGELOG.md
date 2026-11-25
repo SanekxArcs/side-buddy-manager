@@ -1,5 +1,7 @@
 # Changelog
 
+- Settings → Behaviour → Tasks and habits → Rows before scrolling sets how many tasks and habits the list on the main panel shows at once (3 to 20, 8 by default). When there are more, the list scrolls inside instead of pushing the tabs down. The choice travels with full backups.
+
 - Habits can be imported from HabitPixel: Habits → view options → Import from HabitPixel (or the button under New habit when there are no habits yet) reads a HabitPixel export file. Each habit keeps its name, description, colour, icon, category, daily goal, schedule (every day, chosen weekdays or times a week) and reminder time, and every marked day comes along as history. Deleted habits are skipped. Importing the same file again adds only the days that are new, so marks made in Side Buddy are never overwritten.
 
 - The Tasks list on the main panel names the project of each task (with its colour dot), so you can tell which project a task belongs to without opening the Tasks view. Tasks filed in the open workspace itself show no name.
