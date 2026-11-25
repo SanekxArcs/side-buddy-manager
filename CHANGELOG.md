@@ -1,5 +1,7 @@
 # Changelog
 
+- Habits can be imported from HabitPixel: Habits → view options → Import from HabitPixel (or the button under New habit when there are no habits yet) reads a HabitPixel export file. Each habit keeps its name, description, colour, icon, category, daily goal, schedule (every day, chosen weekdays or times a week) and reminder time, and every marked day comes along as history. Deleted habits are skipped. Importing the same file again adds only the days that are new, so marks made in Side Buddy are never overwritten.
+
 - The Tasks list on the main panel names the project of each task (with its colour dot), so you can tell which project a task belongs to without opening the Tasks view. Tasks filed in the open workspace itself show no name.
 
 - The Tasks list on the main panel has a microphone and a + button: dictate a task or add one with the full editor without leaving the tabs. The heading with these buttons stays even when there is nothing to do.

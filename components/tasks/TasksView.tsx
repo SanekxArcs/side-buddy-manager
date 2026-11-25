@@ -53,6 +53,7 @@ import {
   ProgressRing,
   sortName,
 } from './HabitViews';
+import { HabitPixelImport } from './HabitPixelImport';
 import { TaskEditor, type TaskDraft } from './TaskEditor';
 import { TaskIcon } from './TaskIcon';
 import { VoiceTask } from './VoiceTask';
@@ -611,6 +612,7 @@ export function TasksView({
               <Plus className="size-3.5" />
               {t('New habit')}
             </Button>
+            <HabitPixelImport className="flex flex-col items-center" />
           </div>
         ) : (
           <>

@@ -1779,6 +1779,12 @@ Categories|Категорії|Kategorie
 Remove {0}|Прибрати {0}|Usuń {0}
 Add category|Додати категорію|Dodaj kategorię
 Removing a category leaves its habits as they are.|Видалення категорії не змінює її звичок.|Usunięcie kategorii nie zmienia jej nawyków.
+Import from HabitPixel|Імпорт із HabitPixel|Importuj z HabitPixel
+Bring habits and their history from a HabitPixel export file. Importing it again adds only the new days.|Перенесіть звички та їхню історію з файлу експорту HabitPixel. Повторний імпорт додає лише нові дні.|Przenieś nawyki i ich historię z pliku eksportu HabitPixel. Ponowny import dodaje tylko nowe dni.
+This is not a HabitPixel export.|Це не файл експорту HabitPixel.|To nie jest plik eksportu HabitPixel.
+The file has no habits to import.|У файлі немає звичок для імпорту.|W pliku nie ma nawyków do zaimportowania.
+Imported {0} habits with {1} marked days.|Імпортовано звичок: {0}, позначених днів: {1}.|Zaimportowano nawyki: {0}, zaznaczone dni: {1}.
+Skipped: {0}.|Пропущено: {0}.|Pominięto: {0}.
 Any time|Будь-коли|Dowolna pora
 Layout: {0}. Switch to {1}|Вигляд: {0}. Перемкнути на {1}|Układ: {0}. Przełącz na {1}
 Habit view options|Параметри вигляду звичок|Opcje widoku nawyków

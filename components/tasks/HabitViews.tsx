@@ -56,6 +56,7 @@ import { Input } from '../ui/input';
 import { Switch } from '../ui/switch';
 import { HabitGrid, inUnit } from './HabitGrid';
 import { TaskIcon } from './TaskIcon';
+import { HabitPixelImport } from './HabitPixelImport';
 import {
   categoryLabel,
   dateLabel,
@@ -1062,6 +1063,14 @@ export function HabitViewOptions({
         <p className="pt-1 text-[10px] leading-snug text-muted-foreground">
           {t('Removing a category leaves its habits as they are.')}
         </p>
+      </Section>
+      <Section title={t('Import')}>
+        <p className="pb-1 text-[10px] leading-snug text-muted-foreground">
+          {t(
+            'Bring habits and their history from a HabitPixel export file. Importing it again adds only the new days.',
+          )}
+        </p>
+        <HabitPixelImport className="pb-2" />
       </Section>
     </div>
   );

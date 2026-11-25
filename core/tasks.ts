@@ -203,6 +203,11 @@ export const taskCommandSchema = z.discriminatedUnion('type', [
   /** Puts back a task exactly as it was (undo of a delete or of a completion). */
   z.object({ type: z.literal('taskPut'), task: taskSchema }),
   z.object({ type: z.literal('taskClearDone') }),
+  /**
+   * Adds habits brought from another app. A habit whose id is already stored keeps its own
+   * settings and gains the logged days it did not have yet.
+   */
+  z.object({ type: z.literal('taskImport'), tasks: z.array(taskSchema).max(TASK_LIMIT) }),
   z.object({
     type: z.literal('habitLog'),
     id: z.string(),
@@ -789,6 +794,28 @@ export function applyTaskCommand(
     case 'taskClearDone':
       store.tasks = store.tasks.filter((t) => !t.doneAt);
       return store;
+    case 'taskImport': {
+      const added = command.tasks.filter((t) => !store.tasks.some((s) => s.id === t.id));
+      if (store.tasks.length + added.length > TASK_LIMIT)
+        throw Error('Too many tasks. Delete finished ones first.');
+      for (const incoming of command.tasks) {
+        const task = store.tasks.find((t) => t.id === incoming.id);
+        if (!task || task.kind !== 'habit') continue;
+        const log = { ...task.log };
+        let changed = false;
+        for (const [key, value] of Object.entries(incoming.log ?? {}))
+          if (log[key] === undefined && key <= today) {
+            log[key] = value;
+            changed = true;
+          }
+        if (changed) {
+          task.log = log;
+          task.updatedAt = now;
+        }
+      }
+      store.tasks.push(...added.map((t) => ({ ...t, remindSetAt: now })));
+      return store;
+    }
     case 'habitLog': {
       const task = find(store, command.id);
       if (task.kind !== 'habit') throw Error('Only habits are marked per day.');
