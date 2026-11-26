@@ -156,6 +156,8 @@ const tasksBackupSchema = z
     voiceLanguage: z.enum(['auto', 'en', 'uk', 'pl']).optional(),
     /** Rows the list in the tabs view shows before it scrolls; absent in older files. */
     rows: z.number().int().min(3).max(20).optional(),
+    /** Minutes the snooze button puts a reminder off; absent in older files. */
+    snooze: z.number().int().min(1).max(10080).optional(),
     store: taskStoreSchema,
     /** How habits are shown, their categories and parts of the day; absent in older files. */
     habitView: habitViewSchema.optional(),

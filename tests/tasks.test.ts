@@ -23,6 +23,7 @@ import {
   SKIPPED,
   taskCounts,
   TASKS_KEY,
+  timeOn,
   weekday,
   weekStart,
   type Task,
@@ -37,7 +38,14 @@ import {
   parseHabitView,
   todayProgress,
 } from '../core/habit-view';
-import { ICON_KEY, TASK_ALARM, TASKS_ENABLED, TaskService } from '../core/task-service';
+import {
+  ICON_KEY,
+  readSnooze,
+  TASK_ALARM,
+  TASKS_ENABLED,
+  TASKS_SNOOZE,
+  TaskService,
+} from '../core/task-service';
 
 /** Thursday 12 November 2026, 10:00 local time. */
 const NOW = new Date(2026, 10, 12, 10, 0).getTime();
@@ -532,6 +540,40 @@ describe('TaskService', () => {
     expect(x.tasks()[1]!.log).toEqual({ [TODAY]: 1 });
     await x.service.button('other', 0);
     expect(x.notifications.clear).toHaveBeenCalledTimes(3);
+  });
+  it('snoozes for the chosen length and names it on the button', async () => {
+    const x = setup({ [TASKS_ENABLED]: true, [TASKS_SNOOZE]: 180 });
+    await x.service.command({ type: 'taskCreate', task: reminder });
+    x.at(eleven);
+    await x.service.tick();
+    const shown = x.notifications.create.mock.calls[0] as unknown as [string, { buttons: { title: string }[] }];
+    expect(shown[1].buttons[1]!.title).toBe('Snooze 3 hours');
+    await x.service.button('task:' + x.tasks()[0]!.id, 1);
+    expect(x.tasks()[0]!.snoozeUntil).toBe(eleven + 3 * 3600000);
+  });
+  it('until tomorrow, puts a task off by a day and lets a habit wait for its next day', async () => {
+    const x = setup({ [TASKS_ENABLED]: true, [TASKS_SNOOZE]: 1440 });
+    await x.service.command({ type: 'taskCreate', task: reminder });
+    await x.service.command({
+      type: 'taskCreate',
+      task: { kind: 'habit', title: 'Run', remindAt: '10:30' },
+    });
+    x.at(eleven);
+    await x.service.tick();
+    const [task, run] = x.tasks();
+    expect(run!.notified).toBe(TODAY);
+    await x.service.button('task:' + task!.id, 1);
+    await x.service.button('task:' + run!.id, 1);
+    expect(x.tasks()[0]!.snoozeUntil).toBe(eleven + 86400000);
+    expect(x.tasks()[1]!.snoozeUntil).toBeUndefined();
+    // The habit rings again only at its own time tomorrow.
+    expect(nextReminder(x.tasks()[1]!, eleven)!.at).toBe(timeOn(addDays(TODAY, 1), '10:30'));
+    expect(x.notifications.clear).toHaveBeenCalledTimes(2);
+  });
+  it('reads an unknown snooze length as one hour', () => {
+    expect(readSnooze(undefined)).toBe(60);
+    expect(readSnooze(7)).toBe(60);
+    expect(readSnooze(1440)).toBe(1440);
   });
   it('removes pictures no task uses, but not fresh uploads', async () => {
     const x = setup({

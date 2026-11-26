@@ -450,6 +450,7 @@ describe('full portable backup', () => {
       place: 'before',
       voiceLanguage: 'uk',
       rows: 12,
+      snooze: 1440,
       store: { version: 1, tasks: [task] },
       habitView: { ...defaultHabitView(), layout: 'grid', categories: [{ name: 'Дім', icon: '🏠' }] },
       icons: { pic: { data: 'data:image/webp;base64,AA', at: 1 } },
@@ -469,6 +470,7 @@ describe('full portable backup', () => {
     expect(x.stored.tasksInTree).toBe('before');
     expect(x.stored.taskVoiceLanguage).toBe('uk');
     expect(x.stored.tasksInTreeRows).toBe(12);
+    expect(x.stored.taskSnoozeMinutes).toBe(1440);
     expect(x.stored.habitView).toEqual(data.tasks.habitView);
     expect(x.stored['taskIcon:pic']).toEqual(data.tasks.icons.pic);
     expect(x.stored['taskIcon:stale']).toBeUndefined();

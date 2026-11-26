@@ -10,10 +10,12 @@ import { HABIT_VIEW_KEY, parseHabitView } from './habit-view';
 import {
   ICON_KEY,
   ICON_REF,
+  readSnooze,
   readTaskRows,
   TASKS_ENABLED,
   TASKS_PLACE,
   TASKS_ROWS,
+  TASKS_SNOOZE,
   VOICE_LANGUAGE,
 } from './task-service';
 import { uid, INBOX, PREFERENCE_KEYS, type State, reopenable } from './model';
@@ -35,6 +37,7 @@ const TASK_SETTINGS = [
   TASKS_ENABLED,
   TASKS_PLACE,
   TASKS_ROWS,
+  TASKS_SNOOZE,
   VOICE_LANGUAGE,
   HABIT_VIEW_KEY,
 ];
@@ -210,6 +213,7 @@ export class FullBackupService {
                 enabled: stored[TASKS_ENABLED] === true,
                 place,
                 rows: readTaskRows(stored[TASKS_ROWS]),
+                snooze: readSnooze(stored[TASKS_SNOOZE]),
                 voiceLanguage: voices.find((v) => v === stored[VOICE_LANGUAGE]) ?? 'auto',
                 store,
                 ...(stored[HABIT_VIEW_KEY] !== undefined
@@ -351,6 +355,9 @@ export class FullBackupService {
               if (data.tasks.rows) nextSettings[TASKS_ROWS] = data.tasks.rows;
               else if (oldSettings[TASKS_ROWS] !== undefined)
                 nextSettings[TASKS_ROWS] = oldSettings[TASKS_ROWS];
+              if (data.tasks.snooze) nextSettings[TASKS_SNOOZE] = readSnooze(data.tasks.snooze);
+              else if (oldSettings[TASKS_SNOOZE] !== undefined)
+                nextSettings[TASKS_SNOOZE] = oldSettings[TASKS_SNOOZE];
               if (data.tasks.voiceLanguage)
                 nextSettings[VOICE_LANGUAGE] = data.tasks.voiceLanguage;
               if (data.tasks.habitView) nextSettings[HABIT_VIEW_KEY] = data.tasks.habitView;

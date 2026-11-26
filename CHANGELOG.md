@@ -1,5 +1,7 @@
 # Changelog
 
+- Settings → Behaviour → Tasks and habits → Snooze reminders for sets what the second button on a reminder does: 15 minutes, 30 minutes, 1 hour (as before), 3 hours or until tomorrow. The button is named after the choice. Until tomorrow puts a task off by a day; a habit or a daily reminder simply waits for its next day, so it never rings twice. The choice travels with full backups.
+
 - Settings → Behaviour → Tasks and habits → Rows before scrolling sets how many tasks and habits the list on the main panel shows at once (3 to 20, 8 by default). When there are more, the list scrolls inside instead of pushing the tabs down. The choice travels with full backups.
 
 - Habits can be imported from HabitPixel: Habits → view options → Import from HabitPixel (or the button under New habit when there are no habits yet) reads a HabitPixel export file. Each habit keeps its name, description, colour, icon, category, daily goal, schedule (every day, chosen weekdays or times a week) and reminder time, and every marked day comes along as history. Deleted habits are skipped. Importing the same file again adds only the days that are new, so marks made in Side Buddy are never overwritten.

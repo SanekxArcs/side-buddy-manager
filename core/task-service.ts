@@ -25,6 +25,23 @@ export const readTaskRows = (raw: unknown): number =>
   typeof raw === 'number' && Number.isInteger(raw) && raw >= 3 && raw <= 20
     ? raw
     : DEFAULT_TASK_ROWS;
+/** How long the second button on a reminder puts it off, in minutes; a day means tomorrow. */
+export const TASKS_SNOOZE = 'taskSnoozeMinutes';
+export const SNOOZE_CHOICES = [15, 30, 60, 180, 1440] as const;
+export const DEFAULT_SNOOZE = 60;
+const DAY_MINUTES = 1440;
+/** A stored snooze length, or the default when missing or not one of the choices. */
+export const readSnooze = (raw: unknown): number =>
+  (SNOOZE_CHOICES as readonly unknown[]).includes(raw) ? (raw as number) : DEFAULT_SNOOZE;
+/** The snooze button's label for a length, in English; pass it through `t`. */
+export const snoozeButton = (minutes: number) =>
+  ({
+    15: 'Snooze 15 minutes',
+    30: 'Snooze 30 minutes',
+    60: 'Snooze 1 hour',
+    180: 'Snooze 3 hours',
+    [DAY_MINUTES]: 'Snooze until tomorrow',
+  })[minutes] ?? 'Snooze 1 hour';
 /** The language dictation listens for: 'auto' follows the interface, or 'en', 'uk', 'pl'. */
 export const VOICE_LANGUAGE = 'taskVoiceLanguage';
 /** Session storage: a task picked in search, for the side panel to open in its editor. */
@@ -93,6 +110,9 @@ export class TaskService {
       await this.schedule(await this.read());
     });
   }
+  private async snooze() {
+    return readSnooze((await this.api.storage.local.get(TASKS_SNOOZE))[TASKS_SNOOZE]);
+  }
   private async enabled() {
     return (await this.api.storage.local.get(TASKS_ENABLED))[TASKS_ENABLED] === true;
   }
@@ -117,9 +137,10 @@ export class TaskService {
           (await this.api.permissions.contains({ permissions: ['notifications'] }));
         if (allowed) {
           await languageReady();
+          const snooze = await this.snooze();
           for (const reminder of due) {
             const task = store.tasks.find((x) => x.id === reminder.id);
-            if (task) await this.show(task).catch((e) => console.error('Task reminder:', e));
+            if (task) await this.show(task, snooze).catch((e) => console.error('Task reminder:', e));
           }
         }
         // Marked even without permission: the panel still shows what is due, and the same
@@ -134,7 +155,7 @@ export class TaskService {
       await this.schedule(store);
     });
   }
-  private async show(task: Task) {
+  private async show(task: Task, snooze: number) {
     const habit = task.kind === 'habit';
     const when = task.due
       ? `${task.due}${task.dueTime ? ' ' + task.dueTime : ''}`
@@ -144,17 +165,26 @@ export class TaskService {
       iconUrl: 'icons/icon-128.png',
       title: task.title,
       message: habit ? (task.remindText ?? t('Did you do it today?')) : when ? t('Due {0}', [when]) : t('Task reminder'),
-      buttons: [{ title: t('Done') }, { title: t('Snooze 1 hour') }],
+      buttons: [{ title: t('Done') }, { title: t(snoozeButton(snooze)) }],
       requireInteraction: true,
     });
   }
-  /** A button on a reminder: 0 marks it done, 1 snoozes it for an hour. */
+  /**
+   * A button on a reminder: 0 marks it done, 1 snoozes it for the chosen length. Until tomorrow,
+   * a reminder that rings every day (a habit, or a task's daily alarm) just waits for its next
+   * day, so it does not ring twice; any other is put off by a day.
+   */
   async button(notificationId: string, index: number) {
     if (!notificationId.startsWith(NOTE)) return;
     const id = notificationId.slice(NOTE.length);
     const task = (await this.read()).tasks.find((x) => x.id === id);
     if (task) {
-      if (index === 1) await this.command({ type: 'taskSnooze', id, minutes: 60 });
+      if (index === 1) {
+        const minutes = await this.snooze();
+        const daily = task.kind === 'habit' || (!!task.alarm && !task.alarm.day);
+        if (minutes !== DAY_MINUTES || !daily)
+          await this.command({ type: 'taskSnooze', id, minutes });
+      }
       else if (task.kind === 'habit')
         await this.command({
           type: 'habitLog',

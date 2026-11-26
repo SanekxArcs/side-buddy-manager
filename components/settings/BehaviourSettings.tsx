@@ -21,20 +21,31 @@ import {
   LANGUAGE_NAMES,
   setTaskListPlace,
   setTaskListRows,
+  setTaskSnooze,
   setTasksEnabled,
   setVoiceLanguage,
   useTaskListPlace,
   useTaskListRows,
+  useTaskSnooze,
   useTasksEnabled,
   useVoiceLanguage,
   type TaskListPlace,
   type VoiceLanguage,
 } from '../../lib/use-tasks';
 import { ARCHIVE_AFTER_DAYS } from '../../core/folder-archive';
-import { TASK_ROW_CHOICES } from '../../core/task-service';
+import { SNOOZE_CHOICES, TASK_ROW_CHOICES } from '../../core/task-service';
 import type { State } from '../../core/model';
 import type { Command } from '../../core/engine';
 import { SettingOption, SettingsSection } from './SettingOption';
+
+/** The snooze lengths as the setting names them. */
+const SNOOZE_LABELS: Record<(typeof SNOOZE_CHOICES)[number], string> = {
+  15: '15 minutes',
+  30: '30 minutes',
+  60: '1 hour',
+  180: '3 hours',
+  1440: 'Until tomorrow',
+};
 import { previews } from './previews';
 import { VolumeCurves } from './VolumeCurves';
 import { useBookmarkAccess } from '../../lib/use-bookmarks';
@@ -114,6 +125,7 @@ export function BehaviourSettings({
   const tasksEnabled = useTasksEnabled();
   const taskPlace = useTaskListPlace();
   const taskRows = useTaskListRows();
+  const taskSnooze = useTaskSnooze();
   const voiceLanguage = useVoiceLanguage();
   const changeMediaControls = async (value: boolean) => {
     try {
@@ -541,6 +553,40 @@ export function BehaviourSettings({
                   {TASK_ROW_CHOICES.map((rows) => (
                     <SelectItem key={rows} value={String(rows)}>
                       {rows}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            }
+          />
+        )}
+        {tasksEnabled && (
+          <SettingOption
+            id="settings-tasks-snooze"
+            label={t('Snooze reminders for')}
+            summary={t(
+              'What the second button on a reminder does. Until tomorrow puts a task off by a day; a habit or a daily reminder just waits for its next day.',
+            )}
+            control={
+              <Select
+                value={String(taskSnooze)}
+                onValueChange={(value) =>
+                  void setTaskSnooze(Number(value)).catch(() =>
+                    setError('Could not change Tasks. Please try again.'),
+                  )
+                }
+              >
+                <SelectTrigger
+                  id="settings-tasks-snooze"
+                  aria-label={t('Snooze reminders for')}
+                  className="compact-select w-36"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {SNOOZE_CHOICES.map((minutes) => (
+                    <SelectItem key={minutes} value={String(minutes)}>
+                      {t(SNOOZE_LABELS[minutes])}
                     </SelectItem>
                   ))}
                 </SelectContent>

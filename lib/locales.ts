@@ -1630,6 +1630,17 @@ Did you do it today?|Ви зробили це сьогодні?|Czy zrobiłeś t
 Due {0}|Дедлайн: {0}|Termin: {0}
 Task reminder|Нагадування про завдання|Przypomnienie o zadaniu
 Snooze 1 hour|Відкласти на годину|Odłóż o godzinę
+Snooze 15 minutes|Відкласти на 15 хвилин|Odłóż o 15 minut
+Snooze 30 minutes|Відкласти на 30 хвилин|Odłóż o 30 minut
+Snooze 3 hours|Відкласти на 3 години|Odłóż o 3 godziny
+Snooze until tomorrow|Відкласти до завтра|Odłóż do jutra
+Snooze reminders for|Відкладати нагадування на|Odkładaj przypomnienia o
+What the second button on a reminder does. Until tomorrow puts a task off by a day; a habit or a daily reminder just waits for its next day.|Що робить друга кнопка в нагадуванні. «До завтра» переносить завдання на добу, а звичка чи щоденне нагадування просто чекає наступного дня.|Co robi drugi przycisk w przypomnieniu. „Do jutra” przesuwa zadanie o dobę, a nawyk lub codzienne przypomnienie po prostu czeka na następny dzień.
+15 minutes|15 хвилин|15 minut
+30 minutes|30 хвилин|30 minut
+1 hour|1 година|1 godzina
+3 hours|3 години|3 godziny
+Until tomorrow|До завтра|Do jutra
 {0} tasks and habits|Завдань і звичок: {0}|Zadania i nawyki: {0}
 Dictate a task|Надиктувати завдання|Podyktuj zadanie
 Check what was understood, then create the task.|Перевірте, що вдалося зрозуміти, і створіть завдання.|Sprawdź, co zostało zrozumiane, i utwórz zadanie.

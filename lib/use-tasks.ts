@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 import { emptyTaskStore, parseTaskStore, TASKS_KEY, type TaskCommand, type TaskStore } from '../core/tasks';
 import {
+  DEFAULT_SNOOZE,
   DEFAULT_TASK_ROWS,
+  readSnooze,
   readTaskRows,
   TASKS_ENABLED,
   TASKS_PLACE as PLACE,
   TASKS_ROWS,
+  TASKS_SNOOZE,
   VOICE_LANGUAGE,
 } from '../core/task-service';
 import type { Language } from './i18n-core';
@@ -59,6 +62,9 @@ export const setTaskListPlace = (place: TaskListPlace) =>
 /** How many rows today's tasks show before the list scrolls inside. */
 export const useTaskListRows = () => useStored(TASKS_ROWS, readTaskRows, DEFAULT_TASK_ROWS);
 export const setTaskListRows = (rows: number) => chrome.storage.local.set({ [TASKS_ROWS]: rows });
+export const useTaskSnooze = () => useStored(TASKS_SNOOZE, readSnooze, DEFAULT_SNOOZE);
+export const setTaskSnooze = (minutes: number) =>
+  chrome.storage.local.set({ [TASKS_SNOOZE]: minutes });
 /** The language dictation listens for; 'auto' follows the language of the interface. */
 export type VoiceLanguage = 'auto' | Language;
 export const LANGUAGE_NAMES: Record<Language, string> = {
