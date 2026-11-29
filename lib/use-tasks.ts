@@ -13,6 +13,14 @@ import {
 } from '../core/task-service';
 import type { Language } from './i18n-core';
 import {
+  HABIT_WALL_ORIGINS,
+  HABIT_WALL_STATUS,
+  HABIT_WALL_SYNC,
+  readHabitWallStatus,
+  readHabitWallSync,
+  type HabitWallSync,
+} from '../core/habit-wall-sync';
+import {
   defaultHabitView,
   HABIT_VIEW_KEY,
   parseHabitView,
@@ -52,6 +60,16 @@ const readPlace = (raw: unknown): TaskListPlace =>
   places.includes(raw as TaskListPlace) ? (raw as TaskListPlace) : 'off';
 const EMPTY = emptyTaskStore();
 const DEFAULT_VIEW = defaultHabitView();
+
+/** Sync with the Habit Wall desktop app: on or off, the pairing code, and how the last sync went. */
+export const useHabitWallSync = () =>
+  useStored(HABIT_WALL_SYNC, readHabitWallSync, readHabitWallSync(undefined));
+export const setHabitWallSync = (value: HabitWallSync) =>
+  chrome.storage.local.set({ [HABIT_WALL_SYNC]: value });
+export const useHabitWallStatus = () =>
+  useStored(HABIT_WALL_STATUS, readHabitWallStatus, readHabitWallStatus(undefined));
+/** Whether Side Buddy may connect to Habit Wall on this computer; asked when sync is turned on. */
+export const requestHabitWallAccess = () => chrome.permissions.request(HABIT_WALL_ORIGINS);
 
 /** Whether the Tasks feature is turned on (off by default). */
 export const useTasksEnabled = () => useStored(TASKS_ENABLED, readFlag, false);

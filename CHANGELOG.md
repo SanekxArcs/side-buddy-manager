@@ -1,5 +1,7 @@
 # Changelog
 
+- Settings → Behaviour → Tasks and habits → Sync with Habit Wall keeps tasks and habits the same in Side Buddy and in Habit Wall, the desktop widget app for Windows. Turn it on, allow the connection when Chrome asks, and paste the pairing code from Habit Wall. It connects only to this computer (127.0.0.1) and syncs every minute and after each change. Habit Wall merges both lists against the last synced one, so a task deleted on one side goes away on the other, and days ticked on either side all stay. Habits to quit made in Habit Wall are kept but not shown in Side Buddy.
+
 - Settings → Behaviour → Tasks and habits → Snooze reminders for sets what the second button on a reminder does: 15 minutes, 30 minutes, 1 hour (as before), 3 hours or until tomorrow. The button is named after the choice. Until tomorrow puts a task off by a day; a habit or a daily reminder simply waits for its next day, so it never rings twice. The choice travels with full backups.
 
 - Settings → Behaviour → Tasks and habits → Rows before scrolling sets how many tasks and habits the list on the main panel shows at once (3 to 20, 8 by default). When there are more, the list scrolls inside instead of pushing the tabs down. The choice travels with full backups.

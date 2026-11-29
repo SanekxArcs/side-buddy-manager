@@ -195,7 +195,7 @@ export function UnifiedSearch({
         .filter((task) => task.kind === 'task' && !task.doneAt)
         .sort(compareTasks)
         .map(item),
-      habits: taskStore.tasks.filter((task) => task.kind === 'habit').map(item),
+      habits: taskStore.tasks.filter((task) => task.kind === 'habit' && !task.quit).map(item),
     };
   }, [tasksOn, tree, taskStore]);
   const filters = useMemo<SearchFilter[]>(

@@ -8,7 +8,22 @@ import {
   type Task,
   type TaskCommand,
   type TaskStore,
+  taskStoreSchema,
 } from './tasks';
+import {
+  HABIT_WALL_ALARM,
+  HABIT_WALL_DELAY,
+  HABIT_WALL_LAST,
+  HABIT_WALL_NOW,
+  HABIT_WALL_ORIGINS,
+  HABIT_WALL_STATUS,
+  HABIT_WALL_SYNC,
+  callHabitWall,
+  failure,
+  readHabitWallSync,
+  syncError,
+  type HabitWallStatus,
+} from './habit-wall-sync';
 import { t } from '../lib/i18n-core';
 import { languageReady } from '../lib/worker-language';
 
@@ -62,9 +77,11 @@ type Api = Pick<typeof chrome, 'storage' | 'alarms' | 'permissions'> & {
  */
 export class TaskService {
   private queue: Promise<unknown> = Promise.resolve();
+  private syncTimer: ReturnType<typeof setTimeout> | undefined;
   constructor(
     private api: Api = chrome,
     private clock: () => number = Date.now,
+    private fetcher: typeof fetch = (input, init) => fetch(input, init),
   ) {}
 
   async read(): Promise<TaskStore> {
@@ -83,6 +100,7 @@ export class TaskService {
       await this.schedule(next);
       if (['taskDelete', 'taskEdit', 'taskClearDone'].includes(raw.type))
         await this.dropUnusedIcons(next).catch((e) => console.error('Task icons:', e));
+      if (raw.type !== 'taskNotified' && raw.type !== 'taskSnooze') this.syncSoon();
       return next;
     });
   }
@@ -108,7 +126,77 @@ export class TaskService {
     return this.serial(async () => {
       await this.api.storage.local.set({ [TASKS_KEY]: parseTaskStore(store) });
       await this.schedule(await this.read());
+      this.syncSoon();
     });
+  }
+  /** Syncs with Habit Wall a moment after a change, so a burst of changes goes in one request. */
+  private syncSoon() {
+    clearTimeout(this.syncTimer);
+    this.syncTimer = setTimeout(
+      () => void this.syncHabitWall().catch((e) => console.error('Habit Wall sync:', e)),
+      HABIT_WALL_DELAY,
+    );
+  }
+  /**
+   * Sends the task list to Habit Wall and stores the merged list it answers with. Habit Wall
+   * merges against the list both had after the last sync, named by the id kept here, so a
+   * deletion on either side carries over and a day ticked on each side both stay.
+   */
+  async syncHabitWall(): Promise<HabitWallStatus> {
+    const stored = await this.api.storage.local.get([HABIT_WALL_SYNC, HABIT_WALL_LAST]);
+    const settings = readHabitWallSync(stored[HABIT_WALL_SYNC]);
+    if (!settings.enabled || !settings.code) return {};
+    if (!(await this.api.permissions.contains(HABIT_WALL_ORIGINS)))
+      return this.report({
+        error: 'Allow Side Buddy to connect to Habit Wall: turn the setting off and on again.',
+      });
+    return this.serial(async () => {
+      const store = await this.read();
+      const lastSync =
+        typeof stored[HABIT_WALL_LAST] === 'string' ? stored[HABIT_WALL_LAST] : undefined;
+      let response: Response;
+      try {
+        response = await callHabitWall(this.fetcher, '/sync', settings.code, {
+          ...store,
+          lastSync,
+        });
+      } catch (e) {
+        return this.report({ error: syncError(failure(e)) });
+      }
+      if (!response.ok) return this.report({ error: syncError(response.status) });
+      const reply = (await response.json().catch(() => ({}))) as {
+        id?: unknown;
+        tasks?: unknown;
+        changed?: unknown;
+      };
+      if (typeof reply.id !== 'string') return this.report({ error: syncError(500) });
+      if (reply.changed === true) {
+        // All or nothing: a task left out here would look deleted to Habit Wall next time.
+        const next = taskStoreSchema.safeParse({ version: 1, tasks: reply.tasks });
+        if (!next.success)
+          return this.report({
+            error: 'Some tasks from Habit Wall could not be read, so nothing was changed.',
+          });
+        await this.api.storage.local.set({ [TASKS_KEY]: next.data });
+        await this.schedule(next.data);
+      }
+      await this.api.storage.local.set({ [HABIT_WALL_LAST]: reply.id });
+      return this.report({ at: this.clock() });
+    });
+  }
+  private async report(status: HabitWallStatus) {
+    await this.api.storage.local.set({ [HABIT_WALL_STATUS]: status });
+    return status;
+  }
+  /** Every minute while sync is on, so changes made in Habit Wall arrive without a click. */
+  private async scheduleSync(sync: boolean) {
+    const on = readHabitWallSync(
+      (await this.api.storage.local.get(HABIT_WALL_SYNC))[HABIT_WALL_SYNC],
+    );
+    if (on.enabled && on.code) {
+      await this.api.alarms.create(HABIT_WALL_ALARM, { periodInMinutes: 1 });
+      if (sync) await this.syncHabitWall();
+    } else await this.api.alarms.clear(HABIT_WALL_ALARM);
   }
   private async snooze() {
     return readSnooze((await this.api.storage.local.get(TASKS_SNOOZE))[TASKS_SNOOZE]);
@@ -140,7 +228,8 @@ export class TaskService {
           const snooze = await this.snooze();
           for (const reminder of due) {
             const task = store.tasks.find((x) => x.id === reminder.id);
-            if (task) await this.show(task, snooze).catch((e) => console.error('Task reminder:', e));
+            if (task)
+              await this.show(task, snooze).catch((e) => console.error('Task reminder:', e));
           }
         }
         // Marked even without permission: the panel still shows what is due, and the same
@@ -157,14 +246,16 @@ export class TaskService {
   }
   private async show(task: Task, snooze: number) {
     const habit = task.kind === 'habit';
-    const when = task.due
-      ? `${task.due}${task.dueTime ? ' ' + task.dueTime : ''}`
-      : '';
+    const when = task.due ? `${task.due}${task.dueTime ? ' ' + task.dueTime : ''}` : '';
     await this.api.notifications!.create(NOTE + task.id, {
       type: 'basic',
       iconUrl: 'icons/icon-128.png',
       title: task.title,
-      message: habit ? (task.remindText ?? t('Did you do it today?')) : when ? t('Due {0}', [when]) : t('Task reminder'),
+      message: habit
+        ? (task.remindText ?? t('Did you do it today?'))
+        : when
+          ? t('Due {0}', [when])
+          : t('Task reminder'),
       buttons: [{ title: t('Done') }, { title: t(snoozeButton(snooze)) }],
       requireInteraction: true,
     });
@@ -184,8 +275,7 @@ export class TaskService {
         const daily = task.kind === 'habit' || (!!task.alarm && !task.alarm.day);
         if (minutes !== DAY_MINUTES || !daily)
           await this.command({ type: 'taskSnooze', id, minutes });
-      }
-      else if (task.kind === 'habit')
+      } else if (task.kind === 'habit')
         await this.command({
           type: 'habitLog',
           id,
@@ -199,12 +289,18 @@ export class TaskService {
   /** Wires the alarm, the notification buttons and the feature switch. Call once at start. */
   start() {
     const run = () => void this.tick().catch((e) => console.error('Tasks:', e));
+    const sync = (now: boolean) =>
+      void this.scheduleSync(now).catch((e) => console.error('Habit Wall sync:', e));
     this.api.alarms.onAlarm.addListener((alarm) => {
       if (alarm.name === TASK_ALARM) run();
+      if (alarm.name === HABIT_WALL_ALARM)
+        void this.syncHabitWall().catch((e) => console.error('Habit Wall sync:', e));
     });
     this.api.storage.onChanged.addListener((changes, area) => {
       if (area === 'local' && TASKS_ENABLED in changes) run();
+      if (area === 'local' && (HABIT_WALL_SYNC in changes || HABIT_WALL_NOW in changes)) sync(true);
     });
+    sync(true);
     // notifications is an optional permission: attach its handlers once it exists.
     let attached = false;
     const attach = () => {

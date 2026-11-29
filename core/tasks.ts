@@ -171,6 +171,13 @@ export const taskSchema = taskInputSchema.extend({
   /** The reminder already shown, so it is not shown twice. */
   notified: z.string().max(64).optional(),
   snoozeUntil: z.number().optional(),
+  /**
+   * Kept for Habit Wall, which syncs with Side Buddy: a habit to quit, the days it slipped and
+   * a timer length. Side Buddy doesn't show habits to quit.
+   */
+  quit: z.boolean().optional(),
+  slips: z.array(day).max(5000).optional(),
+  minutes: z.number().int().min(1).max(1440).optional(),
 });
 export type Task = z.infer<typeof taskSchema>;
 export type TaskInput = z.input<typeof taskInputSchema>;
@@ -611,7 +618,7 @@ export function habitStats(task: Task, range: number, today: string): HabitStats
 }
 /** Habits still waiting for a mark on that day. */
 export function habitPending(task: Task, today: string) {
-  if (task.kind !== 'habit' || !scheduledOn(task, today) || doneOn(task, today)) return false;
+  if (task.kind !== 'habit' || task.quit || !scheduledOn(task, today) || doneOn(task, today)) return false;
   if (task.log?.[today] === SKIPPED) return false;
   const unit = habitPeriod(task);
   return !(
@@ -631,6 +638,7 @@ export interface Reminder {
 export const DEFAULT_DUE_TIME = '09:00';
 /** The reminder that is due or still ahead for one task, if any. */
 export function nextReminder(task: Task, now: number): Reminder | undefined {
+  if (task.quit) return undefined;
   const setAt = task.remindSetAt ?? task.createdAt;
   if (task.kind === 'task') {
     if (task.doneAt) return undefined;

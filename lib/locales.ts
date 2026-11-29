@@ -2281,6 +2281,22 @@ Chart: volume along the bar for Linear, Custom and Perceptual|Графік: гу
 Start of bar|Початок повзунка|Początek suwaka
 End|Кінець|Koniec
 At {0} of the bar:|На {0} повзунка:|Na {0} suwaka:
+Sync with Habit Wall|Синхронізація з Habit Wall|Synchronizacja z Habit Wall
+Keeps tasks and habits the same here and in Habit Wall, the desktop app for Windows. It connects only to this computer; nothing goes online.|Завдання й звички однакові тут і в Habit Wall, настільній програмі для Windows. З'єднання лише з цим комп'ютером, нічого не йде в інтернет.|Zadania i nawyki są takie same tutaj i w Habit Wall, aplikacji na pulpit Windows. Łączy się tylko z tym komputerem, nic nie trafia do internetu.
+Pairing code from Habit Wall → Settings → Side Buddy sync|Код з Habit Wall → Settings → Side Buddy sync|Kod z Habit Wall → Settings → Side Buddy sync
+Paste the code to start syncing.|Вставте код, щоб почати синхронізацію.|Wklej kod, aby zacząć synchronizację.
+Last synced at {0}. Syncs every minute and after each change.|Остання синхронізація о {0}. Синхронізується щохвилини й після кожної зміни.|Ostatnia synchronizacja o {0}. Synchronizuje się co minutę i po każdej zmianie.
+Connecting to Habit Wall…|З'єднання з Habit Wall…|Łączenie z Habit Wall…
+Sync with Habit Wall stays off because Chrome did not allow the connection.|Синхронізація з Habit Wall вимкнена, бо Chrome не дозволив з'єднання.|Synchronizacja z Habit Wall pozostaje wyłączona, bo Chrome nie zezwolił na połączenie.
+Habit Wall is not running, or sync is off in its settings.|Habit Wall не запущено, або синхронізацію вимкнено в його налаштуваннях.|Habit Wall nie działa albo synchronizacja jest wyłączona w jego ustawieniach.
+The pairing code doesn’t match. Copy it again from Habit Wall.|Код не збігається. Скопіюйте його ще раз із Habit Wall.|Kod się nie zgadza. Skopiuj go ponownie z Habit Wall.
+Habit Wall refused the connection.|Habit Wall відхилив з'єднання.|Habit Wall odrzucił połączenie.
+Habit Wall could not sync. Try again later.|Habit Wall не зміг синхронізуватися. Спробуйте пізніше.|Habit Wall nie mógł się zsynchronizować. Spróbuj później.
+Allow Side Buddy to connect to Habit Wall: turn the setting off and on again.|Дозвольте Side Buddy з'єднуватися з Habit Wall: вимкніть і знову ввімкніть налаштування.|Pozwól Side Buddy łączyć się z Habit Wall: wyłącz i ponownie włącz to ustawienie.
+Habit Wall did not answer. Click Sync now, and if Chrome asks to allow access to your local network, allow it.|Habit Wall не відповів. Натисніть «Синхронізувати зараз» і, якщо Chrome спитає про доступ до локальної мережі, дозвольте.|Habit Wall nie odpowiedział. Kliknij „Synchronizuj teraz”, a jeśli Chrome zapyta o dostęp do sieci lokalnej, zezwól.
+Sync now|Синхронізувати зараз|Synchronizuj teraz
+Checking…|Перевірка…|Sprawdzanie…
+Some tasks from Habit Wall could not be read, so nothing was changed.|Деякі завдання з Habit Wall не вдалося прочитати, тож нічого не змінено.|Niektórych zadań z Habit Wall nie udało się odczytać, więc nic nie zmieniono.
 `;
 const seen = new Set<string>();
 export const messages: Record<string, readonly [string, string]> = Object.fromEntries(

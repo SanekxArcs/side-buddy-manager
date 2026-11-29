@@ -37,6 +37,7 @@ import { SNOOZE_CHOICES, TASK_ROW_CHOICES } from '../../core/task-service';
 import type { State } from '../../core/model';
 import type { Command } from '../../core/engine';
 import { SettingOption, SettingsSection } from './SettingOption';
+import { HabitWallSyncOption } from './HabitWallSyncOption';
 
 /** The snooze lengths as the setting names them. */
 const SNOOZE_LABELS: Record<(typeof SNOOZE_CHOICES)[number], string> = {
@@ -629,6 +630,7 @@ export function BehaviourSettings({
             }
           />
         )}
+        {tasksEnabled && <HabitWallSyncOption setError={setError} />}
       </SettingsSection>
 
       <SettingsSection

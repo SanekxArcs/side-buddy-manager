@@ -329,7 +329,8 @@ export function TasksView({
     void taskRequest(command).catch((e) => setError(errorOf(e)));
   };
   const tasks = store.tasks.filter((task) => task.kind === 'task');
-  const habits = store.tasks.filter((task) => task.kind === 'habit');
+  // Habits to quit come from Habit Wall, which shows them; Side Buddy has no view for them.
+  const habits = store.tasks.filter((task) => task.kind === 'habit' && !task.quit);
   const part: DayPart = dayPartAt(view.dayParts, now);
   const categoryOrder = (name: string) => {
     const i = view.categories.findIndex((c) => c.name === name);
