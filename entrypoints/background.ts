@@ -5,6 +5,7 @@ import {
 } from '../lib/bookmarks/automation';
 import { removeWorkBuddy } from '../lib/remove-work-buddy';
 import { ActivityService } from '../core/activity-service';
+import { AgentShare } from '../core/agent-share';
 import { Engine } from '../core/engine';
 import type { State } from '../core/model';
 import { Database } from '../db/database';
@@ -62,6 +63,14 @@ export default defineBackground(() => {
     activityReady.then(() => {
       if (startupError) throw Error(startupError);
     });
+  // Mirrors activity to the agent bridge on this computer while Share with AI agents is on.
+  const agents = new AgentShare((fromDay) =>
+    storageReady().then(() =>
+      // Always the light read (no paths or background rows); '0000-01-01' means every day.
+      activity.withBackup(async (data) => data, fromDay ?? '0000-01-01'),
+    ),
+  );
+  agents.start();
   // Open panels re-read the tracker on this signal instead of polling quickly.
   const trackerChanged = () =>
     void chrome.runtime.sendMessage({ type: 'trackerChanged' }).catch(() => {});
@@ -291,6 +300,11 @@ export default defineBackground(() => {
         .then((value) => {
           if (!['trackerRead', 'trackerSummaryPreview'].includes(message.command.type))
             trackerChanged();
+          // Deleted days, a shorter retention or new exclusions must reach the agents' copy too.
+          if (['trackerDeleteDay', 'trackerDeleteAll', 'trackerSettings'].includes(message.command.type)) {
+            agents.invalidate();
+            void agents.sync(true).catch(() => {});
+          }
           return value;
         })
         .then((value) => sendResponse({ ok: true, value }))

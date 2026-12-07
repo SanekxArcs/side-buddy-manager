@@ -46,6 +46,7 @@ import {
   TASKS_SNOOZE,
   TaskService,
 } from '../core/task-service';
+import { HABIT_WALL_SYNC } from '../core/habit-wall-sync';
 
 /** Thursday 12 November 2026, 10:00 local time. */
 const NOW = new Date(2026, 10, 12, 10, 0).getTime();
@@ -517,6 +518,24 @@ describe('TaskService', () => {
     await x.service.tick();
     expect(x.notifications.create).not.toHaveBeenCalled();
     expect(x.tasks()[0]!.notified).toBeTruthy();
+  });
+  it('leaves reminders to Habit Wall when asked, but still marks them shown', async () => {
+    const x = setup();
+    await x.service.command({ type: 'taskCreate', task: reminder });
+    // Set after the command, so its sync does not try to reach Habit Wall.
+    x.stored[HABIT_WALL_SYNC] = { enabled: true, code: 'ABCDE-23456', muteReminders: true };
+    x.at(eleven);
+    await x.service.tick();
+    expect(x.notifications.create).not.toHaveBeenCalled();
+    expect(x.tasks()[0]!.notified).toBeTruthy();
+  });
+  it('still reminds when sync is off, even with reminders left to Habit Wall', async () => {
+    const x = setup();
+    await x.service.command({ type: 'taskCreate', task: reminder });
+    x.stored[HABIT_WALL_SYNC] = { enabled: false, code: 'ABCDE-23456', muteReminders: true };
+    x.at(eleven);
+    await x.service.tick();
+    expect(x.notifications.create).toHaveBeenCalledTimes(1);
   });
   it('schedules nothing while the feature is off', async () => {
     const x = setup({});

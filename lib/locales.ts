@@ -2297,6 +2297,17 @@ Habit Wall did not answer. Click Sync now, and if Chrome asks to allow access to
 Sync now|Синхронізувати зараз|Synchronizuj teraz
 Checking…|Перевірка…|Sprawdzanie…
 Some tasks from Habit Wall could not be read, so nothing was changed.|Деякі завдання з Habit Wall не вдалося прочитати, тож нічого не змінено.|Niektórych zadań z Habit Wall nie udało się odczytać, więc nic nie zmieniono.
+Leave reminders to Habit Wall|Нагадування лише в Habit Wall|Przypomnienia tylko w Habit Wall
+Side Buddy shows no task or habit notifications while sync is on, since Habit Wall shows them on Windows.|Поки синхронізація увімкнена, Side Buddy не показує сповіщень про завдання і звички, бо їх показує Habit Wall у Windows.|Gdy synchronizacja jest włączona, Side Buddy nie pokazuje powiadomień o zadaniach i nawykach, bo pokazuje je Habit Wall w Windows.
+Share with AI agents|Доступ для AI-агентів|Udostępnij agentom AI
+Copies your activity to files on this computer, so Claude Code, Codex and other agents can read it by date. Nothing goes online.|Копіює вашу активність у файли на цьому комп'ютері, щоб Claude Code, Codex та інші агенти могли читати її за датою. Нічого не йде в інтернет.|Kopiuje twoją aktywność do plików na tym komputerze, aby Claude Code, Codex i inni agenci mogli ją czytać według daty. Nic nie trafia do internetu.
+Last shared at {0} ({1} days). Updates every minute.|Востаннє передано о {0} (днів: {1}). Оновлюється щохвилини.|Ostatnio udostępniono o {0} (dni: {1}). Aktualizuje się co minutę.
+Connecting to the agent bridge…|З'єднання з агентським мостом…|Łączenie z mostem agentów…
+Install the bridge once, from the Side Buddy repository folder:|Один раз встановіть міст з папки репозиторію Side Buddy:|Zainstaluj most raz, z folderu repozytorium Side Buddy:
+Chrome has not allowed Side Buddy to talk to the agent bridge.|Chrome не дозволив Side Buddy з'єднуватися з агентським мостом.|Chrome nie pozwolił Side Buddy łączyć się z mostem agentów.
+The agent bridge is not installed for this extension yet. Run the install command below, then click Sync now.|Агентський міст ще не встановлено для цього розширення. Запустіть команду нижче й натисніть «Синхронізувати зараз».|Most agentów nie jest jeszcze zainstalowany dla tego rozszerzenia. Uruchom poniższe polecenie i kliknij Synchronizuj teraz.
+The agent bridge stopped unexpectedly. Check that Node.js is installed, then run the install command again.|Агентський міст несподівано зупинився. Перевірте, що Node.js встановлено, і запустіть команду встановлення ще раз.|Most agentów nieoczekiwanie się zatrzymał. Sprawdź, czy Node.js jest zainstalowany, i uruchom polecenie instalacji ponownie.
+Could not share activity with agents. Try again later.|Не вдалося передати активність агентам. Спробуйте пізніше.|Nie udało się udostępnić aktywności agentom. Spróbuj później.
 `;
 const seen = new Set<string>();
 export const messages: Record<string, readonly [string, string]> = Object.fromEntries(

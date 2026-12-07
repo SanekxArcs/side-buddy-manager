@@ -23,6 +23,8 @@ export interface HabitWallSync {
   enabled: boolean;
   /** The pairing code from Habit Wall, e.g. ABCDE-23456. */
   code: string;
+  /** Leaves task and habit reminders to Habit Wall, so the same one does not ring twice. */
+  muteReminders: boolean;
 }
 export interface HabitWallStatus {
   /** When the last sync went through. */
@@ -36,8 +38,12 @@ export const readHabitWallSync = (raw: unknown): HabitWallSync => {
   return {
     enabled: value.enabled === true,
     code: typeof value.code === 'string' ? value.code.trim().toUpperCase().slice(0, 32) : '',
+    muteReminders: value.muteReminders === true,
   };
 };
+/** Whether Chrome reminders stay quiet: sync is set up and Habit Wall shows them instead. */
+export const remindersMuted = (sync: HabitWallSync) =>
+  sync.enabled && !!sync.code && sync.muteReminders;
 /**
  * Asks Habit Wall, with a timer that always ends: a request Chrome holds back (for example
  * while it would ask about the local network) must not wait forever.

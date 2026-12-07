@@ -33,6 +33,14 @@ import { cn } from '../lib/utils';
 import { compactActivity } from '../core/activity-review';
 import { ActivityMap } from './ActivityMap';
 import { activityClipboard } from '../core/activity-clipboard';
+import {
+  AGENT_PERMISSION,
+  AGENT_SHARE,
+  AGENT_SHARE_NOW,
+  AGENT_SHARE_STATUS,
+  readAgentShare,
+  readAgentShareStatus,
+} from '../core/agent-share';
 type Action = (command: Record<string, unknown>) => Promise<unknown>;
 
 /** One disclosure look for every collapsible row: a chevron that turns, no native marker. */
@@ -140,6 +148,101 @@ function DetailedPaths() {
   );
 }
 /** A named confirm for the two delete actions, in place of the buttons that asked for it. */
+function useLocal<T>(key: string, read: (raw: unknown) => T) {
+  const [value, setValue] = useState(() => read(undefined));
+  useEffect(() => {
+    let live = true;
+    const load = () =>
+      void chrome.storage.local
+        .get(key)
+        .then((v) => live && setValue(read(v[key])))
+        .catch(() => {});
+    load();
+    const changed = (changes: Record<string, unknown>, area: string) => {
+      if (area === 'local' && key in changes) load();
+    };
+    chrome.storage.onChanged.addListener(changed);
+    return () => {
+      live = false;
+      chrome.storage.onChanged.removeListener(changed);
+    };
+  }, [key]);
+  return value;
+}
+/**
+ * Share with AI agents: mirrors activity to files on this computer through the agent bridge,
+ * which coding agents (Claude Code, Codex, T3 Code) read with its MCP server.
+ */
+function AgentShareOption() {
+  const enabled = useLocal(AGENT_SHARE, readAgentShare);
+  const status = useLocal(AGENT_SHARE_STATUS, readAgentShareStatus);
+  const [copied, setCopied] = useState(false);
+  const command = `node agent-bridge/install.mjs --extension-id ${chrome.runtime.id}`;
+  const toggle = async (on: boolean) => {
+    // Chrome asks once; without it the worker can't start the bridge.
+    if (on && !(await chrome.permissions.request(AGENT_PERMISSION).catch(() => false))) return;
+    await chrome.storage.local.set({ [AGENT_SHARE]: { enabled: on } });
+  };
+  const time = status.at ? clock(status.at) : undefined;
+  return (
+    <div>
+      <Row
+        htmlFor="activity-agent-share"
+        label={t('Share with AI agents')}
+        note={t(
+          'Copies your activity to files on this computer, so Claude Code, Codex and other agents can read it by date. Nothing goes online.',
+        )}
+      >
+        <Switch id="activity-agent-share" checked={enabled} onCheckedChange={(on) => void toggle(on)} />
+      </Row>
+      {enabled && (
+        <div className="space-y-1.5 px-2.5 pb-2 text-[11px]">
+          <p
+            role="status"
+            className={cn('leading-snug', status.error ? 'text-destructive' : 'text-muted-foreground')}
+          >
+            {status.error
+              ? t(status.error)
+              : time
+                ? t('Last shared at {0} ({1} days). Updates every minute.', [time, status.days ?? 0])
+                : t('Connecting to the agent bridge…')}
+          </p>
+          {status.error && status.detail && (
+            <p className={cn(HINT, 'break-all font-mono')}>{status.detail}</p>
+          )}
+          {status.dir && !status.error &&<p className={cn(HINT, 'break-all font-mono')}>{status.dir}</p>}
+          <p className={HINT}>{t('Install the bridge once, from the Side Buddy repository folder:')}</p>
+          <div className="flex items-center gap-1.5">
+            <code className="min-w-0 flex-1 truncate rounded bg-muted px-1.5 py-1 font-mono text-[10px]" title={command}>
+              {command}
+            </code>
+            <Button
+              size="xs"
+              variant="outline"
+              className="h-7 shrink-0"
+              onClick={() =>
+                void navigator.clipboard.writeText(command).then(() => {
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 1500);
+                })
+              }
+            >
+              {copied ? t('Copied') : t('Copy')}
+            </Button>
+            <Button
+              size="xs"
+              variant="outline"
+              className="h-7 shrink-0"
+              onClick={() => void chrome.storage.local.set({ [AGENT_SHARE_NOW]: Date.now() })}
+            >
+              {t('Sync now')}
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 function ConfirmDelete({
   title,
   note,
@@ -381,6 +484,7 @@ function Preferences({ data, act, busy }: { data: TrackerView; act: Action; busy
       </Group>
       <Group title={t('Data')}>
         <div className="settings-card">
+          <AgentShareOption />
           <Row label={t('Delete all activity')} note={t('Every day and every AI recap.')}>
             <Button
               id="tracker-delete-all"

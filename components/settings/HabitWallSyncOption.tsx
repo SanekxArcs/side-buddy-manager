@@ -130,6 +130,27 @@ export function HabitWallSyncOption({ setError }: { setError: (message: string) 
                   ? t('Last synced at {0}. Syncs every minute and after each change.', [time])
                   : t('Connecting to Habit Wall…')}
           </p>
+          <div className="flex items-start justify-between gap-3 pt-1.5">
+            <div className="min-w-0">
+              <label htmlFor="settings-habit-wall-mute" className="text-xs font-medium">
+                {t('Leave reminders to Habit Wall')}
+              </label>
+              <p className="text-[11px] leading-snug text-muted-foreground">
+                {t(
+                  'Side Buddy shows no task or habit notifications while sync is on, since Habit Wall shows them on Windows.',
+                )}
+              </p>
+            </div>
+            <Switch
+              id="settings-habit-wall-mute"
+              checked={sync.muteReminders}
+              onCheckedChange={(muteReminders) =>
+                void setHabitWallSync({ ...sync, muteReminders }).catch(() =>
+                  setError('Could not change Tasks. Please try again.'),
+                )
+              }
+            />
+          </div>
         </div>
       )}
     </SettingOption>

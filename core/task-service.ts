@@ -21,6 +21,7 @@ import {
   callHabitWall,
   failure,
   readHabitWallSync,
+  remindersMuted,
   syncError,
   type HabitWallStatus,
 } from './habit-wall-sync';
@@ -143,7 +144,7 @@ export class TaskService {
    * deletion on either side carries over and a day ticked on each side both stay.
    */
   async syncHabitWall(): Promise<HabitWallStatus> {
-    const stored = await this.api.storage.local.get([HABIT_WALL_SYNC, HABIT_WALL_LAST]);
+    const stored = await this.api.storage.local.get([HABIT_WALL_SYNC]);
     const settings = readHabitWallSync(stored[HABIT_WALL_SYNC]);
     if (!settings.enabled || !settings.code) return {};
     if (!(await this.api.permissions.contains(HABIT_WALL_ORIGINS)))
@@ -152,8 +153,9 @@ export class TaskService {
       });
     return this.serial(async () => {
       const store = await this.read();
-      const lastSync =
-        typeof stored[HABIT_WALL_LAST] === 'string' ? stored[HABIT_WALL_LAST] : undefined;
+      // Read in turn, not before: a sync that waited for another must send the id that one stored.
+      const last = (await this.api.storage.local.get(HABIT_WALL_LAST))[HABIT_WALL_LAST];
+      const lastSync = typeof last === 'string' ? last : undefined;
       let response: Response;
       try {
         response = await callHabitWall(this.fetcher, '/sync', settings.code, {
@@ -220,7 +222,12 @@ export class TaskService {
       const now = this.clock();
       const { due } = reminders(store, now);
       if (due.length) {
+        // Habit Wall shows its own reminders; when asked, Chrome stays quiet so none rings twice.
+        const muted = remindersMuted(
+          readHabitWallSync((await this.api.storage.local.get(HABIT_WALL_SYNC))[HABIT_WALL_SYNC]),
+        );
         const allowed =
+          !muted &&
           !!this.api.notifications &&
           (await this.api.permissions.contains({ permissions: ['notifications'] }));
         if (allowed) {

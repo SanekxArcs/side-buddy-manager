@@ -24,7 +24,8 @@ export default defineConfig({
       // Records a voice search for the on-page overlay; shows no permission warning.
       'offscreen',
     ],
-    optional_permissions: ['bookmarks', 'notifications', 'webNavigation'],
+    // nativeMessaging: Share with AI agents talks to the agent bridge on this computer.
+    optional_permissions: ['bookmarks', 'notifications', 'webNavigation', 'nativeMessaging'],
     // Sites stay off-limits until Media controls is turned on and Chrome asks the user.
     optional_host_permissions: [
       'https://generativelanguage.googleapis.com/*',
