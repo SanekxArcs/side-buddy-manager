@@ -27,8 +27,14 @@ export function mountPalette(url: string, origin?: string, title = 'Side Buddy M
     'width:560px;max-width:100%;height:450px;max-height:75vh;border:0;border-radius:12px;color-scheme:dark;box-shadow:0 24px 80px #0008;';
   const close = () => {
     window.removeEventListener('message', onMessage);
+    document.removeEventListener('visibilitychange', onHidden);
     host.remove();
     focus?.focus();
+  };
+  // A palette left open in a background tab keeps a chrome-extension:// frame in the page,
+  // and other extensions' debugger/scripting calls on that tab then fail.
+  const onHidden = () => {
+    if (document.visibilityState === 'hidden') close();
   };
   host.addEventListener('nested-palette-dismiss', close, { once: true });
   const onMessage = (e: MessageEvent) => {
@@ -43,6 +49,7 @@ export function mountPalette(url: string, origin?: string, title = 'Side Buddy M
     if (e.target === backdrop) close();
   });
   window.addEventListener('message', onMessage);
+  document.addEventListener('visibilitychange', onHidden);
   backdrop.append(frame);
   root.append(backdrop);
   document.documentElement.append(host);

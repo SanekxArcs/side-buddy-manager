@@ -1,5 +1,7 @@
 # Changelog
 
+- The search palette (Alt+Shift+K) closes by itself when you switch to another tab. Before, a palette left open in a background tab kept its frame in that page, and other extensions that automate the browser (for example Claude in Chrome) could not take screenshots or run scripts on that tab.
+
 - Settings → Behaviour → Sync with Habit Wall → Leave reminders to Habit Wall stops Side Buddy from showing task and habit notifications while sync is on, since Habit Wall already shows them on Windows. Reminders that come due are still marked as shown, so they do not all ring at once if you turn it off again. Off by default; it applies only while sync is on with a pairing code.
 
 - Activity → Options → Data → Share with AI agents lets coding agents on this computer (Claude Code, Codex, T3 Code) read your activity history by date. Install the agent bridge once with `node agent-bridge/install.mjs`, turn the switch on and allow the permission Chrome asks for. Side Buddy then copies each day to `~/.side-buddy/activity` every minute, and agents ask the bridge's read-only MCP server for a day ("today", "yesterday", a date), the list of days, or when a page was open. Privacy exclusions and address detail apply to the copy, deleted days are removed from it, and nothing goes online. See agent-bridge/README.md.
