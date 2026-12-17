@@ -72,6 +72,8 @@ Evidence: `lib/bookmarks/snapshot-capture.ts`. Characters: 442.
 
 Record a spoken search phrase only after the user presses the microphone button in the search overlay. The overlay is a frame inside the current web page, where Chrome would ask for the microphone in the name of that site; an offscreen document of the extension records instead, under the extension’s own microphone permission. It is created on that press, records at most 15 seconds, returns the audio to the overlay and closes. Nothing is recorded in the background.
 
+The same offscreen document plays the short reminder sound of the optional work day (time for lunch, a break is over), because the background service worker has no audio. The sound is generated in the extension, plays only when a reminder the user turned on comes due, and the document closes afterwards.
+
 Evidence: `entrypoints/recorder/main.ts; lib/voice-remote.ts`. Characters: 468.
 
 ## `bookmarks` — optional
@@ -83,6 +85,8 @@ Evidence: `lib/bookmarks/bookmarks.ts; lib/bookmarks/mutations.ts; lib/bookmarks
 ## `notifications` — optional
 
 Show optional local desktop notifications when a bookmark is filed or filing fails. Notifications explain the destination and can offer Undo. They contain bookmark titles or folder information and are not advertising or remote push messages.
+
+With the optional work day turned on, notifications also remind the user to start or end the day, take lunch or a break and come back from one. Their buttons act on the local work day only.
 
 Evidence: `components/bookmarks/BookmarkSettings.tsx; lib/bookmarks/automation.ts`. Characters: 241.
 

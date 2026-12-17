@@ -1,5 +1,11 @@
 # Changelog
 
+- Work day: a manual timer beside the automatic tracker, so the Work Buddy desktop app is no longer needed. Turn it on in Settings → Work day or in Tracker → Work. Start and end the day from the card at the top of the Tracker view or from the new button in the menu bar; take lunch and breaks, pause one for a call, and see the time worked and the planned finish. Reminders (as Chrome notifications, with an optional sound) ask you to start the day, take lunch, take a break after a stretch of work, come back when a rest is over and finish when the planned hours are done. After the computer was idle or locked you choose whether that time was work, a break or time off. The tracker keeps recording pages exactly as before.
+
+- Tracker → Work shows a month calendar of the hours worked, with vacation, sick leave, public holidays and days off. Days with overtime glow until you take the hours back: type how many hours you take and they come off the oldest days first, or tick a single day. A finished day can be edited or deleted. Below are the week's and the month's totals with hours per project, taken from the tracker's projects and kept after the tracker forgets its history.
+
+- Settings → Work day → Import from Work Buddy reads the desktop app's backup file: days, lunch and breaks, overtime already taken back, hours per project and the schedule. Work days and their settings travel with full backups.
+
 - The search palette (Alt+Shift+K) closes by itself when you switch to another tab. Before, a palette left open in a background tab kept its frame in that page, and other extensions that automate the browser (for example Claude in Chrome) could not take screenshots or run scripts on that tab.
 
 - Settings → Behaviour → Sync with Habit Wall → Leave reminders to Habit Wall stops Side Buddy from showing task and habit notifications while sync is on, since Habit Wall already shows them on Windows. Reminders that come due are still marked as shown, so they do not all ring at once if you turn it off again. Off by default; it applies only while sync is on with a pairing code.

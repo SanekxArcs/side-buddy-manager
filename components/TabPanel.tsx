@@ -12,6 +12,8 @@ import { arrangeTiles, pinLayout, type Tile } from '../core/pin-grid';
 import { ActivityTracker } from './ActivityTracker';
 import BookmarkManager from './bookmarks/BookmarkManager';
 import { ProjectFocus } from './ProjectFocus';
+import { WorkdayCard, WorkdayChip } from './workday/WorkdayControl';
+import { useMenuPosition } from '../lib/menu-position';
 import { useActivity } from '../lib/use-activity';
 import { TasksView } from './tasks/TasksView';
 import { TaskStrip } from './tasks/TaskStrip';
@@ -251,6 +253,7 @@ export default function TabPanel() {
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const multi = checked.size > 0;
   const { data: todayActivity } = useActivity();
+  const [menuPosition] = useMenuPosition();
   const trackedMs = (todayActivity?.rows ?? []).reduce(
     (sum, row) => sum + Math.max(0, row.end - row.start),
     0,
@@ -1479,6 +1482,7 @@ export default function TabPanel() {
               </IconButton>
               <GuideButton guide="tracker" />
             </div>
+            <WorkdayCard className="shrink-0 border-b px-2 py-2" />
             <ActivityTracker />
           </m.div>
         ) : panelView === 'tasks' ? (
@@ -2468,6 +2472,7 @@ export default function TabPanel() {
                 </Button>
               )}
             </div>
+            <WorkdayChip side={menuPosition === 'top' ? 'bottom' : 'top'} />
             {busy && (
               <m.span
                 key="saving"

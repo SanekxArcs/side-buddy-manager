@@ -8,6 +8,12 @@ import { BUILD_VERSION } from '../shared/protocol';
 import { parseTaskStore, TASKS_KEY } from './tasks';
 import { HABIT_VIEW_KEY, parseHabitView } from './habit-view';
 import {
+  parseWorkdayStore,
+  readWorkdaySettings,
+  WORKDAY_KEY,
+  WORKDAY_SETTINGS_KEY,
+} from './workday';
+import {
   ICON_KEY,
   ICON_REF,
   readSnooze,
@@ -41,6 +47,7 @@ const TASK_SETTINGS = [
   VOICE_LANGUAGE,
   HABIT_VIEW_KEY,
 ];
+const WORKDAY_SETTINGS = [WORKDAY_KEY, WORKDAY_SETTINGS_KEY];
 const voices = ['auto', 'en', 'uk', 'pl'] as const;
 const places = ['off', 'before', 'after'] as const;
 const jobId = z.string().uuid();
@@ -120,7 +127,10 @@ export class FullBackupService {
     return Object.fromEntries(
       Object.entries(all).filter(
         ([key]) =>
-          OWNED_SETTINGS.includes(key) || TASK_SETTINGS.includes(key) || key.startsWith(ICON_KEY),
+          OWNED_SETTINGS.includes(key) ||
+          TASK_SETTINGS.includes(key) ||
+          WORKDAY_SETTINGS.includes(key) ||
+          key.startsWith(ICON_KEY),
       ),
     );
   }
@@ -227,6 +237,11 @@ export class FullBackupService {
                       : [],
                   ),
                 ),
+              },
+              workday: {
+                settings: readWorkdaySettings(stored[WORKDAY_SETTINGS_KEY]),
+                // Which reminders were shown today is this device's business.
+                store: { ...parseWorkdayStore(stored[WORKDAY_KEY]), shown: undefined },
               },
             };
             const result = JSON.stringify(data),
@@ -370,6 +385,14 @@ export class FullBackupService {
               for (const [key, value] of Object.entries(oldSettings))
                 if (TASK_SETTINGS.includes(key) || key.startsWith(ICON_KEY))
                   nextSettings[key] = value;
+            }
+            if (data.workday) {
+              nextSettings[WORKDAY_KEY] = data.workday.store;
+              nextSettings[WORKDAY_SETTINGS_KEY] = data.workday.settings;
+            } else {
+              // A file from before the work day existed leaves this device's days alone.
+              for (const key of WORKDAY_SETTINGS)
+                if (oldSettings[key] !== undefined) nextSettings[key] = oldSettings[key];
             }
             nextSettings.nestedPendingPreferences = { id: c.id, preferences: data.preferences };
             await this.db.journal.put({

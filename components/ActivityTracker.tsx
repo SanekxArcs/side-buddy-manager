@@ -17,6 +17,7 @@ import { Input } from './ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Switch } from './ui/switch';
 import { useActivity, type TrackerView } from '../lib/use-activity';
+import { WorkdayView } from './workday/WorkdayView';
 import {
   ALL_LINKS,
   activityTotals,
@@ -752,6 +753,7 @@ function TrackedURL({ url }: { url: string }) {
   );
 }
 type DataView = 'links' | 'map' | 'timeline' | 'compact';
+type Panel = 'work' | 'rules' | 'options';
 const DATA_VIEWS: DataView[] = ['links', 'map', 'timeline', 'compact'];
 export function ActivityTracker() {
   const [day, setDay] = useState(() => {
@@ -766,7 +768,9 @@ export function ActivityTracker() {
       return saved && DATA_VIEWS.includes(saved) ? saved : 'links';
     }),
     // Rules and Options sit over the data views; closing them returns to the view underneath.
-    [panel, setPanel] = useState<'rules' | 'options' | null>(null),
+    [panel, setPanel] = useState<Panel | null>(() =>
+      location.hash === '#tracker-work' ? 'work' : null,
+    ),
     [limit, setLimit] = useState(100);
   // Only the recap request says "Working…"; other saves leave its label alone.
   const [summarizing, setSummarizing] = useState(false);
@@ -842,7 +846,7 @@ export function ActivityTracker() {
     }
   };
   const place = (workspace: string, folder: string) => workspace + (folder ? ' / ' + folder : '');
-  const pill = (id: DataView | 'rules' | 'options', label: ReactNode, extra?: object) => (
+  const pill = (id: DataView | Panel, label: ReactNode, extra?: object) => (
     <Button
       key={id}
       size="xs"
@@ -850,7 +854,7 @@ export function ActivityTracker() {
       className="pill-tab shrink-0 focus-visible:-outline-offset-2"
       aria-pressed={active === id}
       onClick={() => {
-        if (id === 'rules' || id === 'options') setPanel(panel === id ? null : id);
+        if (id === 'work' || id === 'rules' || id === 'options') setPanel(panel === id ? null : id);
         else {
           setView(id);
           setPanel(null);
@@ -872,6 +876,7 @@ export function ActivityTracker() {
           {pill('timeline', t('Timeline'))}
           {pill('compact', t('Compact'))}
           <span aria-hidden className="mx-0.5 h-4 w-px shrink-0 bg-border" />
+          {pill('work', t('Work'), { id: 'tracker-pill-work' })}
           {pill('rules', t('Rules'))}
           {pill('options', <SlidersHorizontal className="size-3.5" />, {
             id: 'tracker-pill-options',
@@ -1011,7 +1016,9 @@ export function ActivityTracker() {
             {t('Loading day history…')}
           </p>
         )}
+        {panel === 'work' && <WorkdayView />}
         {data &&
+          panel !== 'work' &&
           (panel === 'options' ? (
             <Preferences data={data} act={act} busy={busy} />
           ) : panel === 'rules' ? (

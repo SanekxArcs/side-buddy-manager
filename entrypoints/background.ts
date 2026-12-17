@@ -20,6 +20,10 @@ import { ensureAlarms } from '../lib/alarms';
 import { createBlankTabSweeper } from '../lib/blank-tab-sweeper';
 import { SHOW_TASK, TaskService } from '../core/task-service';
 import { isTaskCommand } from '../core/tasks';
+import { WorkdayService } from '../core/workday-service';
+import { isWorkdayCommand, type SoundKind } from '../core/workday';
+import { trackerGroup } from '../core/activity';
+import { WORKDAY_SOUND, type SoundMessage } from '../lib/workday-sound';
 import { currentLanguage, t } from '../lib/i18n-core';
 import { languageReady, startWorkerLanguage } from '../lib/worker-language';
 import { createMenuScheduler, MENU_ROOT } from '../lib/context-menus';
@@ -42,10 +46,54 @@ export default defineBackground(() => {
   // Tasks keep their own store and a single alarm for the next reminder.
   const tasks = new TaskService();
   tasks.start();
+  // One offscreen page serves both the voice recorder and the work day's sounds.
+  const offscreenPage = () =>
+    chrome.offscreen.hasDocument().then((open) =>
+      open
+        ? undefined
+        : chrome.offscreen.createDocument({
+            url: 'recorder.html',
+            reasons: [chrome.offscreen.Reason.USER_MEDIA, chrome.offscreen.Reason.AUDIO_PLAYBACK],
+            justification:
+              'Records a spoken search phrase when the user presses the microphone, and plays the work day reminder sound.',
+          }),
+    );
+  // The work day keeps its own store; the worker has no audio, so the offscreen page plays.
+  const playSound = async (kind: SoundKind, volume: number) => {
+    await offscreenPage();
+    // The page may still be loading: no listener means no answer yet.
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const answer = await chrome.runtime
+        .sendMessage({ target: WORKDAY_SOUND, kind, volume } satisfies SoundMessage)
+        .catch(() => undefined);
+      if (answer) return;
+      await new Promise((resolve) => setTimeout(resolve, 150));
+    }
+  };
   const repository = new Database();
   const engine = new Engine(chrome, repository);
   const activity = new ActivityService(engine);
   const backup = new FullBackupService(engine, activity, repository);
+  // The work day keeps its own store; its hours per project come from what the tracker saw.
+  const workday = new WorkdayService(chrome, Date.now, playSound, (day) =>
+    storageReady().then(
+      () =>
+        activity.withBackup(
+          async (data) =>
+            data.intervals
+              .filter((row) => row.day === day)
+              .map((row) => ({
+                start: row.start,
+                end: row.end,
+                name: trackerGroup(row, 'project', []),
+                chosen: !!row.project,
+              })),
+          day,
+        ),
+      () => undefined,
+    ),
+  );
+  workday.start();
   // Startup recovery must never take the whole worker down: tree commands keep working and
   // the activity/backup features report the storage problem instead of a raw Dexie error.
   let startupError: string | undefined;
@@ -245,18 +293,15 @@ export default defineBackground(() => {
     }
     // The page that records a voice search for the on-page overlay.
     if (message.command.type === 'voiceRecorder') {
-      answer(
-        chrome.offscreen.hasDocument().then((open) =>
-          open
-            ? undefined
-            : chrome.offscreen.createDocument({
-                url: 'recorder.html',
-                reasons: [chrome.offscreen.Reason.USER_MEDIA],
-                justification:
-                  'Records a spoken search phrase when the user presses the microphone.',
-              }),
-        ),
-      );
+      answer(offscreenPage());
+      return true;
+    }
+    if (message.command.type === 'workdayImport') {
+      answer(workday.importWorkBuddy(message.command.file));
+      return true;
+    }
+    if (isWorkdayCommand(message.command.type)) {
+      answer(workday.command(message.command));
       return true;
     }
     if (isTaskCommand(message.command.type)) {
@@ -284,6 +329,7 @@ export default defineBackground(() => {
             notify();
             // Restored tasks bring their own reminders.
             void tasks.tick().catch((e) => console.error('Tasks:', e));
+            void workday.tick().catch((e) => console.error('Work day:', e));
           }
         })
         .catch((error) =>

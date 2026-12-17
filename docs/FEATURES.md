@@ -81,6 +81,18 @@ Choose domain-only, cleaned-address, or full-address detail; set exclusions/rete
 
 Observed browser time is not proof of attention or a complete work-time measurement.
 
+## Optional work day
+
+- Off by default. Turn it on in **Settings → Work day** or **Tracker → Work**. It is a manual timer beside the tracker: the tracker still records pages by itself, the work day is started and ended by hand, so it also covers work outside the browser.
+- The card at the top of the Tracker view and the button in the menu bar start, continue and end the day, start lunch or a break, pause a rest for a moment and show the time worked, the planned finish and overtime. The start time can be corrected.
+- Reminders are Chrome notifications with buttons (the notification permission is asked when you turn the feature on) and an optional sound: start the day, lunch (at a time or after so many minutes of work), a break after a stretch of work, the end of a rest (it rings every minute until you return or mute it) and the end of the day. A break can start by itself.
+- After the computer was idle or locked longer than the chosen time, you decide whether that time was work, a break or time off the day.
+- Lunch and breaks are not work time. Lunch longer than its allowance, a late start and time off move the planned finish later; work after the planned finish is overtime.
+- **Tracker → Work** has a month calendar coloured by hours worked. Days can be marked as vacation, sick leave, public holiday or day off; a marked day gets no reminder to start. Days with overtime glow until the hours are taken back: enter the hours to take (oldest days first) or tick one day. Finished days can be edited or deleted.
+- Totals for the week and the month list hours per project. They come from the tracker's projects ("Working on" or the tab's folder); work the tracker did not see follows the project chosen by hand just before it, or is listed as other work. The totals are kept with the day, so they outlive the tracker's retention.
+- **Import from Work Buddy** reads the desktop app's backup file. Work days are part of full backups.
+- A day left running past midnight is ended at midnight. Reminders need Chrome to be running.
+
 ## About and support
 
 **Settings → Advanced → About** shows the installed version and links to the GitHub repository, the issue tracker and the changelog, plus a short note about the author. The project is open source: anyone can download, build and modify it. A **Support the author** button opens [tunerfest.app/support](https://tunerfest.app/support) in a new tab. The section makes no network requests on its own.

@@ -1,14 +1,30 @@
 import { record, type Recording } from '../../lib/voice';
 import { RECORDER, type RecorderAnswer, type RecorderMessage } from '../../lib/voice-remote';
+import { playWorkdaySound, WORKDAY_SOUND, type SoundMessage } from '../../lib/workday-sound';
 
 /**
  * An offscreen page that records the microphone for the search overlay. The overlay is a
  * frame inside somebody's web page, where Chrome would ask for the microphone in the name
  * of that site; here the recording belongs to the extension and uses its own permission.
+ * It also plays the work day's reminder sounds, which the background worker cannot.
  */
 let current: Recording | undefined;
 let sent = 0;
-const close = () => setTimeout(() => !current && window.close(), 200);
+let playing = 0;
+const close = () => setTimeout(() => !current && !playing && window.close(), 200);
+
+chrome.runtime.onMessage.addListener((message: SoundMessage, sender, respond) => {
+  if (sender.id !== chrome.runtime.id || message?.target !== WORKDAY_SOUND) return;
+  playing++;
+  void playWorkdaySound(message.kind, message.volume)
+    .catch((e) => console.error('Work day sound:', e))
+    .finally(() => {
+      playing--;
+      respond({ ok: true });
+      close();
+    });
+  return true;
+});
 
 chrome.runtime.onMessage.addListener(
   (message: RecorderMessage, sender, respond: (answer: RecorderAnswer) => void) => {

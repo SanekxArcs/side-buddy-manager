@@ -1,4 +1,5 @@
 import { t, useLanguage, errorText, readLanguage, type Language } from '../lib/i18n';
+import { WorkdaySettings } from './workday/WorkdaySettings';
 import { StatusSettings } from './StatusSettings';
 import { WorkspaceSettings } from './WorkspaceSettings';
 import { FullBackupControls } from './FullBackupControls';
@@ -54,7 +55,7 @@ const groups = [
   { name: 'General', sections: ['Appearance', 'Behaviour'] },
   { name: 'Tabs & folders', sections: ['Workspaces', 'Statuses'] },
   { name: 'Bookmarks', sections: ['Bookmarks'] },
-  { name: 'Time tracking', sections: ['Tracker'] },
+  { name: 'Time tracking', sections: ['Tracker', 'Work day'] },
   { name: 'Advanced', sections: ['AI', 'Data', 'About'] },
 ] as const;
 type Section = (typeof groups)[number]['sections'][number];
@@ -330,6 +331,7 @@ export function GeneralSettings(props: Props) {
                 <TrackerPreferences />
               </div>
             )}
+            {section === 'Work day' && <WorkdaySettings />}
             {section === 'Appearance' && (
               <section aria-label={t('Appearance settings')} className="space-y-3">
                 <div className="settings-card">

@@ -4,6 +4,7 @@ import { activityRuleSchema, trackerSettingsSchema, validDay } from './activity'
 import { AUTO_SNAPSHOT_LIMIT, MANUAL_SNAPSHOT_LIMIT, MAX_URL_CHARS, type State } from './model';
 import { taskStoreSchema, TASK_LIMIT } from './tasks';
 import { habitViewSchema } from './habit-view';
+import { workdaySettingsSchema, workdayStoreSchema } from './workday';
 import { accentIds, CUSTOM_ACCENT, darkThemeIds, lightThemeIds, themeIds } from './themes';
 export const MAX_FULL_BACKUP_BYTES = 256 * 1024 * 1024;
 export const TRANSFER_CHARS = 512 * 1024;
@@ -190,6 +191,8 @@ export const fullBackupSchema = z
       .strict(),
     activity: activityBackupSchema,
     tasks: tasksBackupSchema.optional(),
+    /** The work day: its schedule and every recorded day. Absent in files written before it existed. */
+    workday: z.object({ settings: workdaySettingsSchema, store: workdayStoreSchema }).strict().optional(),
   })
   .strict();
 /** Read-only: files written before path and background history joined the backup. */
@@ -274,6 +277,7 @@ export function fullBackupCounts(data: FullBackup) {
     intervals: data.activity.intervals.length,
     summaries: data.activity.summaries.length,
     tasks: data.tasks?.store.tasks.length ?? 0,
+    workdays: Object.keys(data.workday?.store.days ?? {}).length,
     hasApiKey: !!data.settings.ai?.apiKey,
   };
 }

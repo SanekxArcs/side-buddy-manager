@@ -54,6 +54,10 @@ Day recap first prepares a local preview of exactly what will be sent. Only **Se
 
 Full addresses and page/project titles may contain private information; review the preview before sending. No page content, cookies or screenshots are collected. Gemini credentials remain separate from exports. Local time tracking and preview creation require no AI key and make no network request.
 
+## Work day
+
+The optional work day keeps, in local extension storage only, when each day started and ended, its lunch and breaks, day marks such as vacation, overtime taken back, hours per project name and the schedule you set. Nothing of it leaves the device except inside a full backup file you export yourself. Reminder sounds are generated in the extension; no audio file is downloaded. Turning the feature off stops reminders and keeps the recorded days; deleting a day removes it.
+
 ## Diagnostic sharing and project attribution · 0.8.0
 
 Share diagnostics exports an allowlist of aggregate counts and recording mode values. It excludes credentials, raw URLs, tab/folder titles, identifiers, notes, history/trash contents, and recap text. Full backups and day exports remain private data exports.

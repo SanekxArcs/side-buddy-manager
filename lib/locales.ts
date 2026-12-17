@@ -2308,6 +2308,129 @@ Chrome has not allowed Side Buddy to talk to the agent bridge.|Chrome не до�
 The agent bridge is not installed for this extension yet. Run the install command below, then click Sync now.|Агентський міст ще не встановлено для цього розширення. Запустіть команду нижче й натисніть «Синхронізувати зараз».|Most agentów nie jest jeszcze zainstalowany dla tego rozszerzenia. Uruchom poniższe polecenie i kliknij Synchronizuj teraz.
 The agent bridge stopped unexpectedly. Check that Node.js is installed, then run the install command again.|Агентський міст несподівано зупинився. Перевірте, що Node.js встановлено, і запустіть команду встановлення ще раз.|Most agentów nieoczekiwanie się zatrzymał. Sprawdź, czy Node.js jest zainstalowany, i uruchom polecenie instalacji ponownie.
 Could not share activity with agents. Try again later.|Не вдалося передати активність агентам. Спробуйте пізніше.|Nie udało się udostępnić aktywności agentom. Spróbuj później.
+Work day|Робочий день|Dzień pracy
+Continue day|Продовжити день|Kontynuuj dzień
+Start day|Почати день|Zacznij dzień
+End day|Закінчити день|Zakończ dzień
+{0} worked|відпрацьовано {0}|przepracowano {0}
+Planned {0}–{1}|План: {0}–{1}|Plan: {0}–{1}
+Lunch paused|Обід на паузі|Obiad wstrzymany
+Break paused|Перерва на паузі|Przerwa wstrzymana
+of lunch left|обіду лишилось|obiadu zostało
+of the break left|перерви лишилось|przerwy zostało
+over lunch|понад обід|ponad obiad
+over the break|понад перерву|ponad przerwę
+Back to work|До роботи|Wracam do pracy
+Work for a moment; the rest keeps the time it has left.|Попрацювати хвилинку; відпочинок збереже час, що лишився.|Popracuj chwilę; odpoczynek zachowa pozostały czas.
+Resume|Продовжити|Wznów
+Ring when the time is over|Дзвонити, коли час вийде|Dzwoń, gdy czas minie
+Do not ring when the time is over|Не дзвонити, коли час вийде|Nie dzwoń, gdy czas minie
+{0} left today|Сьогодні лишилось {0}|Dziś zostało {0}
+Worked today|Відпрацьовано сьогодні|Przepracowano dzisiaj
++{0} overtime|+{0} переробки|+{0} nadgodzin
+until {0}|до {0}|do {0}
+Day started at|Початок дня|Początek dnia
+Change when the day started|Змінити час початку дня|Zmień godzinę rozpoczęcia dnia
+from {0}|з {0}|od {0}
+Away {0}–{1}. Count it as:|Вас не було {0}–{1}. Зарахувати як:|Nieobecność {0}–{1}. Policz jako:
+Break|Перерва|Przerwa
+Takes this time off the day; the planned finish moves later.|Забирає цей час із дня; плановий кінець зсувається пізніше.|Odejmuje ten czas od dnia; planowany koniec przesuwa się później.
+Time off|Не робота|Poza pracą
+Lunch|Обід|Obiad
+break in {0}|перерва за {0}|przerwa za {0}
+Vacation|Відпустка|Urlop
+Sick leave|Лікарняний|Zwolnienie lekarskie
+Public holiday|Свято|Święto
+Day off|Вихідний|Dzień wolny
+Outside the browser|Поза браузером|Poza przeglądarką
+Work day is turned off.|Робочий день вимкнено.|Dzień pracy jest wyłączony.
+Start and end your day by hand, take lunch and breaks with reminders, and see hours, overtime and time off in a calendar.|Починайте й закінчуйте день вручну, беріть обід і перерви з нагадуваннями, дивіться години, переробку й вихідні в календарі.|Zaczynaj i kończ dzień ręcznie, rób obiad i przerwy z przypomnieniami, sprawdzaj godziny, nadgodziny i dni wolne w kalendarzu.
+Turn on Work day|Увімкнути робочий день|Włącz dzień pracy
+Overtime|Переробка|Nadgodziny
+Overtime to take back|Переробка до відбору|Nadgodziny do odebrania
+Hours to take back|Скільки годин відібрати|Ile godzin odebrać
+Hours, e.g. 4|Години, напр. 4|Godziny, np. 4
+Take back|Відібрати|Odbierz
+Hours come off the oldest days first; a day stops glowing once all of it is taken.|Години знімаються з найстаріших днів; день перестає світитися, коли з нього все відібрано.|Godziny schodzą od najstarszych dni; dzień przestaje świecić, gdy odbierzesz z niego wszystko.
+Days with overtime glow in the calendar until you take the hours back.|Дні з переробкою світяться в календарі, доки ви не відберете години.|Dni z nadgodzinami świecą w kalendarzu, dopóki nie odbierzesz godzin.
+Work calendar|Робочий календар|Kalendarz pracy
+Previous month|Попередній місяць|Poprzedni miesiąc
+Next month|Наступний місяць|Następny miesiąc
+This week|Цей тиждень|Ten tydzień
+Day details|Деталі дня|Szczegóły dnia
+Edit the day|Редагувати день|Edytuj dzień
+Delete the day|Видалити день|Usuń dzień
+Hours|Години|Godziny
+Worked|Відпрацьовано|Przepracowano
+Lunch and breaks|Обід і перерви|Obiad i przerwy
+{0} left|лишилось {0}|zostało {0}
+Taken back|Відібрано|Odebrane
+No work recorded.|Роботу не записано.|Brak zapisanej pracy.
+Start|Початок|Początek
+Lunch, min|Обід, хв|Obiad, min
+Day type|Тип дня|Typ dnia
+now|зараз|teraz
+No sound|Без звуку|Bez dźwięku
+Soft chime|М’який дзвіночок|Miękki dzwonek
+Bell|Дзвін|Dzwon
+Pop|Клац|Pyk
+Work day settings|Налаштування робочого дня|Ustawienia dnia pracy
+A manual timer beside the automatic tracker: start and end the day, take lunch and breaks, see hours and overtime. The tracker keeps recording pages as before.|Ручний таймер поруч з автоматичним обліком: починайте й закінчуйте день, беріть обід і перерви, дивіться години й переробку. Облік і далі записує сторінки, як раніше.|Ręczny stoper obok automatycznego rejestru: zaczynaj i kończ dzień, rób obiad i przerwy, sprawdzaj godziny i nadgodziny. Rejestr dalej zapisuje strony jak wcześniej.
+Working hours|Робочі години|Godziny pracy
+The length of a day: work after it counts as overtime.|Тривалість дня: робота понад неї рахується як переробка.|Długość dnia: praca ponad nią liczy się jako nadgodziny.
+Working days|Робочі дні|Dni robocze
+Remind me to start the day|Нагадувати почати день|Przypominaj o rozpoczęciu dnia
+On working days from the start time, unless the day is marked as vacation or another day off.|У робочі дні від часу початку, якщо день не позначено як відпустку чи інший вихідний.|W dni robocze od godziny rozpoczęcia, chyba że dzień jest oznaczony jako urlop lub inny dzień wolny.
+Remind me to end the day|Нагадувати закінчити день|Przypominaj o zakończeniu dnia
+When the planned hours are worked. A late start or a long lunch moves it later.|Коли відпрацьовано планові години. Пізній початок чи довгий обід зсувають його пізніше.|Gdy przepracujesz zaplanowane godziny. Późny start lub długi obiad przesuwają je później.
+Lunch reminder|Нагадування про обід|Przypomnienie o obiedzie
+Remind about lunch|Нагадувати про обід|Przypominaj o obiedzie
+After work, min|Після роботи, хв|Po pracy, min
+At a time|О певній годині|O godzinie
+Lunch length, minutes|Тривалість обіду, хв|Długość obiadu, min
+Lunch is not work time. A longer lunch moves the end of the day later.|Обід не є робочим часом. Довший обід зсуває кінець дня пізніше.|Obiad nie jest czasem pracy. Dłuższy obiad przesuwa koniec dnia później.
+Break reminders|Нагадування про перерви|Przypomnienia o przerwach
+Suggest a break after, minutes of work|Пропонувати перерву після, хв роботи|Proponuj przerwę po, min pracy
+Break length, minutes|Тривалість перерви, хв|Długość przerwy, min
+Breaks a day, minutes|Перерв на день, хв|Przerwy dziennie, min
+Once this much is used, break reminders stop for the day.|Коли стільки використано, нагадування про перерви на сьогодні зупиняються.|Po wykorzystaniu tego czasu przypomnienia o przerwach ustają na dziś.
+Start the break by itself|Починати перерву автоматично|Zaczynaj przerwę automatycznie
+Off: a reminder asks first. On: the break starts when it comes due.|Вимкнено: нагадування спершу питає. Увімкнено: перерва починається, щойно настає її час.|Wyłączone: przypomnienie najpierw pyta. Włączone: przerwa zaczyna się, gdy nadejdzie jej czas.
+Ask about time away|Питати про час відсутності|Pytaj o czas nieobecności
+After the computer was idle or locked this long, choose whether that time was work, a break or time off.|Якщо комп’ютер простоював чи був заблокований стільки хвилин, оберіть, чи це була робота, перерва чи не робота.|Gdy komputer był bezczynny lub zablokowany tyle minut, wybierz, czy to była praca, przerwa czy czas poza pracą.
+Reminder sound|Звук нагадувань|Dźwięk przypomnień
+Plays with every reminder, and every minute after a rest is over until you return or mute it.|Грає з кожним нагадуванням і щохвилини після кінця відпочинку, доки ви не повернетесь чи не вимкнете його.|Gra przy każdym przypomnieniu i co minutę po końcu odpoczynku, dopóki nie wrócisz lub go nie wyciszysz.
+Play the sound|Програти звук|Odtwórz dźwięk
+Volume|Гучність|Głośność
+Time to start the work day|Час почати робочий день|Czas zacząć dzień pracy
+Your day is planned from {0} to {1}.|Ваш день заплановано з {0} до {1}.|Twój dzień jest zaplanowany od {0} do {1}.
+The work day is done|Робочий день завершено|Dzień pracy zakończony
+You have worked your planned hours. Anything more is overtime.|Ви відпрацювали планові години. Усе далі: переробка.|Zaplanowane godziny przepracowane. Wszystko ponad to nadgodziny.
+Time for lunch|Час обідати|Czas na obiad
+{0} minutes are set aside for it.|На нього відведено {0} хв.|Przeznaczono na niego {0} min.
+Start lunch|Почати обід|Zacznij obiad
+Time for a break|Час на перерву|Czas na przerwę
+You have worked {0} minutes without one.|Ви працюєте {0} хв без перерви.|Pracujesz {0} min bez przerwy.
+Start break|Почати перерву|Zacznij przerwę
+Lunch is over|Обід закінчився|Obiad się skończył
+The break is over|Перерва закінчилась|Przerwa się skończyła
+{0} minutes have passed.|Минуло {0} хв.|Minęło {0} min.
+Mute|Вимкнути звук|Wycisz
+You were away for {0} minutes|Вас не було {0} хв|Nie było cię {0} min
+It still counts as work unless you say otherwise.|Це все ще рахується як робота, якщо не вкажете інше.|To nadal liczy się jako praca, chyba że zdecydujesz inaczej.
+Count as a break|Зарахувати як перерву|Policz jako przerwę
+Take it off the day|Не рахувати як роботу|Odejmij od dnia
+Start the work day first.|Спершу почніть робочий день.|Najpierw zacznij dzień pracy.
+Too many days are stored.|Збережено забагато днів.|Zapisano zbyt wiele dni.
+The start must be today, before now and before the first break.|Початок має бути сьогодні, раніше за теперішній час і першу перерву.|Początek musi być dzisiaj, przed obecną chwilą i przed pierwszą przerwą.
+Finish the day before editing it.|Закінчіть день, перш ніж його редагувати.|Zakończ dzień, zanim go edytujesz.
+The times must be inside that day, the end after the start.|Час має бути в межах цього дня, кінець після початку.|Godziny muszą mieścić się w tym dniu, koniec po początku.
+Other work|Інша робота|Inna praca
+Import from Work Buddy|Імпорт із Work Buddy|Import z Work Buddy
+Choose the backup file from Work Buddy (Settings → Backup). Days, lunch and breaks, overtime already taken back, hours per project and the schedule come over; days already here stay as they are.|Оберіть файл резервної копії Work Buddy (Settings → Backup). Перенесуться дні, обіди й перерви, уже відібрана переробка, години по проєктах і графік; дні, що вже є тут, лишаться як є.|Wybierz plik kopii zapasowej Work Buddy (Settings → Backup). Przeniosą się dni, obiady i przerwy, odebrane już nadgodziny, godziny na projekt i grafik; dni, które już tu są, zostaną bez zmian.
+Choose file|Обрати файл|Wybierz plik
+Added {0} days; {1} were already here.|Додано днів: {0}; уже були тут: {1}.|Dodano dni: {0}; już tu było: {1}.
+This is not a Work Buddy backup file.|Це не файл резервної копії Work Buddy.|To nie jest plik kopii zapasowej Work Buddy.
 `;
 const seen = new Set<string>();
 export const messages: Record<string, readonly [string, string]> = Object.fromEntries(
