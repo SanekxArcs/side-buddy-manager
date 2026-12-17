@@ -91,6 +91,7 @@ Observed browser time is not proof of attention or a complete work-time measurem
 - **Tracker → Work** has a month calendar coloured by hours worked. Days can be marked as vacation, sick leave, public holiday or day off; a marked day gets no reminder to start. Days with overtime glow until the hours are taken back: enter the hours to take (oldest days first) or tick one day. Finished days can be edited or deleted.
 - Totals for the week and the month list hours per project. They come from the tracker's projects ("Working on" or the tab's folder); work the tracker did not see follows the project chosen by hand just before it, or is listed as other work. The totals are kept with the day, so they outlive the tracker's retention.
 - **Import from Work Buddy** reads the desktop app's backup file. Work days are part of full backups.
+- While **Share with AI agents** is on, agents on this computer also see each work day: start, end, time worked, lunch and breaks, overtime, marks and hours per project.
 - A day left running past midnight is ended at midnight. Reminders need Chrome to be running.
 
 ## About and support

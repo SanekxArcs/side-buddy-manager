@@ -115,7 +115,9 @@ export default defineBackground(() => {
   const agents = new AgentShare((fromDay) =>
     storageReady().then(() =>
       // Always the light read (no paths or background rows); '0000-01-01' means every day.
-      activity.withBackup(async (data) => data, fromDay ?? '0000-01-01'),
+      activity
+        .withBackup(async (data) => data, fromDay ?? '0000-01-01')
+        .then(async (data) => ({ ...data, workday: await workday.read() })),
     ),
   );
   agents.start();

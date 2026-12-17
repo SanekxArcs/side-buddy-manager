@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { createInterface } from 'node:readline';
 import { DATA_DIR, DAY_FILE } from './shared.mjs';
 
-const SERVER = { name: 'side-buddy-activity', version: '1.0.0' };
+const SERVER = { name: 'side-buddy-activity', version: '1.1.0' };
 const PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 
 // ---------- data ----------
@@ -102,10 +102,39 @@ export function blocks(intervals, gapMs = 120000) {
 const syncNote = (file) =>
   file?.syncedAt ? `Synced from Side Buddy at ${new Date(file.syncedAt).toLocaleString('en-GB')}.` : '';
 
+const MARKS = { vacation: 'Vacation', sick: 'Sick leave', holiday: 'Public holiday', off: 'Day off' };
+/** The work day the user started and ended by hand, as lines; empty when there is none. */
+export function workdayLines(file, now = Date.now()) {
+  const w = file.workday;
+  if (!w) return [];
+  const tz = file.timezone;
+  const lines = ['## Work day (started and ended by hand)'];
+  if (w.mark) lines.push(`- Marked as: ${MARKS[w.mark] ?? w.mark}`);
+  if (w.start == null) return [...lines, '- No work recorded.', ''];
+  const span = (s) => `${clock(s.start, tz)}–${s.end == null ? 'now' : clock(s.end, tz)}`;
+  lines.push(
+    w.open
+      ? `- Started ${clock(w.start, tz)}, still open (worked time below is as of the last sync).`
+      : `- ${clock(w.start, tz)}–${clock(w.end, tz)}`,
+    `- Worked: ${duration(w.workedMs)} (lunch ${duration(w.lunchMs)}, breaks ${duration(w.breakMs)})`,
+  );
+  if (w.plannedEnd) lines.push(`- Planned end: ${clock(w.plannedEnd, tz)}`);
+  if (w.overtimeMs >= 60000)
+    lines.push(`- Overtime: ${duration(w.overtimeMs)}${w.overtimeLeftMs < 60000 ? ' (taken back)' : w.overtimeLeftMs < w.overtimeMs ? ` (${duration(w.overtimeLeftMs)} not taken back yet)` : ''}`);
+  if (w.sessions?.length > 1) lines.push(`- Sessions: ${w.sessions.map(span).join(', ')}`);
+  for (const r of w.rests ?? [])
+    lines.push(`- ${r.type === 'lunch' ? 'Lunch' : 'Break'}: ${span(r)} (${duration((r.end ?? now) - r.start)})`);
+  const projects = Object.entries(w.projects ?? {}).sort((a, b) => b[1] - a[1]);
+  if (projects.length)
+    lines.push('- Hours per project: ' + projects.map(([n, ms]) => `${n || 'Other work'} ${duration(ms)}`).join(', '));
+  lines.push('');
+  return lines;
+}
+
 function overview(file, view) {
   const rows = file.intervals ?? [];
   const tz = file.timezone;
-  const lines = [`# Browser activity on ${file.day}${tz ? ` (${tz})` : ''}`, ''];
+  const lines = [`# Browser activity on ${file.day}${tz ? ` (${tz})` : ''}`, '', ...workdayLines(file)];
   if (!rows.length) lines.push('No foreground activity recorded.');
   else {
     lines.push(
@@ -149,7 +178,7 @@ const TOOLS = [
     name: 'activity_day',
     title: 'Browser activity for one day',
     description:
-      "The user's browser activity recorded by Side Buddy (a Chrome extension) for one local day: total focused time, top sites, workspaces/projects, saved AI recap and a time-ordered timeline of pages. Use it when the user asks what they did, worked on or browsed on a date.",
+      "The user's browser activity recorded by Side Buddy (a Chrome extension) for one local day: the work day they started and ended by hand (start, end, worked time, lunch, breaks, overtime, hours per project), total focused time, top sites, workspaces/projects, saved AI recap and a time-ordered timeline of pages. Use it when the user asks what they did, worked on or browsed on a date, or when they started and finished work.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -166,7 +195,7 @@ const TOOLS = [
   {
     name: 'activity_days',
     title: 'Days with recorded activity',
-    description: 'Lists the days that have Side Buddy browser activity, with total focused time per day.',
+    description: 'Lists the days that have Side Buddy browser activity or a work day, with total focused time and worked time per day.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -224,7 +253,9 @@ export async function callTool(name, args = {}) {
       const top = totals(file.intervals ?? [], (r) => r.domain, 3)
         .map(([n]) => n)
         .join(', ');
-      lines.push(`- ${day}: ${duration(file.totalMs ?? 0)}${file.summary ? ' (recap)' : ''}${top ? ` — ${top}` : ''}`);
+      const w = file.workday;
+      const work = !w ? '' : w.start == null ? `, ${MARKS[w.mark] ?? w.mark ?? 'no work'}` : `, worked ${duration(w.workedMs)}${w.overtimeMs >= 60000 ? ` (overtime ${duration(w.overtimeMs)})` : ''}${w.mark ? `, ${MARKS[w.mark] ?? w.mark}` : ''}`;
+      lines.push(`- ${day}: ${duration(file.totalMs ?? 0)} in the browser${work}${file.summary ? ' (recap)' : ''}${top ? ` — ${top}` : ''}`);
     }
     return lines.join('\n');
   }

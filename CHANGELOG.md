@@ -1,5 +1,7 @@
 # Changelog
 
+- Share with AI agents now includes the work day: when the day started and ended, time worked, lunch and breaks, overtime, day marks and hours per project. Agents see it at the top of `activity_day` and in `activity_days`, also for days with no browser activity. Run `node agent-bridge/install.mjs` again to refresh the bridge's MCP server.
+
 - Work day: a manual timer beside the automatic tracker, so the Work Buddy desktop app is no longer needed. Turn it on in Settings → Work day or in Tracker → Work. Start and end the day from the card at the top of the Tracker view or from the new button in the menu bar; take lunch and breaks, pause one for a call, and see the time worked and the planned finish. Reminders (as Chrome notifications, with an optional sound) ask you to start the day, take lunch, take a break after a stretch of work, come back when a rest is over and finish when the planned hours are done. After the computer was idle or locked you choose whether that time was work, a break or time off. The tracker keeps recording pages exactly as before.
 
 - Tracker → Work shows a month calendar of the hours worked, with vacation, sick leave, public holidays and days off. Days with overtime glow until you take the hours back: type how many hours you take and they come off the oldest days first, or tick a single day. A finished day can be edited or deleted. Below are the week's and the month's totals with hours per project, taken from the tracker's projects and kept after the tracker forgets its history.

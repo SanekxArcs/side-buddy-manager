@@ -8,8 +8,8 @@ Side Buddy (Chrome) ──native messaging──► host.mjs ──► ~/.side-b
                          Claude Code / Codex / T3 ──MCP (stdio)── mcp.mjs (read only)
 ```
 
-- **host.mjs**: Chrome native messaging host `com.sidebuddy.agent_bridge`. Chrome starts it when the extension syncs (every minute while "Share with AI agents" is on). It writes one JSON file per day plus `index.json`, and removes days you delete in Side Buddy or that pass the retention period.
-- **mcp.mjs**: MCP server `side-buddy-activity` with three read-only tools: `activity_day` (one day: totals, top sites, projects, saved AI recap, timeline; `view: "raw"` for every interval), `activity_days` (which days exist) and `activity_search` (when was a page open).
+- **host.mjs**: Chrome native messaging host `com.sidebuddy.agent_bridge`. Chrome starts it when the extension syncs (every minute while "Share with AI agents" is on). It writes one JSON file per day plus `index.json`, and removes days you delete in Side Buddy or that pass the retention period. When the optional work day is used, the day's file also has `workday`: start, end, sessions, lunch and breaks, time worked, overtime, a mark such as vacation and hours per project. Work days are kept as long as Side Buddy keeps them, so they can reach further back than the activity.
+- **mcp.mjs**: MCP server `side-buddy-activity` with three read-only tools: `activity_day` (one day: the work day, totals, top sites, projects, saved AI recap, timeline; `view: "raw"` for every interval), `activity_days` (which days exist) and `activity_search` (when was a page open).
 - Nothing goes online. Exclusions and address detail from the tracker's Privacy settings apply to the shared copy too.
 
 ## Install

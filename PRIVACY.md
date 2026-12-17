@@ -56,7 +56,7 @@ Full addresses and page/project titles may contain private information; review t
 
 ## Work day
 
-The optional work day keeps, in local extension storage only, when each day started and ended, its lunch and breaks, day marks such as vacation, overtime taken back, hours per project name and the schedule you set. Nothing of it leaves the device except inside a full backup file you export yourself. Reminder sounds are generated in the extension; no audio file is downloaded. Turning the feature off stops reminders and keeps the recorded days; deleting a day removes it.
+The optional work day keeps, in local extension storage only, when each day started and ended, its lunch and breaks, day marks such as vacation, overtime taken back, hours per project name and the schedule you set. Nothing of it leaves the device except inside a full backup file you export yourself. While Share with AI agents is on, the work days are copied with the activity days to the same folder on this computer. Reminder sounds are generated in the extension; no audio file is downloaded. Turning the feature off stops reminders and keeps the recorded days; deleting a day removes it.
 
 ## Diagnostic sharing and project attribution · 0.8.0
 

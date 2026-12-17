@@ -10,7 +10,24 @@ import {
 } from '../core/agent-share';
 import { DEFAULT_TRACKER, type ActivityInterval } from '../core/activity';
 // @ts-expect-error plain ESM script without types
-import { blocks, duration, resolveDay } from '../agent-bridge/mcp.mjs';
+import { blocks, duration, resolveDay, workdayLines } from '../agent-bridge/mcp.mjs';
+import { parseWorkdayStore } from '../core/workday';
+
+const at = (h: number, m = 0) => new Date(2026, 11, 2, h, m).getTime();
+const workdays = () =>
+  parseWorkdayStore({
+    version: 1,
+    days: {
+      '2026-12-02': {
+        day: '2026-12-02',
+        sessions: [{ start: at(8), end: at(17, 30) }],
+        rests: [{ id: 'l', type: 'lunch', planned: 30, intervals: [{ start: at(12), end: at(12, 30) }], done: true }],
+        plan: { work: 480, lunch: 30, breaks: 45 },
+        projects: { Acme: 3_600_000 },
+      },
+    },
+    marks: { '2026-11-20': 'vacation' },
+  });
 
 const NOW = new Date(2026, 11, 3, 12, 0).getTime();
 const row = (id: string, day: string, start: number, ms: number, domain = 'example.com'): ActivityInterval => ({
@@ -65,6 +82,20 @@ describe('agentDays', () => {
     expect(days[1]!.totalMs).toBe(60000);
     expect(days[0]!.summary?.summary).toBe('Wrote docs');
     expect(days[0]!.summary).not.toHaveProperty('inputDigest');
+  });
+  it('adds the work day, also for days without browser activity', () => {
+    const days = agentDays([row('b', '2026-12-03', 2000, 60000)], [], DEFAULT_TRACKER, { store: workdays(), now: NOW });
+    expect(days.map((d) => d.day)).toEqual(['2026-11-20', '2026-12-02', '2026-12-03']);
+    expect(days[2]!.workday).toBeUndefined();
+    expect(days[0]!.workday).toMatchObject({ mark: 'vacation', open: false, workedMs: 0, sessions: [] });
+    const w = days[1]!.workday!;
+    expect(w).toMatchObject({ start: at(8), end: at(17, 30), open: false, lunchMs: 1_800_000, projects: { Acme: 3_600_000 } });
+    expect(w.workedMs).toBe(9 * 3_600_000);
+    expect(w.overtimeMs).toBe(5_400_000);
+    expect(w.rests).toEqual([{ type: 'lunch', start: at(12), end: at(12, 30) }]);
+    // A partial sync leaves older work days alone.
+    const recent = agentDays([], [], DEFAULT_TRACKER, { store: workdays(), now: NOW, fromDay: '2026-12-02' });
+    expect(recent.map((d) => d.day)).toEqual(['2026-12-02']);
   });
   it('splits large uploads into several messages', () => {
     const file = { day: '2026-12-01', pad: 'x'.repeat(100) } as unknown as AgentDay;
@@ -131,5 +162,13 @@ describe('MCP helpers', () => {
     ]);
     expect(duration(3_900_000)).toBe('1h 05m');
     expect(duration(45_000)).toBe('45s');
+  });
+  it('describes the work day', () => {
+    const [day] = agentDays([], [], DEFAULT_TRACKER, { store: workdays(), now: NOW, fromDay: '2026-12-02' });
+    const text = workdayLines({ ...day, timezone: 'Europe/Warsaw' }).join('\n');
+    expect(text).toContain('Worked: 9h 00m (lunch 30m, breaks 0s)');
+    expect(text).toContain('Overtime: 1h 30m');
+    expect(text).toContain('Hours per project: Acme 1h 00m');
+    expect(workdayLines({ day: '2026-12-01', intervals: [] })).toEqual([]);
   });
 });
