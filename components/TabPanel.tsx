@@ -117,6 +117,8 @@ import { ItemDetails } from './ItemDetails';
 import { ArchiveHints } from './ArchiveHints';
 import { WindowsOverview } from './WindowsOverview';
 import { TabDown } from './icons';
+import { tabsOpenedBy } from '../core/tidy';
+import { useOpenMany } from './OpenManyDialog';
 import { DeleteContainersDialog, ItemFormDialog, type ItemForm } from './PanelDialogs';
 import { containerLabel } from './CompactControls';
 import { containerItems, SearchSelect } from './SearchSelect';
@@ -142,6 +144,8 @@ function toastFor(command: Command): string | undefined {
       return command.withContents ? t('Deleted with contents.') : t('Deleted.');
     case 'removeWorkspaces':
       return command.moveTo ? t('Merged.') : t('Deleted with contents.');
+    case 'mergeCopies':
+      return t('Merged.');
     case 'closeAgentGroups':
       return t('Agent tabs closed.');
     case 'edit':
@@ -472,6 +476,10 @@ export default function TabPanel() {
   const [emptyMenu, setEmptyMenu] = useState<{ x: number; y: number }>();
   const [recentOpen, setRecentOpen] = useState(false);
   const [soundOpen, setSoundOpen] = useState(false);
+  /** The always-open sound panel folded to its heading; remembered between openings. */
+  const [soundFolded, setSoundFolded] = useState(
+    () => localStorage.getItem('nested-sound-folded') === '1',
+  );
   const mediaControls = useMediaControls();
   const mediaTabs = useMediaTabs();
   const mediaPanel = useMediaPanel();
@@ -543,7 +551,9 @@ export default function TabPanel() {
     });
   }, [state?.lastAutoClose?.at]);
   const { focusedWindowId, locateActive } = useFollowActive(applyState);
+  const openMany = useOpenMany();
   const run = async (command: Command) => {
+    if (state && !(await openMany.confirm(tabsOpenedBy(state, command)))) return false;
     if ((command.type === 'open' || command.type === 'returnHome') && state) {
       const node = state.nodes.find((n) => n.id === command.id);
       if (
@@ -800,10 +810,6 @@ export default function TabPanel() {
     for (let p = n.parentId; p; p = indexed!.byId.get(p)?.parentId ?? null)
       borrowedIn.set(p, (borrowedIn.get(p) ?? 0) + 1);
   }
-  const agentTabs = folderLists.agentRoots.reduce(
-    (sum, n) => sum + (indexed!.live.get(n.id) ?? 0),
-    0,
-  );
   const listOf = (view = 'main') =>
     view === 'global'
       ? folderLists.archived
@@ -1697,9 +1703,52 @@ export default function TabPanel() {
                 <div
                   role="region"
                   aria-label={t('Playing sound')}
-                  className="mx-2 mt-1 flex max-h-48 flex-col gap-0.5 overflow-y-auto rounded-md border bg-muted/40 p-1"
+                  className="mx-2 mt-1 rounded-md border bg-muted/40 p-1"
                 >
-                  {soundList(true)}
+                  <div className="flex h-6 items-center gap-1">
+                    <button
+                      type="button"
+                      data-sound-toggle
+                      aria-expanded={!soundFolded}
+                      className="flex h-6 min-w-0 flex-1 items-center gap-1.5 rounded px-1 text-left text-[11px] text-muted-foreground hover:text-foreground"
+                      onClick={() => {
+                        localStorage.setItem('nested-sound-folded', soundFolded ? '0' : '1');
+                        setSoundFolded(!soundFolded);
+                      }}
+                    >
+                      <ChevronRight
+                        aria-hidden="true"
+                        className={cn(
+                          'size-3 shrink-0 transition-transform duration-200',
+                          !soundFolded && 'rotate-90',
+                        )}
+                      />
+                      <Volume2
+                        aria-hidden="true"
+                        className={cn('size-3 shrink-0', playing.length > 0 && 'text-primary')}
+                      />
+                      {/* Folded, the heading names what is playing. */}
+                      <span className="min-w-0 truncate">
+                        {soundFolded && lead ? lead.n.title : t('Sound')}
+                      </span>
+                      {players.length > 1 && (
+                        <span className="shrink-0 text-[10px] tabular-nums">{players.length}</span>
+                      )}
+                    </button>
+                    {soundFolded && mediaControls && lead && (
+                      <MediaButtons
+                        key={lead.b.tabId}
+                        tabId={lead.b.tabId}
+                        playing={!!lead.b.audible}
+                        onError={mediaError}
+                      />
+                    )}
+                  </div>
+                  <Collapse open={!soundFolded}>
+                    <div className="flex max-h-48 flex-col gap-0.5 overflow-y-auto">
+                      {soundList(true)}
+                    </div>
+                  </Collapse>
                 </div>
               </Collapse>
             </section>
@@ -2219,18 +2268,16 @@ export default function TabPanel() {
                           <Bot className="size-3" />
                           <span>{t('Agents')}</span>
                         </button>
-                        {agentTabs > 0 && (
-                          <button
-                            type="button"
-                            disabled={busy}
-                            title={t('Close all agent tabs')}
-                            aria-label={t('Close all agent tabs')}
-                            onClick={() => void run({ type: 'closeAgentGroups', id: current.id })}
-                            className="mr-1 grid size-5 shrink-0 place-items-center rounded opacity-0 hover:bg-muted hover:text-foreground focus-visible:opacity-100 group-hover/agents:opacity-100"
-                          >
-                            <X className="size-3" />
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          disabled={busy}
+                          title={t('Close agent tabs and clear the list')}
+                          aria-label={t('Close agent tabs and clear the list')}
+                          onClick={() => void run({ type: 'closeAgentGroups', id: current.id })}
+                          className="mr-1 grid size-5 shrink-0 place-items-center rounded hover:bg-muted hover:text-foreground"
+                        >
+                          <X className="size-3" />
+                        </button>
                         <span className="pr-2 text-[10px] tabular-nums">
                           <Ticker value={folderLists.agentRoots.length} />
                         </span>
@@ -2630,6 +2677,7 @@ export default function TabPanel() {
           run={run}
           error={errorMessage}
         />
+        {openMany.dialog}
         <DeleteContainersDialog
           open={!!deleteId || !!deleteFolderIds}
           folders={!!deleteFolderIds}

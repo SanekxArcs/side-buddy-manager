@@ -509,7 +509,37 @@ Learn more|Докладніше|Więcej
 Folders stay above tabs in every workspace.|Теки лишаються над вкладками в кожному просторі.|Foldery pozostają nad kartami w każdym obszarze.
 New and moved-in tabs go below the folders; a tab stays between folders only when you drag it there.|Нові й переміщені вкладки стають під теками; вкладка лишається між теками, лише якщо ви перетягли її туди.|Nowe i przeniesione karty trafiają pod foldery; karta zostaje między folderami tylko wtedy, gdy ją tam przeciągniesz.
 Suggest archiving folders that sat unused for this long.|Пропонувати архівувати теки, якими не користувалися стільки часу.|Proponuj archiwizację folderów nieużywanych przez ten czas.
-How closing a tab is handled is set per workspace, in the workspace menu next to its name.|Як обробляти закриття вкладки, налаштовується для кожного простору в меню простору поруч із його назвою.|Sposób obsługi zamknięcia karty ustawia się dla każdego obszaru w menu obszaru obok jego nazwy.
+Tabs an AI agent opened and closed itself never stay behind, whatever is chosen here.|Вкладки, які ШІ-агент сам відкрив і закрив, не залишаються в панелі, хоч що тут вибрано.|Karty, które agent AI sam otworzył i zamknął, nigdy nie zostają w panelu, niezależnie od tego wyboru.
+Tabs closed in Chrome|Вкладки, закриті в Chrome|Karty zamknięte w Chrome
+What stays in the panel when you close a tab in Chrome itself.|Що лишається в панелі, коли ви закриваєте вкладку в самому Chrome.|Co zostaje w panelu, gdy zamkniesz kartę w samym Chrome.
+When removed|Коли прибираються|Gdy są usuwane
+Each workspace decides in its menu under On close; by default the tab stays as a saved link.|Вирішує кожен простір у своєму меню, пункт «При закритті»; типово вкладка лишається збереженим посиланням.|Decyduje każdy obszar w swoim menu, w opcji zamykania; domyślnie karta zostaje jako zapisany link.
+The tab leaves the panel too and goes to Recently removed. Pinned tabs, tabs you marked or kept open, and tabs closed with their whole window stay. Remove, keep saved also keeps links you saved yourself.|Вкладка зникає і з панелі та потрапляє до «Нещодавно видалених». Закріплені вкладки, вкладки з вашими позначками чи «Не закривати» і вкладки, закриті разом з усім вікном, лишаються. «Прибирати, крім збережених» лишає ще й посилання, які ви зберегли самі.|Karta znika też z panelu i trafia do „Ostatnio usuniętych”. Przypięte karty, karty oznaczone przez Ciebie lub „Nie zamykaj” oraz karty zamknięte razem z całym oknem zostają. „Usuwaj oprócz zapisanych” zostawia też linki zapisane przez Ciebie.
+As in the workspace|Як у просторі|Jak w obszarze
+Remove, keep saved|Прибирати, крім збережених|Usuwaj oprócz zapisanych
+Remove always|Завжди прибирати|Zawsze usuwaj
+Open {0} tabs at once?|Відкрити одразу {0} вкладок?|Otworzyć naraz {0} kart?
+Chrome loads all of them together, which can slow the computer down for a while.|Chrome завантажує їх усі разом, і комп'ютер може надовго сповільнитися.|Chrome ładuje je wszystkie razem, co może na dłużej spowolnić komputer.
+Open {0} tabs|Відкрити вкладки: {0}|Otwórz karty: {0}
+Clear tabs without a folder|Очистити вкладки без папки|Wyczyść karty bez folderu
+Closes open tabs and removes saved links that are in no folder or subfolder. Pinned tabs, folders and everything in them stay.|Закриває відкриті вкладки і видаляє збережені посилання, які не лежать у жодній папці чи підпапці. Закріплені вкладки, папки і все в них залишаються.|Zamyka otwarte karty i usuwa zapisane linki, które nie są w żadnym folderze ani podfolderze. Przypięte karty, foldery i ich zawartość zostają.
+Where to clear|Де очистити|Gdzie wyczyścić
+Removed: {0}. Undo in the panel brings the links back.|Видалено: {0}. «Скасувати» в панелі поверне посилання.|Usunięto: {0}. „Cofnij” w panelu przywróci linki.
+Open tabs: {0} · saved links: {1}|Відкриті вкладки: {0} · збережені посилання: {1}|Otwarte karty: {0} · zapisane linki: {1}
+No tabs without a folder.|Вкладок без папки немає.|Brak kart bez folderu.
+Marked entries that stay: {0} (notes, name, icon, status, favorite, Keep open).|Позначені записи, що залишаться: {0} (нотатки, назва, іконка, статус, обране, «Не закривати»).|Oznaczone wpisy, które zostaną: {0} (notatki, nazwa, ikona, status, ulubione, „Nie zamykaj”).
+Clear {0}…|Очистити: {0}…|Wyczyść: {0}…
+Clear {0}|Очистити: {0}|Wyczyść: {0}
+Undo brings all of them back as saved links. Forms and page history of closed tabs cannot be restored.|«Скасувати» поверне їх усі як збережені посилання. Форми та історію сторінок закритих вкладок відновити не можна.|„Cofnij” przywróci je wszystkie jako zapisane linki. Formularzy i historii zamkniętych kart nie da się przywrócić.
+Repeated folders|Повторені папки|Powtórzone foldery
+Repeated folders: {0}|Повторені папки: {0}|Powtórzone foldery: {0}
+These folders at the top repeat ones you keep elsewhere. Their tabs go back into the original folders, and links already there are not doubled. No tab closes.|Ці папки вгорі повторюють ті, що вже є в іншому місці. Їхні вкладки повернуться в початкові папки, а посилання, які там уже є, не подвояться. Жодна вкладка не закриється.|Te foldery na górze powtarzają te, które masz gdzie indziej. Ich karty wrócą do oryginalnych folderów, a linki, które już tam są, nie zostaną podwojone. Żadna karta się nie zamknie.
+Put folders back: {0}|Повернути папки: {0}|Przywróć foldery: {0}
+The folders changed since this list was made. Check it again.|Папки змінилися, відколи складено цей список. Перевірте ще раз.|Foldery zmieniły się od utworzenia tej listy. Sprawdź ponownie.
+Open all tasks|Перейти до всіх завдань|Otwórz wszystkie zadania
+Open all habits|Перейти до всіх звичок|Otwórz wszystkie nawyki
+Sound|Звук|Dźwięk
+chrome.runtime.sendNativeMessage is unavailable; reload the extension.|chrome.runtime.sendNativeMessage недоступний; перезавантажте розширення.|chrome.runtime.sendNativeMessage jest niedostępne; przeładuj rozszerzenie.
 What is recorded|Що записується|Co jest rejestrowane
 Only the active HTTP(S) tab in the focused Chrome window counts. Background tabs, incognito, other apps, idle and locked time are left out.|Враховується лише активна HTTP(S)-вкладка у вікні Chrome у фокусі. Фонові вкладки, інкогніто, інші застосунки, простій і заблокований екран не враховуються.|Liczy się tylko aktywna karta HTTP(S) w aktywnym oknie Chrome. Karty w tle, incognito, inne aplikacje, bezczynność i zablokowany ekran są pomijane.
 The address this tab returns to after it closes.|Адреса, до якої вкладка повертається після закриття.|Adres, do którego karta wraca po zamknięciu.
@@ -1303,7 +1333,7 @@ After {0} days|Через {0} днів|Po {0} dniach
 Agents|Агенти|Agenci
 Agent tab groups|Групи вкладок агентів|Grupy kart agentów
 Toggle agent tab groups|Показати або сховати групи вкладок агентів|Pokaż lub ukryj grupy kart agentów
-Close all agent tabs|Закрити всі вкладки агентів|Zamknij wszystkie karty agentów
+Close agent tabs and clear the list|Закрити вкладки агентів і очистити список|Zamknij karty agentów i wyczyść listę
 Return tabs and close {0}|Повернути вкладки й закрити {0}|Przywróć karty i zamknij {0}
 Return {0} tabs to where they were and close this agent group|Повернути вкладки ({0}) на їхні місця й закрити цю групу агента|Przywróć karty ({0}) na ich miejsca i zamknij tę grupę agenta
 Choose an agent group.|Виберіть групу агента.|Wybierz grupę agenta.
@@ -1530,7 +1560,6 @@ Before pinned tabs|Перед закріпленими|Przed przypiętymi
 After pinned tabs|Після закріплених|Po przypiętych
 Add task|Додати завдання|Dodaj zadanie
 Tasks|Завдання|Zadania
-Open Tasks|Відкрити завдання|Otwórz zadania
 {0} to do today|На сьогодні: {0}|Na dziś: {0}
 Every day|Щодня|Codziennie
 Every week|Щотижня|Co tydzień

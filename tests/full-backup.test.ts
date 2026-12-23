@@ -241,6 +241,7 @@ it('keeps every current tree preference on restore', () => {
     switchToExisting: true,
     preventDuplicates: false,
     closeBlankTabs: false,
+    closedInChrome: 'all',
     nestByOpener: false,
     groupFromPins: false,
     showWorkspacePicker: false,
@@ -444,7 +445,14 @@ describe('full portable backup', () => {
   it('carries tasks, their pictures and task settings; older files leave tasks alone', async () => {
     const x = await setup(),
       data = fixture();
-    const task = { id: 'task', kind: 'task' as const, title: 'Звіт', icon: 'img:pic', createdAt: 1, updatedAt: 1 };
+    const task = {
+      id: 'task',
+      kind: 'task' as const,
+      title: 'Звіт',
+      icon: 'img:pic',
+      createdAt: 1,
+      updatedAt: 1,
+    };
     data.tasks = {
       enabled: true,
       place: 'before',
@@ -452,7 +460,11 @@ describe('full portable backup', () => {
       rows: 12,
       snooze: 1440,
       store: { version: 1, tasks: [task] },
-      habitView: { ...defaultHabitView(), layout: 'grid', categories: [{ name: 'Дім', icon: '🏠' }] },
+      habitView: {
+        ...defaultHabitView(),
+        layout: 'grid',
+        categories: [{ name: 'Дім', icon: '🏠' }],
+      },
       icons: { pic: { data: 'data:image/webp;base64,AA', at: 1 } },
     };
     x.stored.sideBuddyTasks = { version: 1, tasks: [{ ...task, id: 'local', title: 'Local' }] };

@@ -1,5 +1,27 @@
 # Changelog
 
+- Fixed: after closing and starting Chrome, tab groups could come back as new folders at the top of the workspace, beside the folders they belong to, with every tab entered twice. Restored tabs now return to their own entries, also when Chrome reports them closed on its way out, brings them back late, or the workspace removes tabs on close.
+
+- Auto group → Duplicates lists folders repeated at the top by that bug and puts their tabs back into the original folders in one click. No tab closes, links are not doubled, and Undo reverts it. The duplicate cleaner now also prefers the copy in your own folder over one in a top folder Chrome made.
+
+- Opening more than 10 tabs at once (Open all, Open in new window, a selection, a bookmark folder) asks first. Open all on a folder no longer opens tabs in its archived subfolders; open the archived folder itself for those.
+
+- Auto group → Rules and Active rules have Clear tabs without a folder: it closes open tabs and removes saved links that sit in no folder, after showing the list. Pinned tabs, marked entries (notes, name, icon, status, favourite, Keep open) and everything in folders stay, and Undo brings the links back.
+
+- A page you open in the first two minutes after Chrome starts no longer replaces the saved entry of another page on the same site.
+
+- Tabs an AI agent opened and closed itself no longer stay in the Agents section as saved links; they go to Recently removed and their group disappears. A tab the agent took from one of your folders goes back to that folder, and links you saved or marked (notes, status, icon, own name, favourite, Keep open) stay.
+
+- The × on the Agents heading is always visible and clears the whole list: it closes the open agent tabs and removes the links left from tabs closed earlier. Pinned and marked entries stay, and Undo brings the rest back.
+
+- Settings → Behaviour → Closing and cleanup → Tabs closed in Chrome decides what happens when you close a tab in Chrome itself instead of in the panel: as the workspace says (default), Remove, keep saved, or Remove always. Links kept only because an earlier version saved them on close can't be told apart from links you saved, so Remove always is the choice that drops those too. Pinned tabs, marked tabs and tabs closed together with their whole window or with Chrome always stay.
+
+- A Chrome group left empty after its last saved link is removed disappears at once, not at the next click on a tab.
+
+- The sound panel folds to one line that names the player and keeps its play/pause button.
+
+- The task list on the main panel switches between Tasks and Habits at the top, folds to its heading, and has a button that opens the full list. A click anywhere on a row ticks the task or marks the habit. A ticked task stays crossed out for five seconds, and another click takes it back.
+
 - Share with AI agents now includes the work day: when the day started and ended, time worked, lunch and breaks, overtime, day marks and hours per project. Agents see it at the top of `activity_day` and in `activity_days`, also for days with no browser activity. Run `node agent-bridge/install.mjs` again to refresh the bridge's MCP server.
 
 - Work day: a manual timer beside the automatic tracker, so the Work Buddy desktop app is no longer needed. Turn it on in Settings → Work day or in Tracker → Work. Start and end the day from the card at the top of the Tracker view or from the new button in the menu bar; take lunch and breaks, pause one for a call, and see the time worked and the planned finish. Reminders (as Chrome notifications, with an optional sound) ask you to start the day, take lunch, take a break after a stretch of work, come back when a rest is over and finish when the planned hours are done. After the computer was idle or locked you choose whether that time was work, a break or time off. The tracker keeps recording pages exactly as before.

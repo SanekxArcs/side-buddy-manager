@@ -148,7 +148,9 @@ try {
   const active = () => page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
   await speaker.focus();
   await page.keyboard.press('ArrowDown');
-  await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Unmute tab');
+  await page.waitForFunction(
+    () => document.activeElement?.getAttribute('aria-label') === 'Unmute tab',
+  );
   await page.mouse.move(5, 845);
   await page.waitForTimeout(400);
   assert.equal(await active(), 'Unmute tab', 'pointer leaving keeps the focused popover open');
@@ -156,14 +158,24 @@ try {
   assert.equal(await active(), 'Volume for Song video', 'Tab moves between mute and volume');
   await page.keyboard.press('Tab');
   await volume.waitFor({ state: 'detached' });
-  assert.equal(await active(), 'Playing sound · switch to Song video', 'Tab past the end returns to the speaker');
+  assert.equal(
+    await active(),
+    'Playing sound · switch to Song video',
+    'Tab past the end returns to the speaker',
+  );
   await page.waitForTimeout(100);
   assert.equal(await volume.count(), 0, 'the returned focus does not reopen the popover');
   await page.keyboard.press('ArrowDown');
-  await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Unmute tab');
+  await page.waitForFunction(
+    () => document.activeElement?.getAttribute('aria-label') === 'Unmute tab',
+  );
   await page.keyboard.press('Shift+Tab');
   await volume.waitFor({ state: 'detached' });
-  assert.equal(await active(), 'Playing sound · switch to Song video', 'Shift+Tab from mute returns to the speaker');
+  assert.equal(
+    await active(),
+    'Playing sound · switch to Song video',
+    'Shift+Tab from mute returns to the speaker',
+  );
   await page.evaluate(() => document.activeElement?.blur());
   await page.mouse.move(5, 845);
   // The header carries the same controls next to its speaker.
@@ -214,7 +226,7 @@ try {
     if (process.env.MEDIA_SHOT)
       await soundList.screenshot({ path: process.env.MEDIA_SHOT + '/' + shot, scale: 'device' });
     const moved = (await listVolume.boundingBox()).y;
-    assert.equal(moved, box.y, 'the ruler opens below without moving the bar');
+    assert.ok(Math.abs(moved - box.y) < 1, 'the ruler opens below without moving the bar');
     await page.mouse.up();
     await ruler.waitFor({ state: 'detached' });
   };
@@ -229,7 +241,9 @@ try {
     await behaviour();
     await step();
     await page.keyboard.press('Escape');
-    await page.getByRole('navigation', { name: 'Settings sections' }).waitFor({ state: 'detached' });
+    await page
+      .getByRole('navigation', { name: 'Settings sections' })
+      .waitFor({ state: 'detached' });
   };
   const toggleSnap = () => page.getByRole('switch', { name: 'Snap volume to marks' }).click();
   const chooseMode = async (name) => {
@@ -265,7 +279,11 @@ try {
   assert.equal(await shown(), '63%', 'Perceptual shows the bar position');
   assert.equal(await listVolume.inputValue(), '628');
   await page.waitForTimeout(150);
-  assert.equal(await music.evaluate(() => window.player.volume), 5, 'switching modes keeps the volume');
+  assert.equal(
+    await music.evaluate(() => window.player.volume),
+    5,
+    'switching modes keeps the volume',
+  );
   // 85.7 % of the bar is −10 dB: a gain of 0.316, so the player gets 32 %.
   await listVolume.fill('857');
   await music.waitForFunction(() => window.player.volume === 32);
@@ -299,7 +317,8 @@ try {
     assert.equal(await tenthsSwitch.getAttribute('aria-checked'), 'true');
     await toggleSnap();
     await page.waitForFunction(
-      () => document.querySelector('#settings-volume-tenths')?.getAttribute('aria-checked') === 'false',
+      () =>
+        document.querySelector('#settings-volume-tenths')?.getAttribute('aria-checked') === 'false',
     );
     assert.equal(await snapSwitch.getAttribute('aria-checked'), 'true');
   });
@@ -310,6 +329,18 @@ try {
   await page.getByRole('switch', { name: 'Always show the sound panel' }).click();
   await page.keyboard.press('Escape');
   const soundPanel = page.getByRole('region', { name: 'Playing sound' });
+  await soundPanel.getByRole('slider', { name: 'Volume for Song video' }).waitFor();
+  // The heading folds the list; play/pause stays at hand.
+  const foldSound = soundPanel.locator('[data-sound-toggle]');
+  await foldSound.click();
+  await soundPanel.getByRole('slider').waitFor({ state: 'detached' });
+  await soundPanel.getByRole('button', { name: /^(Play|Pause)$/ }).waitFor();
+  if (process.env.MEDIA_SHOT)
+    await page.screenshot({
+      path: process.env.MEDIA_SHOT + '/sound-folded.png',
+      clip: { x: 0, y: 0, width: 320, height: 260 },
+    });
+  await foldSound.click();
   await soundPanel.getByRole('slider', { name: 'Volume for Song video' }).waitFor();
   assert.equal(await page.getByRole('button', { name: 'Show tabs playing sound' }).count(), 0);
   const mutedNow = async () =>

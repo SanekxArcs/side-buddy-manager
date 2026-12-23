@@ -26,7 +26,15 @@ export interface TreeNode {
   url?: string;
   pageTitle?: string;
   customTitle?: string;
-  home?: { url: string; title: string; pinned: boolean; at: number; allowTemporary?: boolean };
+  home?: {
+    url: string;
+    title: string;
+    pinned: boolean;
+    at: number;
+    allowTemporary?: boolean;
+    /** Kept only because the tab closed in Chrome; the user never saved this link. */
+    auto?: boolean;
+  };
   icon?: string;
   status?: string;
   colorByStatus?: boolean;
@@ -110,6 +118,8 @@ export interface StatusDefinition {
   name: string;
   color: Color;
 }
+export const CLOSED_IN_CHROME = ['workspace', 'unsaved', 'all'] as const;
+export type ClosedInChrome = (typeof CLOSED_IN_CHROME)[number];
 export interface State {
   revision?: number;
   statuses?: StatusDefinition[];
@@ -122,6 +132,11 @@ export interface State {
   recoveryUntil?: number;
   /** Where each recovering entry sat in Chrome before the restart; cleared with the window. */
   recoveryBindings?: Binding[];
+  /**
+   * Tabs that closed together with their window, with the entries removed on that occasion.
+   * Chrome quitting looks just like that; when it brings the tabs back, they return here.
+   */
+  lastClosed?: { at: number; bindings: Binding[]; nodes: TreeNode[] };
   error?: string;
   rules?: FolderRule[];
   history?: TreeSnapshot[];
@@ -156,6 +171,11 @@ export interface State {
   switchToExisting?: boolean;
   /** A tab opened at an address already open or saved goes to that entry instead. Default on. */
   preventDuplicates?: boolean;
+  /**
+   * What happens to a tab closed in Chrome itself: the workspace's own On close choice
+   * (default), removal unless its link was saved on purpose, or removal in any case.
+   */
+  closedInChrome?: ClosedInChrome;
   /** Close background about:blank tabs and all but one New Tab per window. Default on. */
   closeBlankTabs?: boolean;
   /** Indent tabs under the tab they were opened from. Default off. */
@@ -188,6 +208,7 @@ export const PREFERENCE_KEYS = [
   'switchToExisting',
   'preventDuplicates',
   'closeBlankTabs',
+  'closedInChrome',
   'nestByOpener',
   'groupFromPins',
   'showWorkspacePicker',
@@ -384,6 +405,9 @@ export function arrangeFoldersFirst(s: State): void {
     });
   }
 }
+/** The user marked this entry in some way, so automatic cleanup leaves it alone. */
+export const userKept = (n: TreeNode) =>
+  !!(n.notes || n.customTitle || n.status || n.icon || n.favorite || n.essential || n.keepOpen);
 export function closeNode(
   s: State,
   id: string,
@@ -397,9 +421,13 @@ export function closeNode(
       title: n.title,
       pinned: s.bindings.find((b) => b.nodeId === id)?.pinned ?? false,
       at: Date.now(),
+      ...(explicit ? {} : { auto: true }),
     };
+  else if (explicit === 'save' && n.home) delete n.home.auto;
   s.bindings = s.bindings.filter((b) => b.nodeId !== id);
-  if (n.home && explicit !== 'removeSaved') {
+  // A link nobody saved on purpose does not hold back a removal; a pin always does.
+  const disposable = policy === 'remove' && !!n.home?.auto && !n.home.pinned;
+  if (n.home && explicit !== 'removeSaved' && !disposable) {
     n.pending = false;
     n.updatedAt = Date.now();
   } else if (policy === 'remove') {
@@ -473,7 +501,8 @@ export function normalizeState(s: State): State {
     if (n.customTitle) n.customTitle = n.customTitle.slice(0, 500);
     if (n.home) n.home.title = n.home.title.slice(0, 500);
   }
-  for (const snap of [...s.history, ...s.redo, ...s.snapshots]) snap.title = snap.title.slice(0, 500);
+  for (const snap of [...s.history, ...s.redo, ...s.snapshots])
+    snap.title = snap.title.slice(0, 500);
   // Existing saved links become protected homes; live/undecided items stay transient.
   for (const n of s.nodes)
     if (

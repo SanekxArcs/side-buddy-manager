@@ -27,7 +27,9 @@ import {
   COLOR_HEX,
   statusNodes,
   statusColor,
+  userKept,
   type Binding,
+  type ClosedInChrome,
   type TreeNode,
   type TreeSnapshot,
   type FolderRule,
@@ -45,6 +47,7 @@ import { agentActivityKey, agentGroups, isAgentGroup } from './agent-groups';
 import { applyPlan, type AIPlan } from './ai';
 import { normalizePattern, ruleDestination, routingFingerprint } from './rules';
 import { duplicateExtras, validateDuplicateCleanup, type DuplicateReport } from './duplicates';
+import { copiedFolders, tabsToOpen } from './tidy';
 import { treeIndex } from './tree-index';
 import { followChromeMoves } from './live-order';
 
@@ -185,6 +188,8 @@ export type Command =
   | { type: 'ruleUpsert'; rule: FolderRule; expectedRouting?: string }
   | { type: 'ruleDelete' | 'restoreTrash' | 'restoreSnapshot' | 'deleteSnapshot'; id: string }
   | { type: 'applyRules'; expectedRouting?: string }
+  /** Merges folders Chrome repeated at the top of a workspace into the ones they copy. */
+  | { type: 'mergeCopies'; ids: string[] }
   | { type: 'undo' | 'redo' | 'emptyTrash' }
   | { type: 'snapshot'; id: string; title?: string }
   | {
@@ -215,6 +220,7 @@ export type Command =
       switchToExisting?: boolean;
       preventDuplicates?: boolean;
       closeBlankTabs?: boolean;
+      closedInChrome?: ClosedInChrome;
       nestByOpener?: boolean;
       groupFromPins?: boolean;
       showWorkspacePicker?: boolean;
@@ -231,6 +237,12 @@ export type Command =
 
 /** How long after Chrome opens a tab (or it leaves a blank page) it counts as new. */
 const NEW_TAB_WINDOW = 5000;
+/** Chrome quitting closes all its windows within this time. */
+const QUIT_TIME = 30_000;
+/** A tab that appears with a last visit older than this was restored, not opened now. */
+const RESTORED_AGE = 30_000;
+const restoredTab = (t: chrome.tabs.Tab) =>
+  t.lastAccessed !== undefined && t.lastAccessed < Date.now() - RESTORED_AGE;
 interface NewTab {
   until: number;
   /** The entry the panel made for this tab; another entry means it is the user's. */
@@ -254,6 +266,8 @@ export class Engine {
    * an address; once the address arrives, the tab goes back to its former entry.
    */
   private restoredNew = new Set<string>();
+  /** Folders made during recovery for groups whose tabs could not tell their folder yet. */
+  private provisional = new Set<string>();
   /** Where each formerly live entry sat in Chrome before this session started. */
   private formerBindings = new Map<string, Binding>();
   private dirtyGeneration = 1;
@@ -293,15 +307,25 @@ export class Engine {
    * already open or saved in the tree goes to that entry instead of a second copy.
    */
   private newTabs = new Map<number, NewTab>();
-  observeNewTab(tabId: number): void {
+  /** Tabs opened now, by the user or a page, as opposed to those Chrome restored. */
+  private openedNow = new Set<number>();
+  observeNewTab(tabId: number, tab?: chrome.tabs.Tab): void {
+    // A restored tab may still carry the time it was last looked at.
+    if (tab && restoredTab(tab)) return;
+    // Chrome restores tabs in the background and without an opener.
+    if (!tab || tab.active || tab.openerTabId != null) this.openedNow.add(tabId);
     this.newTabs.set(tabId, { until: Date.now() + NEW_TAB_WINDOW });
     this.invalidate();
   }
-  forgetTab(tabId: number): void {
+  /** Tabs that closed together with their window; those stay as saved links. */
+  private closedWithWindow = new Set<number>();
+  forgetTab(tabId: number, windowClosing = false): void {
+    if (windowClosing) this.closedWithWindow.add(tabId);
     this.observedUrls.delete(tabId);
     this.observedOpeners.delete(tabId);
     this.linkTargets.delete(tabId);
     this.newTabs.delete(tabId);
+    this.openedNow.delete(tabId);
     this.invalidate();
   }
   /** Chrome listeners call this synchronously, before their debounced refresh. */
@@ -318,6 +342,7 @@ export class Engine {
       s.session,
       s.recoveryIds,
       s.recoveryUntil,
+      s.lastClosed,
       s.statuses,
       s.error,
       s.trash,
@@ -435,10 +460,7 @@ export class Engine {
     if (s.session !== sessionId) {
       this.fresh = true;
       this.formerlyLive = new Set(s.bindings.map((b) => b.nodeId));
-      // Persisted so a worker restart inside the recovery window keeps same-site rebinding.
-      s.recoveryBindings = s.bindings.map((b) => ({ ...b }));
-      s.recoveryIds = [...this.formerlyLive];
-      s.recoveryUntil = Date.now() + 120000;
+      this.beginRecovery(s);
       s.bindings = [];
       s.mappings = [];
       s.session = sessionId;
@@ -446,6 +468,112 @@ export class Engine {
     this.formerBindings = new Map((s.recoveryBindings ?? []).map((b) => [b.nodeId, b]));
     this.state = s;
     return s;
+  }
+  /**
+   * Chrome is about to bring tabs back. Persisted, so a worker restart inside the window
+   * keeps the rebinding. Tabs Chrome closed on its way out count as open before the restart.
+   */
+  private beginRecovery(s: State) {
+    const former = new Map(
+      [...(s.lastClosed?.bindings ?? []), ...s.bindings].map((b) => [b.nodeId, b]),
+    );
+    s.recoveryBindings = [...former.values()].map((b) => ({ ...b }));
+    s.recoveryIds = [...former.keys()];
+    s.recoveryUntil = Date.now() + 120000;
+    this.formerBindings = new Map(s.recoveryBindings.map((b) => [b.nodeId, b]));
+  }
+  /** Closes entries whose tabs went with their window, remembering them for a restore. */
+  private closeWithWindow(s: State, b: Binding, close: () => void) {
+    const now = Date.now();
+    const entry = s.nodes.find((n) => n.id === b.nodeId);
+    const copy = entry && structuredClone(entry);
+    close();
+    if (!copy || blankPage(copy)) return;
+    const keep =
+      s.lastClosed && (now < (s.recoveryUntil ?? 0) || now - s.lastClosed.at < QUIT_TIME)
+        ? s.lastClosed
+        : { at: now, bindings: [], nodes: [] };
+    const removed = !s.nodes.some((n) => n.id === copy.id);
+    s.lastClosed = {
+      at: now,
+      bindings: [...keep.bindings.filter((x) => x.nodeId !== b.nodeId), { ...b }],
+      nodes: [...keep.nodes.filter((n) => n.id !== copy.id), ...(removed ? [copy] : [])],
+    };
+  }
+  /**
+   * The entry a tab Chrome brought back belongs to. Several entries can share its address:
+   * the one in the folder named like the tab's group wins, then those open before.
+   */
+  private restoredEntry(
+    s: State,
+    t: chrome.tabs.Tab,
+    url: string,
+    used: Set<string>,
+    byId: Map<string, TreeNode>,
+    groupTitle: string | undefined,
+    recovering: boolean,
+  ): TreeNode | undefined {
+    const ids = new Set(s.recoveryIds);
+    const inGroup = (n: TreeNode) =>
+      !!groupTitle && !!n.parentId && byId.get(n.parentId)?.title === groupTitle;
+    const found = s.nodes
+      .filter(
+        (n) =>
+          n.type === 'tab' &&
+          n.url === url &&
+          !used.has(n.id) &&
+          ((recovering && ids.has(n.id)) ||
+            // Any saved entry will do for a tab that surely comes from before the restart.
+            (!n.pending && (this.fresh || restoredTab(t)))),
+      )
+      .sort(
+        (a, b) =>
+          Number(inGroup(b)) - Number(inGroup(a)) ||
+          Number(this.formerlyLive.has(b.id)) - Number(this.formerlyLive.has(a.id)) ||
+          Number(ids.has(b.id)) - Number(ids.has(a.id)) ||
+          a.position - b.position,
+      )[0];
+    if (found && (inGroup(found) || ids.has(found.id))) return found;
+    // The entry went to Recently removed when Chrome closed the tab; it comes back whole.
+    const gone = s.lastClosed?.nodes.find((n) => n.url === url && !byId.has(n.id));
+    if (!gone) return found;
+    const entry = structuredClone(gone);
+    if (!entry.parentId || !byId.has(entry.parentId)) entry.parentId = landing(s);
+    s.nodes.push(entry);
+    byId.set(entry.id, entry);
+    s.lastClosed!.nodes = s.lastClosed!.nodes.filter((n) => n.id !== entry.id);
+    s.trash = s.trash?.filter((x) => x.node.id !== entry.id);
+    return entry;
+  }
+  /**
+   * The folder a Chrome group belongs to, told by the folders its tabs are filed in. A group
+   * named differently is someone else's (an agent grouping the folder's only tab), not this
+   * folder's group coming back after a restart.
+   */
+  private folderOfGroup(
+    s: State,
+    g: chrome.tabGroups.TabGroup,
+    members: Binding[],
+    byId: Map<string, TreeNode>,
+  ): TreeNode | undefined {
+    // Tabs Chrome restored without an address got new entries at the top; the entries
+    // that kept their identity tell where the group belongs.
+    const known = members.filter((b) => !this.restoredNew.has(b.nodeId));
+    const counts = new Map<string, number>();
+    for (const b of known.length ? known : members) {
+      const parentId = byId.get(b.nodeId)?.parentId;
+      if (parentId) counts.set(parentId, (counts.get(parentId) ?? 0) + 1);
+    }
+    return [...counts]
+      .sort((a, b) => b[1] - a[1])
+      .map(([id]) => byId.get(id)!)
+      .find(
+        (n) =>
+          n?.type === 'folder' &&
+          n.nativeEnabled &&
+          (g.title ? g.title === n.title : counts.size === 1) &&
+          !s.mappings.some((m) => m.folderId === n.id && m.windowId === g.windowId),
+      );
   }
   /**
    * After an update or restart, a tab whose address moved on since the last save (mail,
@@ -596,12 +724,19 @@ export class Engine {
     const tabIds = new Set(tabs.map((t) => t.id!));
     const oldBindings = [...s.bindings];
     const nodeIds = new Set(s.nodes.map((n) => n.id));
+    const openWindows = new Set(tabs.map((t) => t.windowId));
     for (const b of oldBindings)
       if (!tabIds.has(b.tabId) && nodeIds.has(b.nodeId)) {
-        // A closed blank page leaves nothing behind, not a saved "New tab" link.
-        const n = s.nodes.find((x) => x.id === b.nodeId);
-        closeNode(s, b.nodeId, n && blankPage(n) ? 'remove' : undefined);
+        const withWindow = this.closedWithWindow.delete(b.tabId) || !openWindows.has(b.windowId);
+        if (withWindow) this.closeWithWindow(s, b, () => this.closedOutside(s, b, true));
+        else this.closedOutside(s, b, false);
       }
+    if (s.lastClosed && !this.fresh && tabs.length) {
+      // Chrome can lose its last window and keep running; the next one is a restart too.
+      if (!s.bindings.length) this.beginRecovery(s);
+      else if (Date.now() >= (s.recoveryUntil ?? 0) && Date.now() - s.lastClosed.at > QUIT_TIME)
+        delete s.lastClosed;
+    }
     if (s.recoveryBindings && !this.fresh && Date.now() >= (s.recoveryUntil ?? 0)) {
       delete s.recoveryBindings;
       this.formerBindings.clear();
@@ -630,6 +765,7 @@ export class Engine {
     if (!preventing) this.newTabs.clear();
     const dropped: Dropped[] = [];
     let archived: Set<string> | undefined;
+    const groupTitles = new Map(groups.map((g) => [g.id, g.title]));
     for (const t of tabs) {
       let b = byTab.get(t.id!);
       let reuse: TreeNode | undefined;
@@ -662,22 +798,16 @@ export class Engine {
       if (!b) {
         const url = t.pendingUrl || this.observedUrls.get(t.id!) || t.url || 'about:blank';
         const recovering = Date.now() < (s.recoveryUntil ?? 0);
-        const candidates = s.nodes.filter(
-          (n) =>
-            n.type === 'tab' &&
-            n.url === url &&
-            !used.has(n.id) &&
-            (this.fresh ? !n.pending : recovering && s.recoveryIds?.includes(n.id)),
-        );
-        candidates.sort(
-          (a, b) =>
-            Number(this.formerlyLive.has(b.id)) - Number(this.formerlyLive.has(a.id)) ||
-            a.position - b.position,
-        );
+        // Session restore can finish long after the start ("Restore pages" clicked later).
+        const restored = this.fresh || recovering || restoredTab(t);
         let n =
           reuse ??
-          candidates[0] ??
-          (this.fresh || recovering
+          (restored
+            ? this.restoredEntry(s, t, url, used, byId, groupTitles.get(t.groupId), recovering)
+            : undefined) ??
+          // A page the user just opened is not a former tab that moved on. Pins are always
+          // Chrome's own doing.
+          ((this.fresh || recovering) && (t.pinned || !this.openedNow.has(t.id!))
             ? this.formerOnSameSite(s, t, url, used, exactUrls)
             : undefined) ??
           (t.pinned
@@ -713,10 +843,11 @@ export class Engine {
             inherited.add(n.id);
           }
           if (fresh) fresh.nodeId = n.id;
-          if (recovering) this.restoredNew.add(n.id);
+          if (restored) this.restoredNew.add(n.id);
         }
         this.observedOpeners.delete(t.id!);
         this.linkTargets.delete(t.id!);
+        this.openedNow.delete(t.id!);
         b = {
           nodeId: n.id,
           tabId: t.id!,
@@ -764,32 +895,15 @@ export class Engine {
       tabs.splice(0, tabs.length, ...tabs.filter((t) => !closed.has(t.id!)));
     }
     // Recover physical group mappings using member identity, never group titles.
+    const membersOf = (g: chrome.tabGroups.TabGroup) =>
+      tabs
+        .filter((t) => t.groupId === g.id)
+        .map((t) => byTab.get(t.id!)!)
+        .filter(Boolean);
     for (const g of groups) {
       let m = s.mappings.find((m) => m.groupId === g.id && m.windowId === g.windowId);
       if (!m) {
-        const members = tabs
-          .filter((t) => t.groupId === g.id)
-          .map((t) => byTab.get(t.id!)!)
-          .filter(Boolean);
-        // Tabs Chrome restored without an address got new entries at the top; the
-        // entries that kept their identity tell where the group belongs.
-        const known = members.filter((b) => !this.restoredNew.has(b.nodeId));
-        const parentIds = new Set(
-          (known.length ? known : members).map((b) => node(b.nodeId).parentId),
-        );
-        let folder =
-          parentIds.size === 1
-            ? s.nodes.find(
-                (n) =>
-                  n.id === [...parentIds][0] &&
-                  n.type === 'folder' &&
-                  n.nativeEnabled &&
-                  // A group named differently is someone else's (an agent grouping the
-                  // folder's only tab), not this folder's group coming back after a restart.
-                  (!g.title || g.title === n.title) &&
-                  !s.mappings.some((m) => m.folderId === n.id && m.windowId === g.windowId),
-              )
-            : undefined;
+        let folder = this.folderOfGroup(s, g, membersOf(g), byId);
         if (!folder) {
           folder = {
             ...makeNode('folder', (g.title || 'Chrome group').slice(0, 500), INBOX, s.nodes.length),
@@ -800,6 +914,7 @@ export class Engine {
           };
           s.nodes.push(folder);
           byId.set(folder.id, folder);
+          if (Date.now() < (s.recoveryUntil ?? 0)) this.provisional.add(folder.id);
         }
         m = {
           folderId: folder.id,
@@ -811,6 +926,16 @@ export class Engine {
         };
         s.mappings.push(m);
       } else {
+        if (this.provisional.has(m.folderId)) {
+          // Made before its tabs had addresses; now they tell where the group belongs.
+          const own = m.folderId;
+          const moved = membersOf(g).filter((b) => node(b.nodeId).parentId !== own);
+          const home = moved.length ? this.folderOfGroup(s, g, moved, byId) : undefined;
+          if (home) {
+            this.provisional.delete(own);
+            m.folderId = home.id;
+          }
+        }
         const folder = node(m.folderId);
         if (m.title !== (g.title ?? '')) folder.title = (g.title || 'Chrome group').slice(0, 500);
         if (m.color !== g.color) folder.color = g.color as Color;
@@ -890,13 +1015,22 @@ export class Engine {
     if (this.fresh || (this.formerlyLive.size && !(recovering && addressless))) {
       if (!(recovering && addressless)) {
         for (const id of this.formerlyLive)
-          if (!s.bindings.some((b) => b.nodeId === id) && s.nodes.some((n) => n.id === id))
-            closeNode(s, id);
+          if (!s.bindings.some((b) => b.nodeId === id) && s.nodes.some((n) => n.id === id)) {
+            const close = () => {
+              if (!this.dropAgentTab(s, getNode(s, id))) closeNode(s, id);
+            };
+            const former = this.formerBindings.get(id);
+            if (former) this.closeWithWindow(s, former, close);
+            else close();
+          }
         this.formerlyLive.clear();
       }
       this.fresh = false;
     }
-    if (!recovering) this.restoredNew.clear();
+    if (!recovering) {
+      this.restoredNew.clear();
+      this.provisional.clear();
+    }
     for (const id of changed) {
       if (inherited.has(id)) continue; // Like duplicates, opener-placed tabs stay put.
       const n = node(id);
@@ -914,6 +1048,51 @@ export class Engine {
       if (inside.length && inside.every((n) => pins.has(n.id)))
         for (const n of inside) moveNode(s, n.id, f.parentId!, f.id);
     }
+    this.pruneFolders(s);
+    initializePinOrder(s);
+  }
+  /**
+   * A tab closed in Chrome itself, by the user or by the agent that opened it. An agent's own
+   * tabs go with it. Others follow the Tabs closed in Chrome setting; closing a whole window
+   * (or Chrome) always follows the workspace, so a restart never empties the tree.
+   */
+  private closedOutside(s: State, b: Binding, withWindow: boolean) {
+    const n = getNode(s, b.nodeId);
+    // A closed blank page leaves nothing behind, not a saved "New tab" link.
+    if (blankPage(n)) return closeNode(s, n.id, 'remove');
+    if (!b.pinned && this.dropAgentTab(s, n)) return;
+    if (n.borrowedFrom) {
+      // The agent closed a tab it took from a folder: its entry goes back there first.
+      const agent = this.agentGroupOf(s, n);
+      if (agent) this.returnBorrowed(s, [agent], n.id);
+    }
+    const mode = s.closedInChrome ?? 'workspace';
+    const drop =
+      mode !== 'workspace' &&
+      !withWindow &&
+      !b.pinned &&
+      !n.home?.pinned &&
+      !userKept(n) &&
+      (mode === 'all' || !n.home || !!n.home.auto);
+    closeNode(s, n.id, drop ? 'removeSaved' : undefined);
+  }
+  private agentGroupOf(s: State, n: TreeNode): TreeNode | undefined {
+    const byId = new Map(s.nodes.map((x) => [x.id, x]));
+    return ancestors(s, n.id).find((x) => isAgentGroup(s, x, byId));
+  }
+  /**
+   * Removes a closed tab an agent opened for itself. Tabs taken from your folders, saved
+   * links and entries you marked are not the agent's to delete.
+   */
+  private dropAgentTab(s: State, n: TreeNode): boolean {
+    if (userKept(n) || (n.home && (!n.home.auto || n.home.pinned))) return false;
+    if (n.borrowedFrom && s.nodes.find((x) => x.id === n.borrowedFrom!.parentId)?.type === 'folder')
+      return false;
+    if (!this.agentGroupOf(s, n)) return false;
+    closeNode(s, n.id, 'remove');
+    return true;
+  }
+  private pruneFolders(s: State) {
     // Only disposable Chrome imports and emptied pin folders are pruned. Saved/pending
     // tabs, nested folders, rules and user metadata make a folder worth retaining, and so
     // does a tab an agent borrowed from it, which goes back there later.
@@ -941,7 +1120,6 @@ export class Engine {
         ((n.importedGroup ? keepsContent(n) || n.parentId !== INBOX : true) &&
           (n.pinSource ? keepsContent(n) : true)),
     );
-    initializePinOrder(s);
   }
   /**
    * Prevent duplicates, for a tab Chrome just opened: 'dropped' when the address is open in
@@ -1111,10 +1289,12 @@ export class Engine {
    * Puts the tabs agents borrowed back where they were. A folder that no longer exists
    * sends the tab to the workspace instead. Chrome regroups them when the tree is applied.
    */
-  private returnBorrowed(s: State, folders: TreeNode[]): number {
+  private returnBorrowed(s: State, folders: TreeNode[], only?: string): number {
     const inside = new Set(folders.flatMap((f) => subtree(s, f.id).map((n) => n.id)));
     let count = 0;
-    for (const n of s.nodes.filter((n) => inside.has(n.id) && n.borrowedFrom)) {
+    for (const n of s.nodes.filter(
+      (n) => inside.has(n.id) && n.borrowedFrom && (!only || n.id === only),
+    )) {
       const { parentId, beforeId } = n.borrowedFrom!;
       delete n.borrowedFrom;
       const home = s.nodes.find((x) => x.id === parentId && x.type !== 'tab');
@@ -1128,11 +1308,13 @@ export class Engine {
   /**
    * Closes the open tabs of agent groups. Tabs the agent borrowed go back to their folders
    * first. Closed tabs go to Recently removed, saved links and Keep open tabs stay, and a
-   * Chrome-made group left empty goes with its tabs.
+   * Chrome-made group left empty goes with its tabs. With `clear` (the user asked for it)
+   * links left over from tabs that already closed go too, except pins and entries you marked.
    */
   private async closeAgentTabs(
     s: State,
     folders: TreeNode[],
+    clear = false,
   ): Promise<{ closed: number; returned: number }> {
     const returned = this.returnBorrowed(s, folders);
     const byId = new Map(s.nodes.map((n) => [n.id, n]));
@@ -1140,14 +1322,25 @@ export class Engine {
     const closing = s.bindings.filter(
       (b) => inside.has(b.nodeId) && !b.pinned && !byId.get(b.nodeId)?.keepOpen,
     );
-    if (!closing.length && !returned) return { closed: 0, returned };
+    const live = new Set(s.bindings.map((b) => b.nodeId));
+    const leftovers = s.nodes.filter(
+      (n) =>
+        clear &&
+        n.type === 'tab' &&
+        inside.has(n.id) &&
+        !live.has(n.id) &&
+        !n.home?.pinned &&
+        !userKept(n),
+    );
+    if (!closing.length && !leftovers.length && !returned) return { closed: 0, returned };
     await this.keepWindowsOpen(closing.map((b) => b.tabId));
     for (const b of closing) {
       await this.api.tabs.remove(b.tabId).catch(() => {
         // Already closed in Chrome; the entry is removed either way.
       });
-      closeNode(s, b.nodeId, 'remove');
+      closeNode(s, b.nodeId, clear && !userKept(byId.get(b.nodeId)!) ? 'removeSaved' : 'remove');
     }
+    for (const n of leftovers) closeNode(s, n.id, 'removeSaved');
     const parents = new Set(s.nodes.map((n) => n.parentId));
     const emptied = new Set(
       folders.filter((f) => f.importedGroup && !parents.has(f.id)).map((f) => f.id),
@@ -1446,6 +1639,44 @@ export class Engine {
     s.mappings = s.mappings.filter((m) => m.folderId !== from.id);
     delete s.agentActivity?.[from.id];
     this.focus(s, to.id);
+  }
+  /**
+   * Puts the contents of repeated folders back into their originals. An open tab takes over
+   * the saved entry with its address there, so nothing closes and no link doubles.
+   */
+  private async mergeCopies(s: State, ids: string[]) {
+    const focus = s.focusRequest;
+    const wanted = new Set(ids);
+    const found = copiedFolders(s).filter((x) => wanted.has(x.copy.id));
+    if (found.length !== wanted.size)
+      throw Error('The folders changed since this list was made. Check it again.');
+    for (const { copy, original } of found) {
+      const live = new Set(s.bindings.map((b) => b.nodeId));
+      const kept = subtree(s, original.id).filter((n) => n.type === 'tab');
+      const taken = new Set<string>();
+      for (const n of children(s, copy.id)) {
+        if (n.type !== 'tab' || userKept(n) || children(s, n.id).length) continue;
+        const same = kept.find(
+          (x) => !taken.has(x.id) && !live.has(x.id) && (x.url === n.url || x.home?.url === n.url),
+        );
+        const repeated = same ?? (live.has(n.id) ? undefined : kept.find((x) => x.url === n.url));
+        if (!repeated) continue;
+        const b = s.bindings.find((b) => b.nodeId === n.id);
+        if (b) {
+          b.nodeId = repeated.id;
+          repeated.url = n.url;
+          repeated.pending = false;
+          repeated.lastAccessed = Math.max(repeated.lastAccessed ?? 0, n.lastAccessed ?? 0);
+          taken.add(repeated.id);
+        }
+        for (const x of s.nodes) if (x.openedFrom === n.id) x.openedFrom = repeated.id;
+        s.nodes = s.nodes.filter((x) => x.id !== n.id);
+      }
+      const expanded = original.expanded;
+      await this.mergeFolders(s, copy.id, original.id);
+      original.expanded = expanded;
+    }
+    s.focusRequest = focus;
   }
   private async run(c: Command): Promise<State | string> {
     const s = await this.init();
@@ -1942,7 +2173,9 @@ export class Engine {
                   c.action === 'move' ? [id] : subtree(s, id).map((n) => n.id),
                 ),
               )
-            : new Set(subtree(s, c.id).map((n) => n.id));
+            : new Set(
+                (c.type === 'openTree' ? tabsToOpen(s, c.id) : subtree(s, c.id)).map((n) => n.id),
+              );
         const nodes = s.nodes.filter((n) => ids.has(n.id));
         const action = c.type === 'bulk' ? c.action : c.type === 'openTree' ? 'open' : 'close';
         if (action === 'move') {
@@ -2004,6 +2237,8 @@ export class Engine {
           }
       } else if (c.type === 'ruleDelete') {
         s.rules = (s.rules ?? []).filter((r) => r.id !== c.id);
+      } else if (c.type === 'mergeCopies') {
+        await this.mergeCopies(s, c.ids);
       } else if (c.type === 'applyRules') {
         for (const n of s.nodes) {
           const target = ruleDestination(s, n);
@@ -2124,9 +2359,11 @@ export class Engine {
         if (folder.type === 'tab') throw Error('Choose a folder.');
         const bound = new Map(s.bindings.map((b) => [b.nodeId, b]));
         const address = (n: TreeNode) => n.home?.url ?? n.url ?? '';
+        const opening = new Set(tabsToOpen(s, folder.id).map((n) => n.id));
         // Pinned tabs stay in the pinned strip; sign-in addresses need a review first.
         const tabs = subtree(s, folder.id).filter((n) => {
           const b = bound.get(n.id);
+          if (!b && !opening.has(n.id)) return false;
           if (n.type !== 'tab' || n.pending || (b?.pinned ?? n.home?.pinned)) return false;
           const url = address(n);
           return !!b || (reopenable(url) && (!temporaryHome(url) || !!n.home?.allowTemporary));
@@ -2304,9 +2541,9 @@ export class Engine {
         if (target?.type === 'folder') {
           if (!isAgentGroup(s, target, new Map(s.nodes.map((n) => [n.id, n]))))
             throw Error('Choose an agent group.');
-          await this.closeAgentTabs(s, [target]);
+          await this.closeAgentTabs(s, [target], true);
         } else if (target && target.type !== 'workspace') throw Error('Choose a workspace.');
-        else await this.closeAgentTabs(s, agentGroups(s, c.id));
+        else await this.closeAgentTabs(s, agentGroups(s, c.id), true);
       } else if (c.type === 'autoSnapshot') {
         // A timer copy of the whole library, only when something changed since the last one.
         const automatic = (s.snapshots ?? []).filter((x) => x.automatic);
@@ -2392,6 +2629,8 @@ export class Engine {
         s.history = [...(s.history ?? []), before!].slice(-30);
         s.redo = [];
       }
+      // Removing a saved link raises no Chrome event, so its emptied group goes right here.
+      if (!skip && !['undo', 'redo', 'import'].includes(c.type)) this.pruneFolders(s);
       arrangeFoldersFirst(s);
       await this.project(s);
       if (c.type !== 'read') s.error = undefined;

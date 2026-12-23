@@ -49,6 +49,7 @@ import {
 } from '../core/model';
 import type { Command } from '../core/engine';
 import { temporaryHome } from '../core/home';
+import { tabsToOpen } from '../core/tidy';
 import { isAgentGroup } from '../core/agent-groups';
 import { CompactSelect } from './CompactControls';
 import { containerItems, SearchSelect } from './SearchSelect';
@@ -329,6 +330,7 @@ export function ItemDetails({
       />
     ) : null;
   // The tabs Open in new window takes along, as the background chooses them.
+  const opening = new Set(tab ? [] : tabsToOpen(state, n.id).map((a) => a.id));
   const windowTabs =
     n.type === 'folder'
       ? inside.filter((a) => {
@@ -338,7 +340,10 @@ export function ItemDetails({
             a.type === 'tab' &&
             !a.pending &&
             !(b?.pinned ?? a.home?.pinned) &&
-            (!!b || (reopenable(url) && (!temporaryHome(url) || !!a.home?.allowTemporary)))
+            (!!b ||
+              (opening.has(a.id) &&
+                reopenable(url) &&
+                (!temporaryHome(url) || !!a.home?.allowTemporary)))
           );
         }).length
       : 0;

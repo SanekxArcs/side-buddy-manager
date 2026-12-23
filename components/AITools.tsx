@@ -14,6 +14,8 @@ import { featureRequest } from '../shared/features';
 import { cn } from '../lib/utils';
 import type { Command } from '../core/engine';
 import { DuplicateManager } from './DuplicateManager';
+import { FolderCopies } from './FolderCopies';
+import { LooseTabs } from './LooseTabs';
 import { suggestRules, type RuleSuggestion } from '../core/rule-suggestions';
 
 /** Every routing rule in the library, grouped by folder, with its switch and a delete. */
@@ -414,11 +416,20 @@ export function AITools({
               </Button>
             </div>
             {tab === 'rules' ? (
-              <RuleSuggestions state={state} onState={onState} />
+              <>
+                <RuleSuggestions state={state} onState={onState} />
+                <LooseTabs state={state} run={run} />
+              </>
             ) : tab === 'duplicates' ? (
-              <DuplicateManager state={state} run={run} />
+              <>
+                <FolderCopies state={state} run={run} />
+                <DuplicateManager state={state} run={run} />
+              </>
             ) : tab === 'active' ? (
-              <ActiveRules state={state} onState={onState} />
+              <>
+                <ActiveRules state={state} onState={onState} />
+                <LooseTabs state={state} run={run} />
+              </>
             ) : tab === 'settings' ? (
               <AISettings />
             ) : (

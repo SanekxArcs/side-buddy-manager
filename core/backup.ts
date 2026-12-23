@@ -51,6 +51,7 @@ export const nodeSchema = z
         pinned: z.boolean(),
         at: z.number().finite(),
         allowTemporary: z.boolean().optional(),
+        auto: z.boolean().optional(),
       })
       .strict()
       .optional(),

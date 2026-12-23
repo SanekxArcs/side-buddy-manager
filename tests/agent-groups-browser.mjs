@@ -57,7 +57,7 @@ try {
 
   // The header × closes every agent tab; the ordinary group stays open.
   await agents.hover();
-  await agents.getByRole('button', { name: 'Close all agent tabs' }).click();
+  await agents.getByRole('button', { name: 'Close agent tabs and clear the list' }).click();
   await agents.waitFor({ state: 'detached' });
   let s = await cmd({ type: 'read' });
   assert.equal(
@@ -81,6 +81,35 @@ try {
   );
   assert.equal(s.trash.length, 3);
 
+  // A group whose only tab the agent closes itself disappears without a click.
+  const own = await worker.evaluate(async () => {
+    const tab = await chrome.tabs.create({ url: 'https://example.com/?own', active: false });
+    const groupId = await chrome.tabs.group({ tabIds: [tab.id] });
+    await chrome.tabGroups.update(groupId, { title: '⌛ Own' });
+    return tab.id;
+  });
+  await agents.getByText('⌛ Own', { exact: true }).waitFor();
+  await worker.evaluate((id) => chrome.tabs.remove(id), own);
+  await agents.waitFor({ state: 'detached' });
+
+  // Removing the last saved link of a group takes the group away at once.
+  const kept = await worker.evaluate(async () => {
+    const tab = await chrome.tabs.create({ url: 'https://example.com/?kept', active: false });
+    const groupId = await chrome.tabs.group({ tabIds: [tab.id] });
+    await chrome.tabGroups.update(groupId, { title: '⌛ Kept' });
+    return tab.id;
+  });
+  await agents.getByText('⌛ Kept', { exact: true }).waitFor();
+  s = await cmd({ type: 'reconcile' });
+  const keptId = s.bindings.find((b) => b.tabId === kept).nodeId;
+  await cmd({ type: 'savePlace', id: keptId });
+  await worker.evaluate((id) => chrome.tabs.remove(id), kept);
+  await page.waitForTimeout(500);
+  const row = page.locator(`[data-node-id="${keptId}"]`);
+  await row.hover();
+  await row.getByRole('button', { name: /^Remove/ }).click();
+  await agents.waitFor({ state: 'detached' });
+
   // The timer setting is stored, and the sweep closes a group idle past it.
   await worker.evaluate(async () => {
     const tab = await chrome.tabs.create({ url: 'https://example.com/?late', active: false });
@@ -96,7 +125,9 @@ try {
     true,
   );
   assert.deepEqual(errors, []);
-  console.log('Agent groups: separate section, close all and timer setting passed.');
+  console.log(
+    'Agent groups: separate section, clear all, self-closing groups and timer setting passed.',
+  );
 } finally {
   await context.close();
 }

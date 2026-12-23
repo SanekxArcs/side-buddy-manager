@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { Command } from './engine';
+import { CLOSED_IN_CHROME } from './model';
 
 const id = z.string().min(1).max(128);
 const color = z.enum([
@@ -175,6 +176,7 @@ const shapes = {
   emptyTrash: empty,
   ruleUpsert: { rule, expectedRouting: z.string().max(100).optional() },
   ruleDelete: item,
+  mergeCopies: { ids: z.array(id).min(1).max(5000) },
   applyRules: { expectedRouting: z.string().max(100).optional() },
   sort: { id, by: z.enum(['title', 'domain']) },
   preferences: {
@@ -187,6 +189,7 @@ const shapes = {
     switchToExisting: z.boolean().optional(),
     preventDuplicates: z.boolean().optional(),
     closeBlankTabs: z.boolean().optional(),
+    closedInChrome: z.enum(CLOSED_IN_CHROME).optional(),
     nestByOpener: z.boolean().optional(),
     groupFromPins: z.boolean().optional(),
     showWorkspacePicker: z.boolean().optional(),

@@ -56,6 +56,7 @@ import { Input } from '../ui/input';
 import { Popover, PopoverAnchor, PopoverContent } from '../ui/popover';
 import { IconButton } from '../CompactControls';
 import { FolderGlyph } from '../TreeRow';
+import { useOpenMany } from '../OpenManyDialog';
 import { TreeLines, rowIndent, treeGuides } from '../TreeLines';
 import { WindowedList } from '../WindowedList';
 import { cn } from '../../lib/utils';
@@ -326,8 +327,10 @@ export function BookmarkTree({
     } else if (how === 'window') await browser.windows.create({ url });
     else await browser.tabs.create({ url, active: how === 'here' });
   };
+  const openMany = useOpenMany();
   const openAll = async (folderId: string) => {
     const urls = index.bookmarks.filter((b) => b.parentId === folderId).map((b) => b.url);
+    if (!(await openMany.confirm(urls.length))) return;
     try {
       for (const url of urls) await browser.tabs.create({ url, active: false });
       toast.success(urls.length === 1 ? t('Opened 1 tab') : t('Opened {0} tabs', [urls.length]));
@@ -1475,6 +1478,7 @@ export function BookmarkTree({
           />
         )}
       </Sheet>
+      {openMany.dialog}
     </div>
   );
 }

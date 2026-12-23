@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Bell, Check, ChevronRight, Mic, Plus } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowUpRight, Bell, Check, ChevronRight, Mic, Plus } from 'lucide-react';
 import { errorOf, t } from '../../lib/i18n';
 import { cn } from '../../lib/utils';
 import { COLOR_HEX, type PanelState } from '../../core/model';
@@ -10,11 +10,14 @@ import {
   habitGoal,
   habitNext,
   habitPending,
+  scheduledOn,
+  SKIPPED,
   type Task,
 } from '../../core/tasks';
 import { taskRequest, useNow, useTaskListRows, useTaskStore } from '../../lib/use-tasks';
 import { useTaskIcons } from '../../lib/task-icons';
 import { IconButton } from '../CompactControls';
+import { Collapse } from '../motion';
 import { dueClass, TaskCheck } from './TasksView';
 import { TaskEditor, type TaskDraft } from './TaskEditor';
 import { VoiceTask } from './VoiceTask';
@@ -23,6 +26,21 @@ import { dueLabel, taskColor } from './format';
 /** How many tasks the strip lists before "Show more"; overdue and today's are never cut. */
 export const STRIP_LIMIT = 5;
 const EXPANDED = 'nested-task-strip-all';
+const FOLDED = 'nested-task-strip-folded';
+const TAB = 'nested-task-strip-tab';
+/** Which list the Tasks view opens on; TasksView reads it when it mounts. */
+const VIEW_MODE = 'nested-tasks-mode';
+/** How long a task ticked here stays in the list, so a stray click can be taken back. */
+const DONE_LINGER = 5000;
+
+/** The next mark of a habit for today: one more towards a counted goal, done, or undone. */
+const tickHabit = (habit: Task, today: string) =>
+  taskRequest({
+    type: 'habitLog',
+    id: habit.id,
+    day: today,
+    value: habitNext(habit, Math.max(0, habit.log?.[today] ?? 0)),
+  });
 
 /** Ticks a habit for today: one more towards a counted goal, or done; a done one is undone. */
 export function HabitTick({
@@ -53,12 +71,7 @@ export function HabitTick({
       style={{ borderColor: color, color, ...(done ? { background: color } : {}) }}
       onClick={(event) => {
         event.stopPropagation();
-        void taskRequest({
-          type: 'habitLog',
-          id: habit.id,
-          day: today,
-          value: habitNext(habit, value),
-        }).catch((e) => onError(errorOf(e)));
+        void tickHabit(habit, today).catch((e) => onError(errorOf(e)));
       }}
     >
       {done ? (
@@ -73,9 +86,10 @@ export function HabitTick({
 }
 
 /**
- * Work inside the tabs view: the open tasks of the open workspace (and tasks without a
- * project) with their dates, the overdue and today's first, plus habits not yet ticked.
- * With nothing to do only the heading is left, whose buttons add a task by hand or by voice.
+ * Work inside the tabs view, switched at the top between two lists: the open tasks of the
+ * open workspace (and tasks without a project), the overdue and today's first, and today's
+ * habits. A click anywhere on a row ticks it. The card folds to its heading, whose buttons
+ * add an entry by hand or by voice and open the full Tasks view.
  */
 export function TaskStrip({
   state,
@@ -86,7 +100,7 @@ export function TaskStrip({
 }: {
   state: PanelState;
   workspaceId: string;
-  /** Switches to the Tasks view. */
+  /** Switches to the Tasks view, on the list chosen here. */
   onOpen: () => void;
   onError: (message: string) => void;
   /** Below the pinned tabs, whose section already leaves room above. */
@@ -112,15 +126,77 @@ export function TaskStrip({
   const [draft, setDraft] = useState<TaskDraft>();
   const [voice, setVoice] = useState(false);
   const [expanded, setExpanded] = useState(() => localStorage.getItem(EXPANDED) === '1');
+  const [folded, setFolded] = useState(() => localStorage.getItem(FOLDED) === '1');
+  const [tab, setTab] = useState<'tasks' | 'habits'>(() =>
+    localStorage.getItem(TAB) === 'habits' ? 'habits' : 'tasks',
+  );
+  const fold = (value: boolean) => {
+    localStorage.setItem(FOLDED, value ? '1' : '0');
+    setFolded(value);
+  };
+  /** Tasks ticked a moment ago, as they were before; another click puts them back. */
+  const [ticked, setTicked] = useState<Map<string, Task>>(new Map());
+  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  const release = (id: string) => {
+    clearTimeout(timers.current.get(id));
+    timers.current.delete(id);
+    setTicked((old) => {
+      const next = new Map(old);
+      next.delete(id);
+      return next;
+    });
+  };
+  const toggleTask = (task: Task) => {
+    const before = ticked.get(task.id);
+    if (before) {
+      release(task.id);
+      act({ type: 'taskPut', task: before });
+      return;
+    }
+    setTicked((old) => new Map(old).set(task.id, task));
+    timers.current.set(
+      task.id,
+      setTimeout(() => release(task.id), DONE_LINGER),
+    );
+    void taskRequest({ type: 'taskDone', id: task.id, done: true }).catch((e) => {
+      release(task.id);
+      onError(errorOf(e));
+    });
+  };
+  const openAll = () => {
+    localStorage.setItem(VIEW_MODE, tab);
+    onOpen();
+  };
   // Earliest deadline first, so the overdue and today's lead and tasks without a date close.
+  // A task just ticked keeps its place, also a repeating one that already moved on.
   const open = store.tasks
-    .filter((task) => task.kind === 'task' && !task.doneAt && inWorkspace(task.nodeId))
+    .filter(
+      (task) =>
+        task.kind === 'task' && (!task.doneAt || ticked.has(task.id)) && inWorkspace(task.nodeId),
+    )
+    .map((task) => ticked.get(task.id) ?? task)
     .sort(compareTasks);
+  const left = open.filter((task) => !ticked.has(task.id)).length;
   const urgent = open.filter((task) => ['overdue', 'today'].includes(dueState(task, now))).length;
   const short = Math.max(urgent, STRIP_LIMIT);
   const tasks = expanded ? open : open.slice(0, short);
   const hidden = open.length - short;
-  const habits = store.tasks.filter((task) => habitPending(task, today));
+  // Today's habits: the ones still waiting, and the ones already marked today.
+  const habits = store.tasks.filter(
+    (task) =>
+      habitPending(task, today) ||
+      (task.kind === 'habit' &&
+        !task.quit &&
+        scheduledOn(task, today) &&
+        task.log?.[today] !== SKIPPED &&
+        (task.log?.[today] ?? 0) > 0),
+  );
+  const habitsLeft = habits.filter((habit) => habitPending(habit, today)).length;
+  const lists = [
+    ['tasks', t('Tasks'), left],
+    ['habits', t('Habits'), habitsLeft],
+  ] as const;
   const act = (command: Parameters<typeof taskRequest>[0]) =>
     void taskRequest(command).catch((e) => onError(errorOf(e)));
   return (
@@ -133,81 +209,121 @@ export function TaskStrip({
         <div className="flex items-center gap-0.5">
           <button
             type="button"
-            aria-label={t('Open Tasks')}
-            className="flex h-6 min-w-0 flex-1 items-center gap-1 rounded-md px-1 text-2xs font-medium text-muted-foreground hover:text-foreground"
-            onClick={onOpen}
+            data-strip-fold
+            aria-label={folded ? t('Expand') : t('Collapse')}
+            aria-expanded={!folded}
+            className="grid size-6 shrink-0 place-items-center rounded-md text-muted-foreground hover:text-foreground"
+            onClick={() => fold(!folded)}
           >
-            {t('Tasks')}
-            <ChevronRight className="size-3" aria-hidden="true" />
+            <ChevronRight
+              aria-hidden="true"
+              className={cn('size-3 transition-transform duration-200', !folded && 'rotate-90')}
+            />
           </button>
-          <IconButton label={t('Dictate a task')} onClick={() => setVoice(true)}>
+          <div role="tablist" className="flex min-w-0 flex-1 items-center gap-0.5">
+            {lists.map(([value, name, count]) => (
+              <button
+                key={value}
+                type="button"
+                role="tab"
+                data-strip-tab={value}
+                aria-selected={tab === value}
+                className="flex h-5 min-w-0 items-center gap-1 rounded-md px-1.5 text-2xs font-medium text-muted-foreground hover:text-foreground aria-selected:bg-primary/15 aria-selected:text-foreground"
+                onClick={() => {
+                  localStorage.setItem(TAB, value);
+                  setTab(value);
+                  if (folded) fold(false);
+                }}
+              >
+                <span className="truncate">{name}</span>
+                {count > 0 && <span className="text-[10px] tabular-nums">{count}</span>}
+              </button>
+            ))}
+          </div>
+          <IconButton
+            label={tab === 'habits' ? t('Dictate a task or habit') : t('Dictate a task')}
+            onClick={() => setVoice(true)}
+          >
             <Mic className="size-3.5" />
           </IconButton>
-          <IconButton label={t('New task')} onClick={() => setDraft({ kind: 'task' })}>
+          <IconButton
+            label={tab === 'habits' ? t('New habit') : t('New task')}
+            onClick={() => setDraft({ kind: tab === 'habits' ? 'habit' : 'task' })}
+          >
             <Plus className="size-3.5" />
           </IconButton>
+          <IconButton
+            label={tab === 'habits' ? t('Open all habits') : t('Open all tasks')}
+            onClick={openAll}
+          >
+            <ArrowUpRight className="size-3.5" />
+          </IconButton>
         </div>
-        {(open.length > 0 || habits.length > 0) && (
-          // Every row is 1.5rem tall, so the list shows exactly the chosen number before it scrolls.
+        <Collapse open={!folded && (tab === 'habits' ? habits : open).length > 0}>
+          {/* Every row is 1.5rem tall, so the list shows exactly the chosen number before it scrolls. */}
           <ul
             data-strip-list
             className="scroll-py-1 overflow-y-auto overscroll-contain"
             style={{ maxHeight: `${rows * 1.5}rem` }}
           >
-            {tasks.map((task) => {
-              const due = dueState(task, now);
-              // The open workspace itself says nothing, so only a project inside it is named.
-              const node = task.nodeId !== workspaceId ? nodes.get(task.nodeId!) : undefined;
-              const project = node && (node.customTitle || node.title);
-              return (
-                <li
-                  key={task.id}
-                  data-strip-task={due}
-                  className="flex items-center gap-1.5 rounded-md px-1 py-1"
-                >
-                  <TaskCheck
-                    task={task}
-                    onToggle={() => act({ type: 'taskDone', id: task.id, done: true })}
-                  />
-                  <button
-                    type="button"
-                    className="min-w-0 flex-1 truncate text-left text-xs"
-                    title={project ? `${task.title} · ${project}` : task.title}
-                    onClick={onOpen}
+            {tab === 'tasks' &&
+              tasks.map((task) => {
+                const done = ticked.has(task.id);
+                const due = dueState(task, now);
+                // The open workspace itself says nothing, so only a project inside it is named.
+                const node = task.nodeId !== workspaceId ? nodes.get(task.nodeId!) : undefined;
+                const project = node && (node.customTitle || node.title);
+                return (
+                  <li
+                    key={task.id}
+                    data-strip-task={due}
+                    className="flex cursor-pointer items-center gap-1.5 rounded-md px-1 py-1 hover:bg-muted/60"
+                    onClick={() => toggleTask(task)}
                   >
-                    {task.title}
-                  </button>
-                  {project && (
+                    <TaskCheck
+                      task={done ? { ...task, doneAt: now } : task}
+                      onToggle={() => toggleTask(task)}
+                    />
                     <span
-                      data-strip-project
-                      className="inline-flex max-w-[40%] min-w-0 shrink items-center gap-1 text-[10px] text-muted-foreground"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="size-1.5 shrink-0 rounded-full"
-                        style={{ backgroundColor: COLOR_HEX[node.color] }}
-                      />
-                      <span className="truncate">{project}</span>
-                    </span>
-                  )}
-                  {task.due && (
-                    <span
-                      data-due={due}
                       className={cn(
-                        'inline-flex shrink-0 items-center gap-0.5 rounded px-1 text-[10px] leading-4 font-medium tabular-nums',
-                        dueClass(due),
+                        'min-w-0 flex-1 truncate text-xs',
+                        done && 'text-muted-foreground line-through',
                       )}
+                      title={project ? `${task.title} · ${project}` : task.title}
                     >
-                      {dueLabel(task, now)}
-                      {task.remind !== undefined && !task.alarm && (
-                        <Bell className="size-2.5" aria-label={t('Reminder set')} />
-                      )}
+                      {task.title}
                     </span>
-                  )}
-                </li>
-              );
-            })}
-            {hidden > 0 && (
+                    {project && (
+                      <span
+                        data-strip-project
+                        className="inline-flex max-w-[40%] min-w-0 shrink items-center gap-1 text-[10px] text-muted-foreground"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="size-1.5 shrink-0 rounded-full"
+                          style={{ backgroundColor: COLOR_HEX[node.color] }}
+                        />
+                        <span className="truncate">{project}</span>
+                      </span>
+                    )}
+                    {task.due && (
+                      <span
+                        data-due={due}
+                        className={cn(
+                          'inline-flex shrink-0 items-center gap-0.5 rounded px-1 text-[10px] leading-4 font-medium tabular-nums',
+                          dueClass(due),
+                        )}
+                      >
+                        {dueLabel(task, now)}
+                        {task.remind !== undefined && !task.alarm && (
+                          <Bell className="size-2.5" aria-label={t('Reminder set')} />
+                        )}
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            {tab === 'tasks' && hidden > 0 && (
               <li>
                 <button
                   type="button"
@@ -223,29 +339,37 @@ export function TaskStrip({
                 </button>
               </li>
             )}
-            {habits.map((habit) => {
-              const goal = habitGoal(habit);
-              return (
-                <li key={habit.id} className="flex items-center gap-1.5 rounded-md px-1 py-1">
-                  <HabitTick habit={habit} today={today} onError={onError} />
-                  <button
-                    type="button"
-                    className="min-w-0 flex-1 truncate text-left text-xs"
-                    title={habit.title}
-                    onClick={onOpen}
+            {tab === 'habits' &&
+              habits.map((habit) => {
+                const goal = habitGoal(habit);
+                const done = (habit.log?.[today] ?? 0) >= goal;
+                return (
+                  <li
+                    key={habit.id}
+                    data-strip-habit
+                    className="flex cursor-pointer items-center gap-1.5 rounded-md px-1 py-1 hover:bg-muted/60"
+                    onClick={() => void tickHabit(habit, today).catch((e) => onError(errorOf(e)))}
                   >
-                    {habit.title}
-                  </button>
-                  {goal > 1 && (
-                    <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">
-                      {Math.max(0, habit.log?.[today] ?? 0)}/{goal}
+                    <HabitTick habit={habit} today={today} onError={onError} />
+                    <span
+                      className={cn(
+                        'min-w-0 flex-1 truncate text-xs',
+                        done && 'text-muted-foreground line-through',
+                      )}
+                      title={habit.title}
+                    >
+                      {habit.title}
                     </span>
-                  )}
-                </li>
-              );
-            })}
+                    {goal > 1 && (
+                      <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">
+                        {Math.max(0, habit.log?.[today] ?? 0)}/{goal}
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
           </ul>
-        )}
+        </Collapse>
       </div>
       <TaskEditor draft={draft} state={state} icons={icons} onClose={() => setDraft(undefined)} />
       <VoiceTask

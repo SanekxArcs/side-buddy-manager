@@ -207,12 +207,12 @@ export default defineBackground(() => {
       engine.observeTabUrl(tab.id, tab.pendingUrl || tab.url!);
     if (!tab.incognito && tab.id != null) engine.observeOpener(tab.id, tab.openerTabId);
     // Tabs restored or created asleep are not new pages the user just asked for.
-    if (!tab.incognito && tab.id != null && !tab.discarded) engine.observeNewTab(tab.id);
+    if (!tab.incognito && tab.id != null && !tab.discarded) engine.observeNewTab(tab.id, tab);
     reconcile();
   });
   chrome.tabs.onUpdated.addListener(reconcile);
-  chrome.tabs.onRemoved.addListener((id) => {
-    engine.forgetTab(id);
+  chrome.tabs.onRemoved.addListener((id, info) => {
+    engine.forgetTab(id, info.isWindowClosing);
     reconcile();
   });
   chrome.tabs.onMoved.addListener(reconcile);
@@ -349,7 +349,11 @@ export default defineBackground(() => {
           if (!['trackerRead', 'trackerSummaryPreview'].includes(message.command.type))
             trackerChanged();
           // Deleted days, a shorter retention or new exclusions must reach the agents' copy too.
-          if (['trackerDeleteDay', 'trackerDeleteAll', 'trackerSettings'].includes(message.command.type)) {
+          if (
+            ['trackerDeleteDay', 'trackerDeleteAll', 'trackerSettings'].includes(
+              message.command.type,
+            )
+          ) {
             agents.invalidate();
             void agents.sync(true).catch(() => {});
           }

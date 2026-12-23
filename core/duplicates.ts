@@ -1,4 +1,5 @@
 import { INBOX, type Binding, type State, type TreeNode } from './model';
+import { importedTop } from './tidy';
 import { treeIndex } from './tree-index';
 
 export type DuplicateProtection =
@@ -17,7 +18,10 @@ export interface DuplicateItem {
   /** User data that the scan never ticks for removal on its own. */
   metadata: boolean;
   archived: boolean;
-  /** 2: in a folder (or under a tab), 1: loose in a workspace other than Inbox, 0: loose in Inbox. */
+  /**
+   * 3: in a folder (or under a tab), 2: in a top folder Chrome made for a tab group,
+   * 1: loose in a workspace other than Inbox, 0: loose in Inbox.
+   */
   place: number;
   /** A pinned copy whose pin is not protected because another pinned copy stays. */
   extraPin?: boolean;
@@ -126,7 +130,12 @@ export function duplicatePreview(s: State, workspaceId?: string) {
         node.essential ||
         index.archived.has(node.id)
       ),
-      place: parent?.type !== 'workspace' ? 2 : parent.id !== INBOX ? 1 : 0,
+      place:
+        parent?.type === 'workspace'
+          ? Number(parent.id !== INBOX)
+          : importedTop(parent, index.byId.get(parent?.parentId ?? ''))
+            ? 2
+            : 3,
     };
     const list = groups.get(url) ?? [];
     list.push(item);
@@ -136,7 +145,8 @@ export function duplicatePreview(s: State, workspaceId?: string) {
   for (const [url, members] of groups) {
     if (members.length < 2) continue;
     // The copy listed first stays by default. Priority: protected (pinned before the rest),
-    // then the best place (a folder, then a workspace other than Inbox, then Inbox),
+    // then the best place (a folder, a top folder Chrome made, then a workspace other than
+    // Inbox, then Inbox),
     // then copies with user data, then open tabs. Equal copies keep the oldest entry.
     members.sort(
       (a, b) =>

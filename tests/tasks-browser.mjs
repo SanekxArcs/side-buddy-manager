@@ -230,7 +230,7 @@ try {
     );
   });
   // One of two steps done: today's tick is not full yet, and the category filter appears.
-  assert.equal(await habit.locator('[data-habit-check]').getAttribute('aria-pressed'), 'false');
+  await habit.locator('[data-habit-check][aria-pressed="false"]').waitFor();
   await page.locator('[data-habit-categories]').getByRole('button', { name: /Study/ }).waitFor();
 
   // View options: the grid layout, then search above the habits.
@@ -320,6 +320,65 @@ try {
   assert.ok((await upcoming.locator('[data-due]').innerText()).trim().length > 0);
   await shot(page, 'tabs-strip-dates');
 
+  // A click anywhere on the row ticks the task; a second one takes it back.
+  const doneAt = async () =>
+    (
+      await worker.evaluate(() => chrome.storage.local.get('sideBuddyTasks'))
+    ).sideBuddyTasks.tasks.find((t) => t.title === 'Renew the passport').doneAt;
+  const until = async (want) => {
+    for (let i = 0; i < 40 && !!(await doneAt()) !== want; i++) await page.waitForTimeout(50);
+    assert.equal(!!(await doneAt()), want);
+  };
+  await upcoming.getByText('Renew the passport').click();
+  await until(true);
+  await shot(page, 'tabs-strip-ticked');
+  await upcoming.getByText('Renew the passport').click();
+  await until(false);
+  // Left alone, a ticked task goes away by itself.
+  for (const title of ['Renew the visa', 'Book the hotel'])
+    await cmd({ type: 'taskCreate', task: { title, due: dayKey(later) } });
+  const hotel = strip.locator('[data-strip-task]', { hasText: 'Book the hotel' });
+  await hotel.click();
+  await hotel.waitFor({ state: 'detached', timeout: 8000 });
+
+  // Habits have their own list; a click on the row marks one.
+  await strip.locator('[data-strip-tab="habits"]').click();
+  const habitRow = strip.locator('[data-strip-habit]').first();
+  await habitRow.waitFor();
+  const tick = habitRow.getByRole('button');
+  const tickName = await tick.getAttribute('aria-label');
+  const count = await habitRow.innerText();
+  await shot(page, 'tabs-strip-habits');
+  await habitRow.click();
+  for (
+    let i = 0;
+    i < 40 &&
+    (await tick.getAttribute('aria-label')) === tickName &&
+    (await habitRow.innerText()) === count;
+    i++
+  )
+    await page.waitForTimeout(50);
+  assert.ok(
+    (await tick.getAttribute('aria-label')) !== tickName || (await habitRow.innerText()) !== count,
+    'the habit row marks the habit',
+  );
+  await strip.getByRole('button', { name: 'Open all habits', exact: true }).click();
+  await page
+    .locator('[data-tasks-view]')
+    .getByRole('tab', { name: /^Habits/, selected: true })
+    .waitFor();
+  await page.getByRole('button', { name: 'Tabs', exact: true }).click();
+
+  // The card folds to its heading and stays folded; picking a list opens it again.
+  await strip.locator('[data-strip-fold]').click();
+  await strip.locator('[data-strip-list]').waitFor({ state: 'detached' });
+  await shot(page, 'tabs-strip-folded');
+  await page.reload();
+  await strip.waitFor();
+  assert.equal(await strip.locator('[data-strip-list]').count(), 0, 'stays folded');
+  await strip.locator('[data-strip-tab="tasks"]').click();
+  await strip.locator('[data-strip-list]').waitFor();
+
   // With a row limit the list shows that many rows and scrolls inside for the rest.
   const list = strip.locator('[data-strip-list]');
   const rowCount = await list.locator(':scope > li').count();
@@ -329,7 +388,10 @@ try {
     () => document.querySelector('[data-strip-list]')?.style.maxHeight === '4.5rem',
   );
   const box = await list.evaluate((el) => ({ client: el.clientHeight, scroll: el.scrollHeight }));
-  const rowHeight = await list.locator(':scope > li').first().evaluate((el) => el.offsetHeight);
+  const rowHeight = await list
+    .locator(':scope > li')
+    .first()
+    .evaluate((el) => el.offsetHeight);
   assert.equal(box.client, rowHeight * 3, 'exactly three rows are visible');
   assert.ok(box.scroll > box.client, 'the rest scrolls inside the list');
   await shot(page, 'tabs-strip-rows');
@@ -355,10 +417,7 @@ try {
   await find.fill('Stretch');
   await palette.getByRole('button', { name: 'Add habit', exact: true }).click();
   await palette.getByRole('option', { name: /Stretch/ }).waitFor();
-  assert.equal(
-    await palette.locator('[data-search-filter="habits"]').getAttribute('aria-pressed'),
-    'true',
-  );
+  await palette.locator('[data-search-filter="habits"][aria-pressed="true"]').waitFor();
   await shot(palette, 'palette-habits');
   // Ticking a habit right in the list.
   await palette.getByRole('button', { name: 'Complete Stretch' }).click();
@@ -439,7 +498,7 @@ try {
   await strip.waitFor({ state: 'detached' });
   assert.equal(await page.getByRole('button', { name: /^Tasks/ }).count(), 0);
   const kept = await worker.evaluate(() => chrome.storage.local.get('sideBuddyTasks'));
-  assert.equal(kept.sideBuddyTasks.tasks.length, 7);
+  assert.equal(kept.sideBuddyTasks.tasks.length, 9);
   console.log('Tasks browser check passed');
 } finally {
   await context.close();

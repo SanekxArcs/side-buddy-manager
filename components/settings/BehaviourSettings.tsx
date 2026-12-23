@@ -34,7 +34,8 @@ import {
 } from '../../lib/use-tasks';
 import { ARCHIVE_AFTER_DAYS } from '../../core/folder-archive';
 import { SNOOZE_CHOICES, TASK_ROW_CHOICES } from '../../core/task-service';
-import type { State } from '../../core/model';
+import type { ClosedInChrome, State } from '../../core/model';
+import { CompactSelect } from '../CompactControls';
 import type { Command } from '../../core/engine';
 import { SettingOption, SettingsSection } from './SettingOption';
 import { HabitWallSyncOption } from './HabitWallSyncOption';
@@ -151,6 +152,7 @@ export function BehaviourSettings({
     switchToExisting = state.switchToExisting !== false,
     preventDuplicates = state.preventDuplicates !== false,
     closeBlankTabs = state.closeBlankTabs !== false,
+    closedInChrome = state.closedInChrome ?? 'workspace',
     archiveDays = state.archiveAfterDays ?? ARCHIVE_AFTER_DAYS,
     sleepMinutes = state.sleepAfterMinutes ?? 0,
     staleDays = state.staleTabDays ?? 0,
@@ -304,9 +306,44 @@ export function BehaviourSettings({
         icon={<Archive />}
         title={t('Closing and cleanup')}
         description={t('Closing tabs, and tidying what you no longer use.')}
-        enabled={count(closeButton, !!archiveDays, !!sleepMinutes, !!staleDays)}
-        total={4}
+        enabled={count(
+          closedInChrome !== 'workspace',
+          closeButton,
+          !!archiveDays,
+          !!sleepMinutes,
+          !!staleDays,
+        )}
+        total={5}
       >
+        <SettingOption
+          id="settings-closed-in-chrome"
+          label={t('Tabs closed in Chrome')}
+          summary={t('What stays in the panel when you close a tab in Chrome itself.')}
+          active={closedInChrome !== 'workspace'}
+          onLabel={t('When removed')}
+          off={t(
+            'Each workspace decides in its menu under On close; by default the tab stays as a saved link.',
+          )}
+          on={t(
+            'The tab leaves the panel too and goes to Recently removed. Pinned tabs, tabs you marked or kept open, and tabs closed with their whole window stay. Remove, keep saved also keeps links you saved yourself.',
+          )}
+          control={
+            <CompactSelect
+              label={t('Tabs closed in Chrome')}
+              className="w-36"
+              value={closedInChrome}
+              disabled={saving}
+              onChange={(value) =>
+                void preference({ type: 'preferences', closedInChrome: value as ClosedInChrome })
+              }
+              items={[
+                { id: 'workspace', label: t('As in the workspace') },
+                { id: 'unsaved', label: t('Remove, keep saved') },
+                { id: 'all', label: t('Remove always') },
+              ]}
+            />
+          }
+        />
         <SettingOption
           id="settings-show-close-button"
           label={t('Always show Close button')}
@@ -397,7 +434,7 @@ export function BehaviourSettings({
         />
         <p className="settings-row text-[11px] leading-snug text-muted-foreground">
           {t(
-            'How closing a tab is handled is set per workspace, in the workspace menu next to its name.',
+            'Tabs an AI agent opened and closed itself never stay behind, whatever is chosen here.',
           )}
         </p>
       </SettingsSection>
