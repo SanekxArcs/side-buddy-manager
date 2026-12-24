@@ -3,6 +3,7 @@ import { BookmarkCheck, KeyRound, MousePointerClick, Sparkles, Trash2 } from 'lu
 import { removeWithUndo } from '../../components/bookmarks/actions';
 import { FolderPicker } from '../../components/bookmarks/folder-picker';
 import { toast } from '../../components/bookmarks/toaster';
+import { Input } from '../../components/ui/input';
 import { Button } from '../../components/bookmarks/ui/button';
 import { Label, Textarea } from '../../components/bookmarks/ui/field';
 import { Badge, Callout, EmptyState, Favicon, Spinner } from '../../components/bookmarks/ui/misc';
@@ -193,11 +194,11 @@ export function SaveView({ index, settings, onOpenSettings }: Props) {
         <div className="flex items-start gap-3 rounded-lg border border-border bg-card p-3">
           <Favicon url={url} size={20} className="mt-0.5 shrink-0" />
           <div className="min-w-0 flex-1">
-            <input
+            <Input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               aria-label={t('Bookmark title')}
-              className="-mx-1 w-[calc(100%+8px)] truncate rounded bg-transparent px-1 text-sm font-medium text-foreground outline-none hover:bg-muted focus:bg-background focus:ring-2 focus:ring-ring/40"
+              className="mb-1 font-medium"
             />
             <p className="truncate text-xs text-muted-foreground" title={url}>
               {displayUrl(url)}

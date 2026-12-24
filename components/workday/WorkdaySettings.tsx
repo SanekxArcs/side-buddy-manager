@@ -34,7 +34,7 @@ function Row({
         </label>
         <div className="flex shrink-0 items-center gap-1">{control}</div>
       </div>
-      {summary && <p className="text-[11px] leading-snug text-muted-foreground">{summary}</p>}
+      {summary && <p className="text-2xs leading-snug text-muted-foreground">{summary}</p>}
       {children}
     </div>
   );
@@ -73,7 +73,7 @@ function Minutes({
       />
       <span
         id={`${id}-unit`}
-        className="min-w-[4.25rem] text-[11px] whitespace-nowrap text-muted-foreground"
+        className="min-w-[4.25rem] text-2xs whitespace-nowrap text-muted-foreground"
       >
         {unit}
       </span>
@@ -156,10 +156,7 @@ function WorkBuddyImport() {
         {status && (
           <p
             role="status"
-            className={cn(
-              'text-[11px]',
-              failed ? 'text-destructive-text' : 'text-muted-foreground',
-            )}
+            className={cn('text-2xs', failed ? 'text-destructive-text' : 'text-muted-foreground')}
           >
             {status}
           </p>

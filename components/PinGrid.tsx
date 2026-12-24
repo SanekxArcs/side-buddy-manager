@@ -1,13 +1,12 @@
 import { t } from '../lib/i18n';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useDndContext, useDroppable } from '@dnd-kit/core';
-import { Grid2X2, Minus, Plus, RotateCcw, X } from 'lucide-react';
+import { Minus, Plus, X } from 'lucide-react';
 import { arrangeTiles, pinLayout, gridConfig, type Tile } from '../core/pin-grid';
 import { workspace, type State, type TreeNode } from '../core/model';
 import type { Command } from '../core/engine';
 import { Button } from './ui/button';
 import { Switch } from './ui/switch';
-import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { m } from './motion';
 function Cell({
   x,
@@ -279,7 +278,7 @@ export function PinGrid({
     <PinGridContext.Provider value={context}>
       <m.div
         layoutScroll
-        className="max-h-[40vh] min-h-0 overflow-y-auto overflow-x-hidden p-1"
+        className="-mx-1 max-h-[40vh] min-h-0 overflow-y-auto overflow-x-hidden p-1"
         aria-label={t('Pinned grid')}
       >
         <div
@@ -399,131 +398,6 @@ export function PinGridToolbar({
   );
 }
 
-export function PinGridSettings({
-  node,
-  run,
-}: {
-  node: TreeNode;
-  run: (c: Command) => Promise<boolean>;
-}) {
-  const config = gridConfig(node);
-  const [draft, setDraft] = useState(config);
-  const [original, setOriginal] = useState(config);
-  const [busy, setBusy] = useState(false);
-  const changed =
-    draft.columns !== original.columns ||
-    draft.rows !== original.rows ||
-    draft.keepAspect !== original.keepAspect;
-  const save = async (next: typeof config) => {
-    setBusy(true);
-    try {
-      if (await run({ type: 'pinGrid', id: node.id, ...next })) setDraft(next);
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <Popover
-      onOpenChange={(open) => {
-        if (open) {
-          setOriginal(config);
-          setDraft(config);
-        }
-      }}
-    >
-      <PopoverTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          aria-label={t('Configure pinned grid')}
-          title={t('Configure pinned grid')}
-          className="size-6 text-muted-foreground hover:text-foreground"
-        >
-          <Grid2X2 className="size-3.5" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent align="end" className="w-56 max-w-[calc(100vw-16px)] space-y-3 p-3 text-xs">
-        <p className="font-medium">{t('Pinned grid')}</p>
-        <p className="text-[11px] text-muted-foreground">
-          {t('Drag tiles to any cell. Right-click a tile to change its size or icon.')}
-        </p>
-        <div className="space-y-3">
-          <div className="grid grid-cols-2 gap-2">
-            {(['columns', 'rows'] as const).map((key) => {
-              const min = key === 'columns' ? 2 : 1;
-              const max = key === 'columns' ? 12 : 24;
-              return (
-                <div
-                  key={key}
-                  role="group"
-                  aria-label={t(key === 'columns' ? 'Columns' : 'Rows')}
-                  className="space-y-1"
-                >
-                  <p>{t(key === 'columns' ? 'Columns' : 'Rows')}</p>
-                  <div className="flex items-center justify-between gap-1 rounded-md border border-input p-0.5">
-                    <Button
-                      type="button"
-                      size="icon-xs"
-                      variant="ghost"
-                      disabled={busy || draft[key] <= min}
-                      aria-label={t(key === 'columns' ? 'Decrease columns' : 'Decrease rows')}
-                      onClick={() => void save({ ...draft, [key]: draft[key] - 1 })}
-                    >
-                      <Minus className="size-3.5" />
-                    </Button>
-                    <output className="min-w-5 text-center tabular-nums" aria-live="polite">
-                      {draft[key]}
-                    </output>
-                    <Button
-                      type="button"
-                      size="icon-xs"
-                      variant="ghost"
-                      disabled={busy || draft[key] >= max}
-                      aria-label={t(key === 'columns' ? 'Increase columns' : 'Increase rows')}
-                      onClick={() => void save({ ...draft, [key]: draft[key] + 1 })}
-                    >
-                      <Plus className="size-3.5" />
-                    </Button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-          <div className="space-y-1">
-            <label className="flex items-center justify-between gap-2">
-              {t('Keep square cells')}
-              <Switch
-                size="sm"
-                checked={draft.keepAspect}
-                disabled={busy}
-                onCheckedChange={(keepAspect) => void save({ ...draft, keepAspect })}
-                aria-label={t('Keep square cells')}
-              />
-            </label>
-            <p className="text-[11px] text-muted-foreground">
-              {t('Off: stretch cells across the panel with a fixed height.')}
-            </p>
-          </div>
-          <Button
-            size="xs"
-            variant="outline"
-            className="h-auto w-full py-1.5 whitespace-normal"
-            disabled={busy || !changed}
-            onClick={() => void save(original)}
-          >
-            <RotateCcw className="size-3 shrink-0" />
-            {t('Restore previous settings')}
-          </Button>
-          <p className="text-[11px] text-muted-foreground">
-            {t(
-              'Changes save automatically. Restore returns to the settings from when this menu opened.',
-            )}
-          </p>
-        </div>
-      </PopoverContent>
-    </Popover>
-  );
-}
 export function PinTileSettings({
   node,
   state,

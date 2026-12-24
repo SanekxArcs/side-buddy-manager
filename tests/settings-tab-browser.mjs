@@ -84,7 +84,7 @@ try {
   );
   assert.ok(active.some((url) => url.endsWith('#settings')));
   // Dialogs that Settings lead to open over the page, not behind it.
-  await tab.getByRole('button', { name: 'Snapshots and recovery', exact: true }).click();
+  await tab.getByRole('button', { name: 'Snapshots & recovery', exact: true }).click();
   const recovery = tab.getByRole('dialog').last();
   await tab.waitForFunction(() => document.querySelectorAll('[role=dialog]').length === 2);
   await recovery.getByRole('button', { name: 'Close', exact: true }).click();

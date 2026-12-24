@@ -24,13 +24,13 @@ export function AppearanceSettings({
     <>
       <div className="space-y-0.5">
         <h3 className="text-xs font-medium">{t('Theme')}</h3>
-        <p className="text-[11px] leading-snug text-muted-foreground">
+        <p className="text-2xs leading-snug text-muted-foreground">
           {t('Applied instantly to the panel and search. Saved on this browser.')}
         </p>
       </div>
       {([true, false] as const).map((group) => (
         <div key={String(group)} className="space-y-1.5">
-          <h4 className="text-[11px] font-medium text-muted-foreground">
+          <h4 className="text-2xs font-medium text-muted-foreground">
             {t(group ? 'Dark themes' : 'Light themes')}
           </h4>
           <div className="grid grid-cols-2 gap-x-3 gap-y-2.5 min-[300px]:grid-cols-3">
@@ -64,7 +64,7 @@ export function AppearanceSettings({
                     </span>
                     <span
                       className={cn(
-                        'mt-2 block truncate text-[11px] leading-tight',
+                        'mt-2 block truncate text-2xs leading-tight',
                         theme === item.id
                           ? 'text-foreground'
                           : 'text-muted-foreground group-hover:text-foreground',
@@ -80,7 +80,7 @@ export function AppearanceSettings({
       ))}
       <div className="space-y-0.5">
         <h3 className="text-xs font-medium">{t('Accent color')}</h3>
-        <p className="text-[11px] leading-snug text-muted-foreground">
+        <p className="text-2xs leading-snug text-muted-foreground">
           {t('Buttons, highlights and the active tab. Kept when you switch themes.')}
         </p>
       </div>
@@ -95,7 +95,7 @@ export function AppearanceSettings({
           aria-pressed={accent === 'theme'}
           onClick={() => setAccent('theme')}
           className={cn(
-            'flex h-6 items-center gap-1.5 rounded-full bg-card pr-2.5 pl-1 text-[11px] ring-offset-2 ring-offset-background transition-[color,box-shadow] duration-150 hover:text-foreground',
+            'flex h-6 items-center gap-1.5 rounded-full bg-card pr-2.5 pl-1 text-2xs ring-offset-2 ring-offset-background transition-[color,box-shadow] duration-150 hover:text-foreground',
             accent === 'theme' ? 'text-foreground ring-2 ring-primary' : 'text-muted-foreground',
           )}
         >
@@ -152,7 +152,7 @@ export function MenuPositionSetting() {
     <div className="space-y-1.5">
       <div className="space-y-0.5">
         <h3 className="text-xs font-medium">{t('Menu position')}</h3>
-        <p className="text-[11px] leading-snug text-muted-foreground">
+        <p className="text-2xs leading-snug text-muted-foreground">
           {t('Where the bar with views, search and settings sits in the panel.')}{' '}
           {t('You can also right-click the bar to move it.')}
         </p>

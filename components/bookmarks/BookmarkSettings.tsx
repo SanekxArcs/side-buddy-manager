@@ -54,13 +54,13 @@ export function BookmarkSettings() {
             />
           }
         >
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-2xs text-muted-foreground">
             {bookmarks.enabled
               ? t('{0} bookmarks available', [bookmarks.items.length])
               : t('Bookmark access is off')}
           </p>
           {bookmarks.error && (
-            <p role="alert" className="text-[11px] text-destructive-text">
+            <p role="alert" className="text-2xs text-destructive-text">
               {errorText(bookmarks.error)}
             </p>
           )}
@@ -167,7 +167,7 @@ export function BookmarkSettings() {
               }
             />
           </div>
-          <p className="text-[11px] leading-snug text-muted-foreground">
+          <p className="text-2xs leading-snug text-muted-foreground">
             {t(
               'AI sorting and folder suggestions use the Gemini key from the AI section. Titles, links and folder names are sent only when an AI feature runs.',
             )}
@@ -175,7 +175,7 @@ export function BookmarkSettings() {
         </>
       )}
       {error && (
-        <p role="alert" className="px-1 text-[11px] text-destructive-text">
+        <p role="alert" className="px-1 text-2xs text-destructive-text">
           {error}
         </p>
       )}

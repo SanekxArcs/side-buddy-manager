@@ -48,7 +48,7 @@
 
   /* An on/off setting as one button: lit in the accent colour when on, grey when off. */
   .menu-toggle {
-    @apply flex h-6 min-w-0 items-center gap-1 rounded-md border border-border px-2 text-[11px] font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground disabled:pointer-events-none disabled:opacity-50;
+    @apply flex h-6 min-w-0 items-center gap-1 rounded-md border border-border px-2 text-2xs font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground disabled:pointer-events-none disabled:opacity-50;
   }
   .menu-toggle > svg {
     @apply size-3 shrink-0;
@@ -86,6 +86,13 @@
     animation-timeline: scroll(nearest);
   }
 
+  /* The same for a bar of buttons under a long list. */
+  .sticky-bar::before {
+    content: '';
+    @apply pointer-events-none absolute inset-x-0 h-3 bg-linear-to-t from-popover to-transparent;
+    bottom: calc(100% + 1px);
+  }
+
   /* A setting row: label left, switch or select right. */
   .menu-row {
     @apply flex min-h-7 items-center justify-between gap-2 text-xs;
@@ -103,16 +110,16 @@
 
   /* Section labels are sentence case, 11px, weight 500, muted. */
   .menu-label {
-    @apply text-[11px] font-medium text-muted-foreground;
+    @apply text-2xs font-medium text-muted-foreground;
   }
   .menu-note {
-    @apply text-[11px] leading-snug text-muted-foreground;
+    @apply text-2xs leading-snug text-muted-foreground;
   }
   .menu-section {
     @apply border-t border-border/60;
   }
   .menu-section-toggle {
-    @apply flex h-7 min-w-0 flex-1 items-center gap-1 rounded-md text-left text-[11px] font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground;
+    @apply flex h-7 min-w-0 flex-1 items-center gap-1 rounded-md text-left text-2xs font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground;
   }
   .menu-section-toggle > svg {
     @apply size-3 shrink-0 transition-transform duration-150;
@@ -138,7 +145,7 @@
   }
   /* A compact text button for secondary things (copy links, reset icon). */
   .menu-chip {
-    @apply inline-flex h-6 shrink-0 items-center gap-1 rounded-md px-1.5 text-[11px] font-medium text-foreground transition-colors duration-150 hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50;
+    @apply inline-flex h-6 shrink-0 items-center gap-1 rounded-md px-1.5 text-2xs font-medium text-foreground transition-colors duration-150 hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50;
   }
   .menu-chip > svg {
     @apply size-3 shrink-0;
@@ -155,10 +162,10 @@
     @apply text-[13px] leading-tight font-semibold;
   }
   .dialog-description {
-    @apply text-[11px] leading-snug text-muted-foreground;
+    @apply text-2xs leading-snug text-muted-foreground;
   }
   .dialog-label {
-    @apply flex flex-col gap-1 text-[11px] font-medium text-muted-foreground;
+    @apply flex flex-col gap-1 text-2xs font-medium text-muted-foreground;
   }
   .dialog-input {
     @apply h-7 rounded-md text-xs! shadow-none;
@@ -170,7 +177,7 @@
 
   /* ---- Pill tabs (search filters, AI tool tabs, tracker views) ---- */
   .pill-tab {
-    @apply relative isolate inline-flex h-6 shrink-0 items-center gap-1 rounded-md px-2 text-[11px] font-medium whitespace-nowrap text-muted-foreground transition-colors duration-150 hover:text-foreground disabled:pointer-events-none disabled:opacity-50 aria-pressed:text-foreground;
+    @apply relative isolate inline-flex h-6 shrink-0 items-center gap-1 rounded-md px-2 text-2xs font-medium whitespace-nowrap text-muted-foreground transition-colors duration-150 hover:text-foreground disabled:pointer-events-none disabled:opacity-50 aria-pressed:text-foreground;
   }
   .pill-tab > svg {
     @apply size-3 shrink-0;
@@ -216,7 +223,7 @@
     @apply min-w-0 rounded-lg bg-card p-2.5;
   }
   .tracker-link {
-    @apply block text-[11px] break-all text-primary hover:underline;
+    @apply block text-2xs break-all text-primary hover:underline;
   }
 
   /* ---- Settings-style rows (tracker preferences, AI tools) ---- */

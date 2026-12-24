@@ -71,8 +71,8 @@ function Totals({ days, title }: { days: DaySummary[]; title: string }) {
   return (
     <section aria-label={title} className="space-y-1.5">
       <div className="flex items-baseline justify-between gap-2">
-        <h3 className="text-[11px] font-medium text-muted-foreground">{title}</h3>
-        <span className="truncate text-[11px] text-muted-foreground tabular-nums">
+        <h3 className="text-2xs font-medium text-muted-foreground">{title}</h3>
+        <span className="truncate text-2xs text-muted-foreground tabular-nums">
           {t('Days: {0}', [count])}
           {overtime >= 60000
             ? ` · ${t('+{0} overtime', [hoursText(overtime)])}`
@@ -92,7 +92,7 @@ function Totals({ days, title }: { days: DaySummary[]; title: string }) {
                 <span className="min-w-0 truncate font-medium" title={p.name}>
                   {p.name === OUTSIDE ? t('Other work') : p.name}
                 </span>
-                <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
+                <span className="shrink-0 text-2xs text-muted-foreground tabular-nums">
                   {hoursText(p.ms)}
                 </span>
               </div>
@@ -161,7 +161,7 @@ export function WorkdayView() {
     return (
       <div className="space-y-2 py-8 text-center">
         <p className="text-xs">{t('Work day is turned off.')}</p>
-        <p className="mx-auto max-w-64 text-[11px] text-muted-foreground">
+        <p className="mx-auto max-w-64 text-2xs text-muted-foreground">
           {t(
             'Start and end your day by hand, take lunch and breaks with reminders, and see hours, overtime and time off in a calendar.',
           )}
@@ -180,13 +180,13 @@ export function WorkdayView() {
   return (
     <div className="space-y-3 text-xs" data-workday-view>
       {error && (
-        <p role="alert" className="text-[11px] text-destructive-text">
+        <p role="alert" className="text-2xs text-destructive-text">
           {error}
         </p>
       )}
       <section aria-label={t('Overtime')} className="space-y-1.5 rounded-lg border p-2">
         <div className="flex items-baseline justify-between gap-2">
-          <h3 className="text-[11px] font-medium text-muted-foreground">
+          <h3 className="text-2xs font-medium text-muted-foreground">
             {t('Overtime to take back')}
           </h3>
           <strong
@@ -236,7 +236,7 @@ export function WorkdayView() {
           </form>
         )}
         {balance > 0 && (
-          <p className="text-[11px] leading-snug text-muted-foreground">
+          <p className="text-2xs leading-snug text-muted-foreground">
             {t(
               'Hours come off the oldest days first; a day stops glowing once all of it is taken.',
             )}
@@ -304,7 +304,7 @@ export function WorkdayView() {
           }}
         >
           {weekdays.map((name, i) => (
-            <span key={i} aria-hidden className="pb-0.5 text-[11px] text-muted-foreground">
+            <span key={i} aria-hidden className="pb-0.5 text-2xs text-muted-foreground">
               {name}
             </span>
           ))}
@@ -339,7 +339,7 @@ export function WorkdayView() {
                     style={inMonth && d.mark ? markTint(d.mark) : undefined}
                     title={title}
                     className={cn(
-                      'relative flex h-7 items-center justify-center rounded-md text-[11px] tabular-nums transition-colors hover:ring-1 hover:ring-border focus-visible:outline-offset-1',
+                      'relative flex h-7 items-center justify-center rounded-md text-2xs tabular-nums transition-colors hover:ring-1 hover:ring-border focus-visible:outline-offset-1',
                       inMonth
                         ? cn('font-medium', !d.mark && d.workedMs > 0 && 'bg-primary/12')
                         : 'text-muted-foreground',
@@ -511,7 +511,7 @@ function DayDetails({
                     : ''}
                 </span>
                 {!day.open && (
-                  <label className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                  <label className="flex items-center gap-1 text-2xs text-muted-foreground">
                     <input
                       type="checkbox"
                       className="select-check size-4"
@@ -535,7 +535,7 @@ function DayDetails({
       ) : (
         // A day still to come has no work to miss; it only takes a day type.
         !editing &&
-        past && <p className="text-[11px] text-muted-foreground">{t('No work recorded.')}</p>
+        past && <p className="text-2xs text-muted-foreground">{t('No work recorded.')}</p>
       )}
       {editing && (
         <form
@@ -551,7 +551,7 @@ function DayDetails({
             }).then(() => setEditing(false));
           }}
         >
-          <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
+          <label className="flex flex-col gap-1 text-2xs text-muted-foreground">
             {t('Start')}
             <Input
               type="time"
@@ -562,7 +562,7 @@ function DayDetails({
               onClick={(e) => e.currentTarget.showPicker?.()}
             />
           </label>
-          <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
+          <label className="flex flex-col gap-1 text-2xs text-muted-foreground">
             {t('End')}
             <Input
               type="time"
@@ -573,7 +573,7 @@ function DayDetails({
               onClick={(e) => e.currentTarget.showPicker?.()}
             />
           </label>
-          <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
+          <label className="flex flex-col gap-1 text-2xs text-muted-foreground">
             {t('Lunch, min')}
             <Input
               inputMode="numeric"
@@ -587,7 +587,7 @@ function DayDetails({
           </Button>
         </form>
       )}
-      <h4 className="pt-1 text-[11px] text-muted-foreground">{t('Day type')}</h4>
+      <h4 className="pt-1 text-2xs text-muted-foreground">{t('Day type')}</h4>
       <div className="flex flex-wrap gap-1" role="group" aria-label={t('Day type')}>
         {DAY_MARKS.map((mark) => (
           <Button
@@ -599,7 +599,7 @@ function DayDetails({
               day.mark === mark ? { ...markTint(mark), borderColor: MARK_COLOR[mark] } : undefined
             }
             disabled={busy}
-            className="h-6 gap-1.5 border border-border px-1.5 text-[11px] font-normal"
+            className="h-6 gap-1.5 border border-border px-1.5 text-2xs font-normal"
             onClick={() =>
               void send({
                 type: 'workdayMark',

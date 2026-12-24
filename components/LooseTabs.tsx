@@ -30,7 +30,7 @@ export function LooseTabs({ state, run }: { state: State; run: (c: Command) => P
       className="min-w-0 space-y-2 border-t pt-3 text-xs"
     >
       <h3 className="font-medium">{t('Clear tabs without a folder')}</h3>
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-2xs text-muted-foreground">
         {t(
           'Closes open tabs and removes saved links that are in no folder or subfolder. Pinned tabs, folders and everything in them stay.',
         )}
@@ -57,7 +57,7 @@ export function LooseTabs({ state, run }: { state: State; run: (c: Command) => P
           </SelectContent>
         </Select>
       )}
-      <p role="status" className="text-[11px]">
+      <p role="status" className="text-2xs">
         {done > 0 && !count
           ? t('Removed: {0}. Undo in the panel brings the links back.', [done])
           : count
@@ -78,14 +78,14 @@ export function LooseTabs({ state, run }: { state: State; run: (c: Command) => P
       )}
       {count > 0 && confirm && (
         <div className="space-y-2 rounded border p-2">
-          <div className="max-h-40 space-y-0.5 overflow-y-auto text-[11px]">
+          <div className="max-h-40 space-y-0.5 overflow-y-auto text-2xs">
             {found.remove.map((n) => (
               <p key={n.id} className="truncate" title={n.url}>
                 {n.title}
               </p>
             ))}
           </div>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-2xs text-muted-foreground">
             {t(
               'Undo brings all of them back as saved links. Forms and page history of closed tabs cannot be restored.',
             )}

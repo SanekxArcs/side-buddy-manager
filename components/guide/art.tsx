@@ -14,7 +14,7 @@ export function Art({ children, className }: { children: ReactNode; className?: 
     <div
       aria-hidden="true"
       className={cn(
-        'guide-art relative flex min-h-36 flex-col justify-center gap-1.5 overflow-hidden rounded-xl bg-background p-3 text-[11px] leading-4 ring-1 ring-foreground/10 select-none',
+        'guide-art relative flex min-h-36 flex-col justify-center gap-1.5 overflow-hidden rounded-xl bg-background p-3 text-2xs leading-4 ring-1 ring-foreground/10 select-none',
         className,
       )}
     >

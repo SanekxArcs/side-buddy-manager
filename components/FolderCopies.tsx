@@ -24,14 +24,14 @@ export function FolderCopies({
       className="min-w-0 space-y-2 rounded border p-2 text-xs"
     >
       <h3 className="font-medium">{t('Repeated folders: {0}', [found.length])}</h3>
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-2xs text-muted-foreground">
         {t(
           'These folders at the top repeat ones you keep elsewhere. Their tabs go back into the original folders, and links already there are not doubled. No tab closes.',
         )}
       </p>
       <div className="max-h-60 space-y-1 overflow-y-auto">
         {found.map(({ copy, original, tabs }) => (
-          <label key={copy.id} className="flex min-w-0 items-start gap-2 text-[11px]">
+          <label key={copy.id} className="flex min-w-0 items-start gap-2 text-2xs">
             <input
               type="checkbox"
               className="mt-0.5 shrink-0"

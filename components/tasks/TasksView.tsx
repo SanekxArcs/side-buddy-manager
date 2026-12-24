@@ -457,7 +457,7 @@ export function TasksView({
                   ? t('{0} of {1} done today', [progress.done, progress.total])
                   : undefined
               }
-              className="relative isolate flex h-6 items-center gap-1 rounded-md px-2 text-[11px] whitespace-nowrap text-muted-foreground aria-selected:text-foreground"
+              className="relative isolate flex h-6 items-center gap-1 rounded-md px-2 text-2xs whitespace-nowrap text-muted-foreground aria-selected:text-foreground"
               onClick={() => setMode(value)}
             >
               {mode === value && <Pill id="tasks-mode" />}
@@ -488,7 +488,7 @@ export function TasksView({
             onChange={setFilter}
             items={filters}
             align="end"
-            className="ml-auto h-6 max-w-32 gap-1 border-transparent bg-transparent px-1.5 text-[11px] dark:bg-transparent"
+            className="ml-auto h-6 max-w-32 gap-1 border-transparent bg-transparent px-1.5 text-2xs dark:bg-transparent"
           />
         ) : habits.length === 0 ? (
           <span className="ml-auto" />
@@ -546,7 +546,7 @@ export function TasksView({
         <GuideButton guide="tasks" />
       </div>
       {error && (
-        <p role="alert" className="shrink-0 px-3 pt-1.5 text-[11px] text-destructive-text">
+        <p role="alert" className="shrink-0 px-3 pt-1.5 text-2xs text-destructive-text">
           {error}
         </p>
       )}
@@ -569,7 +569,7 @@ export function TasksView({
               />
             </form>
             {shown.length === 0 && (
-              <p className="px-3 py-8 text-center text-[11px] leading-relaxed text-muted-foreground">
+              <p className="px-3 py-8 text-center text-2xs leading-relaxed text-muted-foreground">
                 {t('No tasks yet. Type one above, or use + for a deadline, reminder and project.')}
               </p>
             )}
@@ -650,7 +650,7 @@ export function TasksView({
             data-habits-empty
           >
             <p className="text-sm font-medium">{t('No habits yet')}</p>
-            <p className="text-[11px] leading-relaxed text-balance text-muted-foreground">
+            <p className="text-2xs leading-relaxed text-balance text-muted-foreground">
               {t('Add something you want to do regularly, and tick it off day by day.')}
             </p>
             <Button
@@ -692,7 +692,7 @@ export function TasksView({
                       )
                     }
                     items={HABIT_SORTS.map((id) => ({ id, label: sortName(id) }))}
-                    className="h-7! min-w-0 flex-1 text-[11px]!"
+                    className="h-7! min-w-0 flex-1 text-2xs!"
                   />
                 )}
                 {view.showFilter && (
@@ -708,7 +708,7 @@ export function TasksView({
                       id,
                       label: id === 'now' ? `${filterName(id)}: ${partName(part)}` : filterName(id),
                     }))}
-                    className="h-7! min-w-0 flex-1 text-[11px]!"
+                    className="h-7! min-w-0 flex-1 text-2xs!"
                   />
                 )}
               </div>
@@ -733,7 +733,7 @@ export function TasksView({
                       key={name ?? '*'}
                       type="button"
                       aria-pressed={activeCategory === name}
-                      className="flex h-6 shrink-0 items-center gap-1 rounded-md border px-2 text-[11px] text-muted-foreground aria-pressed:active-chip aria-pressed:text-foreground"
+                      className="flex h-6 shrink-0 items-center gap-1 rounded-md border px-2 text-2xs text-muted-foreground aria-pressed:active-chip aria-pressed:text-foreground"
                       onClick={() => setCategory(name)}
                     >
                       {icon && <span aria-hidden="true">{icon}</span>}
@@ -749,7 +749,7 @@ export function TasksView({
             )}
             {view.dayPicker && <DayPicker today={today} value={markDay} onChange={setMarkDay} />}
             {shownHabits.length === 0 && (
-              <p className="px-3 py-6 text-center text-[11px] leading-relaxed text-muted-foreground">
+              <p className="px-3 py-6 text-center text-2xs leading-relaxed text-muted-foreground">
                 {t('No habits match.')}
               </p>
             )}

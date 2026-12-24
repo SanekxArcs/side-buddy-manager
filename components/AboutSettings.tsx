@@ -47,7 +47,7 @@ function LinkRow(props: { href: string; icon: React.ReactNode; label: string; hi
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-xs font-medium">{props.label}</span>
-        <span className="block truncate text-[11px] text-muted-foreground">{props.hint}</span>
+        <span className="block truncate text-2xs text-muted-foreground">{props.hint}</span>
       </span>
       <ExternalLink className="size-3 shrink-0 text-muted-foreground" />
     </a>
@@ -61,13 +61,13 @@ export function AboutSettings() {
         <SideBuddyLogo className="size-12" />
         <div className="min-w-0">
           <p className="text-[13px] leading-tight font-semibold">Side Buddy Manager</p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-2xs text-muted-foreground">
             {t('Version {0}', [BUILD_VERSION])} {t('· Stored locally')}
           </p>
         </div>
       </div>
 
-      <p className="text-[11px] leading-relaxed text-muted-foreground">
+      <p className="text-2xs leading-relaxed text-muted-foreground">
         {t(
           'A local home for tabs, bookmarks and projects. No account or analytics. Optional activity recording stays in this browser unless you export it. Gemini is used only when you add your own key.',
         )}
@@ -76,7 +76,7 @@ export function AboutSettings() {
       <div className="settings-card overflow-hidden">
         <div className="settings-row space-y-1">
           <h3 className="text-xs font-medium">{t('Open source')}</h3>
-          <p className="text-[11px] leading-relaxed text-muted-foreground">
+          <p className="text-2xs leading-relaxed text-muted-foreground">
             {t(
               'The full source code is public on GitHub under the MIT licence. Anyone can download it, build it, study it and modify it for free. Bug reports and focused pull requests are welcome.',
             )}
@@ -111,7 +111,7 @@ export function AboutSettings() {
       <div className="settings-card overflow-hidden">
         <div className="settings-row space-y-1">
           <h3 className="text-xs font-medium">{t('About the author')}</h3>
-          <p className="text-[11px] leading-relaxed text-muted-foreground">
+          <p className="text-2xs leading-relaxed text-muted-foreground">
             {t(
               'Made by Oleksandr Dzisiak (SanekxArcs), a front-end developer from Ukraine who builds small tools that make everyday work calmer. This extension started as a personal fix for tab overload and grew into a project shared with everyone.',
             )}
@@ -131,7 +131,7 @@ export function AboutSettings() {
             <Puzzle className="size-3.5 text-primary" />
             {t('More extensions by the author')}
           </h3>
-          <p className="text-[11px] leading-relaxed text-muted-foreground">
+          <p className="text-2xs leading-relaxed text-muted-foreground">
             {t('Other free Chrome extensions from the same author. Opens in the Chrome Web Store.')}
           </p>
         </div>
@@ -152,13 +152,13 @@ export function AboutSettings() {
             <Heart className="size-3.5 text-primary" />
             {t('Support the project')}
           </h3>
-          <p className="text-[11px] leading-relaxed text-muted-foreground">
+          <p className="text-2xs leading-relaxed text-muted-foreground">
             {t(
               'The extension is free and will stay free. If it saves you time, you can leave a tip. Thank you!',
             )}
           </p>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="truncate text-[11px] text-muted-foreground">pay.o-d.dev</span>
+            <span className="truncate text-2xs text-muted-foreground">pay.o-d.dev</span>
             <Button asChild size="xs">
               <a
                 href={`${ABOUT_LINKS.tip}&lang=${currentLanguage()}`}

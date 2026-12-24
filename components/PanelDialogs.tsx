@@ -198,7 +198,7 @@ export function DeleteContainersDialog({
           <DialogDescription className="text-xs leading-relaxed">
             {folders
               ? t(
-                  'Tabs, links and unselected folders move one level up or to {0}. Open tabs stay open. Routing rules of deleted folders are removed. You can undo this.',
+                  'Tabs, links and unselected folders move one level up or to {0}. Open tabs stay open. Rules of deleted folders are removed. You can undo this.',
                   [main],
                 )
               : hasContents

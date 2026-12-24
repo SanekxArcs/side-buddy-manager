@@ -549,7 +549,7 @@ export function UnifiedSearch({
             size="xs"
             variant="ghost"
             aria-pressed={filter === id}
-            className="relative isolate h-6 shrink-0 rounded-md px-2 text-[11px] text-muted-foreground hover:text-foreground aria-pressed:text-foreground"
+            className="relative isolate h-6 shrink-0 rounded-md px-2 text-2xs text-muted-foreground hover:text-foreground aria-pressed:text-foreground"
             onClick={() => setFilter(id)}
           >
             {filter === id && <Pill id="search-filter" />}
@@ -560,15 +560,12 @@ export function UnifiedSearch({
       {/* Its own line, so the strip's fade does not wash it out. */}
       <div aria-hidden="true" className="shrink-0 border-b" />
       {note && !error && !bm.error && (
-        <p role="status" data-search-note className="shrink-0 px-3 pt-2 text-[11px] text-primary">
+        <p role="status" data-search-note className="shrink-0 px-3 pt-2 text-2xs text-primary">
           {note}
         </p>
       )}
       {(error || bm.error) && (
-        <p
-          role="alert"
-          className="shrink-0 break-words px-3 py-2 text-[11px] text-destructive-text"
-        >
+        <p role="alert" className="shrink-0 break-words px-3 py-2 text-2xs text-destructive-text">
           {errorText(error || bm.error)}
         </p>
       )}
@@ -615,7 +612,7 @@ export function UnifiedSearch({
                   aria-hidden="true"
                   data-search-heading
                   className={cn(
-                    'w-full px-2 pb-1 text-[11px]',
+                    'w-full px-2 pb-1 text-2xs',
                     i ? 'pt-2.5' : 'pt-1',
                     i === aiFrom && extra.length ? 'text-primary' : 'text-muted-foreground',
                   )}
@@ -677,7 +674,12 @@ export function UnifiedSearch({
                     />
                   )}
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-xs">
+                    <span
+                      className={cn(
+                        'block truncate text-xs',
+                        task && ticked.has(task.id) && 'text-muted-foreground line-through',
+                      )}
+                    >
                       {n.add === 'task' && address ? (
                         t('Add a task with this link')
                       ) : n.go === 'address' ? (
@@ -691,7 +693,7 @@ export function UnifiedSearch({
                       )}
                     </span>
                     {(sub || n.archived) && (
-                      <span className="block truncate text-[11px] text-muted-foreground">
+                      <span className="block truncate text-2xs text-muted-foreground">
                         {n.archived && (sub ? t('Archived · ') : t('Archive'))}
                         <Mark text={sub} query={query} />
                       </span>
@@ -757,7 +759,7 @@ export function UnifiedSearch({
         {/* The shortcut adds what is typed, so it is named once there is something to add. */}
         {tasksOn && typed && !currentAI && (
           <span className="flex min-w-0 items-center gap-1">
-            {t('Add task')} <Key k="Ctrl" />
+            {filter === 'habits' ? t('Add habit') : t('Add task')} <Key k="Ctrl" />
             <Key k="↵" />
           </span>
         )}
@@ -765,7 +767,7 @@ export function UnifiedSearch({
           <Button
             size="xs"
             variant="ghost"
-            className="ml-auto h-6 px-1 text-[11px] text-muted-foreground"
+            className="ml-auto h-6 px-1 text-2xs text-muted-foreground"
             title={t('Set up AI in Settings → AI to search by meaning.')}
             onClick={() => setSettingsOpen(true)}
           >
@@ -777,7 +779,7 @@ export function UnifiedSearch({
           <Button
             size="xs"
             variant="ghost"
-            className="ml-auto h-6 px-1 text-[11px]"
+            className="ml-auto h-6 px-1 text-2xs"
             disabled={busy || query.trim().length < 2 || filter === 'tasks' || filter === 'habits'}
             onClick={async () => {
               setBusy(true);

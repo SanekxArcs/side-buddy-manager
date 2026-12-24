@@ -122,8 +122,10 @@ try {
     );
     assert.equal(await focusedName(), 'Edit saved address', 'Save returns focus to Edit');
   }
-  for (const name of ['Keep open', 'Never sleep', 'Follow rules'])
+  for (const name of ['Keep open', 'Never sleep'])
     await menu.getByRole('switch', { name, exact: true }).waitFor();
+  // Rules skip a tab with a saved address, so its menu has no switch for them.
+  assert.equal(await menu.getByRole('switch', { name: 'Follow rules', exact: true }).count(), 0);
   const star = menu.getByRole('switch', { name: 'Favorite', exact: true });
   await star.click();
   await until((state) => byUrl(state, 'https://pinned.test/').favorite === true, 'Star favorites');

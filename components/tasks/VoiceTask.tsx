@@ -235,7 +235,7 @@ export function VoiceTask({
   const footer =
     'sticky -bottom-6 z-10 -mx-6 -mb-6 flex max-w-none flex-wrap items-center gap-x-2 gap-y-1.5 border-t border-border bg-popover px-6 py-3';
   const hint = (
-    <div className="text-[11px] leading-relaxed text-muted-foreground">
+    <div className="text-2xs leading-relaxed text-muted-foreground">
       <p className="font-medium text-foreground">{t('How to say it')}</p>
       <p>{t('Project first, then the task, then the deadline:')}</p>
       <p>
@@ -248,12 +248,12 @@ export function VoiceTask({
   return (
     <Dialog open={open} onOpenChange={(value) => !value && onClose()}>
       <DialogContent
-        className="compact-dialog max-h-[calc(100%-24px)] overflow-y-auto"
+        className="compact-dialog max-h-[calc(100%-24px)] scroll-pb-16 overflow-y-auto"
         data-voice={phase}
       >
         <DialogHeader className="gap-1 text-left">
           <DialogTitle className="text-sm">{t('Dictate a task')}</DialogTitle>
-          <DialogDescription className="text-[11px]">
+          <DialogDescription className="text-2xs">
             {phase === 'review'
               ? t('Check what was understood, then create the task.')
               : t('Say it in one go; Gemini sorts out the project, the task and the deadline.')}
@@ -301,7 +301,7 @@ export function VoiceTask({
                   <Mic className="size-5" />
                 </span>
               </div>
-              <p className="text-[11px] font-medium" role="status">
+              <p className="text-2xs font-medium" role="status">
                 {t('Listening…')}
                 <span className="ml-1 font-normal text-muted-foreground" data-voice-language>
                   {LANGUAGE_NAMES[language]}
@@ -370,7 +370,7 @@ export function VoiceTask({
               void create();
             }}
           >
-            <label className="block space-y-1 text-[11px] font-medium text-muted-foreground">
+            <label className="block space-y-1 text-2xs font-medium text-muted-foreground">
               {t('Heard')}
               <textarea
                 value={text}
@@ -391,7 +391,7 @@ export function VoiceTask({
                 {t('Understand the corrected text')}
               </Button>
             )}
-            <label className="block space-y-1 text-[11px] font-medium text-muted-foreground">
+            <label className="block space-y-1 text-2xs font-medium text-muted-foreground">
               {heard.task.kind === 'habit' ? t('Habit name') : t('Task name')}
               <Input
                 value={title}
@@ -401,7 +401,7 @@ export function VoiceTask({
               />
             </label>
             <p
-              className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground"
+              className="flex flex-wrap items-center gap-x-2 gap-y-1 text-2xs text-muted-foreground"
               data-voice-details
             >
               {heard.task.kind === 'habit' && <span>{t('Habit')}</span>}
@@ -435,7 +435,7 @@ export function VoiceTask({
                 </span>
               )}
             </p>
-            <label className="block space-y-1 text-[11px] font-medium text-muted-foreground">
+            <label className="block space-y-1 text-2xs font-medium text-muted-foreground">
               {t('Project')}
               <SearchSelect
                 label={t('Project')}
@@ -448,7 +448,7 @@ export function VoiceTask({
             {heard.missingProject && project === NONE && (
               <div
                 data-voice-missing
-                className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-md bg-warning/10 py-1.5 pr-1.5 pl-2.5 text-[11px]"
+                className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-md bg-warning/10 py-1.5 pr-1.5 pl-2.5 text-2xs"
               >
                 <p>{t('No project “{0}” yet.', [heard.missingProject])}</p>
                 {workspaceId && (
@@ -456,7 +456,7 @@ export function VoiceTask({
                     type="button"
                     size="xs"
                     variant="ghost"
-                    className="ml-auto h-6 gap-1 text-[11px] hover:bg-warning/15"
+                    className="ml-auto h-6 gap-1 text-2xs hover:bg-warning/15"
                     disabled={busy}
                     onClick={() => void createProject()}
                   >
@@ -467,7 +467,7 @@ export function VoiceTask({
               </div>
             )}
             {error && (
-              <p role="alert" className="text-[11px] text-destructive-text">
+              <p role="alert" className="text-2xs text-destructive-text">
                 {error}
               </p>
             )}

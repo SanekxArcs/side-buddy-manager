@@ -62,7 +62,7 @@ import { Switch } from './ui/switch';
 
 const capitalize = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
 
-/** The look and the address are open at once; the rest are titles, so none hides below the fold. */
+/** Titles only, so none hides below the fold; the saved address is open for its actions. */
 function MenuSection({
   id,
   title,
@@ -74,7 +74,7 @@ function MenuSection({
   hint?: ReactNode;
   children: ReactNode;
 }) {
-  const [open, setOpen] = useState(!/-(rules|more|notes|tile)$/.test(id));
+  const [open, setOpen] = useState(id === 'tab-home');
   return (
     <div className="menu-section">
       <div className="flex items-center gap-2">
@@ -90,7 +90,7 @@ function MenuSection({
           {title}
         </button>
         {hint && !open && (
-          <span className="max-w-[55%] truncate text-[11px] text-muted-foreground">{hint}</span>
+          <span className="max-w-[55%] truncate text-2xs text-muted-foreground">{hint}</span>
         )}
       </div>
       {open && <div className="menu-section-body">{children}</div>}
@@ -245,7 +245,7 @@ function ExportActions({ state, id, title }: { state: PanelState; id: string; ti
       />
       <MenuAction icon={<Download />} label={t('Download HTML')} onClick={() => download('html')} />
       {copyFailed && (
-        <p role="alert" className="px-1 text-[11px] leading-snug text-destructive-text">
+        <p role="alert" className="px-1 text-2xs leading-snug text-destructive-text">
           {t('Could not copy. Please try again.')}
         </p>
       )}
@@ -377,7 +377,7 @@ export function ItemDetails({
           <h2 className="truncate text-[13px] leading-tight font-semibold" title={n.title}>
             {n.title}
           </h2>
-          <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11px] text-muted-foreground">
+          <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-2xs text-muted-foreground">
             {tab ? (
               <span className="truncate">{n.url}</span>
             ) : (
@@ -652,13 +652,18 @@ export function ItemDetails({
               disabled={busy}
               onChange={(keepAwake) => edit({ keepAwake })}
             />
-            <MenuToggle
-              icon={<Route />}
-              label={t('Follow rules')}
-              checked={!n.autoRouteDisabled}
-              disabled={busy}
-              onChange={(v) => edit({ autoRouteDisabled: !v })}
-            />
+            {/* Rules never touch a tab with a saved address. */}
+            {!n.home && !!state.rules?.length && (
+              <div className="col-span-2 grid">
+                <MenuToggle
+                  icon={<Route />}
+                  label={t('Follow rules')}
+                  checked={!n.autoRouteDisabled}
+                  disabled={busy}
+                  onChange={(v) => edit({ autoRouteDisabled: !v })}
+                />
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -670,34 +675,36 @@ export function ItemDetails({
               <TabName node={n} run={run} />
               <IconFields node={n} run={run} />
             </MenuSection>
-            <MenuSection id="tab-home" title={t('Saved address')} hint={homeState(n, state)}>
-              <HomeFields
-                node={n}
-                run={run}
-                busy={busy}
-                actions={
-                  // At the saved address both actions would be no-ops.
-                  n.home &&
-                  n.home.url !== n.url && (
-                    <>
-                      <MenuAction
-                        icon={<Home />}
-                        disabled={busy}
-                        label={t('Go to saved address')}
-                        onClick={() => void run({ type: 'returnHome', id: n.id })}
-                      />
-                      <MenuAction
-                        icon={<HousePlus />}
-                        disabled={busy}
-                        title={t("Save the current address as this tab's saved address.")}
-                        label={t('Update saved address')}
-                        onClick={() => void run({ type: 'savePlace', id: n.id })}
-                      />
-                    </>
-                  )
-                }
-              />
-            </MenuSection>
+            {n.home && (
+              <MenuSection id="tab-home" title={t('Saved address')} hint={homeState(n, state)}>
+                <HomeFields
+                  node={n}
+                  run={run}
+                  busy={busy}
+                  actions={
+                    // At the saved address both actions would be no-ops.
+                    n.home &&
+                    n.home.url !== n.url && (
+                      <>
+                        <MenuAction
+                          icon={<Home />}
+                          disabled={busy}
+                          label={t('Go to saved address')}
+                          onClick={() => void run({ type: 'returnHome', id: n.id })}
+                        />
+                        <MenuAction
+                          icon={<HousePlus />}
+                          disabled={busy}
+                          title={t("Save the current address as this tab's saved address.")}
+                          label={t('Update saved address')}
+                          onClick={() => void run({ type: 'savePlace', id: n.id })}
+                        />
+                      </>
+                    )
+                  }
+                />
+              </MenuSection>
+            )}
             {pinTile && (
               <MenuSection id="tab-tile" title={t('Pinned tile size')}>
                 <PinTileSettings node={n} state={state} run={run} busy={busy} />
@@ -792,7 +799,7 @@ export function ItemDetails({
       <footer className="item-menu-footer">
         {error}
         {kept && (
-          <p className="flex items-center gap-1.5 px-1.5 pb-1 text-[11px] text-muted-foreground">
+          <p className="flex items-center gap-1.5 px-1.5 pb-1 text-2xs text-muted-foreground">
             <Lock className="size-3 shrink-0" />
             {t('Kept open. Turn off Keep open to close it.')}
           </p>

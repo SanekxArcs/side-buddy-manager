@@ -158,7 +158,7 @@ export function Snapshots({ page, onClose }: { page: SnapshotPage | null; onClos
             <article key={item.id} className="flex flex-col gap-2 border-b border-border pb-3">
               <div>
                 <p className="break-words text-xs font-medium">{item.title}</p>
-                <p className="mt-1 text-[11px] text-muted-foreground">
+                <p className="mt-1 text-2xs text-muted-foreground">
                   {new Date(item.createdAt).toLocaleString(readLanguage())} ·{' '}
                   {item.format.toUpperCase()} · {snapshotSize(item.size)}
                 </p>

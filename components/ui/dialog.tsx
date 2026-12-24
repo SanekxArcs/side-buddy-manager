@@ -40,18 +40,37 @@ function DialogOverlay({
   );
 }
 
-/** The tree row used last: a menu opened from it is gone by the time its dialog closes. */
-let lastRow: HTMLElement | undefined;
+/**
+ * The row, pin or button used last outside menus and dialogs: a menu opened from it is gone by
+ * the time its dialog closes.
+ */
+const ITEM = '[data-node-id], [data-pinned-node-id]';
+let lastUsed: HTMLElement | undefined;
 if (typeof document !== 'undefined')
   for (const type of ['focusin', 'pointerdown'])
     document.addEventListener(
       type,
       (event) => {
-        const row = (event.target as HTMLElement | null)?.closest?.<HTMLElement>('[data-node-id]');
-        if (row) lastRow = row;
+        const target = event.target as HTMLElement | null;
+        if (target?.closest?.('[role=dialog], [data-slot=popover-content], [role=menu]')) return;
+        const used =
+          target?.closest?.<HTMLElement>(ITEM) ??
+          target?.closest?.<HTMLElement>('button, input, a, [tabindex]');
+        if (used) lastUsed = used;
       },
       true,
     );
+
+/** The same element, or the one drawn for the same item since. */
+function again(el: HTMLElement | undefined) {
+  if (!el || el.isConnected) return el;
+  const id = el.dataset.nodeId ?? el.dataset.pinnedNodeId;
+  return id
+    ? document.querySelector<HTMLElement>(
+        `[data-node-id="${CSS.escape(id)}"], [data-pinned-node-id="${CSS.escape(id)}"]`,
+      )
+    : undefined;
+}
 
 /** Reads the focus while rendering, before an `autoFocus` inside the dialog takes it. */
 function Opener({ store }: { store: React.RefObject<HTMLElement | null> }) {
@@ -78,18 +97,13 @@ export function useFocusReturn(onCloseAutoFocus?: (event: Event) => void) {
       if (!from) return;
       // Gone, or already given up by a closing menu: the row the menu belongs to.
       const lost = !from.isConnected || from === document.body;
-      const row =
-        lost && lastRow
-          ? lastRow.isConnected
-            ? lastRow
-            : document.querySelector<HTMLElement>(
-                `[data-node-id="${CSS.escape(lastRow.dataset.nodeId!)}"]`,
-              )
-          : undefined;
-      const target = lost ? row : from;
+      const target = lost ? again(lastUsed) : from;
       if (!target) return;
       event.preventDefault();
       target.focus({ preventScroll: true });
+      // A pin is a frame around its button.
+      if (document.activeElement !== target)
+        target.querySelector<HTMLElement>('button, a')?.focus({ preventScroll: true });
     },
   };
 }

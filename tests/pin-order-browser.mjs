@@ -87,7 +87,7 @@ try {
   const dismiss = async () => {
     await page.getByRole('button', { name: 'Close item details', exact: true }).click();
   };
-  await page.getByRole('button', { name: 'Configure pinned grid', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit pinned layout', exact: true }).click();
   await page.getByRole('button', { name: 'Decrease columns', exact: true }).click();
   await page.getByRole('button', { name: 'Increase rows', exact: true }).click();
   await page.getByRole('button', { name: 'Increase rows', exact: true }).click();
@@ -163,6 +163,7 @@ try {
   const displaced = s.nodes.find((n) => n.id === target).pinTile;
   assert.notDeepEqual(displaced, { x: 2, y: 2, w: 2, h: 2 });
   await contextMenu(target);
+  await expandSection(page, 'Name & icon');
   // Upload goes through the same bitmap decoding/downscaling path as a user image.
   const png = await page.evaluate(() => {
     const c = document.createElement('canvas');

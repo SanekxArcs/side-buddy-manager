@@ -48,8 +48,8 @@ function Group({
       aria-label={t('Duplicate address {0}', [group.url])}
       className="min-w-0 space-y-2 rounded border p-2"
     >
-      <p className="break-all text-[11px] text-muted-foreground">{group.url}</p>
-      <p className="text-[11px]">{t('{0} copies · {1} stay', [group.members.length, staying])}</p>
+      <p className="break-all text-2xs text-muted-foreground">{group.url}</p>
+      <p className="text-2xs">{t('{0} copies · {1} stay', [group.members.length, staying])}</p>
       {group.members.slice(page * 20, (page + 1) * 20).map((item) => {
         const removing = selected.has(item.node.id);
         const last = !removing && staying <= 1;
@@ -81,7 +81,7 @@ function Group({
               />
               <span
                 className={cn(
-                  'min-w-0 break-words text-[11px]',
+                  'min-w-0 break-words text-2xs',
                   removing && 'text-muted-foreground line-through',
                 )}
                 title={item.node.title}
@@ -89,7 +89,7 @@ function Group({
                 {item.node.title}
               </span>
             </div>
-            <p className="break-words text-[11px] text-muted-foreground">{item.path}</p>
+            <p className="break-words text-2xs text-muted-foreground">{item.path}</p>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px]">
               <span className={removing ? 'text-destructive-text' : 'font-medium text-primary'}>
                 {removing ? t('Will be removed') : t('Stays')}
@@ -223,7 +223,7 @@ export function DuplicateManager({
   return (
     <section aria-label={t('Duplicate manager')} className="min-w-0 space-y-3">
       <h3 className="font-medium">{t('Find duplicates')}</h3>
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-2xs text-muted-foreground">
         {t(
           'Finds open tabs and saved links with exactly the same address, including query parameters and fragments. Nothing changes until you confirm.',
         )}
@@ -254,12 +254,12 @@ export function DuplicateManager({
         {busy ? t('Working…') : t('Scan duplicates')}
       </Button>
       {error && (
-        <p role="alert" className="break-words text-[11px] text-destructive-text">
+        <p role="alert" className="break-words text-2xs text-destructive-text">
           {errorText(error)}
         </p>
       )}
       {report && (
-        <div role="status" className="space-y-1 rounded border p-2 text-[11px]">
+        <div role="status" className="space-y-1 rounded border p-2 text-2xs">
           <p>
             {t('Closed: {0} · removed: {1} · changed/skipped: {2} · unfinished: {3}', [
               report.closed,
@@ -273,19 +273,19 @@ export function DuplicateManager({
       )}
       {preview && (
         <>
-          <p role="status" className="text-[11px]">
+          <p role="status" className="text-2xs">
             {t('{0} duplicate groups · {1} copies to remove (maximum 100)', [
               preview.groups.length,
               selected.size,
             ])}
           </p>
           {stale && (
-            <p role="alert" className="text-[11px] text-destructive-text">
+            <p role="alert" className="text-2xs text-destructive-text">
               {t('Duplicates changed since this review. Scan again before applying.')}
             </p>
           )}
           {!!preview.groups.length && (
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-2xs text-muted-foreground">
               {t(
                 'The best copy of each address stays: pinned first, then one in a folder, then one in a workspace other than Inbox. The others are ticked for removal; click a copy to change that. Copies with notes, a custom name, icon or favorite are never ticked for you, and active, audible or essential tabs cannot be removed here.',
               )}
@@ -376,7 +376,7 @@ export function DuplicateManager({
               className="space-y-2 rounded border p-2"
             >
               <h4 className="font-medium">{t('Remove {0} copies?', [selected.size])}</h4>
-              <p className="text-[11px]">
+              <p className="text-2xs">
                 {closing
                   ? t(
                       '{0} open tabs close. Every removed copy goes to Recently removed with its notes and settings: up to 100 entries for 30 days. Forms and page history of closed tabs cannot be restored.',

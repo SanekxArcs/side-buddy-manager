@@ -88,7 +88,7 @@ export function HabitWallSyncOption({ setError }: { setError: (message: string) 
     >
       {sync.enabled && (
         <div className="space-y-1.5">
-          <label htmlFor="settings-habit-wall-code" className="text-[11px] text-muted-foreground">
+          <label htmlFor="settings-habit-wall-code" className="text-2xs text-muted-foreground">
             {t('Pairing code from Habit Wall → Settings → Side Buddy sync')}
           </label>
           <div className="flex items-center gap-1.5">
@@ -117,8 +117,8 @@ export function HabitWallSyncOption({ setError }: { setError: (message: string) 
           <p
             className={
               status.error && sync.code
-                ? 'text-[11px] leading-snug text-destructive-text'
-                : 'text-[11px] leading-snug text-muted-foreground'
+                ? 'text-2xs leading-snug text-destructive-text'
+                : 'text-2xs leading-snug text-muted-foreground'
             }
             role="status"
           >
@@ -135,7 +135,7 @@ export function HabitWallSyncOption({ setError }: { setError: (message: string) 
               <label htmlFor="settings-habit-wall-mute" className="text-xs font-medium">
                 {t('Leave reminders to Habit Wall')}
               </label>
-              <p className="text-[11px] leading-snug text-muted-foreground">
+              <p className="text-2xs leading-snug text-muted-foreground">
                 {t(
                   'Side Buddy shows no task or habit notifications while sync is on, since Habit Wall shows them on Windows.',
                 )}

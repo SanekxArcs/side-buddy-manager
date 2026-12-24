@@ -254,7 +254,7 @@ try {
   await page.getByRole('dialog').waitFor({ state: 'detached' });
   await page.getByRole('button', { name: 'General settings', exact: true }).click();
   await page.getByRole('button', { name: 'Data', exact: true }).click();
-  await page.getByRole('button', { name: 'Snapshots and recovery', exact: true }).click();
+  await page.getByRole('button', { name: 'Snapshots & recovery', exact: true }).click();
   // The newest entry is the saved copy; the closed tabs are listed after it.
   await page.getByRole('button', { name: 'Restore', exact: true }).first().click();
   await page.waitForFunction(

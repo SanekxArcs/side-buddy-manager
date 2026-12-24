@@ -58,7 +58,6 @@ try {
   await row()
     .getByRole('button', { name: `${n.title}`, exact: true })
     .click({ button: 'right' });
-  await expandSection(panel, 'Saved address');
   await panel.getByRole('button', { name: 'Save address', exact: true }).click();
   await expandSection(panel, 'Name & icon');
   const name = panel.getByLabel('Custom name');
@@ -187,7 +186,7 @@ try {
     .getByRole('navigation', { name: 'Settings sections' })
     .getByRole('button', { name: 'Data', exact: true })
     .click();
-  await panel.getByRole('button', { name: 'Snapshots and recovery', exact: true }).click();
+  await panel.getByRole('button', { name: 'Snapshots & recovery', exact: true }).click();
   await panel.getByRole('button', { name: 'Restore copy', exact: true }).click();
   await panel.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
   console.log('PASS bulk move and project snapshot copy');

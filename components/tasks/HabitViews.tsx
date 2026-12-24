@@ -155,7 +155,7 @@ export function HabitCheck({
         ? t('Add one to {0}', [task.title])
         : t('Complete {0}', [task.title]);
   const label = amountText ? `${action} (${amountText})` : action;
-  const box = size === 'sm' ? 'h-7 min-w-7 text-[10px]' : 'h-7 min-w-7 text-[11px]';
+  const box = size === 'sm' ? 'h-7 min-w-7 text-[10px]' : 'h-7 min-w-7 text-2xs';
   const shape =
     view.check === 'square'
       ? 'rounded-md border-[1.5px]'
@@ -736,7 +736,7 @@ function Choice<T extends string>({
 }) {
   return (
     <div className="space-y-1 py-1">
-      {!hideLabel && <p className="text-[11px] text-muted-foreground">{label}</p>}
+      {!hideLabel && <p className="text-2xs text-muted-foreground">{label}</p>}
       <div
         className="grid auto-cols-fr grid-flow-col gap-0.5 rounded-lg border border-border bg-muted p-0.5"
         role="group"
@@ -748,7 +748,7 @@ function Choice<T extends string>({
             type="button"
             aria-pressed={value === id}
             className={cn(
-              'h-6 min-w-0 truncate rounded-md px-1.5 text-[11px] text-muted-foreground hover:text-foreground',
+              'h-6 min-w-0 truncate rounded-md px-1.5 text-2xs text-muted-foreground hover:text-foreground',
               SEGMENT_ON,
             )}
             onClick={() => onChange(id)}
@@ -985,7 +985,7 @@ export function HabitViewOptions({
                   type="time"
                   value={parts[part]}
                   aria-label={t('{0} begins at', [partName(part)])}
-                  className="h-7 px-1 text-[11px]"
+                  className="h-7 px-1 text-2xs"
                   onChange={(event) => {
                     const next = { ...parts, [part]: event.target.value };
                     if (!(next.morning < next.afternoon && next.afternoon < next.evening))

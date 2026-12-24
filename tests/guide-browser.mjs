@@ -113,7 +113,7 @@ try {
   await page.getByRole('tree').first().waitFor();
   await page.getByRole('button', { name: 'Завдання', exact: true }).click();
   await page.locator('[data-tasks-view]').waitFor();
-  await page.getByRole('button', { name: 'Як працює ця вкладка', exact: true }).click();
+  await page.getByRole('button', { name: 'Як працює цей розділ', exact: true }).click();
   await dialog.waitFor();
   assert.equal((await dialog.locator('h3').innerText()).trim(), 'Завдання і звички');
   await page.keyboard.press('Escape');
@@ -136,17 +136,17 @@ try {
     await page.locator('button:has(svg.lucide-circle-question-mark)').first().click();
     await dialog.waitFor();
     for (const guide of order) {
-      await dialog
-        .locator('nav button')
-        .nth(order.indexOf(guide))
-        .click();
+      await dialog.locator('nav button').nth(order.indexOf(guide)).click();
       await page.waitForFunction(
         (guide) => document.querySelector('[data-guide]')?.getAttribute('data-guide') === guide,
         guide,
       );
       const count = await dialog.locator('[role=group] button').count();
       for (let step = 1; step <= count; step++) {
-        await dialog.locator('[role=group] button').nth(step - 1).click();
+        await dialog
+          .locator('[role=group] button')
+          .nth(step - 1)
+          .click();
         await dialog.locator(`[data-guide-step="${step}"]`).waitFor();
         await page.waitForTimeout(350);
         await page.screenshot({

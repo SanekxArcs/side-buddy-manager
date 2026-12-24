@@ -27,7 +27,7 @@ export function ConfirmDelete({
       className={cn('space-y-2 rounded-lg border border-destructive/30 p-2.5', className)}
     >
       <p className="text-xs font-medium">{title}</p>
-      {note && <p className="text-[11px] text-muted-foreground">{note}</p>}
+      {note && <p className="text-2xs text-muted-foreground">{note}</p>}
       <div className="flex gap-1">
         <Button size="xs" variant="destructive" disabled={busy} onClick={onConfirm}>
           {action}

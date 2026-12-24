@@ -427,7 +427,7 @@ export function BehaviourSettings({
             />
           }
         />
-        <p className="settings-row text-[11px] leading-snug text-muted-foreground">
+        <p className="settings-row text-2xs leading-snug text-muted-foreground">
           {t(
             'Tabs an AI agent opened and closed itself never stay behind, whatever is chosen here.',
           )}
@@ -784,7 +784,7 @@ export function BehaviourSettings({
           }
         >
           <VolumeCurves mode={volumeMode} />
-          <p className="text-[11px] leading-snug text-muted-foreground">
+          <p className="text-2xs leading-snug text-muted-foreground">
             {t(
               'Perceptual follows decibels, the way loudness is heard, and shows how far along the bar you are rather than the raw volume: half way is about −35 dB. Switching modes keeps the current volume.',
             )}
@@ -801,7 +801,7 @@ export function BehaviourSettings({
         <Shortcuts />
       </SettingsSection>
 
-      <p className="pt-1 text-[11px] leading-snug text-muted-foreground">
+      <p className="pt-1 text-2xs leading-snug text-muted-foreground">
         {t('Folder colors, icons, statuses, rules and Chrome groups are in each folder’s menu.')}
       </p>
     </section>
@@ -810,7 +810,7 @@ export function BehaviourSettings({
 
 function Shortcuts(): ReactNode {
   return (
-    <div className="settings-row space-y-1.5 text-[11px] leading-snug text-muted-foreground">
+    <div className="settings-row space-y-1.5 text-2xs leading-snug text-muted-foreground">
       <p>
         {t(
           'Open quick search with {0}. Change extension shortcuts in Chrome → Extensions → Keyboard shortcuts.',

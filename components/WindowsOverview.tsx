@@ -66,7 +66,7 @@ export function WindowsOverview({
         </span>
       </PopoverTrigger>
       <PopoverContent align="end" collisionPadding={8} className="w-64 space-y-2 p-2 text-xs">
-        <p className="px-1 text-[11px] font-medium">{t('Windows')}</p>
+        <p className="px-1 text-2xs font-medium">{t('Windows')}</p>
         <ul className="space-y-0.5" aria-label={t('Open windows')}>
           {rows.map((w, i) => (
             <li key={w.id}>
@@ -87,12 +87,12 @@ export function WindowsOverview({
                     {w.focused ? ` · ${t('focused')}` : ''}
                   </span>
                   {w.active && (
-                    <span className="block truncate text-[11px] text-muted-foreground">
+                    <span className="block truncate text-2xs text-muted-foreground">
                       {w.active}
                     </span>
                   )}
                 </span>
-                <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
+                <span className="shrink-0 text-2xs tabular-nums text-muted-foreground">
                   {t('{0} tabs', [w.tabs])}
                 </span>
               </button>

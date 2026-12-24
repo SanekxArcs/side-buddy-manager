@@ -19,7 +19,7 @@ import type { Command } from '../core/engine';
 import { DuplicateManager } from './DuplicateManager';
 import { FolderCopies } from './FolderCopies';
 import { LooseTabs } from './LooseTabs';
-import { RulePattern } from './RulePattern';
+import { RulePattern, ruleKind } from './RulePattern';
 import { suggestRules, type RuleSuggestion } from '../core/rule-suggestions';
 
 /** Every routing rule in the library, grouped by folder, with its switch and a delete. */
@@ -36,7 +36,7 @@ function ActiveRules({ state, run }: { state: State; run: (c: Command) => Promis
   const active = rules.filter((r) => r.enabled).length;
   return (
     <div className="min-w-0 space-y-3 text-xs">
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-2xs text-muted-foreground">
         {t('{0} active of {1} rules. If several match, the longest pattern wins.', [
           active,
           rules.length,
@@ -116,6 +116,7 @@ function RuleSuggestions({ state, run }: { state: State; run: (c: Command) => Pr
   const [busy, setBusy] = useState(false);
   const [thinking, setThinking] = useState(false);
   const [message, setMessage] = useState('');
+  const [failed, setFailed] = useState(false);
   const chosen = suggestions.filter((x) => x.status === 'new' && !skipped.has(key(x)));
   const statusLabel = (x: Suggestion) =>
     x.status === 'exists'
@@ -126,6 +127,7 @@ function RuleSuggestions({ state, run }: { state: State; run: (c: Command) => Pr
   const askAI = async () => {
     setThinking(true);
     setMessage('');
+    setFailed(false);
     try {
       const result = await featureRequest<AIRuleSuggestion[]>({ type: 'aiProposeRules' });
       setAI(result);
@@ -141,6 +143,7 @@ function RuleSuggestions({ state, run }: { state: State; run: (c: Command) => Pr
             : t('Gemini found no safe rules to add.'),
       );
     } catch (e) {
+      setFailed(true);
       setMessage(errorText(e instanceof Error ? e.message : String(e)));
     } finally {
       setThinking(false);
@@ -166,7 +169,7 @@ function RuleSuggestions({ state, run }: { state: State; run: (c: Command) => Pr
   };
   return (
     <div className="min-w-0 space-y-3 text-xs">
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-2xs text-muted-foreground">
         {t(
           'Taken from tabs you already keep together. Adding them moves matching tabs now and later; saved addresses and tabs you moved by hand stay put.',
         )}
@@ -182,7 +185,15 @@ function RuleSuggestions({ state, run }: { state: State; run: (c: Command) => Pr
             <Sparkles className="size-3" />
             {thinking ? t('Working…') : t('Suggest rules with AI')}
           </Button>
-          <p className="text-[11px] text-muted-foreground">
+          {message && (
+            <p
+              role={failed ? 'alert' : 'status'}
+              className={cn('text-2xs', failed ? 'text-destructive-text' : 'text-foreground')}
+            >
+              {message}
+            </p>
+          )}
+          <p className="text-2xs text-muted-foreground">
             {t(
               'Gemini reads folder names and the titles and addresses of their tabs, and proposes rules for each folder. A rule is shown only if it matches tabs of its folder and none in another folder.',
             )}
@@ -207,7 +218,6 @@ function RuleSuggestions({ state, run }: { state: State; run: (c: Command) => Pr
                 <input
                   type="checkbox"
                   className="select-check size-3.5"
-                  aria-label={`${x.pattern} · ${statusLabel(x)}`}
                   checked={x.status === 'new' && !skipped.has(key(x))}
                   disabled={busy || x.status !== 'new'}
                   onChange={(e) =>
@@ -220,7 +230,7 @@ function RuleSuggestions({ state, run }: { state: State; run: (c: Command) => Pr
                   }
                 />
                 <RulePattern rule={x} dim={x.status !== 'new'} />
-                <span className="shrink-0 text-[11px] text-muted-foreground">
+                <span className="shrink-0 text-2xs text-muted-foreground">
                   {x.brings
                     ? t('{0} tabs · +{1} loose', [x.covers, x.brings])
                     : t('{0} tabs', [x.covers])}
@@ -228,7 +238,7 @@ function RuleSuggestions({ state, run }: { state: State; run: (c: Command) => Pr
               </span>
               {/* A plain new rule needs no label: every row here is one. */}
               {(x.reason !== undefined || x.status !== 'new') && (
-                <span className="block pl-5 text-[11px] leading-snug text-muted-foreground">
+                <span className="block pl-5 text-2xs leading-snug text-muted-foreground">
                   <span className="mr-1 rounded bg-muted px-1">
                     {x.status === 'new'
                       ? t('AI')
@@ -243,10 +253,25 @@ function RuleSuggestions({ state, run }: { state: State; run: (c: Command) => Pr
       ))}
       {suggestions.length > 0 && (
         // In sight from the first row: the list can be longer than the panel.
-        <div className="sticky -bottom-3 z-10 -mx-3 border-t bg-popover px-3 py-2">
+        <div className="sticky-bar sticky -bottom-3 z-10 -mx-3 flex gap-2 border-t bg-popover px-3 py-2">
           <Button
             size="xs"
-            className="h-7 px-3"
+            variant="ghost"
+            className="h-7"
+            disabled={busy}
+            onClick={() =>
+              setSkipped(
+                chosen.length
+                  ? new Set(suggestions.filter((x) => x.status === 'new').map(key))
+                  : new Set(),
+              )
+            }
+          >
+            {chosen.length ? t('Untick all') : t('Tick all')}
+          </Button>
+          <Button
+            size="xs"
+            className="h-7 flex-1"
             disabled={busy || !chosen.length}
             onClick={() => void apply()}
           >
@@ -254,17 +279,13 @@ function RuleSuggestions({ state, run }: { state: State; run: (c: Command) => Pr
           </Button>
         </div>
       )}
-      {message && (
-        <p role="status" className="text-[11px] text-muted-foreground">
-          {message}
-        </p>
-      )}
     </div>
   );
 }
 export function AITools({
   state,
   onState,
+  onMoved,
   workspaceId,
   run,
   error: runError,
@@ -272,6 +293,8 @@ export function AITools({
 }: {
   state: State;
   onState: (s: PanelState) => void;
+  /** Says how many tabs an AI plan moved, with Undo. */
+  onMoved: (count: number, after: PanelState) => void;
   workspaceId?: string;
   run: (c: Command) => Promise<boolean>;
   /** The panel's own error and confirmation, drawn here because this dialog covers the panel. */
@@ -353,14 +376,14 @@ export function AITools({
         <DialogContent className="top-0 left-0 flex h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 p-0 shadow-none *:data-[slot=dialog-close]:top-2 *:data-[slot=dialog-close]:right-2 data-[state=closed]:zoom-out-100 data-[state=closed]:slide-out-to-right-4 data-[state=open]:zoom-in-100 data-[state=open]:slide-in-from-right-4 sm:max-w-none">
           <DialogHeader className="shrink-0 gap-0.5 border-b px-3 py-2.5 text-left">
             <DialogTitle className="text-sm">{t('Auto group')}</DialogTitle>
-            <DialogDescription className="text-[11px]">
+            <DialogDescription className="text-2xs">
               {t(
                 'Organize tabs with rules from your folders or with AI, and clear out duplicates.',
               )}
             </DialogDescription>
           </DialogHeader>
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto px-3 py-3">
-            <div className="flex shrink-0 flex-wrap gap-1">
+          <div className="flex min-h-0 min-w-0 flex-1 scroll-pb-14 flex-col gap-3 overflow-x-hidden overflow-y-auto px-3 py-3">
+            <div className="flex w-fit max-w-full shrink-0 flex-wrap items-center gap-0.5 rounded-lg bg-muted p-0.5">
               {(
                 [
                   ['rules', t('Rules')],
@@ -503,7 +526,7 @@ export function AITools({
                     ))}
                   </div>
                 </details>
-                <p className="text-[11px] leading-snug text-muted-foreground">
+                <p className="text-2xs leading-snug text-muted-foreground">
                   {t(
                     'Gemini reads titles, addresses and folder names, never page contents. Nothing moves until you apply the result.',
                   )}
@@ -526,7 +549,7 @@ export function AITools({
                     onCheckedChange={setNative}
                   />
                 </label>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-2xs text-muted-foreground">
                   {t(
                     'Groups are made per window. Pinned tabs and saved addresses stay as they are.',
                   )}
@@ -567,7 +590,7 @@ export function AITools({
                 </Button>
                 {plan && (
                   <div className="min-w-0 space-y-2">
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-2xs text-muted-foreground">
                       {plan.omitted
                         ? t(
                             '{0} analyzed · {1} proposed groups · {2} left unchanged. Closed, navigated or manually moved tabs are skipped when applying.',
@@ -629,7 +652,7 @@ export function AITools({
                             </span>
                           </label>
                           {/* What applying this group does, in words. */}
-                          <p className="text-[11px] font-medium">
+                          <p className="text-2xs font-medium">
                             {g.folderId
                               ? t('Moves {0} tabs into this existing folder.', [
                                   g.tabIds.filter((id) => !excluded.has(id)).length,
@@ -638,7 +661,7 @@ export function AITools({
                                   g.tabIds.filter((id) => !excluded.has(id)).length,
                                 ])}
                           </p>
-                          <p className="text-[11px] leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
+                          <p className="text-2xs leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
                             {g.reason}
                           </p>
                           <details className="min-w-0 max-w-full">
@@ -683,19 +706,19 @@ export function AITools({
                             </div>
                           </details>
                           {rules && g.rules.length > 0 && (
-                            <p className="break-all text-[11px]">
+                            <p className="break-all text-2xs">
                               {t('New rules: {0}', [
-                                g.rules.map((r) => `${r.kind}: ${r.pattern}`).join(', '),
+                                g.rules.map((r) => `${ruleKind(r.kind)}: ${r.pattern}`).join(', '),
                               ])}
                             </p>
                           )}
                           {rules && !!g.knownRules?.length && (
-                            <p className="break-all text-[11px] text-muted-foreground">
+                            <p className="break-all text-2xs text-muted-foreground">
                               {t('Already in place, not added again: {0}', [
                                 g.knownRules
                                   .map(
                                     (r) =>
-                                      `${r.kind}: ${r.pattern} (${
+                                      `${ruleKind(r.kind)}: ${r.pattern} (${
                                         r.status === 'exists'
                                           ? t('already exists')
                                           : t('repeats a rule this folder has')
@@ -721,7 +744,7 @@ export function AITools({
                             onCheckedChange={setCloseDuplicates}
                           />
                         </div>
-                        <p className="text-[11px] leading-relaxed text-muted-foreground">
+                        <p className="text-2xs leading-relaxed text-muted-foreground">
                           {t(
                             'These open tabs and saved links repeat an address that another copy keeps. Removed copies go to Recently removed; open ones are closed. Active, pinned, playing and annotated copies are kept.',
                           )}
@@ -782,6 +805,7 @@ export function AITools({
                             closeDuplicateIds: removing.map((d) => d.id),
                           });
                           onState(s);
+                          onMoved(s.lastAIReport!.moved, s);
                           const r = s.lastAIReport!;
                           setReport(
                             t(
@@ -802,23 +826,17 @@ export function AITools({
                     >
                       {t('Apply selected groups')}
                     </Button>
-                    <p className="text-[11px] text-muted-foreground">
-                      {t('Organization can be undone from Snapshots & recovery.')}
-                    </p>
                   </div>
                 )}
                 {report && (
-                  <p
-                    role="status"
-                    className="rounded-md bg-primary/10 p-2 text-[11px] text-primary"
-                  >
+                  <p role="status" className="rounded-md bg-primary/10 p-2 text-2xs text-primary">
                     {report}
                   </p>
                 )}
               </div>
             )}
             {error && (
-              <p role="alert" className="break-words text-[11px] text-destructive-text">
+              <p role="alert" className="break-words text-2xs text-destructive-text">
                 {errorText(error)}
               </p>
             )}

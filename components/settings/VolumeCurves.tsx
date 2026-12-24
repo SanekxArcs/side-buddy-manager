@@ -150,7 +150,7 @@ export function VolumeCurves({ mode }: { mode: VolumeMode }) {
               </svg>
               <span className={cn('truncate', m === mode && 'font-medium')}>{t(NAMES[m])}</span>
             </span>
-            <span className="mt-0.5 block text-[11px] font-semibold text-foreground tabular-nums">
+            <span className="mt-0.5 block text-2xs font-semibold text-foreground tabular-nums">
               {percent(curves[m](at))}
             </span>
           </li>

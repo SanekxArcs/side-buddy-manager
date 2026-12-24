@@ -127,6 +127,24 @@ try {
   );
   console.log('PASS drag and drop moves a bookmark into a folder');
 
+  // One bookmark is deleted at once and comes back with Undo.
+  const extra = await page.evaluate(
+    (parentId) =>
+      chrome.bookmarks.create({ parentId, title: 'Goes away', url: 'https://gone.test/' }),
+    fixture.other,
+  );
+  const goes = tree.getByText('Goes away', { exact: true });
+  await page.waitForTimeout(500);
+  if (!(await goes.count())) await tree.getByText('Other bookmarks', { exact: true }).click();
+  await goes.click({ button: 'right' });
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await goes.waitFor({ state: 'detached' });
+  assert.equal(await page.getByRole('dialog').count(), 0, 'One bookmark needs no confirmation');
+  await page.getByRole('button', { name: 'Undo', exact: true }).last().click();
+  await goes.waitFor();
+  assert.ok(extra.id);
+  console.log('PASS one bookmark is deleted at once and Undo brings it back');
+
   // Rename through the editor sheet.
   const story = tree.getByText('Morning story', { exact: true });
   if (!(await story.isVisible())) await tree.getByText('News', { exact: true }).click();

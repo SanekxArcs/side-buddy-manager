@@ -183,7 +183,7 @@ export function PinnedFolder({
                 )}
               </span>
               {big && (
-                <span className="w-full shrink-0 truncate px-0.5 pb-0.5 text-[11px] leading-none font-medium text-foreground">
+                <span className="w-full shrink-0 truncate px-0.5 pb-0.5 text-2xs leading-none font-medium text-foreground">
                   {label}
                 </span>
               )}
@@ -204,7 +204,7 @@ export function PinnedFolder({
           {...menuFocus}
           align="start"
           collisionPadding={8}
-          className="w-80 max-w-[calc(100vw-16px)] overflow-y-auto px-3 py-0"
+          className="w-80 max-w-[calc(100vw-16px)] scroll-py-14 overflow-y-auto px-3 py-0"
           style={{ maxHeight: 'min(75vh, var(--radix-popover-content-available-height))' }}
         >
           {details}
@@ -344,7 +344,7 @@ export function PinFolderView({
               {children}
             </div>
           ) : (
-            <p className="px-1.5 py-3 text-center text-[11px] text-muted-foreground">
+            <p className="px-1.5 py-3 text-center text-2xs text-muted-foreground">
               {t('This folder is empty. Move tabs here from the list below.')}
             </p>
           )}

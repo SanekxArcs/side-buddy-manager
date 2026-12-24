@@ -1,5 +1,17 @@
 # Changelog
 
+- Adding or turning on a rule says how many tabs it moved, and grouping tabs with AI offers **Undo**. Rule addresses are shortened in the middle, and **Untick all** helps when you want only one.
+
+- **Add task** in the menu of a tab or folder writes the task over the tree instead of leaving it for the Tasks view.
+
+- Item menu: the look and the name start folded too, so every section title is in sight. The rules switch shows only on tabs that rules can move.
+
+- The pinned grid is set up in one place, the pencil above it. The second button with the same settings is gone.
+
+- Deleting one bookmark or an empty folder happens at once, with **Undo**. **Collapse all** and **Expand all** moved to the bookmark tools menu.
+
+- Keyboard focus no longer hides behind the bars of menus and dialogs, and comes back to pins and toolbar buttons too.
+
 - **Move to…** in the bookmark menu works again: its folder list opened above the window.
 
 - Rules work the same in a folder’s menu and in Auto group: one step, a message with the number of moved tabs, and **Undo**. The separate preview is gone. **Add rules** stays in sight above a long list.

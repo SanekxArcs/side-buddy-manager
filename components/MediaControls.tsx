@@ -318,7 +318,7 @@ function VolumeBar(props: {
           />
         </>
       ) : props.hint === false ? null : (
-        <span className="self-center text-[11px] leading-snug text-muted-foreground">
+        <span className="self-center text-2xs leading-snug text-muted-foreground">
           {props.controls
             ? t('No volume control on this page.')
             : t('Turn on Media controls in Settings for a volume bar.')}

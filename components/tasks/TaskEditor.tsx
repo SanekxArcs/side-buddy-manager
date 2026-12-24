@@ -85,14 +85,25 @@ export function TaskEditor({
   const fileRef = useRef<HTMLInputElement>(null);
   /** Pictures uploaded in this dialog, shown before the task list re-reads them. */
   const [fresh, setFresh] = useState<Record<string, string>>({});
-  // With something typed, only the dialog's own buttons close it: a stray click or Esc must not
-  // throw the text away.
-  const [typed, setTyped] = useState(false);
+  // With something changed, only the dialog's own buttons close it: a stray click or Esc must
+  // not throw it away. The focus goes to Cancel, to show the way out.
+  const current = JSON.stringify([
+    [title, notes, nodeId, priority, due, dueTime, remind, repeat, icon, color],
+    [alarmMode, alarmDay, alarmTime, alarmDays, form, links],
+  ]);
+  const [filled, setFilled] = useState(0);
+  const start = useRef(current);
+  useEffect(() => {
+    start.current = current;
+  }, [filled]);
+  const cancelRef = useRef<HTMLButtonElement>(null);
   const keep = (event: Event) => {
-    if (typed) event.preventDefault();
+    if (current === start.current && !draft?.preset) return;
+    event.preventDefault();
+    cancelRef.current?.focus();
   };
   useEffect(() => {
-    setTyped(false);
+    setFilled((count) => count + 1);
     if (!draft) return;
     // A new task can start from values understood elsewhere, such as dictation.
     const from = task ?? draft.preset;
@@ -255,7 +266,7 @@ export function TaskEditor({
   return (
     <Dialog open={!!draft} onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        className="compact-dialog max-h-[calc(100%-24px)] overflow-y-auto"
+        className="compact-dialog max-h-[calc(100%-24px)] scroll-pb-16 overflow-y-auto"
         onEscapeKeyDown={keep}
         onInteractOutside={keep}
       >
@@ -277,7 +288,6 @@ export function TaskEditor({
         </DialogHeader>
         <form
           className="space-y-2.5"
-          onChangeCapture={() => setTyped(true)}
           onSubmit={(event) => {
             event.preventDefault();
             void save();
@@ -321,7 +331,7 @@ export function TaskEditor({
                     type="button"
                     size="xs"
                     variant="ghost"
-                    className="h-7 flex-1 gap-1 text-[11px]"
+                    className="h-7 flex-1 gap-1 text-2xs"
                     onClick={() => {
                       setIconOpen(false);
                       fileRef.current?.click();
@@ -335,7 +345,7 @@ export function TaskEditor({
                       type="button"
                       size="xs"
                       variant="ghost"
-                      className="h-7 gap-1 text-[11px] text-muted-foreground"
+                      className="h-7 gap-1 text-2xs text-muted-foreground"
                       onClick={() => {
                         setIcon('');
                         setIconOpen(false);
@@ -375,11 +385,7 @@ export function TaskEditor({
             />
           </div>
           {nameMissing && (
-            <p
-              id="task-name-error"
-              role="alert"
-              className="-mt-1 text-[11px] text-destructive-text"
-            >
+            <p id="task-name-error" role="alert" className="-mt-1 text-2xs text-destructive-text">
               {habit ? t('Give the habit a name.') : t('Give the task a name.')}
             </p>
           )}
@@ -598,7 +604,7 @@ export function TaskEditor({
             </div>
           )}
           {error && (
-            <p role="alert" className="text-[11px] text-destructive-text">
+            <p role="alert" className="text-2xs text-destructive-text">
               {error}
             </p>
           )}
@@ -630,6 +636,7 @@ export function TaskEditor({
               </Button>
             )}
             <Button
+              ref={cancelRef}
               type="button"
               size="sm"
               variant="ghost"

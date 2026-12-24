@@ -50,7 +50,7 @@ try {
     .getByRole('button', { name: 'UI fixture', exact: true })
     .click({ button: 'right' });
   for (const [name, open] of [
-    ['Appearance', 'true'],
+    ['Appearance', 'false'],
     ['More', 'false'],
     ['Notes', 'false'],
   ])
@@ -59,6 +59,7 @@ try {
       open,
       `${name} starts ${open === 'true' ? 'open' : 'closed'}`,
     );
+  await page.getByRole('button', { name: 'Appearance', exact: true }).click();
   const manage = await page
     .getByRole('button', { name: 'Manage statuses', exact: true })
     .boundingBox();
@@ -127,7 +128,7 @@ try {
     h: 2,
   });
   // Full-width cells at fewer columns, both aspect modes, resize and reload.
-  await page.getByRole('button', { name: 'Configure pinned grid', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit pinned layout', exact: true }).click();
   for (let i = 0; i < 3; i++)
     await page.getByRole('button', { name: 'Decrease columns', exact: true }).click();
   await page.waitForFunction(() => !document.querySelector('[role=switch][disabled]'));
@@ -146,7 +147,7 @@ try {
     assert.ok(g.gap < 2 && Math.abs(g.width - g.height) < 2, JSON.stringify(g));
   }
   await page.screenshot({ path: path.join(out, 'grid-square.png') });
-  await page.getByRole('button', { name: 'Configure pinned grid', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit pinned layout', exact: true }).click();
   await page.getByRole('switch', { name: 'Keep square cells' }).click();
   await page.waitForFunction(() => !document.querySelector('[role=switch][disabled]'));
   await page.keyboard.press('Escape');
@@ -161,41 +162,29 @@ try {
     JSON.stringify(stretched),
   );
   await page.screenshot({ path: path.join(out, 'grid-stretched.png') });
-  await page.getByRole('button', { name: 'Configure pinned grid', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit pinned layout', exact: true }).click();
   assert.equal(
     await page.getByRole('switch', { name: 'Keep square cells' }).getAttribute('aria-checked'),
     'false',
   );
-  const restore = page.getByRole('button', { name: 'Restore previous settings', exact: true });
-  assert.equal(await restore.isDisabled(), true);
-  await page.getByRole('button', { name: 'Decrease columns', exact: true }).click();
-  await page.getByRole('button', { name: 'Increase rows', exact: true }).click();
-  await page.getByRole('switch', { name: 'Keep square cells' }).click();
-  await restore.click();
-  await page.waitForFunction(
-    () => document.querySelector('[role=group][aria-label=Columns] output')?.textContent === '4',
-  );
-  const restored = (await cmd({ type: 'read' })).nodes.find((n) => n.id === 'inbox').pinGrid;
-  assert.deepEqual(restored, { columns: 4, rows: 2, keepAspect: false });
-  assert.equal(await restore.isDisabled(), true);
-  await page.getByRole('button', { name: 'Decrease columns', exact: true }).click();
-  await page.waitForFunction(
-    () => document.querySelector('[role=group][aria-label=Columns] output')?.textContent === '3',
-  );
-  await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Configure pinned grid', exact: true }).click();
-  assert.equal(await restore.isDisabled(), true);
-  await page.getByRole('button', { name: 'Decrease columns', exact: true }).click();
-  await page.waitForFunction(
-    () => document.querySelector('[role=group][aria-label=Columns] output')?.textContent === '2',
-  );
+  // Every step saves at once and stops at the smallest grid.
+  const columns = (count) =>
+    page.waitForFunction(
+      (text) =>
+        document.querySelector('[role=group][aria-label=Columns] output')?.textContent === text,
+      String(count),
+    );
+  for (const count of [3, 2]) {
+    await page.getByRole('button', { name: 'Decrease columns', exact: true }).click();
+    await columns(count);
+  }
   assert.equal(
     await page.getByRole('button', { name: 'Decrease columns', exact: true }).isDisabled(),
     true,
   );
-  await restore.click();
-  await page.waitForFunction(
-    () => document.querySelector('[role=group][aria-label=Columns] output')?.textContent === '3',
+  assert.equal(
+    (await cmd({ type: 'read' })).nodes.find((n) => n.id === 'inbox').pinGrid.columns,
+    2,
   );
   await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(out, 'grid-auto-save.png') });

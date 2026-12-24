@@ -25,7 +25,7 @@ export function ProjectFocus({ state }: { state: State }) {
     );
   return (
     <section className="min-w-0 space-y-1" aria-label={t('Folder timing')}>
-      <label className="flex min-w-0 items-center gap-2 text-[11px]">
+      <label className="flex min-w-0 items-center gap-2 text-2xs">
         <span className="shrink-0 text-muted-foreground">{t('Working on')}</span>
         <Select
           value={selected ?? 'automatic'}
@@ -39,7 +39,7 @@ export function ProjectFocus({ state }: { state: State }) {
         >
           <SelectTrigger
             aria-label={t('Working on')}
-            className="compact-select min-w-0 flex-1 text-[11px]"
+            className="compact-select min-w-0 flex-1 text-2xs"
           >
             <SelectValue />
           </SelectTrigger>
@@ -73,12 +73,12 @@ export function ProjectFocus({ state }: { state: State }) {
       </label>
       {/* Automatic needs no explanation; a pinned folder changes where time goes, so say so. */}
       {data && selected && (
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-2xs text-muted-foreground">
           {t('Shared tabs count toward this folder until you switch back to Automatic.')}
         </p>
       )}
       {error && (
-        <p role="alert" className="text-[11px] text-destructive-text">
+        <p role="alert" className="text-2xs text-destructive-text">
           {errorText(error)}
         </p>
       )}

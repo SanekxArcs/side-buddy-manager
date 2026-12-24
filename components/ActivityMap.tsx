@@ -539,7 +539,7 @@ export function ActivityMap({
         )}
       </AnimatePresence>
       {background.length > 0 && (
-        <section className="space-y-1.5 text-[11px]">
+        <section className="space-y-1.5 text-2xs">
           <h3 className="flex items-center gap-1.5 text-sm font-semibold">
             {t('In the background')}
             {/* With one site the row already says it; the total only helps with several. */}
@@ -549,7 +549,7 @@ export function ActivityMap({
               </span>
             )}
           </h3>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-2xs text-muted-foreground">
             {t('Playing or on screen while you worked elsewhere. Not counted as focused time.')}
           </p>
           <ul className="divide-y rounded-lg border">
@@ -557,7 +557,7 @@ export function ActivityMap({
               <li key={b.domain} className="flex items-center gap-2 px-2.5 py-1.5 text-xs">
                 <img src={favicon(b.url, b.domain)} alt="" className="size-3.5 shrink-0" />
                 <span className="min-w-0 flex-1 truncate">{b.domain}</span>
-                <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
+                <span className="shrink-0 text-2xs tabular-nums text-muted-foreground">
                   {b.audioMs ? formatActivity(b.audioMs) : ''}
                   {b.audioMs && b.visibleMs ? ' · ' : ''}
                   {b.visibleMs ? t('seen {0}', [formatActivity(b.visibleMs)]) : ''}
@@ -589,7 +589,7 @@ export function ActivityMap({
                     setStep(run.last);
                   }}
                 >
-                  <span className="shrink-0 whitespace-nowrap text-[11px] tabular-nums text-muted-foreground">
+                  <span className="shrink-0 whitespace-nowrap text-2xs tabular-nums text-muted-foreground">
                     {clock(run.start)}
                   </span>
                   <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
@@ -702,7 +702,7 @@ function NodeCard({
     </button>
   );
   return (
-    <div className="space-y-2 rounded-lg border p-2 text-[11px]">
+    <div className="space-y-2 rounded-lg border p-2 text-2xs">
       <div className="flex items-center gap-2">
         {isHub ? (
           <Plus className="size-4 text-muted-foreground" />

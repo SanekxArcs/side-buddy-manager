@@ -168,7 +168,7 @@ export function SearchSelect({
               </div>
             ))}
             {!shown.length && (
-              <p className="px-2 py-3 text-center text-[11px] text-muted-foreground">
+              <p className="px-2 py-3 text-center text-2xs text-muted-foreground">
                 {t('Nothing found')}
               </p>
             )}

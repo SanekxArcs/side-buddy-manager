@@ -22,7 +22,7 @@ import { Switch } from '../ui/switch';
 import { categoryLabel, dateLabel, taskColor, weekdayLabels } from './format';
 import { PART_ICON, partName, SEGMENT_ON } from './HabitViews';
 
-export const label = 'flex flex-col gap-1 text-[11px] font-medium text-muted-foreground';
+export const label = 'flex flex-col gap-1 text-2xs font-medium text-muted-foreground';
 
 export function Segmented<T extends string>({
   value,
@@ -48,7 +48,7 @@ export function Segmented<T extends string>({
           type="button"
           aria-pressed={value === id}
           className={cn(
-            'h-6 min-w-0 flex-1 truncate rounded-md px-1.5 text-[11px] text-muted-foreground hover:text-foreground',
+            'h-6 min-w-0 flex-1 truncate rounded-md px-1.5 text-2xs text-muted-foreground hover:text-foreground',
             SEGMENT_ON,
           )}
           onClick={() => onChange(id)}
@@ -74,7 +74,7 @@ export function Weekdays({
           key={i}
           type="button"
           aria-pressed={value.includes(i)}
-          className="h-6 min-w-0 flex-1 rounded-md border text-[11px] text-muted-foreground aria-pressed:border-primary/70 aria-pressed:bg-primary/15 aria-pressed:text-foreground"
+          className="h-6 min-w-0 flex-1 rounded-md border text-2xs text-muted-foreground aria-pressed:border-primary/70 aria-pressed:bg-primary/15 aria-pressed:text-foreground"
           onClick={() =>
             onChange(
               value.includes(i)
@@ -108,7 +108,7 @@ function Chip({
       type="button"
       aria-pressed={pressed}
       className={cn(
-        'flex h-6 shrink-0 items-center gap-1 rounded-md border px-2 text-[11px] text-muted-foreground aria-pressed:border-primary/70 aria-pressed:bg-primary/15 aria-pressed:text-foreground',
+        'flex h-6 shrink-0 items-center gap-1 rounded-md border px-2 text-2xs text-muted-foreground aria-pressed:border-primary/70 aria-pressed:bg-primary/15 aria-pressed:text-foreground',
         className,
       )}
       onClick={onClick}
@@ -480,7 +480,7 @@ export function HabitFields({
               />
             </label>
           </div>
-          <label className="flex cursor-pointer items-center justify-between gap-3 text-[11px] text-foreground">
+          <label className="flex cursor-pointer items-center justify-between gap-3 text-2xs text-foreground">
             {t('Count down: show what is left')}
             <Switch
               size="sm"
@@ -531,7 +531,7 @@ export function HabitFields({
               type="button"
               size="xs"
               variant="ghost"
-              className="-ml-1.5 h-6 gap-1 px-1.5 text-[11px]"
+              className="-ml-1.5 h-6 gap-1 px-1.5 text-2xs"
               onClick={() => set({ steps: [...form.steps, ''] })}
             >
               <Plus className="size-3" />
@@ -776,7 +776,7 @@ export function HabitFields({
       <button
         type="button"
         aria-expanded={more}
-        className="flex h-7 w-full items-center gap-1 border-t border-border pt-1 text-[11px] font-medium text-muted-foreground hover:text-foreground"
+        className="flex h-7 w-full items-center gap-1 border-t border-border pt-1 text-2xs font-medium text-muted-foreground hover:text-foreground"
         onClick={() => setMore(!more)}
       >
         {t('More options')}

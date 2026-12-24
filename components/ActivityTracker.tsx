@@ -75,7 +75,7 @@ const dayName = (day: string) =>
 /** The one heading style for every section in the Tracker. */
 const HEADING = 'text-sm font-semibold';
 /** Field labels sit under a heading, so they read quieter than it. */
-const FIELD = 'block text-[11px] text-muted-foreground';
+const FIELD = 'block text-2xs text-muted-foreground';
 const HINT = 'text-[10px] text-muted-foreground';
 /** After an inline confirm closes, put focus back where the keyboard user was. */
 const refocus = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.focus());
@@ -85,7 +85,7 @@ function Group({ title, note, children }: { title: string; note?: string; childr
   return (
     <section className="space-y-1.5">
       <h3 className={HEADING}>{title}</h3>
-      {note && <p className="text-[11px] text-muted-foreground">{note}</p>}
+      {note && <p className="text-2xs text-muted-foreground">{note}</p>}
       {children}
     </section>
   );
@@ -206,7 +206,7 @@ function AgentShareOption() {
         />
       </Row>
       {enabled && (
-        <div className="space-y-1.5 px-2.5 pb-2 text-[11px]">
+        <div className="space-y-1.5 px-2.5 pb-2 text-2xs">
           <p
             role="status"
             className={cn(
@@ -282,7 +282,7 @@ function Preferences({ data, act, busy }: { data: TrackerView; act: Action; busy
   return (
     <section aria-label={t('Tracker preferences')} className="space-y-5 text-xs">
       {!data.settings.privacyReviewed && (
-        <div role="status" className="settings-card space-y-2 p-2.5 text-[11px]">
+        <div role="status" className="settings-card space-y-2 p-2.5 text-2xs">
           <p>
             {t(
               'Choose what to record. New installations start paused. Existing recording choices are preserved until you change them.',
@@ -434,7 +434,7 @@ function Preferences({ data, act, busy }: { data: TrackerView; act: Action; busy
             </p>
           </div>
         </div>
-        <details className="group/row text-[11px] text-muted-foreground">
+        <details className="group/row text-2xs text-muted-foreground">
           <summary
             className={cn(
               SUMMARY,
@@ -532,7 +532,7 @@ function Rules({ rules, act, busy }: { rules: ActivityRule[]; act: Action; busy:
   const id = useId();
   return (
     <section aria-label={t('Time grouping rules')} className="space-y-3 text-xs">
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-2xs text-muted-foreground">
         {t(
           'Rules label your time by site, past days included. The first match wins. See them in Links → Group by: My rules.',
         )}
@@ -705,7 +705,7 @@ function TitleLink({ url, title }: { url: string; title: string }) {
       target="_blank"
       rel="noreferrer"
       title={title || url}
-      className="min-w-0 flex-1 truncate text-[11px] hover:underline"
+      className="min-w-0 flex-1 truncate text-2xs hover:underline"
     >
       {title || url}
     </a>
@@ -943,7 +943,7 @@ export function ActivityTracker({ onAddKey }: { onAddKey: () => void }) {
                 </Button>
               ) : (
                 data && (
-                  <div className="ml-1 flex min-w-0 flex-1 items-center justify-end gap-1.5 text-[11px] text-muted-foreground">
+                  <div className="ml-1 flex min-w-0 flex-1 items-center justify-end gap-1.5 text-2xs text-muted-foreground">
                     <span
                       aria-hidden
                       className={cn(
@@ -1024,7 +1024,7 @@ export function ActivityTracker({ onAddKey }: { onAddKey: () => void }) {
                     </SelectContent>
                   </Select>
                 ) : view === 'map' ? (
-                  <span className="truncate text-[11px] text-muted-foreground tabular-nums">
+                  <span className="truncate text-2xs text-muted-foreground tabular-nums">
                     {links(unique)} · {visits(visitCount)}
                   </span>
                 ) : (
@@ -1077,7 +1077,7 @@ export function ActivityTracker({ onAddKey }: { onAddKey: () => void }) {
                 {isToday ? t('Nothing recorded yet today.') : t('Nothing recorded on this day.')}
               </p>
               {isToday && (
-                <p className="text-[11px]">
+                <p className="text-2xs">
                   {data.settings.enabled
                     ? t('Open a web page and its time shows up here.')
                     : t('Tracking is paused. Press play next to the date to resume.')}
@@ -1117,12 +1117,12 @@ export function ActivityTracker({ onAddKey }: { onAddKey: () => void }) {
                             <span className="min-w-0 flex-1 truncate font-medium">
                               {group[0]!.domain}
                             </span>
-                            <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
+                            <span className="shrink-0 text-2xs text-muted-foreground tabular-nums">
                               {formatActivity(group[0]!.end - group[0]!.start)}
                             </span>
                           </div>
                           {/* A domain is never a link; the page title always is. */}
-                          <p className="truncate text-[11px] text-muted-foreground tabular-nums">
+                          <p className="truncate text-2xs text-muted-foreground tabular-nums">
                             {span(group[0]!.start, group[0]!.end)} ·{' '}
                             <a
                               href={group[0]!.url}
@@ -1152,7 +1152,7 @@ export function ActivityTracker({ onAddKey }: { onAddKey: () => void }) {
                                   </span>
                                   <Chevron />
                                 </span>
-                                <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
+                                <span className="shrink-0 text-2xs text-muted-foreground tabular-nums">
                                   {formatActivity(
                                     group.reduce((sum, r) => sum + r.end - r.start, 0),
                                   )}
@@ -1201,7 +1201,7 @@ export function ActivityTracker({ onAddKey }: { onAddKey: () => void }) {
                           >
                             {r.title || r.url}
                           </a>
-                          <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
+                          <span className="shrink-0 text-2xs text-muted-foreground tabular-nums">
                             {formatActivity(r.end - r.start)}
                           </span>
                         </div>
@@ -1230,7 +1230,7 @@ export function ActivityTracker({ onAddKey }: { onAddKey: () => void }) {
                             >
                               {groupLabel(g.name)}
                             </span>
-                            <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
+                            <span className="shrink-0 text-2xs text-muted-foreground tabular-nums">
                               {formatActivity(g.ms)}
                             </span>
                           </span>
@@ -1338,7 +1338,7 @@ export function ActivityTracker({ onAddKey }: { onAddKey: () => void }) {
                 {/* Always mounted, so screen readers hear the text when it changes. */}
                 <p
                   role="status"
-                  className={cn('text-[11px] text-muted-foreground', !copyStatus && 'sr-only')}
+                  className={cn('text-2xs text-muted-foreground', !copyStatus && 'sr-only')}
                 >
                   {copyStatus}
                 </p>
@@ -1388,7 +1388,7 @@ export function ActivityTracker({ onAddKey }: { onAddKey: () => void }) {
                   </Callout>
                 )}
                 {!keyMissing && !data.summary && !recapPreview && (
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-2xs text-muted-foreground">
                     {t('Gemini writes a short recap of this day. You review what is sent first.')}
                   </p>
                 )}
@@ -1399,18 +1399,18 @@ export function ActivityTracker({ onAddKey }: { onAddKey: () => void }) {
                     aria-label={t('AI recap data preview')}
                   >
                     <p className="text-xs font-medium">{t('Send this to Gemini?')}</p>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-2xs text-muted-foreground">
                       {t(
                         'Addresses at your privacy level, page titles, times, folder labels and time rules. Excluded domains are left out and no page content is read. This preview expires in 5 minutes.',
                       )}
                     </p>
-                    <p className="text-[11px] text-muted-foreground tabular-nums">
+                    <p className="text-2xs text-muted-foreground tabular-nums">
                       {links(recapPreview.payload.links.length)} ·{' '}
                       {formatActivity(recapPreview.payload.totalMs)}
                       {recapPreview.payload.omitted > 0 &&
                         ' · ' + t('{0} left out', [recapPreview.payload.omitted])}
                     </p>
-                    <details className="group/row text-[11px] text-muted-foreground">
+                    <details className="group/row text-2xs text-muted-foreground">
                       <summary
                         className={cn(
                           SUMMARY,
@@ -1464,7 +1464,7 @@ export function ActivityTracker({ onAddKey }: { onAddKey: () => void }) {
                 {data.summary && (
                   <div
                     className={cn(
-                      'space-y-2 text-[11px] leading-relaxed [overflow-wrap:anywhere]',
+                      'space-y-2 text-2xs leading-relaxed [overflow-wrap:anywhere]',
                       // While a new recap waits to be sent, the old one steps back.
                       recapPreview && 'text-muted-foreground',
                     )}

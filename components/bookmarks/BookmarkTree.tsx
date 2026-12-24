@@ -146,6 +146,14 @@ export function BookmarkTree({
   const [confirmDelete, setConfirmDelete] = useState<string[]>();
   const [toolsOpen, setToolsOpen] = useState(false);
   // A delete confirm names what goes, and mentions folder contents only when a folder is in it.
+  /** One bookmark or an empty folder goes at once, with Undo; more than that is asked. */
+  const askDelete = (ids: string[]) => {
+    const holds =
+      index.folderById.get(ids[0]!)?.bookmarkCount ||
+      index.folders.some((folder) => folder.parentId === ids[0]);
+    if (ids.length === 1 && !holds) void perform(() => deleteNodes(ids), t('Deleted'), ids);
+    else setConfirmDelete(ids);
+  };
   const deleteTitle = (ids: string[]) => {
     const folders = ids.filter((id) => index.folderById.has(id));
     const marks = ids.length - folders.length;
@@ -485,7 +493,7 @@ export function BookmarkTree({
       choose(row.id, e.shiftKey);
     } else if (e.key === 'Delete' && isWritable(index, row.id)) {
       e.preventDefault();
-      setConfirmDelete(selected.has(row.id) ? selectedIds : [row.id]);
+      askDelete(selected.has(row.id) ? selectedIds : [row.id]);
     } else if (e.key === 'F2' && isWritable(index, row.id)) {
       e.preventDefault();
       setEditor({ id: row.id, title: row.title, url: row.url, parentId: row.parentId! });
@@ -509,7 +517,7 @@ export function BookmarkTree({
     if (row.kind === 'empty')
       return (
         <div
-          className="relative flex min-h-7 flex-wrap items-center gap-x-1.5 gap-y-0.5 py-0.5 text-[11px] text-muted-foreground"
+          className="relative flex min-h-7 flex-wrap items-center gap-x-1.5 gap-y-0.5 py-0.5 text-2xs text-muted-foreground"
           style={{ paddingLeft: rowIndent(row.depth) + 20 }}
         >
           <TreeLines guide={guides.get(row.id)} long />
@@ -837,6 +845,24 @@ export function BookmarkTree({
               }}
             />
             <MenuAction
+              icon={<ChevronsDownUp />}
+              label={t('Collapse all folders')}
+              onClick={() => {
+                setToolsOpen(false);
+                setQuery('');
+                setExpanded(new Set());
+              }}
+            />
+            <MenuAction
+              icon={<ChevronsUpDown />}
+              label={t('Expand all folders')}
+              onClick={() => {
+                setToolsOpen(false);
+                setQuery('');
+                setExpanded(new Set(index.folders.map((folder) => folder.id)));
+              }}
+            />
+            <MenuAction
               icon={<Sparkles />}
               label={t('AI sort')}
               disabled={busy || !index.bookmarks.length}
@@ -856,7 +882,7 @@ export function BookmarkTree({
           </PopoverContent>
         </Popover>
       </div>
-      <p className="shrink-0 px-2 pb-1.5 text-[11px] text-muted-foreground tabular-nums">
+      <p className="shrink-0 px-2 pb-1.5 text-2xs text-muted-foreground tabular-nums">
         {query
           ? rows.filter((r) => r.url).length === 1
             ? t('1 match')
@@ -864,7 +890,7 @@ export function BookmarkTree({
           : `${index.bookmarks.length === 1 ? t('1 bookmark') : t('{0} bookmarks', [index.bookmarks.length])} · ${index.folders.length === 1 ? t('1 folder') : t('{0} folders', [index.folders.length])}`}
       </p>
       {(selectionMode || selectedIds.length > 0) && (
-        <div className="flex shrink-0 flex-wrap items-center gap-1 px-2 pb-1.5 text-[11px]">
+        <div className="flex shrink-0 flex-wrap items-center gap-1 px-2 pb-1.5 text-2xs">
           <span className="mr-auto text-xs text-muted-foreground">
             {t('{0} selected', [selectedIds.length])}
           </span>
@@ -910,7 +936,7 @@ export function BookmarkTree({
                 variant="ghost"
                 className="text-destructive-text hover:text-destructive-text"
                 disabled={busy}
-                onClick={() => setConfirmDelete(selectedIds)}
+                onClick={() => askDelete(selectedIds)}
               >
                 {t('Delete')}
               </Button>
@@ -1000,7 +1026,7 @@ export function BookmarkTree({
                   : menuRow.title || menuRow.url}
               </p>
               {menuIds.length === 1 && (
-                <p className="truncate text-[11px] text-muted-foreground">
+                <p className="truncate text-2xs text-muted-foreground">
                   {menuRow.url ? readable(menuRow.url) : index.folderById.get(menuRow.id)?.path}
                 </p>
               )}
@@ -1057,7 +1083,7 @@ export function BookmarkTree({
                   tone="destructive"
                   onClick={() => {
                     setMenu(undefined);
-                    setConfirmDelete(menuIds);
+                    askDelete(menuIds);
                   }}
                 />
               </>
@@ -1177,28 +1203,6 @@ export function BookmarkTree({
                 )}
               </div>
             )}
-            {menuIds.length === 1 && !menuRow.url && (
-              <div className="mt-1 space-y-0.5 border-t border-border/60 pt-1">
-                <MenuAction
-                  icon={<ChevronsDownUp />}
-                  label={t('Collapse all folders')}
-                  onClick={() => {
-                    setMenu(undefined);
-                    setQuery('');
-                    setExpanded(new Set());
-                  }}
-                />
-                <MenuAction
-                  icon={<ChevronsUpDown />}
-                  label={t('Expand all folders')}
-                  onClick={() => {
-                    setMenu(undefined);
-                    setQuery('');
-                    setExpanded(new Set(index.folders.map((folder) => folder.id)));
-                  }}
-                />
-              </div>
-            )}
             {menuIds.length === 1 && isWritable(index, menuRow.id) && (
               <div className="mt-1 space-y-0.5 border-t border-border/60 pt-1">
                 <MenuAction
@@ -1231,7 +1235,7 @@ export function BookmarkTree({
                   tone="destructive"
                   onClick={() => {
                     setMenu(undefined);
-                    setConfirmDelete([menuRow.id]);
+                    askDelete([menuRow.id]);
                   }}
                 />
               </div>

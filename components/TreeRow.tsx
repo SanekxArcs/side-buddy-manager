@@ -593,7 +593,7 @@ export function Row({
             )}
             {n.type === 'folder' && !!n.icon && count > 0 && (
               <span
-                className="ml-auto shrink-0 pl-1 text-[11px] leading-none tabular-nums text-muted-foreground"
+                className="ml-auto shrink-0 pl-1 text-2xs leading-none tabular-nums text-muted-foreground"
                 title={t('{0} tabs', [count])}
               >
                 {count > 999 ? '999+' : count}
@@ -815,7 +815,7 @@ export function Row({
             align="end"
             sideOffset={3}
             collisionPadding={{ top: 8, right: 8, bottom: 12, left: 8 }}
-            className="w-80 max-w-[calc(100vw-16px)] overflow-y-auto px-3 py-0"
+            className="w-80 max-w-[calc(100vw-16px)] scroll-py-14 overflow-y-auto px-3 py-0"
             style={{ maxHeight: 'min(75vh, var(--radix-popover-content-available-height))' }}
           >
             {details}
@@ -854,7 +854,7 @@ export function RootDrop({
           <Button
             variant="ghost"
             size="xs"
-            className="h-full justify-center gap-1.5 px-3 text-[11px] text-muted-foreground hover:text-foreground"
+            className="h-full justify-center gap-1.5 px-3 text-2xs text-muted-foreground hover:text-foreground"
             disabled={busy}
             onClick={onNewTab}
           >
@@ -865,7 +865,7 @@ export function RootDrop({
           <Button
             variant="ghost"
             size="xs"
-            className="h-full justify-center gap-1.5 px-3 text-[11px] text-muted-foreground hover:text-foreground"
+            className="h-full justify-center gap-1.5 px-3 text-2xs text-muted-foreground hover:text-foreground"
             disabled={busy}
             onClick={onNewFolder}
           >

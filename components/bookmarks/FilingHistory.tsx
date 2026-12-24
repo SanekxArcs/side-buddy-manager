@@ -129,7 +129,7 @@ export function FilingHistory({
                       <p className="flex items-center gap-1.5 text-sm text-foreground">
                         {titleOf(item.title)}
                         {item.undone ? (
-                          <span className="text-[11px] font-normal text-muted-foreground">
+                          <span className="text-2xs font-normal text-muted-foreground">
                             {t('Undone')}
                           </span>
                         ) : null}
@@ -138,7 +138,7 @@ export function FilingHistory({
                         {FILING_ERRORS.has(item.title) ? errorText(item.message) : item.message}
                       </p>
                       <p
-                        className="mt-0.5 text-[11px] text-muted-foreground"
+                        className="mt-0.5 text-2xs text-muted-foreground"
                         title={exactTime(item.at)}
                       >
                         {relativeTime(item.at)}

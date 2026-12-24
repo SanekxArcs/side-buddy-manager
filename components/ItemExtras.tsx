@@ -99,7 +99,7 @@ export function IconFields({ node: n, run }: { node: TreeNode; run: Run }) {
         }}
       />
       {error && (
-        <p role="alert" className="text-[11px] text-destructive-text">
+        <p role="alert" className="text-2xs text-destructive-text">
           {errorText(error)}
         </p>
       )}
@@ -284,22 +284,22 @@ export function RoutingRules({ node: n, state, run }: { node: TreeNode; state: S
           required
         />
         <div className="flex gap-1">
-          <Button size="xs" variant="outline">
-            {t('Add rule')}
-          </Button>
           <Button
-            type="button"
             size="xs"
-            variant="ghost"
-            onClick={() => void run({ type: 'applyRules' })}
+            variant="outline"
+            disabled={
+              !pattern.trim() ||
+              state.rules?.some(
+                (r) => r.folderId === n.id && r.kind === kind && r.pattern === pattern.trim(),
+              )
+            }
           >
-            <RotateCcw className="size-3" />
-            {t('Apply rules now')}
+            {t('Add rule')}
           </Button>
         </div>
       </form>
       {error && (
-        <p role="alert" className="text-[11px] text-destructive-text">
+        <p role="alert" className="text-2xs text-destructive-text">
           {errorText(error)}
         </p>
       )}
@@ -326,7 +326,7 @@ export function Library({
     <div className="flex min-h-9 items-center gap-2 px-2.5 py-1">
       <div className="min-w-0 flex-1">
         <p className="truncate text-xs">{title}</p>
-        <p className="truncate text-[11px] tabular-nums text-muted-foreground">{meta}</p>
+        <p className="truncate text-2xs tabular-nums text-muted-foreground">{meta}</p>
       </div>
       {actions}
     </div>

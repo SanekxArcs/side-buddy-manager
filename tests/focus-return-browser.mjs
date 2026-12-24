@@ -57,6 +57,45 @@ try {
   await page.getByRole('button', { name: 'Rename', exact: true }).click();
   assert.equal((await closed()).node, folder, 'Rename gives the focus back to the row');
   console.log('PASS a dialog opened from a row menu returns the focus to the row');
+
+  await page.evaluate(() => chrome.storage.local.set({ tasksEnabled: true }));
+  await page.waitForTimeout(300);
+  await row.hover();
+  await row.getByRole('button', { name: 'Menu for Target', exact: true }).click();
+  await page.getByRole('button', { name: 'Add task', exact: true }).click();
+  await page.getByRole('dialog').getByRole('textbox', { name: 'Task name' }).fill('Call');
+  await page.keyboard.press('Escape');
+  assert.equal((await focused()).name, 'Cancel', 'Esc with something typed points at Cancel');
+  await page.keyboard.press('Enter');
+  await page.getByRole('dialog').waitFor({ state: 'detached' });
+  await row.waitFor();
+  console.log('PASS a task added from a row menu is written over the tree');
+
+  await page.evaluate(
+    (id) =>
+      chrome.runtime.sendMessage({
+        channel: 'nested-tabs',
+        command: { type: 'pin', id, pinned: true },
+      }),
+    folder,
+  );
+  const pin = page.locator(`[data-pinned-node-id="${folder}"]`);
+  await pin.waitFor();
+  await page.waitForTimeout(300);
+  await pin.click({ button: 'right' });
+  await page.getByRole('button', { name: 'Rename', exact: true }).click();
+  await closed();
+  assert.equal(
+    await page.evaluate(
+      () =>
+        document.activeElement
+          ?.closest('[data-pinned-node-id]')
+          ?.getAttribute('data-pinned-node-id') ?? '',
+    ),
+    folder,
+    'Rename gives the focus back to the pin',
+  );
+  console.log('PASS a dialog opened from a pin returns the focus to the pin');
 } finally {
   await context.close();
 }

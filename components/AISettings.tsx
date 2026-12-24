@@ -24,7 +24,12 @@ export function AISettings() {
   /** What was stored when the page opened: the target of Undo changes. */
   const [initial, setInitial] = useState<Settings>();
   const [models, setModels] = useState<{ id: string; name: string }[]>([]);
-  const [message, setMessage] = useState('');
+  const [message, setNote] = useState('');
+  const [failed, setFailed] = useState(false);
+  const setMessage = (text: string, bad = false) => {
+    setNote(text);
+    setFailed(bad);
+  };
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [saved, setSaved] = useState<'idle' | 'saving' | 'saved'>('idle');
@@ -50,7 +55,7 @@ export function AISettings() {
             ),
           );
       })
-      .catch((e) => setMessage(e instanceof Error ? e.message : String(e)))
+      .catch((e) => setMessage(e instanceof Error ? e.message : String(e), true))
       .finally(() => setLoaded(true));
     void chrome.permissions
       .contains(ORIGINS)
@@ -78,7 +83,7 @@ export function AISettings() {
       setSaved('saved');
     } catch (e) {
       setSaved('idle');
-      setMessage(e instanceof Error ? e.message : String(e));
+      setMessage(e instanceof Error ? e.message : String(e), true);
     }
   };
   /** Applies a change and saves it; typing in the key field saves once it pauses. */
@@ -104,7 +109,7 @@ export function AISettings() {
     try {
       await work();
     } catch (e) {
-      setMessage(String(e));
+      setMessage(String(e), true);
     } finally {
       setBusy(false);
     }
@@ -116,7 +121,7 @@ export function AISettings() {
 
   return (
     <section className="space-y-3 text-xs" aria-label={t('AI settings')}>
-      <p className="text-[11px] leading-relaxed text-muted-foreground">
+      <p className="text-2xs leading-relaxed text-muted-foreground">
         {t(
           'AI sends titles, URLs, folder metadata and your request to Google Gemini. Search can include up to 2,000 selected-source items. Recaps send reviewed activity data. If automatic bookmark filing is enabled, new bookmarks can trigger AI requests without another prompt. Page bodies, cookies and passwords are not sent to Gemini.',
         )}
@@ -166,7 +171,7 @@ export function AISettings() {
                     setCopied(true);
                     setTimeout(() => setCopied(false), 1500);
                   } catch {
-                    setMessage('Could not copy. Please try again.');
+                    setMessage('Could not copy. Please try again.', true);
                   }
                 }}
               >
@@ -178,7 +183,7 @@ export function AISettings() {
               </Button>
             </div>
           </div>
-          <p className="text-[11px] leading-snug text-muted-foreground">
+          <p className="text-2xs leading-snug text-muted-foreground">
             {t('The key stays in this extension and is left out of JSON exports.')}{' '}
             {!hasKey && (
               <a
@@ -192,7 +197,7 @@ export function AISettings() {
             )}
           </p>
           {hasKey && granted === false && (
-            <div className="flex items-center gap-2 rounded-md bg-warning/10 px-2 py-1.5 text-[11px]">
+            <div className="flex items-center gap-2 rounded-md bg-warning/10 px-2 py-1.5 text-2xs">
               <ShieldAlert className="size-3.5 shrink-0 text-warning" />
               <span className="min-w-0 flex-1 leading-snug">
                 {t('Chrome needs your permission to reach Gemini.')}
@@ -235,7 +240,7 @@ export function AISettings() {
             </SelectContent>
           </Select>
           <div className="flex items-start justify-between gap-2">
-            <p className="text-[11px] leading-snug text-muted-foreground">
+            <p className="text-2xs leading-snug text-muted-foreground">
               {t(
                 'Default: Gemini 3.5 Flash-Lite. Load models to see every model your key can use.',
               )}
@@ -288,7 +293,7 @@ export function AISettings() {
               <SelectItem value="pl">Polski</SelectItem>
             </SelectContent>
           </Select>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-2xs text-muted-foreground">
             {t('Independent of the interface language.')}
           </p>
         </div>
@@ -297,7 +302,7 @@ export function AISettings() {
           <span
             role="status"
             className={cn(
-              'mr-auto flex min-w-36 items-center gap-1 text-[11px] whitespace-nowrap',
+              'mr-auto flex min-w-36 items-center gap-1 text-2xs whitespace-nowrap',
               saved === 'saved' ? 'text-foreground' : 'text-muted-foreground',
             )}
           >
@@ -333,7 +338,7 @@ export function AISettings() {
         </div>
       </div>
       <div className="flex items-center justify-between gap-2 px-1">
-        <p className="text-[11px] leading-snug text-muted-foreground">
+        <p className="text-2xs leading-snug text-muted-foreground">
           {t('Removes the key from this browser. AI features stop until you add one again.')}
         </p>
         <Button
@@ -359,7 +364,13 @@ export function AISettings() {
         </Button>
       </div>
       {message && (
-        <p role="status" className="wrap-break-word text-[11px] text-muted-foreground">
+        <p
+          role={failed ? 'alert' : 'status'}
+          className={cn(
+            'wrap-break-word text-2xs',
+            failed ? 'text-destructive-text' : 'text-muted-foreground',
+          )}
+        >
           {errorText(message)}
         </p>
       )}

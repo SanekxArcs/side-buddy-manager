@@ -112,7 +112,7 @@ function Toggle({
           onCheckedChange={onChange}
         />
       </div>
-      <p className="text-[11px] leading-snug text-muted-foreground">{summary}</p>
+      <p className="text-2xs leading-snug text-muted-foreground">{summary}</p>
     </div>
   );
 }
@@ -189,7 +189,7 @@ export function WorkspaceSettings({
 
   return (
     <section aria-label={t('Workspace management')} className="space-y-3 text-xs">
-      <p className="text-[11px] leading-relaxed text-muted-foreground">
+      <p className="text-2xs leading-relaxed text-muted-foreground">
         {t(
           'A workspace is a separate set of folders, saved links and pinned tabs. {0} is the main workspace: it always stays, and a deleted workspace can hand everything over to it.',
           [main?.title ?? 'Inbox'],
@@ -229,7 +229,7 @@ export function WorkspaceSettings({
               </SelectContent>
             </Select>
           </div>
-          <p className="text-[11px] leading-snug text-muted-foreground">
+          <p className="text-2xs leading-snug text-muted-foreground">
             {t(
               'The panel remembers the workspace you used last, or always opens the one you choose here.',
             )}
@@ -289,7 +289,7 @@ export function WorkspaceSettings({
       </form>
 
       {error && (
-        <p role="alert" className="text-[11px] text-destructive-text">
+        <p role="alert" className="text-2xs text-destructive-text">
           {errorText(error)}
         </p>
       )}
@@ -358,7 +358,7 @@ export function WorkspaceSettings({
                   style={{ backgroundColor: COLOR_HEX[n.color] }}
                 />
                 <div className="min-w-0 flex-1">
-                  <span className="flex min-w-0 items-center gap-1 text-[11px] font-medium">
+                  <span className="flex min-w-0 items-center gap-1 text-2xs font-medium">
                     <span className="truncate">{n.title}</span>
                     {n.id === INBOX && (
                       <span className="shrink-0 rounded bg-muted px-1 text-[9px] font-normal text-muted-foreground">
@@ -484,7 +484,7 @@ export function WorkspaceSettings({
               )}
 
               {removing === n.id && (
-                <div className="mt-2 space-y-2 border-t pt-2 text-[11px]">
+                <div className="mt-2 space-y-2 border-t pt-2 text-2xs">
                   {empty ? (
                     <p className="text-muted-foreground">{t('This workspace is empty.')}</p>
                   ) : (
@@ -557,7 +557,7 @@ export function WorkspaceSettings({
           <div className="settings-row space-y-2">
             <div className="space-y-1">
               <h3 className="text-xs font-medium">{t('Keep a single workspace')}</h3>
-              <p className="text-[11px] leading-snug text-muted-foreground">
+              <p className="text-2xs leading-snug text-muted-foreground">
                 {t(
                   'Merges every other workspace into {0}. Folders, saved links and open tabs move there; nothing is deleted, and Undo puts the workspaces back.',
                   [main?.title ?? 'Inbox'],

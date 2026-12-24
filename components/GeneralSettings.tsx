@@ -94,10 +94,10 @@ export function Setting({
         </label>
         <div className="flex shrink-0 items-center">{control}</div>
       </div>
-      {summary && <p className="text-[11px] leading-snug text-muted-foreground">{summary}</p>}
+      {summary && <p className="text-2xs leading-snug text-muted-foreground">{summary}</p>}
       {children}
       {more && (
-        <details className="settings-more text-[11px] text-muted-foreground">
+        <details className="settings-more text-2xs text-muted-foreground">
           <summary className="transition-colors hover:text-foreground">{t('Learn more')}</summary>
           <p className="pt-1 leading-snug">{more}</p>
         </details>
@@ -153,7 +153,7 @@ function StorageUsage() {
             <p className="text-[13px] font-semibold tabular-nums">
               {mb(usage.indexed + usage.settings)}
             </p>
-            <p className="text-[11px] leading-snug text-muted-foreground">
+            <p className="text-2xs leading-snug text-muted-foreground">
               {t(
                 '{0} library, activity and snapshots · {1} settings · {2} available in this profile',
                 [mb(usage.indexed), mb(usage.settings), mb(usage.quota)],
@@ -161,7 +161,7 @@ function StorageUsage() {
             </p>
           </>
         ) : (
-          <p className="text-[11px] text-muted-foreground">{error || t('Measuring…')}</p>
+          <p className="text-2xs text-muted-foreground">{error || t('Measuring…')}</p>
         )}
       </div>
     </div>
@@ -415,14 +415,14 @@ export function GeneralSettings(props: Props) {
                     <div className="settings-row space-y-2">
                       <div className="space-y-1">
                         <h3 className="text-xs font-medium">{t('Workspaces as a JSON file')}</h3>
-                        <p className="text-[11px] leading-snug text-muted-foreground">
+                        <p className="text-2xs leading-snug text-muted-foreground">
                           {t(
                             'A file with your workspaces, folders and saved links only, to move them to another browser or share one workspace. Settings, activity and tasks are not in it; Full backup above keeps everything.',
                           )}
                         </p>
-                        <p className="text-[11px] leading-snug text-muted-foreground">
+                        <p className="text-2xs leading-snug text-muted-foreground">
                           {t(
-                            'Importing adds the saved links to what you have, without deleting anything. Routing rules from the file arrive turned off.',
+                            'Importing adds the saved links to what you have, without deleting anything. Rules from the file arrive turned off.',
                           )}
                         </p>
                       </div>
@@ -466,7 +466,7 @@ export function GeneralSettings(props: Props) {
                         className="h-7"
                         onClick={() => leave(props.onRecovery)}
                       >
-                        {t('Snapshots and recovery')}
+                        {t('Snapshots & recovery')}
                       </Button>
                       <Button
                         variant="outline"
@@ -491,7 +491,7 @@ export function GeneralSettings(props: Props) {
                     </div>
                   </section>
                   <StorageUsage />
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-2xs text-muted-foreground">
                     Side Buddy Manager v{BUILD_VERSION} {t('· Stored locally')}
                   </p>
                 </section>

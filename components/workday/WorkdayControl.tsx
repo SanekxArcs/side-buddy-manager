@@ -118,7 +118,7 @@ export function WorkdayCard({ className }: { className?: string }) {
     >
       {children}
       {error && (
-        <p role="alert" className="text-[11px] text-destructive-text">
+        <p role="alert" className="text-2xs text-destructive-text">
           {error}
         </p>
       )}
@@ -139,7 +139,7 @@ export function WorkdayCard({ className }: { className?: string }) {
           <Play />
           {day ? t('Continue day') : t('Start day')}
         </Button>
-        <span className="min-w-0 flex-1 truncate text-[11px] text-muted-foreground tabular-nums">
+        <span className="min-w-0 flex-1 truncate text-2xs text-muted-foreground tabular-nums">
           {day
             ? `${timeText(dayStart(day))}–${timeText(dayEnded(day)!)} · ${t('{0} worked', [hoursText(worked)])}` +
               (over >= 60000 ? ` · +${hoursText(over)}` : '')
@@ -163,7 +163,7 @@ export function WorkdayCard({ className }: { className?: string }) {
           </strong>
           <span
             className={cn(
-              'min-w-0 truncate text-[11px]',
+              'min-w-0 truncate text-2xs',
               left > 0 ? 'text-muted-foreground' : 'text-amber-600 dark:text-amber-400',
             )}
           >
@@ -261,7 +261,7 @@ export function WorkdayCard({ className }: { className?: string }) {
         </strong>
         <span
           className={cn(
-            'min-w-0 flex-1 truncate text-[11px] tabular-nums',
+            'min-w-0 flex-1 truncate text-2xs tabular-nums',
             over >= 60000 ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground',
           )}
         >
@@ -288,7 +288,7 @@ export function WorkdayCard({ className }: { className?: string }) {
         ) : (
           <button
             type="button"
-            className="group flex shrink-0 items-center gap-1 rounded text-[11px] text-muted-foreground tabular-nums hover:text-foreground"
+            className="group flex shrink-0 items-center gap-1 rounded text-2xs text-muted-foreground tabular-nums hover:text-foreground"
             title={t('Change when the day started')}
             onClick={() => setEditing(true)}
           >
@@ -309,7 +309,7 @@ export function WorkdayCard({ className }: { className?: string }) {
           className="flex flex-wrap items-center gap-1 rounded-md bg-muted px-1.5 py-1"
           role="status"
         >
-          <span className="min-w-0 flex-1 text-[11px]">
+          <span className="min-w-0 flex-1 text-2xs">
             {t('Away {0}–{1}. Count it as:', [timeText(away.from), timeText(away.to)])}
           </span>
           <Button
@@ -354,7 +354,7 @@ export function WorkdayCard({ className }: { className?: string }) {
           </Button>
         ) : (
           nextBreak !== undefined && (
-            <span className="truncate text-[11px] text-muted-foreground tabular-nums">
+            <span className="truncate text-2xs text-muted-foreground tabular-nums">
               {t('break in {0}', [hoursText(nextBreak)])}
             </span>
           )

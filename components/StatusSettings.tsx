@@ -229,7 +229,7 @@ export function StatusSettings({ state, run }: { state: State; run: Run }) {
   };
   return (
     <section aria-label={t('Status management')} className="space-y-3 text-xs">
-      <p className="text-[11px] leading-snug text-muted-foreground">
+      <p className="text-2xs leading-snug text-muted-foreground">
         {t(
           'Shared across all folders and workspaces. Drag a status by its handle, or use ↑ / ↓, to set the order shown in folder selectors. Choose a status in a folder’s menu. Colors match Chrome’s group palette; enable Color follows status to also color its folder icon and mapped Chrome groups.',
         )}
@@ -311,13 +311,13 @@ export function StatusSettings({ state, run }: { state: State; run: Run }) {
           )}
         </div>
         {error && (
-          <p role="alert" className="text-[11px] text-destructive-text">
+          <p role="alert" className="text-2xs text-destructive-text">
             {errorText(error)}
           </p>
         )}
       </form>
       {statuses.length === 0 && (
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-2xs text-muted-foreground">
           {t('No statuses yet. Add your first one above.')}
         </p>
       )}
@@ -382,7 +382,7 @@ export function StatusSettings({ state, run }: { state: State; run: Run }) {
                 />
                 <button
                   title={t('{0} · {1} used', [status.name, count])}
-                  className="min-w-0 flex-1 text-left text-[11px] font-medium hover:text-primary"
+                  className="min-w-0 flex-1 text-left text-2xs font-medium hover:text-primary"
                   onClick={() => edit(status)}
                 >
                   <span className="block truncate">{status.name}</span>

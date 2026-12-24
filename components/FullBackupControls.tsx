@@ -162,7 +162,7 @@ export function FullBackupControls({
     >
       <div className="space-y-1">
         <h3 className="text-xs font-medium">{t('Full backup')}</h3>
-        <p className="text-[11px] leading-snug text-muted-foreground">
+        <p className="text-2xs leading-snug text-muted-foreground">
           {t(
             'Everything in one file: workspaces, tabs, folders, notes, rules, tasks and habits, snapshots, trash, tracker and work day history, AI recaps and settings.',
           )}
@@ -178,10 +178,12 @@ export function FullBackupControls({
         />
         {t('Include Gemini API key')}
       </label>
-      <p className="text-[11px] leading-snug text-muted-foreground">
-        {t(
-          'The file is not encrypted. It may contain private URLs, notes and your API key. Keep it private.',
-        )}
+      <p className="text-2xs leading-snug text-muted-foreground">
+        {includeApiKey
+          ? t(
+              'The file is not encrypted. It may contain private URLs, notes and your API key. Keep it private.',
+            )
+          : t('The file is not encrypted. It may contain private URLs and notes. Keep it private.')}
       </p>
       <div className="grid grid-cols-1 gap-2">
         <Button
@@ -277,12 +279,12 @@ export function FullBackupControls({
         </div>
       )}
       {progress && (
-        <p role="status" className="text-[11px]">
+        <p role="status" className="text-2xs">
           {progress}
         </p>
       )}
       {error && (
-        <p role="alert" className="text-[11px] text-destructive-text">
+        <p role="alert" className="text-2xs text-destructive-text">
           {errorText(error)}
         </p>
       )}
@@ -291,7 +293,7 @@ export function FullBackupControls({
           {t('Reload panel')}
         </Button>
       )}
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-2xs text-muted-foreground">
         {t(
           'Chrome cookies, passwords, page contents and native bookmarks are outside this backup. Chrome permissions must be granted again on a new browser.',
         )}
@@ -340,12 +342,12 @@ export function DiagnosticsButton() {
         {t('Download diagnostics')}
       </Button>
       {note && (
-        <p role="status" className="text-[11px]">
+        <p role="status" className="text-2xs">
           {note}
         </p>
       )}
       {error && (
-        <p role="alert" className="text-[11px] text-destructive-text">
+        <p role="alert" className="text-2xs text-destructive-text">
           {errorText(error)}
         </p>
       )}

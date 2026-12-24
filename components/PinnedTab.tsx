@@ -193,7 +193,7 @@ export function PinnedTab({
                 )}
               </span>
               {big && (
-                <span className="w-full shrink-0 truncate px-0.5 pb-0.5 text-[11px] leading-none font-medium text-foreground">
+                <span className="w-full shrink-0 truncate px-0.5 pb-0.5 text-2xs leading-none font-medium text-foreground">
                   {node.customTitle ?? node.title}
                 </span>
               )}
@@ -248,7 +248,7 @@ export function PinnedTab({
           {...menuFocus}
           align="start"
           collisionPadding={8}
-          className="w-80 max-w-[calc(100vw-16px)] overflow-y-auto px-3 py-0"
+          className="w-80 max-w-[calc(100vw-16px)] scroll-py-14 overflow-y-auto px-3 py-0"
           style={{ maxHeight: 'min(75vh, var(--radix-popover-content-available-height))' }}
         >
           {details}

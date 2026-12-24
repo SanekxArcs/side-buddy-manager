@@ -46,7 +46,7 @@ export function SettingOption({
           </label>
           <div className="flex shrink-0 items-center">{control}</div>
         </div>
-        {summary && <p className="text-[11px] leading-snug text-muted-foreground">{summary}</p>}
+        {summary && <p className="text-2xs leading-snug text-muted-foreground">{summary}</p>}
       </div>
       {(off || on) && (
         <div className="grid grid-cols-1 gap-1.5 min-[300px]:grid-cols-2">
@@ -185,7 +185,7 @@ export function SettingsSection({
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-xs leading-tight font-semibold">{title}</span>
-            <span className="mt-0.5 block text-[11px] leading-snug font-normal text-muted-foreground">
+            <span className="mt-0.5 block text-2xs leading-snug font-normal text-muted-foreground">
               {description}
             </span>
           </span>

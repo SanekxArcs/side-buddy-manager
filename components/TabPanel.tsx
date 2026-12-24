@@ -7,7 +7,7 @@ import { KeyboardTree } from './KeyboardTree';
 import { treeIndex } from '../core/tree-index';
 import { treeCollision } from '../lib/tree-drop';
 import { folderSections, isArchived, type FolderRow } from '../core/folder-archive';
-import { PinGrid, PinGridSettings, PinGridToolbar } from './PinGrid';
+import { PinGrid, PinGridToolbar } from './PinGrid';
 import { arrangeTiles, pinLayout, type Tile } from '../core/pin-grid';
 import { ActivityTracker } from './ActivityTracker';
 import BookmarkManager from './bookmarks/BookmarkManager';
@@ -19,7 +19,8 @@ import { FolderStatusMenu } from './StatusSettings';
 import { TasksView } from './tasks/TasksView';
 import { TaskStrip } from './tasks/TaskStrip';
 import { SHOW_TASK } from '../core/task-service';
-import type { TaskDraft } from './tasks/TaskEditor';
+import { useTaskIcons } from '../lib/task-icons';
+import { TaskEditor, type TaskDraft } from './tasks/TaskEditor';
 import { useNow, useTaskListPlace, useTasksEnabled, useTaskStore } from '../lib/use-tasks';
 import { dueState, parseTaskStore, taskCounts, TASKS_KEY } from '../core/tasks';
 import { formatActivity } from '../core/activity';
@@ -185,11 +186,19 @@ function whereTo(command: Command, before: State, after: PanelState): string | u
     const place = after.nodes.find((n) => n.id === parent);
     return place && t('Restored in “{0}”.', [place.title]);
   }
-  if (command.type === 'applyRules') {
+  if (
+    command.type === 'applyRules' ||
+    command.type === 'rulesAdd' ||
+    (command.type === 'ruleUpsert' && command.rule.enabled)
+  ) {
     const parents = new Map(before.nodes.map((n) => [n.id, n.parentId]));
     const moved = after.nodes.filter(
       (n) => parents.has(n.id) && parents.get(n.id) !== n.parentId,
     ).length;
+    if (command.type !== 'applyRules')
+      return moved
+        ? `${toastFor(command)!.replace(/\.$/, '')} · ${t('Tabs moved: {0}', [moved])}`
+        : undefined;
     return moved
       ? t('Tabs moved: {0}', [moved])
       : t('Every tab is already where the rules put it.');
@@ -261,6 +270,9 @@ export default function TabPanel() {
   const taskStore = useTaskStore();
   const taskNow = useNow();
   const [taskRequest, setTaskRequest] = useState<{ draft: TaskDraft; at: number }>();
+  /** A task added from an item's menu, written over the tree it belongs to. */
+  const [newTask, setNewTask] = useState<TaskDraft>();
+  const taskIcons = useTaskIcons(taskStore.tasks);
   // A task picked in search, here or in the on-page overlay, opens in its editor.
   useEffect(() => {
     const show = async () => {
@@ -887,7 +899,7 @@ export default function TabPanel() {
         <Button
           variant="ghost"
           size="xs"
-          className="h-auto min-w-0 flex-1 justify-start gap-2 py-1 text-[11px]"
+          className="h-auto min-w-0 flex-1 justify-start gap-2 py-1 text-2xs"
           onClick={() => goToSound(n.id)}
         >
           <TabFavicon node={n} />
@@ -1166,7 +1178,7 @@ export default function TabPanel() {
   const errorMessage = error && (
     <div
       role="alert"
-      className="flex items-start justify-between gap-2 rounded-md bg-destructive/5 px-2 py-1.5 text-[11px] text-destructive-text"
+      className="flex items-start justify-between gap-2 rounded-md bg-destructive/5 px-2 py-1.5 text-2xs text-destructive-text"
     >
       <span className="min-w-0 break-words">{errorText(error)}</span>
       <button aria-label={t('Dismiss error')} onClick={() => setError('')}>
@@ -1209,17 +1221,13 @@ export default function TabPanel() {
           ? () => {
               setDetailsId(undefined);
               // A task hung on a tab also remembers the page, so it can reopen it.
-              setTaskRequest({
-                at: Date.now(),
-                draft: {
-                  kind: 'task',
-                  nodeId: n.id,
-                  ...(n.type === 'tab' && n.url
-                    ? { links: [{ url: n.url, title: (n.customTitle || n.title).slice(0, 500) }] }
-                    : {}),
-                },
+              setNewTask({
+                kind: 'task',
+                nodeId: n.id,
+                ...(n.type === 'tab' && n.url
+                  ? { links: [{ url: n.url, title: (n.customTitle || n.title).slice(0, 500) }] }
+                  : {}),
               });
-              setPanelView('tasks');
             }
           : undefined
       }
@@ -1541,7 +1549,7 @@ export default function TabPanel() {
           aria-label={t('Toggle archive in {0}', [n.title])}
           aria-expanded={!!archiveExpanded[n.id]}
           onClick={() => setArchiveExpanded((old) => ({ ...old, [n.id]: !old[n.id] }))}
-          className="tree-row w-full text-[11px]! text-muted-foreground"
+          className="tree-row w-full text-2xs! text-muted-foreground"
         >
           <TreeLines guide={normalGuides.get(id)} />
           <span className="-ml-0.5 grid size-5 shrink-0 place-items-center">
@@ -1732,7 +1740,7 @@ export default function TabPanel() {
                     <PopoverContent
                       align="end"
                       collisionPadding={8}
-                      className="w-80 max-w-[calc(100vw-16px)] overflow-y-auto px-3 py-0"
+                      className="w-80 max-w-[calc(100vw-16px)] scroll-py-14 overflow-y-auto px-3 py-0"
                       style={{
                         maxHeight: 'min(75vh, var(--radix-popover-content-available-height))',
                       }}
@@ -1808,7 +1816,7 @@ export default function TabPanel() {
                         >
                           <Volume2 className={cn('size-3.5', playing.length > 0 && 'sound-wave')} />
                           {players.length > 1 && (
-                            <span className="text-[11px] tabular-nums">{players.length}</span>
+                            <span className="text-2xs tabular-nums">{players.length}</span>
                           )}
                         </Button>
                       </PopoverTrigger>
@@ -1817,7 +1825,7 @@ export default function TabPanel() {
                         collisionPadding={8}
                         className="flex max-h-[min(28rem,var(--radix-popover-content-available-height))] w-72 flex-col gap-1 overflow-y-auto p-2"
                       >
-                        <p className="text-[11px] font-medium">{t('Playing sound')}</p>
+                        <p className="text-2xs font-medium">{t('Playing sound')}</p>
                         {soundList(false)}
                       </PopoverContent>
                     </Popover>
@@ -1891,7 +1899,7 @@ export default function TabPanel() {
                       type="button"
                       data-sound-toggle
                       aria-expanded={!soundFolded}
-                      className="flex h-6 min-w-0 flex-1 items-center gap-1.5 rounded px-1 text-left text-[11px] text-muted-foreground hover:text-foreground"
+                      className="flex h-6 min-w-0 flex-1 items-center gap-1.5 rounded px-1 text-left text-2xs text-muted-foreground hover:text-foreground"
                       onClick={() => {
                         localStorage.setItem('nested-sound-folded', soundFolded ? '0' : '1');
                         setSoundFolded(!soundFolded);
@@ -1959,7 +1967,7 @@ export default function TabPanel() {
             <Collapse open={pending.length > 0} className="shrink-0">
               <section className="mx-2 mb-1 overflow-hidden rounded-md border border-warning/40 bg-warning/10">
                 <button
-                  className="flex h-7 w-full items-center gap-1.5 px-2 text-[11px] text-warning-text"
+                  className="flex h-7 w-full items-center gap-1.5 px-2 text-2xs text-warning-text"
                   aria-expanded={pendingOpen}
                   onClick={() => setPendingOpen(!pendingOpen)}
                 >
@@ -1980,13 +1988,13 @@ export default function TabPanel() {
                 </button>
                 <Collapse open={pendingOpen}>
                   <div className="max-h-44 overflow-y-auto border-t border-warning/30 p-1.5">
-                    <p className="px-0.5 pb-1 text-[11px] text-warning-text">
+                    <p className="px-0.5 pb-1 text-2xs text-warning-text">
                       {t('This workspace asks on every close. Keep each link, or remove it.')}
                     </p>
                     <AnimatePresence initial={false}>
                       {pending.map((n) => (
                         <ListItem key={n.id} className="flex items-center gap-1 py-0.5">
-                          <span className="min-w-0 flex-1 truncate text-[11px]" title={n.url}>
+                          <span className="min-w-0 flex-1 truncate text-2xs" title={n.url}>
                             {n.title}
                           </span>
                           <Button
@@ -2217,9 +2225,6 @@ export default function TabPanel() {
                                           <TabDown className="size-3.5" />
                                         </IconButton>
                                       )}
-                                    {!editPins && !pinsFolded && (
-                                      <PinGridSettings key={current.id} node={current} run={run} />
-                                    )}
                                   </span>
                                 </div>
                                 <Collapse open={editPins}>
@@ -2292,12 +2297,12 @@ export default function TabPanel() {
                           >
                             <Folder className="size-7 stroke-1 text-muted-foreground/30" />
                             <h2 className="text-xs font-medium">{t('A fresh workspace')}</h2>
-                            <p className="max-w-52 text-[11px] leading-snug text-muted-foreground">
+                            <p className="max-w-52 text-2xs leading-snug text-muted-foreground">
                               {t('Add a folder to start. Your open tabs are in {0}.', [
                                 getNode(state, INBOX).title,
                               ])}
                             </p>
-                            <p className="max-w-52 text-[11px] leading-snug text-muted-foreground">
+                            <p className="max-w-52 text-2xs leading-snug text-muted-foreground">
                               {t(
                                 'Right-click any item, or press its ⋯ button, for pin, notes, rules and more.',
                               )}
@@ -2312,7 +2317,7 @@ export default function TabPanel() {
                       data-testid="agent-groups"
                       className="mx-2 mt-3 border-t pt-1"
                     >
-                      <div className="group/agents flex h-8 items-center rounded text-[11px] text-muted-foreground hover:bg-muted/50">
+                      <div className="group/agents flex h-8 items-center rounded text-2xs text-muted-foreground hover:bg-muted/50">
                         <button
                           type="button"
                           aria-label={t('Toggle agent tab groups')}
@@ -2374,7 +2379,7 @@ export default function TabPanel() {
                         onClick={() =>
                           setArchiveExpanded((old) => ({ ...old, [current.id]: !old[current.id] }))
                         }
-                        className="flex h-8 w-full min-w-0 items-center gap-1.5 rounded pr-2 pl-[7px] text-left text-[11px] text-muted-foreground hover:bg-muted/50"
+                        className="flex h-8 w-full min-w-0 items-center gap-1.5 rounded pr-2 pl-[7px] text-left text-2xs text-muted-foreground hover:bg-muted/50"
                       >
                         <ChevronRight
                           className={cn(
@@ -2440,7 +2445,7 @@ export default function TabPanel() {
                         <Button
                           size="xs"
                           variant="ghost"
-                          className="h-6 px-1.5 text-[11px] text-muted-foreground hover:text-foreground"
+                          className="h-6 px-1.5 text-2xs text-muted-foreground hover:text-foreground"
                           onClick={() => setChecked(new Set(rows.map((r) => r.n.id)))}
                         >
                           {t('Select all in the list')}
@@ -2731,6 +2736,14 @@ export default function TabPanel() {
               <AITools
                 state={state}
                 onState={applyState}
+                onMoved={(count, after) =>
+                  setToast({
+                    id: Date.now(),
+                    message: t('Tabs moved: {0}', [count]),
+                    undo: count > 0 && after.historyCount > 0,
+                    historyCount: after.historyCount,
+                  })
+                }
                 workspaceId={current.id}
                 run={run}
                 error={errorMessage}
@@ -2837,6 +2850,12 @@ export default function TabPanel() {
           </DialogContent>
         </Dialog>
         <GuideDialog />
+        <TaskEditor
+          draft={newTask}
+          state={state}
+          icons={taskIcons}
+          onClose={() => setNewTask(undefined)}
+        />
         <Dialog open={libraryOpen} onOpenChange={setLibraryOpen}>
           <DialogContent className="compact-dialog max-h-[85vh] overflow-y-auto">
             <DialogHeader>
