@@ -6,7 +6,26 @@ import { searchItems, rankSearch } from '../core/search';
 import { Engine } from '../core/engine';
 import { parseBackup, exportBackup } from '../core/backup';
 import { harness } from './helpers';
+import { treeIndex } from '../core/tree-index';
 describe('folder archive', () => {
+  it('counts the tabs of a folder without the folders archived inside it', () => {
+    const s = initialState(),
+      parent = makeNode('folder', 'Client', INBOX),
+      old = makeNode('folder', 'Old sprint', parent.id);
+    old.archived = true;
+    s.nodes.push(
+      parent,
+      old,
+      makeNode('tab', 'Now', parent.id),
+      makeNode('tab', 'Then', old.id),
+      makeNode('tab', 'Before', old.id),
+    );
+    const index = treeIndex(s);
+    expect(index.tabs.get(parent.id)).toBe(3);
+    expect(index.kept.get(parent.id)).toBe(1);
+    // Opened on its own, the archived folder still says what it holds.
+    expect(index.kept.get(old.id)).toBe(2);
+  });
   it('separates archived subtrees even below collapsed parents, includes saved pins and avoids duplicate nested archives', () => {
     const s = initialState(),
       parent = makeNode('folder', 'Client', INBOX),

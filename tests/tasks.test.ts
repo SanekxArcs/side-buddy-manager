@@ -105,7 +105,15 @@ describe('tasks', () => {
     const groups = groupTasks(store.tasks, NOW);
     expect(groups.done.map((t) => t.id)).toEqual(['t1']);
     expect(groups.undated.map((t) => t.id)).toEqual(['t2']);
-    store = run([{ type: 'taskClearDone' }, { type: 'taskDelete', id: 't2' }], store);
+    // Only the finished tasks on screen go; open ones stay even when named.
+    expect(run([{ type: 'taskClearDone', ids: ['t2', 'other'] }], store).tasks).toHaveLength(2);
+    store = run(
+      [
+        { type: 'taskClearDone', ids: ['t1'] },
+        { type: 'taskDelete', id: 't2' },
+      ],
+      store,
+    );
     expect(store.tasks).toEqual([]);
     expect(() => run([{ type: 'taskDelete', id: 'gone' }])).toThrow('This task no longer exists.');
     expect(() => run([{ type: 'taskCreate', task: { title: '   ' } }])).toThrow();
@@ -565,7 +573,10 @@ describe('TaskService', () => {
     await x.service.command({ type: 'taskCreate', task: reminder });
     x.at(eleven);
     await x.service.tick();
-    const shown = x.notifications.create.mock.calls[0] as unknown as [string, { buttons: { title: string }[] }];
+    const shown = x.notifications.create.mock.calls[0] as unknown as [
+      string,
+      { buttons: { title: string }[] },
+    ];
     expect(shown[1].buttons[1]!.title).toBe('Snooze 3 hours');
     await x.service.button('task:' + x.tasks()[0]!.id, 1);
     expect(x.tasks()[0]!.snoozeUntil).toBe(eleven + 3 * 3600000);

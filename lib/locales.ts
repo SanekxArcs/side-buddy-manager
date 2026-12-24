@@ -617,8 +617,8 @@ Top|Зверху|U góry
 Bottom|Знизу|Na dole
 Menu at the top|Меню зверху|Menu u góry
 Menu at the bottom|Меню знизу|Menu na dole
-You can also right-click the bar to move it.|Також можна клацнути панель правою кнопкою, щоб перемістити її.|Możesz też kliknąć pasek prawym przyciskiem, aby go przenieść.
-Right-click the bar to move it to the top or the bottom of the panel.|Клацніть панель правою кнопкою, щоб перемістити її вгору або вниз.|Kliknij pasek prawym przyciskiem, aby przenieść go na górę lub na dół panelu.
+You can also right-click the bar to move it.|Також можна клацнути смугу правою кнопкою, щоб перемістити її.|Możesz też kliknąć pasek prawym przyciskiem, aby go przenieść.
+Right-click the bar to move it to the top or the bottom of the panel.|Клацніть смугу правою кнопкою, щоб перемістити її вгору або вниз панелі.|Kliknij pasek prawym przyciskiem, aby przenieść go na górę lub na dół panelu.
 More actions|Інші дії|Więcej działań
 New folder at root|Нова тека в корені|Nowy folder w katalogu głównym
 Create in|Створити в|Utwórz w
@@ -682,6 +682,7 @@ Apply rules now|Застосувати правила|Zastosuj reguły teraz
 Apply selected groups|Застосувати вибрані групи|Zastosuj wybrane grupy
 Apply AI group {0}|Застосувати ШІ-групу {0}|Zastosuj grupę AI {0}
 Archive|Архів|Archiwum
+Recent|Недавні|Ostatnie
 Archive folder|Архівувати теку|Archiwizuj folder
 Archive in {0}|Архів у {0}|Archiwum w {0}
 Archived folders|Архівовані теки|Zarchiwizowane foldery
@@ -765,7 +766,7 @@ Delete snapshot {0}|Видалити знімок {0}|Usuń migawkę {0}
 Delete status|Видалити статус|Usuń status
 Delete this container?|Видалити цей контейнер?|Usunąć ten kontener?
 Destination no longer exists|Місце призначення вже видалено|Miejsce docelowe już nie istnieje
-Direct live tabs. One group per window.|Безпосередні відкриті вкладки. Одна група на вікно.|Bezpośrednie otwarte karty. Jedna grupa na okno.
+The open tabs of this folder become a Chrome group, one per window.|Відкриті вкладки цієї теки стають групою Chrome, окремою в кожному вікні.|Otwarte karty tego folderu tworzą grupę Chrome, osobną w każdym oknie.
 Dismiss error|Приховати помилку|Zamknij błąd
 Domain|Домен|Domena
 Domain (without https://)|Домен (без https://)|Domena (bez https://)
@@ -889,7 +890,8 @@ Ranked local search and optional AI across tabs, folders and bookmarks.|Лока
 Recently removed · 30 days|Нещодавно видалені · 30 днів|Ostatnio usunięte · 30 dni
 Recorded address detail|Деталізація записаних адрес|Szczegółowość zapisywanych adresów
 Redo|Повторити|Ponów
-Refresh open tabs|Оновити відкриті вкладки|Odśwież otwarte karty
+Re-read the tab list from Chrome|Звірити список вкладок із Chrome|Wczytaj ponownie listę kart z Chrome
+The tab list matches Chrome|Список вкладок збігається з Chrome|Lista kart zgadza się z Chrome
 Refresh preview|Оновити перегляд|Odśwież podgląd
 Refresh tabs|Оновити вкладки|Odśwież karty
 Regenerate day summary|Повторити підсумок дня|Wygeneruj podsumowanie ponownie
@@ -1655,6 +1657,7 @@ Add a task|Додати завдання одним рядком|Dodaj zadanie j
 Add a task and press Enter|Напишіть завдання й натисніть Enter|Wpisz zadanie i naciśnij Enter
 No tasks yet. Type one above, or use + for a deadline, reminder and project.|Завдань ще немає. Напишіть завдання вище або натисніть +, щоб задати дедлайн, нагадування і проєкт.|Nie ma jeszcze zadań. Wpisz zadanie powyżej albo użyj +, aby ustawić termin, przypomnienie i projekt.
 Clear completed|Очистити виконані|Wyczyść wykonane
+Delete for good? ({0})|Видалити назавжди? ({0})|Usunąć na dobre? ({0})
 No habits yet. Use + to add something you want to do regularly.|Звичок ще немає. Натисніть +, щоб додати те, що хочете робити регулярно.|Nie ma jeszcze nawyków. Użyj +, aby dodać coś, co chcesz robić regularnie.
 Click a square to mark that day. Right-click to skip it without breaking the streak.|Клацніть квадратик, щоб відмітити день. Клацніть правою кнопкою, щоб пропустити його без втрати серії.|Kliknij kwadrat, aby oznaczyć dzień. Kliknij prawym przyciskiem, aby go pominąć bez przerywania serii.
 {0} open tasks, {1} overdue|Відкритих завдань: {0}, прострочених: {1}|Otwarte zadania: {0}, zaległe: {1}
@@ -1913,7 +1916,8 @@ Recheck 1 problem|Перевірити 1 проблему ще раз|Sprawdź p
 1 bookmark, including subfolders. You review the move before it is applied.|1 закладка, включно з підтеками. Ви переглянете переміщення, перш ніж його буде застосовано.|1 zakładka, łącznie z podfolderami. Przejrzysz przeniesienie, zanim zostanie zastosowane.
 1 bookmark|1 закладка|1 zakładka
 1 folder|1 тека|1 folder
-{0} folders|{0} тек|{0} folderów
+{0} folders|Тек: {0}|Foldery: {0}
+Folders: {0}|Тек: {0}|Foldery: {0}
 The bookmark inside goes too. You can undo right after.|Закладка всередині теж буде видалена. Це можна одразу скасувати.|Zakładka w środku też zostanie usunięta. Możesz to od razu cofnąć.
 Its {0} bookmarks go too. You can undo right after.|Її закладки ({0}) теж будуть видалені. Це можна одразу скасувати.|Jego zakładki ({0}) też zostaną usunięte. Możesz to od razu cofnąć.
 1 bookmark inside them goes too. You can undo right after.|1 закладка всередині теж буде видалена. Це можна одразу скасувати.|1 zakładka w środku też zostanie usunięta. Możesz to od razu cofnąć.
@@ -1924,7 +1928,7 @@ You review the move before it is applied.|Ви переглянете перем
 Delete 1 copy|Видалити 1 копію|Usuń 1 kopię
 Ask AI needs a Gemini key.|Для «Запитати ШІ» потрібен ключ Gemini.|Funkcja „Zapytaj AI” wymaga klucza Gemini.
 Keep “{0}” and remove the other copy.|Залишити «{0}» і видалити іншу копію.|Zachowaj „{0}” i usuń drugą kopię.
-Keep oldest of each|Залишити найстарішу з кожної|Zachowaj najstarszą z każdej
+Keep the oldest copies|Залишити найстаріші копії|Zostaw najstarsze kopie
 Delete folder “{0}”?|Видалити теку «{0}»?|Usunąć folder „{0}”?
 Delete “{0}”?|Видалити «{0}»?|Usunąć „{0}”?
 Delete {0} folders?|Видалити теки ({0})?|Usunąć foldery ({0})?
@@ -1941,6 +1945,7 @@ Folders are suggested from sites you already saved. A Gemini key makes the sugge
 AI sort needs a Gemini key. Titles and links are sent to Gemini.|Для сортування ШІ потрібен ключ Gemini. Назви й посилання надсилаються в Gemini.|Sortowanie AI wymaga klucza Gemini. Tytuły i linki są wysyłane do Gemini.
 {0} bookmarks, including subfolders. You review every move before it is applied.|{0} закладок, разом із підтеками. Кожне переміщення ви переглядаєте перед застосуванням.|{0} zakładek, łącznie z podfolderami. Każde przeniesienie przeglądasz przed zastosowaniem.
 Add Gemini key|Додати ключ Gemini|Dodaj klucz Gemini
+Grouping with AI needs a Gemini key.|Для групування з ШІ потрібен ключ Gemini.|Grupowanie z AI wymaga klucza Gemini.
 AI sort needs a Gemini key.|Для сортування ШІ потрібен ключ Gemini.|Sortowanie AI wymaga klucza Gemini.
 Keep oldest in all|Залишити найстаріші скрізь|Zachowaj najstarsze wszędzie
 Ask AI which copy to keep|Запитати ШІ, яку копію залишити|Zapytaj AI, którą kopię zachować
@@ -2082,7 +2087,7 @@ Type a few letters. Names, addresses and notes are searched, and typos are forgi
 Each result says what it is: an open tab, a saved link, a folder or a bookmark.|Кожен результат підписано: відкрита вкладка, збережене посилання, тека чи закладка.|Każdy wynik mówi, czym jest: otwartą kartą, zapisanym linkiem, folderem lub zakładką.
 ↑ and ↓ move, Enter opens, Esc closes.|↑ і ↓ — переміщення, Enter відкриває, Esc закриває.|↑ i ↓ przesuwają, Enter otwiera, Esc zamyka.
 Alt+Shift+K opens search on top of any page, even when the panel is closed.|Alt+Shift+K відкриває пошук поверх будь-якої сторінки, навіть коли панель закрита.|Alt+Shift+K otwiera wyszukiwanie nad dowolną stroną, nawet gdy panel jest zamknięty.
-Include bookmarks adds your Chrome bookmarks. Ask AI searches by meaning and needs a Gemini key.|«Додати закладки» підключає закладки Chrome. «Запитати ШІ» шукає за змістом і потребує ключа Gemini.|„Uwzględnij zakładki” dodaje zakładki Chrome. „Zapytaj AI” szuka według znaczenia i wymaga klucza Gemini.
+Ask AI searches by meaning and needs a Gemini key.|«Запитати ШІ» шукає за змістом і потребує ключа Gemini.|„Zapytaj AI” szuka według znaczenia i wymaga klucza Gemini.
 Let it tidy up for you|Нехай порядок наводиться сам|Niech porządkuje się samo
 A few helpers keep the tree in order without daily work.|Кілька помічників тримають дерево в порядку без щоденної ручної роботи.|Kilku pomocników utrzymuje porządek w drzewie bez codziennej pracy.
 Rules: a folder can claim a site, so new tabs from github.com go straight to Development. Set them in the folder’s menu, under Automatic routing.|Правила: тека може «забрати» сайт, і нові вкладки з github.com одразу потраплятимуть у «Розробку». Налаштовуються в меню теки, розділ «Автосортування».|Reguły: folder może „przejąć” witrynę, więc nowe karty z github.com trafiają prosto do „Programowania”. Ustawisz je w menu folderu, w sekcji „Automatyczne przenoszenie”.
@@ -2121,7 +2126,7 @@ Save. If the page is already bookmarked, you see where it is and can move or rem
 Finds bookmarks saved more than once, so you keep one copy.|Знаходить закладки, збережені кілька разів, щоб ви лишили одну копію.|Znajduje zakładki zapisane kilka razy, abyś zostawił jedną kopię.
 Exact: the same page. Similar: the same address with other parameters. Same site: many links from one website.|Точні: та сама сторінка. Схожі: та сама адреса з іншими параметрами. Той самий сайт: багато посилань з одного сайту.|Dokładne: ta sama strona. Podobne: ten sam adres z innymi parametrami. Ta sama witryna: wiele linków z jednej witryny.
 In each group, choose the copy to keep.|У кожній групі виберіть копію, яку лишити.|W każdej grupie wybierz kopię do zachowania.
-Keep oldest of each cleans all exact copies in one go. You can undo right after.|«Залишити найстарішу з кожної» прибирає всі точні копії за один раз. Одразу після цього дію можна скасувати.|„Zachowaj najstarszą z każdej” usuwa wszystkie dokładne kopie za jednym razem. Zaraz potem możesz to cofnąć.
+Keep the oldest copies cleans all exact copies in one go. You can undo right after.|«Залишити найстаріші копії» прибирає всі точні копії за один раз. Одразу після цього дію можна скасувати.|„Zostaw najstarsze kopie” usuwa wszystkie dokładne kopie za jednym razem. Zaraz potem możesz to cofnąć.
 Opens every bookmark quietly in the background and shows which links are dead.|Тихо відкриває кожну закладку у фоні й показує, які посилання не працюють.|Po cichu otwiera każdą zakładkę w tle i pokazuje, które linki są martwe.
 Alive: the page loads. Nothing to do.|Працює: сторінка завантажується. Нічого робити не треба.|Działa: strona się wczytuje. Nic nie trzeba robić.
 Page changed: the site works, but this page moved or is gone.|Сторінка змінилася: сайт працює, але цю сторінку перенесли або видалили.|Strona zmieniona: witryna działa, ale ta strona została przeniesiona lub usunięta.
@@ -2305,7 +2310,8 @@ In a new window|У новому вікні|W nowym oknie
 No matching items. Try another term.|Нічого не знайдено. Змініть запит.|Brak wyników. Zmień zapytanie.
 Joins repeated visits to one site|Об’єднує повторні відвідування одного сайту|Łączy powtórne wizyty na jednej stronie
 When|Коли|Kiedy
-After minutes of work|Через, хв роботи|Po, min pracy
+After work|Після роботи|Po pracy
+min of work|хв роботи|min pracy
 Maintenance|Обслуговування|Konserwacja
 Download diagnostics|Завантажити діагностику|Pobierz diagnostykę
 Gemini reads titles, addresses and folder names, never page contents. Nothing moves until you apply the result.|Gemini читає назви, адреси й назви тек, але не вміст сторінок. Нічого не переміщується, доки ви не застосуєте результат.|Gemini czyta tytuły, adresy i nazwy folderów, nigdy treść stron. Nic się nie przenosi, dopóki nie zastosujesz wyniku.
@@ -2400,11 +2406,11 @@ Start and end your day by hand, take lunch and breaks with reminders, and see ho
 Turn on Work day|Увімкнути робочий день|Włącz dzień pracy
 Overtime|Переробка|Nadgodziny
 Overtime to take back|Невикористана переробка|Niewykorzystane nadgodziny
-Hours to take back|Скільки годин відібрати|Ile godzin odebrać
+Hours to take back|Скільки годин відгуляти|Ile godzin odebrać
 Hours, e.g. 4|Години, напр. 4|Godziny, np. 4
-Take back|Відібрати|Odbierz
-Hours come off the oldest days first; a day stops glowing once all of it is taken.|Години знімаються з найстаріших днів; день перестає світитися, коли з нього все відібрано.|Godziny schodzą od najstarszych dni; dzień przestaje świecić, gdy odbierzesz z niego wszystko.
-Days with overtime glow in the calendar until you take the hours back.|Дні з переробкою світяться в календарі, доки ви не відберете години.|Dni z nadgodzinami świecą w kalendarzu, dopóki nie odbierzesz godzin.
+Take back|Відгуляти|Odbierz
+{0} taken back|{0} відгуляно|{0} odebrane
+Hours come off the oldest days first; a day stops glowing once all of it is taken.|Години знімаються з найстаріших днів; день перестає світитися, коли з нього все відгуляно.|Godziny schodzą od najstarszych dni; dzień przestaje świecić, gdy odbierzesz z niego wszystko.
 Work calendar|Робочий календар|Kalendarz pracy
 Previous month|Попередній місяць|Poprzedni miesiąc
 Next month|Наступний місяць|Następny miesiąc
@@ -2416,7 +2422,7 @@ Hours|Години|Godziny
 Worked|Відпрацьовано|Przepracowano
 Lunch and breaks|Обід і перерви|Obiad i przerwy
 {0} left|лишилось {0}|zostało {0}
-Taken back|Відібрано|Odebrane
+Taken back|Відгуляно|Odebrane
 No work recorded.|Роботу не записано.|Brak zapisanej pracy.
 Start|Початок|Początek
 Lunch, min|Обід, хв|Obiad, min
@@ -2439,12 +2445,13 @@ Lunch reminder|Нагадування про обід|Przypomnienie o obiedzie
 Remind about lunch|Нагадувати про обід|Przypominaj o obiedzie
 After work, min|Після роботи, хв|Po pracy, min
 At a time|О певній годині|O godzinie
-Lunch length, minutes|Тривалість обіду, хв|Długość obiadu, min
+Lunch length|Тривалість обіду|Długość obiadu
+min|хв|min
 Lunch is not work time. A longer lunch moves the end of the day later.|Обід не є робочим часом. Довший обід зсуває кінець дня пізніше.|Obiad nie jest czasem pracy. Dłuższy obiad przesuwa koniec dnia później.
 Break reminders|Нагадування про перерви|Przypomnienia o przerwach
-Suggest a break after, minutes of work|Пропонувати перерву після, хв роботи|Proponuj przerwę po, min pracy
-Break length, minutes|Тривалість перерви, хв|Długość przerwy, min
-Breaks a day, minutes|Перерв на день, хв|Przerwy dziennie, min
+Suggest a break after|Пропонувати перерву після|Proponuj przerwę po
+Break length|Тривалість перерви|Długość przerwy
+Breaks a day|Перерви за день|Przerwy dziennie
 Once this much is used, break reminders stop for the day.|Коли стільки використано, нагадування про перерви на сьогодні зупиняються.|Po wykorzystaniu tego czasu przypomnienia o przerwach ustają na dziś.
 Start the break by itself|Починати перерву автоматично|Zaczynaj przerwę automatycznie
 Off: a reminder asks first. On: the break starts when it comes due.|Вимкнено: нагадування спершу питає. Увімкнено: перерва починається, щойно настає її час.|Wyłączone: przypomnienie najpierw pyta. Włączone: przerwa zaczyna się, gdy nadejdzie jej czas.
@@ -2479,7 +2486,7 @@ Finish the day before editing it.|Закінчіть день, перш ніж �
 The times must be inside that day, the end after the start.|Час має бути в межах цього дня, кінець після початку.|Godziny muszą mieścić się w tym dniu, koniec po początku.
 Other work|Інша робота|Inna praca
 Import from Work Buddy|Імпорт із Work Buddy|Import z Work Buddy
-Choose the backup file from Work Buddy (Settings → Backup). Days, lunch and breaks, overtime already taken back, hours per project and the schedule come over; days already here stay as they are.|Оберіть файл резервної копії Work Buddy (Settings → Backup). Перенесуться дні, обіди й перерви, уже відібрана переробка, години по проєктах і графік; дні, що вже є тут, лишаться як є.|Wybierz plik kopii zapasowej Work Buddy (Settings → Backup). Przeniosą się dni, obiady i przerwy, odebrane już nadgodziny, godziny na projekt i grafik; dni, które już tu są, zostaną bez zmian.
+Choose the backup file from Work Buddy (Settings → Backup). Days, lunch and breaks, overtime already taken back, hours per project and the schedule come over; days already here stay as they are.|Оберіть файл резервної копії Work Buddy (Settings → Backup). Перенесуться дні, обіди й перерви, уже відгуляна переробка, години по проєктах і графік; дні, що вже є тут, лишаться як є.|Wybierz plik kopii zapasowej Work Buddy (Settings → Backup). Przeniosą się dni, obiady i przerwy, odebrane już nadgodziny, godziny na projekt i grafik; dni, które już tu są, zostaną bez zmian.
 Choose file|Обрати файл|Wybierz plik
 Added {0} days; {1} were already here.|Додано днів: {0}; уже були тут: {1}.|Dodano dni: {0}; już tu było: {1}.
 This is not a Work Buddy backup file.|Це не файл резервної копії Work Buddy.|To nie jest plik kopii zapasowej Work Buddy.

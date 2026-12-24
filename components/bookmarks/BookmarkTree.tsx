@@ -119,22 +119,6 @@ async function activeTab() {
   return { title: tab.title || tab.url, url: tab.url };
 }
 
-/** Highlights the first match of the filter, so a result is visible in a long title. */
-function Highlighted({ text, query }: { text: string; query: string }) {
-  if (!query) return <>{text}</>;
-  const at = text.toLowerCase().indexOf(query.toLowerCase());
-  if (at < 0) return <>{text}</>;
-  return (
-    <>
-      {text.slice(0, at)}
-      <mark className="rounded-[2px] bg-primary/20 text-foreground">
-        {text.slice(at, at + query.length)}
-      </mark>
-      {text.slice(at + query.length)}
-    </>
-  );
-}
-
 export function BookmarkTree({
   index,
   settings,
@@ -551,7 +535,7 @@ export function BookmarkTree({
         aria-expanded={folder ? isOpen : undefined}
         aria-label={row.title || row.url}
         data-bookmark-row={row.id}
-        className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+        className="rounded-md outline-none"
         onFocus={(e) => {
           if (e.target === e.currentTarget) setFocus(row.id);
         }}
@@ -686,7 +670,7 @@ export function BookmarkTree({
             )}
           >
             {folder ? (
-              <span className="flex h-4 min-w-4 shrink-0 items-center justify-center">
+              <span className="flex h-4 min-w-[22px] shrink-0 items-center justify-center">
                 <FolderGlyph
                   color="var(--primary)"
                   count={query ? 0 : row.total}
@@ -695,7 +679,7 @@ export function BookmarkTree({
               </span>
             ) : (
               <span
-                className="relative mr-0.5 flex size-4 shrink-0 items-center justify-center"
+                className="relative flex size-4 shrink-0 items-center justify-center"
                 title={tab ? t('Open in a tab · click to switch') : undefined}
               >
                 <Favicon url={row.url!} size={14} />
@@ -705,7 +689,7 @@ export function BookmarkTree({
               </span>
             )}
             <span className="truncate">
-              <Highlighted text={row.title || row.url || ''} query={query} />
+              <Mark text={row.title || row.url || ''} query={query} />
             </span>
           </button>
           {!(selectionMode || selected.size > 0) && (

@@ -228,8 +228,8 @@ export function HabitGrid({
               key={i}
               className={cn('flex items-center', i === todayRow && 'font-semibold text-foreground')}
             >
-              {/* Every other day is named; today's row is named too once the rows are tall enough. */}
-              {i % 2 === 0 || (i === todayRow && size >= 14) ? label : ''}
+              {/* Low rows have room for every other name only. */}
+              {i % 2 === 0 || size >= 12 ? label : ''}
             </span>
           ))}
         </div>
@@ -291,7 +291,7 @@ export function HabitGrid({
                       tabIndex={cell.day === outlined ? 0 : -1}
                       title={cellTitle(task, cell)}
                       aria-label={cellTitle(task, cell)}
-                      className="shrink-0 rounded-[3px] transition-transform outline-none hover:scale-125 focus-visible:ring-2 focus-visible:ring-foreground"
+                      className="shrink-0 rounded-[3px] transition-transform hover:scale-125 focus-visible:outline-offset-4 focus-visible:outline-foreground"
                       style={withMark(
                         { width: size, height: size, ...cellStyle(cell, color, beforeStart, tint) },
                         cell.day === outlined,
@@ -333,7 +333,7 @@ export function HabitGrid({
         {side && (
           <dl
             data-habit-side
-            className={cn('grid min-w-24 flex-1 auto-rows-fr gap-1', monthLabels && 'pt-4')}
+            className={cn('grid min-w-24 flex-1 auto-rows-fr', monthLabels && 'pt-4')}
             style={{ paddingBottom: PAD }}
           >
             {(
@@ -353,15 +353,7 @@ export function HabitGrid({
             ).map(([name, value, title]) => (
               <div
                 key={name}
-                className={cn(
-                  'flex min-w-0 flex-col-reverse items-center justify-center rounded-md px-2 py-1 text-center',
-                  !tint && 'bg-muted/60',
-                )}
-                style={
-                  tint
-                    ? { backgroundColor: `color-mix(in oklab, ${color} 18%, transparent)` }
-                    : undefined
-                }
+                className="flex min-w-0 flex-col-reverse items-center justify-center text-center"
                 title={title}
               >
                 <dt className="truncate text-[10px] leading-tight text-muted-foreground">{name}</dt>

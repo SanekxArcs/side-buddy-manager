@@ -138,8 +138,11 @@ try {
   );
   await page.getByRole('button', { name: 'Close item details', exact: true }).click();
   await row.getByRole('button', { name: /: Change status for Client project$/ }).click();
-  await page.getByRole('combobox', { name: 'Folder status', exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Manage statuses', exact: true }).click();
+  // The pill opens the list of statuses itself, with the current one ticked.
+  await page
+    .getByRole('menuitemradio', { name: 'For review', exact: true, checked: true })
+    .waitFor();
+  await page.getByRole('menuitem', { name: 'Manage statuses', exact: true }).click();
   await page.getByRole('button', { name: 'Edit status For review', exact: true }).click();
   await page.getByRole('textbox', { name: 'Status name', exact: true }).fill('Client feedback');
   await page.getByRole('button', { name: 'Status color orange', exact: true }).click();

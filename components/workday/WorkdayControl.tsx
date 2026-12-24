@@ -130,7 +130,12 @@ export function WorkdayCard({ className }: { className?: string }) {
     const over = day ? overtimeMs(day, now) : 0;
     return frame(
       <div className="flex items-center gap-2">
-        <Button size="xs" disabled={busy} onClick={() => void send({ type: 'workdayStart' })}>
+        <Button
+          size="xs"
+          className="h-7"
+          disabled={busy}
+          onClick={() => void send({ type: 'workdayStart' })}
+        >
           <Play />
           {day ? t('Continue day') : t('Start day')}
         </Button>

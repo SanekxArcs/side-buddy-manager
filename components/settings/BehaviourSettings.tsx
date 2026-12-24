@@ -801,7 +801,7 @@ export function BehaviourSettings({
         <Shortcuts />
       </SettingsSection>
 
-      <p className="px-1 pt-1 text-[11px] leading-snug text-muted-foreground">
+      <p className="pt-1 text-[11px] leading-snug text-muted-foreground">
         {t(
           'Folder colors, icons, statuses, routing rules and Chrome group mapping are in each folder’s menu.',
         )}

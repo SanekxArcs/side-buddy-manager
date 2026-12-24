@@ -108,7 +108,7 @@ export function ItemFormDialog({
                       n.parentId === form.parentId &&
                       n.title.trim().toLowerCase() === form.title.trim().toLowerCase(),
                   ) && (
-                    <p role="status" className="text-warning">
+                    <p role="status" className="text-warning-text">
                       {t('A folder with this name already exists here.')}
                     </p>
                   )}

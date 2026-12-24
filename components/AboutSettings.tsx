@@ -67,7 +67,7 @@ export function AboutSettings() {
         </div>
       </div>
 
-      <p className="px-1 text-[11px] leading-relaxed text-muted-foreground">
+      <p className="text-[11px] leading-relaxed text-muted-foreground">
         {t(
           'A local home for tabs, bookmarks and projects. No account or analytics. Optional activity recording stays in this browser unless you export it. Gemini is used only when you add your own key.',
         )}

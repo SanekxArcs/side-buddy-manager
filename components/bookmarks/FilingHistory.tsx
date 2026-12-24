@@ -71,8 +71,8 @@ export function FilingHistory({
           ) : undefined
         }
       >
-        {/* What the list will show matters only while it is empty. */}
-        {events && !events.length ? (
+        {/* What the list will show matters only while it is empty and filing is on. */}
+        {events && !events.length && settings.autoSort ? (
           <Explainer
             title={t('What you will see here')}
             examples={[

@@ -14,7 +14,7 @@ import { useGridTile } from './PinGrid';
 /** Shared by a folder tile and its opened view, so opening morphs the tile into the panel. */
 export const folderSurfaceId = (id: string) => `pin-folder:${id}`;
 /** The folder's colour mixed into the card, light enough for favicons to stay readable. */
-export const folderTint = (n: TreeNode, amount = 30) =>
+export const folderTint = (n: TreeNode, amount = 16) =>
   `color-mix(in oklab, ${COLOR_HEX[n.color]} ${amount}%, var(--card))`;
 
 function FolderGlyph({ node, className }: { node: TreeNode; className?: string }) {
@@ -258,7 +258,7 @@ export function PinFolderView({
         transition={settle}
         aria-hidden="true"
         className="absolute inset-0 rounded-[var(--pin-radius,0.75rem)]"
-        style={{ backgroundColor: folderTint(folder, 16) }}
+        style={{ backgroundColor: folderTint(folder) }}
       />
       <m.div
         className="relative"

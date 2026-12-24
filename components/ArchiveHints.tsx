@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Archive, X } from 'lucide-react';
+import { Archive, FolderClock, X } from 'lucide-react';
 import { t } from '../lib/i18n';
 import { ARCHIVE_AFTER_DAYS, archiveSuggestions } from '../core/folder-archive';
 import type { treeIndex } from '../core/tree-index';
@@ -43,7 +43,7 @@ export function ArchiveHints({
           aria-label={`${t('Archive suggestions')}: ${hints.length}`}
           title={t('Archive suggestions')}
         >
-          <Archive className="size-3.5" />
+          <FolderClock className="size-3.5" />
           <span className="tabular-nums">
             <Ticker value={hints.length} />
           </span>

@@ -45,27 +45,36 @@ function Minutes({
   id,
   value,
   max = 1440,
+  unit = t('min'),
   onChange,
 }: {
   id: string;
   value: number;
   max?: number;
+  /** Said after the field, so the label does not have to. */
+  unit?: string;
   onChange: (value: number) => void;
 }) {
   return (
-    <Input
-      id={id}
-      key={value}
-      inputMode="numeric"
-      defaultValue={value}
-      className="h-6 w-14 px-1.5 text-right tabular-nums"
-      onBlur={(e) => {
-        const next = Math.round(Number(e.target.value));
-        if (Number.isFinite(next) && next >= 1 && next <= max && next !== value) onChange(next);
-        else e.target.value = String(value);
-      }}
-      onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-    />
+    <>
+      <Input
+        id={id}
+        key={value}
+        inputMode="numeric"
+        defaultValue={value}
+        aria-describedby={`${id}-unit`}
+        className="w-14 px-1.5 text-right tabular-nums"
+        onBlur={(e) => {
+          const next = Math.round(Number(e.target.value));
+          if (Number.isFinite(next) && next >= 1 && next <= max && next !== value) onChange(next);
+          else e.target.value = String(value);
+        }}
+        onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+      />
+      <span id={`${id}-unit`} className="text-[11px] whitespace-nowrap text-muted-foreground">
+        {unit}
+      </span>
+    </>
   );
 }
 const Time = ({
@@ -81,7 +90,7 @@ const Time = ({
     id={id}
     type="time"
     value={value}
-    className="time-field h-6 w-14 px-1.5 text-center"
+    className="time-field w-14 px-1.5 text-center"
     onClick={(e) => e.currentTarget.showPicker?.()}
     onChange={(e) => e.target.value && onChange(e.target.value)}
   />
@@ -218,7 +227,7 @@ export function WorkdaySettings() {
                   size="xs"
                   variant="ghost"
                   aria-pressed={s.days.includes(n)}
-                  className="h-6 px-2 font-normal text-muted-foreground aria-pressed:active-fill aria-pressed:text-foreground"
+                  className="h-6 border border-border px-2 font-normal text-muted-foreground aria-pressed:active-chip aria-pressed:text-foreground"
                   onClick={() =>
                     void save({
                       days: s.days.includes(n)
@@ -285,11 +294,11 @@ export function WorkdaySettings() {
                     void save({ lunch: { mode: mode as 'clock' | 'worked' } })
                   }
                 >
-                  <SelectTrigger id="workday-lunch-mode" className="compact-select w-40">
+                  <SelectTrigger id="workday-lunch-mode" className="compact-select w-32">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="worked">{t('After minutes of work')}</SelectItem>
+                    <SelectItem value="worked">{t('After work')}</SelectItem>
                     <SelectItem value="clock">{t('At a time')}</SelectItem>
                   </SelectContent>
                 </Select>
@@ -311,7 +320,7 @@ export function WorkdaySettings() {
           />
           <Row
             id="workday-lunch-minutes"
-            label={t('Lunch length, minutes')}
+            label={t('Lunch length')}
             summary={t('Lunch is not work time. A longer lunch moves the end of the day later.')}
             control={
               <Minutes
@@ -338,10 +347,11 @@ export function WorkdaySettings() {
           />
           <Row
             id="workday-break-every"
-            label={t('Suggest a break after, minutes of work')}
+            label={t('Suggest a break after')}
             control={
               <Minutes
                 id="workday-break-every"
+                unit={t('min of work')}
                 value={s.breaks.everyMinutes}
                 onChange={(everyMinutes) => void save({ breaks: { everyMinutes } })}
               />
@@ -349,7 +359,7 @@ export function WorkdaySettings() {
           />
           <Row
             id="workday-break-minutes"
-            label={t('Break length, minutes')}
+            label={t('Break length')}
             control={
               <Minutes
                 id="workday-break-minutes"
@@ -361,7 +371,7 @@ export function WorkdaySettings() {
           />
           <Row
             id="workday-break-daily"
-            label={t('Breaks a day, minutes')}
+            label={t('Breaks a day')}
             summary={t('Once this much is used, break reminders stop for the day.')}
             control={
               <Minutes

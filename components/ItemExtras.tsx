@@ -366,7 +366,7 @@ export function RoutingRules({ node: n, state, run }: { node: TreeNode; state: S
             {!preview.rows.length && <p>{t('No matching tabs.')}</p>}
           </div>
           {preview.fingerprint !== currentRouting && (
-            <p role="alert" className="text-warning">
+            <p role="alert" className="text-warning-text">
               {t('Routing changed. Preview again before applying.')}
             </p>
           )}

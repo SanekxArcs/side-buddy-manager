@@ -31,7 +31,7 @@ export function TreeLines({ guide, long = false }: { guide?: Guide; long?: boole
     <span
       aria-hidden="true"
       data-tree-guides
-      className="pointer-events-none absolute inset-0 overflow-hidden text-foreground/15"
+      className="pointer-events-none absolute inset-x-0 -inset-y-px overflow-hidden text-foreground/15"
     >
       {guide.continued.map((continued, i) => {
         const branch = i === guide.depth - 1;

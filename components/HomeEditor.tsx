@@ -136,7 +136,7 @@ export function HomeEditor({
       </div>
       {temporary && (
         <>
-          <p className="menu-note text-warning">
+          <p className="menu-note text-warning-text">
             {t(
               'This looks like a temporary sign-in address. Choose the application page or explicitly keep this address.',
             )}

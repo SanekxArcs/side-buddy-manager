@@ -166,7 +166,6 @@ try {
   await panel.getByRole('checkbox', { name: `Select ${copy.title}`, exact: true }).check();
   await panel.getByRole('combobox', { name: 'Move selected items to', exact: true }).click();
   await panel.getByRole('option', { name: 'Acme client · Workspace root', exact: true }).click();
-  await panel.getByRole('button', { name: 'Move', exact: true }).click();
   await panel.waitForFunction(
     async (ids) => {
       const r = await chrome.runtime.sendMessage({

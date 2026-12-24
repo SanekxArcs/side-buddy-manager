@@ -11,7 +11,6 @@ import {
   Mic,
   Plus,
   Globe,
-  CornerDownLeft,
 } from 'lucide-react';
 import { Input } from './ui/input';
 import { Button } from './ui/button';
@@ -303,15 +302,17 @@ export function UnifiedSearch({
   const aiFrom = top.length + rest.length;
   const addsFrom = aiFrom + extra.length;
   const heading = (i: number) =>
-    i === 0 && top.length
-      ? t('Go to')
-      : i === top.length && top.length && rest.length
-        ? t('Results')
-        : i === aiFrom && extra.length
-          ? t('Suggested by AI')
-          : i === addsFrom && adds.length && i > 0
-            ? t('Actions')
-            : '';
+    i === 0 && !typed && filter === 'all' && rest.length
+      ? t('Recent')
+      : i === 0 && top.length
+        ? t('Go to')
+        : i === top.length && top.length && rest.length
+          ? t('Results')
+          : i === aiFrom && extra.length
+            ? t('Suggested by AI')
+            : i === addsFrom && adds.length && i > 0
+              ? t('Actions')
+              : '';
   useEffect(() => {
     setIndex(0);
   }, [query, filter]);
@@ -672,8 +673,9 @@ export function UnifiedSearch({
                         <Mark text={n.title} query={query} />
                       )}
                     </span>
-                    {sub && (
+                    {(sub || n.archived) && (
                       <span className="block truncate text-[11px] text-muted-foreground">
+                        {n.archived && (sub ? t('Archived · ') : t('Archive'))}
                         <Mark text={sub} query={query} />
                       </span>
                     )}
@@ -695,7 +697,6 @@ export function UnifiedSearch({
                     </span>
                   )}
                   <span className="shrink-0 text-[10px] text-muted-foreground">
-                    {n.archived && t('Archived · ')}
                     {n.add
                       ? n.add === (filter === 'habits' ? 'habit' : 'task')
                         ? 'Ctrl+Enter'
@@ -720,12 +721,6 @@ export function UnifiedSearch({
                                   ? t('Folder')
                                   : t('Workspace')}
                   </span>
-                  {index === i && (
-                    <CornerDownLeft
-                      aria-hidden="true"
-                      className="size-3 shrink-0 text-muted-foreground"
-                    />
-                  )}
                 </button>
               </m.div>
             </Fragment>
@@ -736,7 +731,7 @@ export function UnifiedSearch({
         data-search-footer
         className="flex min-h-9 shrink-0 items-center gap-2 border-t px-3 py-1 text-[10px] whitespace-nowrap text-muted-foreground"
       >
-        <span className={tasksOn && typed && !currentAI ? 'sr-only' : undefined}>
+        <span className={(tasksOn || !typed) && !currentAI ? 'sr-only' : undefined}>
           {currentAI
             ? t('AI: {0}/{1} items', [currentAI.considered, currentAI.total])
             : t('{0}{1} results', [results.length, local.length === 80 ? '+' : ''])}

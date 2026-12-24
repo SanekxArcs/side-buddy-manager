@@ -100,6 +100,8 @@ type RowProps = {
   onGesture: (range: boolean) => void;
   activeTab: boolean;
   statusTint?: string;
+  /** What the status pill opens: the list of statuses. */
+  statusMenu?: (close: () => void) => ReactNode;
   /** Live in a window other than the main one; the mark moves it back. */
   onMoveBack?: () => void;
   /** Folders: how many open tabs inside sit in other windows. */
@@ -153,16 +155,20 @@ export function TabFavicon({
 }
 /**
  * The folder glyph with the tab count inside: a folder-shaped chip in the folder's colour
- * that widens with the number. An empty folder shows the plain outline.
+ * that widens with the number. It is filled while something inside is open. An empty folder
+ * shows the plain outline.
  */
 export function FolderGlyph({
   color,
   count,
+  open,
   className,
   title,
 }: {
   color: string;
   count: number;
+  /** Open tabs among them; with none the glyph is only an outline. */
+  open?: number;
   className?: string;
   title?: string;
 }) {
@@ -175,7 +181,12 @@ export function FolderGlyph({
       />
     );
   const isHex = color.startsWith('#');
-  const bg = isHex ? `${color}66` : `color-mix(in srgb, ${color} 40%, transparent)`;
+  const bg =
+    open === 0
+      ? 'transparent'
+      : isHex
+        ? `${color}4d`
+        : `color-mix(in srgb, ${color} 30%, transparent)`;
   return (
     <span
       className={cn(
@@ -232,6 +243,7 @@ export function Row({
   onGesture,
   activeTab,
   statusTint,
+  statusMenu,
   onMoveBack,
   separated = 0,
   onReturnBorrowed,
@@ -251,6 +263,7 @@ export function Row({
   // A row on its way out (pinned, moved away) hands its menu over to wherever the item went.
   const present = useIsPresent();
   const keyboardMenu = useRef(false);
+  const [statusOpen, setStatusOpen] = useState(false);
   const instance = `${view}:${n.id}`;
   const drag = useDraggable({ id: instance, data: { nodeId: n.id } });
   const dropData = { row: instance, nodeId: n.id, folder: n.type === 'folder' };
@@ -267,7 +280,7 @@ export function Row({
       ref={rowElement}
       tabIndex={tabIndex}
       aria-label={n.title}
-      className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+      className="rounded-md outline-none"
       onKeyDown={(e) => {
         if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) keyboardMenu.current = true;
         onNavigate(e);
@@ -458,7 +471,8 @@ export function Row({
                 else if (n.type === 'tab') onOpen();
                 else onToggle();
               }}
-              title={(!live && n.home ? n.home.url : n.url) || n.title}
+              // Most titles are cut, so the whole one leads and the address follows.
+              title={[n.title, !live && n.home ? n.home.url : n.url].filter(Boolean).join('\n')}
               tabIndex={tabIndex}
             >
               {n.type === 'folder' && (
@@ -475,7 +489,12 @@ export function Row({
                       <span>{n.icon}</span>
                     )
                   ) : (
-                    <FolderGlyph color={colors[n.color]} count={count} />
+                    <FolderGlyph
+                      color={colors[n.color]}
+                      count={count}
+                      open={liveCount}
+                      title={t('{0} tabs · {1} open', [count, liveCount])}
+                    />
                   )}
                 </span>
               )}
@@ -513,28 +532,38 @@ export function Row({
                 </span>
               ))}
             {n.status && (
-              <PopoverTrigger asChild>
-                <button
-                  className="flex h-4 max-w-[45%] shrink-0 items-center gap-1 rounded-full bg-muted px-1.5 text-[10px] leading-4 font-medium text-foreground transition-colors duration-150 hover:bg-accent"
-                  style={{
-                    backgroundColor: statusTint ? `${statusTint}26` : undefined,
-                  }}
-                  title={n.status}
-                  aria-label={`${n.status}: ${t('Change status for {0}', [n.title])}`}
-                  onClick={onSelect}
-                  tabIndex={tabIndex}
+              <Popover open={statusOpen} onOpenChange={setStatusOpen}>
+                <PopoverTrigger asChild>
+                  <button
+                    className="flex h-4 max-w-[45%] shrink-0 items-center gap-1 rounded-full bg-muted px-1.5 text-[10px] leading-4 font-medium text-foreground transition-colors duration-150 hover:bg-accent"
+                    style={{
+                      backgroundColor: statusTint ? `${statusTint}26` : undefined,
+                    }}
+                    title={n.status}
+                    aria-label={`${n.status}: ${t('Change status for {0}', [n.title])}`}
+                    onClick={onSelect}
+                    tabIndex={tabIndex}
+                  >
+                    <span
+                      className="size-1.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: statusTint }}
+                    />
+                    <span className="truncate">{n.status}</span>
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent
+                  align="end"
+                  collisionPadding={8}
+                  className="w-52 p-1.5"
+                  onClick={(e) => e.stopPropagation()}
                 >
-                  <span
-                    className="size-1.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: statusTint }}
-                  />
-                  <span className="truncate">{n.status}</span>
-                </button>
-              </PopoverTrigger>
+                  {statusOpen && statusMenu?.(() => setStatusOpen(false))}
+                </PopoverContent>
+              </Popover>
             )}
             {onMoveBack && (
               <button
-                className="row-control flex h-6 min-w-6 shrink-0 items-center justify-center gap-0.5 rounded-md text-warning transition-colors duration-150 hover:bg-accent hover:text-primary"
+                className="row-control flex h-6 min-w-6 shrink-0 items-center justify-center gap-0.5 rounded-md text-warning-text transition-colors duration-150 hover:bg-accent hover:text-primary"
                 aria-label={
                   n.type === 'tab'
                     ? t('Move back to main window {0}', [n.title])

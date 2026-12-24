@@ -1,13 +1,14 @@
 import { t, errorText } from '../lib/i18n';
 import { useEffect, useMemo, useState } from 'react';
 import { treeIndex } from '../core/tree-index';
-import { Sparkles } from 'lucide-react';
+import { KeyRound, Sparkles } from 'lucide-react';
 import { Button } from './ui/button';
 import { Pill } from './motion';
 import { Switch } from './ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from './ui/dialog';
 import { AISettings } from './AISettings';
+import { Callout } from './bookmarks/ui/misc';
 import { groupingInput, type AIPlan, type AIRuleSuggestion } from '../core/ai';
 import { duplicateExtras } from '../core/duplicates';
 import { displayPath, uid, type FolderRule, type PanelState, type State } from '../core/model';
@@ -99,6 +100,21 @@ function ActiveRules({ state, onState }: { state: State; onState: (s: PanelState
       )}
     </div>
   );
+}
+
+/** Whether no Gemini key is saved; false until that is known, so nothing flashes. */
+function useKeyMissing() {
+  const [missing, setMissing] = useState(false);
+  useEffect(() => {
+    const read = () =>
+      void chrome.storage.local
+        .get('nestedAI')
+        .then((v) => setMissing(!(v.nestedAI as { apiKey?: string } | undefined)?.apiKey));
+    read();
+    chrome.storage.onChanged.addListener(read);
+    return () => chrome.storage.onChanged.removeListener(read);
+  }, []);
+  return missing;
 }
 
 /**
@@ -322,6 +338,7 @@ export function AITools({
     : [];
   const input = useMemo(() => (open ? groupingInput(state) : undefined), [open, state]);
   const index = useMemo(() => (open ? treeIndex(state) : undefined), [open, state]);
+  const keyMissing = useKeyMissing();
   const inputTabs = input?.tabs ?? [];
   const candidates = inputTabs.filter(
     (t) =>
@@ -410,7 +427,7 @@ export function AITools({
               <AISettings />
             ) : (
               <div className="min-w-0 space-y-3 text-xs">
-                <div className="space-y-1">
+                <div className="dialog-label">
                   <label htmlFor="ai-grouping-scope">{t('Tabs to send to Gemini')}</label>
                   <Select value={scope} disabled={busy} onValueChange={changeScope}>
                     <SelectTrigger
@@ -514,39 +531,54 @@ export function AITools({
                     'Groups are made per window. Pinned tabs and saved addresses stay as they are.',
                   )}
                 </p>
-                <Button
-                  size="xs"
-                  disabled={busy || count === 0}
-                  onClick={async () => {
-                    setBusy(true);
-                    setError('');
-                    setReport('');
-                    try {
-                      const result = await featureRequest<AIPlan>({
-                        type: 'aiPropose',
-                        createRules: rules,
-                        tabIds: sentTabs.map((t) => t.id),
-                        workspaceIds:
-                          scope === 'all'
-                            ? state.nodes.filter((n) => n.type === 'workspace').map((n) => n.id)
-                            : scope.startsWith('window:')
-                              ? [...new Set(sentTabs.map((tab) => index!.workspace.get(tab.id)!))]
-                              : [scope],
-                      });
-                      setPlan(result);
-                      setChosen(new Set(result.groups.map((g) => g.id)));
-                      setExcluded(new Set());
-                      setKeptDuplicates(new Set());
-                    } catch (e) {
-                      setError(String(e));
-                    } finally {
-                      setBusy(false);
+                {keyMissing ? (
+                  <Callout
+                    icon={<KeyRound />}
+                    actionBelow
+                    action={
+                      <Button size="xs" className="h-7" onClick={() => setTab('settings')}>
+                        {t('Add Gemini key')}
+                      </Button>
                     }
-                  }}
-                >
-                  <Sparkles className="size-3" />
-                  {busy ? t('Working…') : plan ? t('Analyze again') : t('Analyze tabs')}
-                </Button>
+                  >
+                    {t('Grouping with AI needs a Gemini key.')}
+                  </Callout>
+                ) : (
+                  <Button
+                    size="xs"
+                    className="h-7"
+                    disabled={busy || count === 0}
+                    onClick={async () => {
+                      setBusy(true);
+                      setError('');
+                      setReport('');
+                      try {
+                        const result = await featureRequest<AIPlan>({
+                          type: 'aiPropose',
+                          createRules: rules,
+                          tabIds: sentTabs.map((t) => t.id),
+                          workspaceIds:
+                            scope === 'all'
+                              ? state.nodes.filter((n) => n.type === 'workspace').map((n) => n.id)
+                              : scope.startsWith('window:')
+                                ? [...new Set(sentTabs.map((tab) => index!.workspace.get(tab.id)!))]
+                                : [scope],
+                        });
+                        setPlan(result);
+                        setChosen(new Set(result.groups.map((g) => g.id)));
+                        setExcluded(new Set());
+                        setKeptDuplicates(new Set());
+                      } catch (e) {
+                        setError(String(e));
+                      } finally {
+                        setBusy(false);
+                      }
+                    }}
+                  >
+                    <Sparkles className="size-3" />
+                    {busy ? t('Working…') : plan ? t('Analyze again') : t('Analyze tabs')}
+                  </Button>
+                )}
                 {plan && (
                   <div className="min-w-0 space-y-2">
                     <p className="text-[11px] text-muted-foreground">

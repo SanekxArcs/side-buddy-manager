@@ -22,7 +22,7 @@ export function AppearanceSettings({
     mark = dark ? 'text-black/70' : 'text-white';
   return (
     <>
-      <div className="space-y-0.5 px-1">
+      <div className="space-y-0.5">
         <h3 className="text-xs font-medium">{t('Theme')}</h3>
         <p className="text-[11px] leading-snug text-muted-foreground">
           {t('Applied instantly to the panel and search. Saved on this browser.')}
@@ -30,10 +30,10 @@ export function AppearanceSettings({
       </div>
       {([true, false] as const).map((group) => (
         <div key={String(group)} className="space-y-1.5">
-          <h4 className="px-1 text-[11px] font-medium text-muted-foreground">
+          <h4 className="text-[11px] font-medium text-muted-foreground">
             {t(group ? 'Dark themes' : 'Light themes')}
           </h4>
-          <div className="grid grid-cols-2 gap-2 min-[300px]:grid-cols-3">
+          <div className="grid grid-cols-2 gap-x-3 gap-y-2.5 min-[300px]:grid-cols-3">
             {themes
               .filter((item) => item.dark === group)
               .map((item) => {
@@ -44,9 +44,7 @@ export function AppearanceSettings({
                     aria-label={t('Theme {0}', [t(item.name)])}
                     aria-pressed={theme === item.id}
                     onClick={() => onThemeChange(item.id)}
-                    className={cn(
-                      'group min-w-0 rounded-lg p-1 text-left transition-[background-color] duration-150 hover:bg-card',
-                    )}
+                    className={cn('group min-w-0 rounded-md text-left')}
                   >
                     <span
                       className={cn(
@@ -66,8 +64,10 @@ export function AppearanceSettings({
                     </span>
                     <span
                       className={cn(
-                        'mt-1 block truncate px-0.5 text-[11px] leading-tight',
-                        theme === item.id ? 'text-foreground' : 'text-muted-foreground',
+                        'mt-2 block truncate text-[11px] leading-tight',
+                        theme === item.id
+                          ? 'text-foreground'
+                          : 'text-muted-foreground group-hover:text-foreground',
                       )}
                     >
                       {t(item.name)}
@@ -78,7 +78,7 @@ export function AppearanceSettings({
           </div>
         </div>
       ))}
-      <div className="space-y-0.5 px-1">
+      <div className="space-y-0.5">
         <h3 className="text-xs font-medium">{t('Accent color')}</h3>
         <p className="text-[11px] leading-snug text-muted-foreground">
           {t('Buttons, highlights and the active tab. Kept when you switch themes.')}
@@ -87,7 +87,7 @@ export function AppearanceSettings({
       <div
         role="group"
         aria-label={t('Accent color')}
-        className="flex flex-wrap items-center gap-2 px-1 py-0.5"
+        className="flex flex-wrap items-center gap-2 py-0.5"
       >
         <button
           aria-label={t('Theme default')}
@@ -150,7 +150,7 @@ export function MenuPositionSetting() {
   const [menuPosition, setMenuPosition] = useMenuPosition();
   return (
     <div className="space-y-1.5">
-      <div className="space-y-0.5 px-1">
+      <div className="space-y-0.5">
         <h3 className="text-xs font-medium">{t('Menu position')}</h3>
         <p className="text-[11px] leading-snug text-muted-foreground">
           {t('Where the bar with views, search and settings sits in the panel.')}{' '}

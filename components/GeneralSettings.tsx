@@ -7,7 +7,7 @@ import { TrackerPreferences } from './ActivityTracker';
 import { BehaviourSettings } from './settings/BehaviourSettings';
 import { useEffect, useRef, useState } from 'react';
 import { SideBuddyLogo } from './SideBuddyLogo';
-import { Expand, Settings as SettingsIcon } from 'lucide-react';
+import { Check, Expand, Settings as SettingsIcon } from 'lucide-react';
 import { Button } from './ui/button';
 import { m, Pill } from './motion';
 import {
@@ -202,6 +202,13 @@ export function GeneralSettings(props: Props) {
     }
   }, [props.statusRequest]);
   const [saving, setSaving] = useState(false);
+  /** The tab list was just read again; the button says so in place of its name. */
+  const [synced, setSynced] = useState(false);
+  useEffect(() => {
+    if (!synced) return;
+    const timer = setTimeout(() => setSynced(false), 4000);
+    return () => clearTimeout(timer);
+  }, [synced]);
   const leave = (action: () => void) => {
     setOpen(false);
     action();
@@ -289,14 +296,19 @@ export function GeneralSettings(props: Props) {
           <nav
             aria-label={t('Settings sections')}
             className={cn(
-              'settings-tabs flex shrink-0 flex-wrap gap-1 px-3 pt-1 pb-2',
-              inside && 'sm:w-48 sm:flex-col sm:flex-nowrap sm:gap-4 sm:pt-2',
+              'settings-tabs mx-3 mt-1 mb-2 flex shrink-0 flex-wrap gap-0.5 rounded-lg bg-muted p-0.5',
+              inside &&
+                'sm:mr-0 sm:w-48 sm:flex-col sm:flex-nowrap sm:gap-1.5 sm:self-start sm:p-1.5',
             )}
           >
             {groups.map((group) => (
               <div
                 key={group.name}
-                className={cn('contents', inside && 'sm:flex sm:flex-col sm:gap-0.5')}
+                className={cn(
+                  'contents',
+                  inside &&
+                    'sm:flex sm:flex-col sm:gap-0.5 sm:border-border sm:not-first:border-t sm:not-first:pt-1.5',
+                )}
               >
                 <span className="sr-only">{t(group.name)}</span>
                 {group.sections.map((name) => (
@@ -445,10 +457,10 @@ export function GeneralSettings(props: Props) {
                     </div>
                   </div>
                   <section
-                    className="settings-card space-y-2 p-3 [&>*]:border-t-0!"
+                    className="settings-card space-y-2 px-3 py-2 [&>*]:border-t-0!"
                     aria-label={t('Maintenance')}
                   >
-                    <h3 className="font-medium">{t('Maintenance')}</h3>
+                    <h3 className="text-xs font-medium">{t('Maintenance')}</h3>
                     <div className="grid gap-2">
                       <Button
                         variant="outline"
@@ -466,19 +478,22 @@ export function GeneralSettings(props: Props) {
                         onClick={async () => {
                           setSaving(true);
                           try {
-                            await props.run({ type: 'reconcile' });
+                            setSynced(await props.run({ type: 'reconcile' }));
                           } finally {
                             setSaving(false);
                           }
                         }}
                       >
-                        {t('Refresh open tabs')}
+                        {synced ? <Check className="size-3.5" /> : null}
+                        {synced
+                          ? t('The tab list matches Chrome')
+                          : t('Re-read the tab list from Chrome')}
                       </Button>
                       <DiagnosticsButton />
                     </div>
                   </section>
                   <StorageUsage />
-                  <p className="px-1 text-[11px] text-muted-foreground">
+                  <p className="text-[11px] text-muted-foreground">
                     Side Buddy Manager v{BUILD_VERSION} {t('· Stored locally')}
                   </p>
                 </section>

@@ -786,7 +786,7 @@ function SelectRow<T extends string>({
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="border-t border-border/60 pt-1.5 first:border-t-0 first:pt-0">
-      <h3 className="pb-0.5 text-2xs font-semibold text-muted-foreground">{title}</h3>
+      <h3 className="pb-0.5 text-2xs font-medium text-muted-foreground">{title}</h3>
       {children}
     </section>
   );

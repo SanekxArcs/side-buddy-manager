@@ -15,6 +15,7 @@ import { ProjectFocus } from './ProjectFocus';
 import { WorkdayCard, WorkdayChip } from './workday/WorkdayControl';
 import { useMenuPosition } from '../lib/menu-position';
 import { useActivity } from '../lib/use-activity';
+import { FolderStatusMenu } from './StatusSettings';
 import { TasksView } from './tasks/TasksView';
 import { TaskStrip } from './tasks/TaskStrip';
 import { SHOW_TASK } from '../core/task-service';
@@ -140,6 +141,7 @@ function toastFor(command: Command): string | undefined {
     case 'removeWorkspaces':
       return command.moveTo ? t('Merged.') : t('Deleted with contents.');
     case 'mergeCopies':
+    case 'mergeFolders':
       return t('Merged.');
     case 'closeAgentGroups':
       return t('Agent tabs closed.');
@@ -261,11 +263,6 @@ export default function TabPanel() {
   );
   const trackedClock = `${Math.floor(trackedMs / 3600000)}:${String(Math.floor(trackedMs / 60000) % 60).padStart(2, '0')}`;
   const showClock = !!todayActivity && (todayActivity.settings.enabled || trackedMs > 0);
-  // Empty until chosen, so Move never sends items somewhere the user did not pick.
-  const [bulkTarget, setBulkTarget] = useState('');
-  useEffect(() => {
-    if (!multi) setBulkTarget('');
-  }, [multi]);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [dragPin, setDragPin] = useState<string>();
   /** Pinned grid edit mode: drag, resize and unpin tiles without opening their menu. */
@@ -629,6 +626,12 @@ export default function TabPanel() {
     });
     actionQueue.current = task.catch(() => undefined);
     return task;
+  };
+  /** Acts on everything ticked, then ends the selection: the work it was for is done. */
+  const runBulk = async (
+    what: { action: 'save' | 'open' | 'close' } | { action: 'move'; parentId: string },
+  ) => {
+    if (await run({ type: 'bulk', ids: [...checked], ...what })) setChecked(new Set());
   };
   const sensors = useSensors(
     useSensor(RowPointerSensor, { activationConstraint: { distance: 6 } }),
@@ -1198,7 +1201,7 @@ export default function TabPanel() {
         node={n}
         tile={tile}
         preview={preview}
-        tabs={indexed!.tabs.get(n.id) ?? 0}
+        tabs={indexed!.kept.get(n.id) ?? 0}
         live={indexed!.live.get(n.id) ?? 0}
         activeInside={!!activeInside}
         dragDisabled={inner}
@@ -1349,7 +1352,19 @@ export default function TabPanel() {
         selected={selected === n.id}
         detailsOpen={detailsId === n.id && detailsView === view}
         statusTint={n.status ? colors[getStatusColor(state, n.status) ?? n.color] : undefined}
-        count={n.type === 'folder' ? (indexed!.tabs.get(n.id) ?? 0) : 0}
+        count={n.type === 'folder' ? (indexed!.kept.get(n.id) ?? 0) : 0}
+        statusMenu={(close) => (
+          <FolderStatusMenu
+            node={n}
+            state={state}
+            run={run}
+            onManage={() => {
+              setDetailsId(undefined);
+              setStatusRequest((value) => value + 1);
+            }}
+            onClose={close}
+          />
+        )}
         onSelect={() => setSelected(n.id)}
         onDetails={(open) => {
           setDetailsId(open ? n.id : undefined);
@@ -1413,7 +1428,12 @@ export default function TabPanel() {
             <Archive className="size-3" />
           </span>
           <span className="ml-px">{t('Archive')}</span>
-          <span className="text-[10px] tabular-nums">{archivedChildren.length}</span>
+          <span
+            className="text-[10px] tabular-nums"
+            title={t('Folders: {0}', [archivedChildren.length])}
+          >
+            {archivedChildren.reduce((sum, c) => sum + (indexed!.tabs.get(c.id) ?? 0), 0)}
+          </span>
         </button>
         {archiveExpanded[n.id] && (
           <div role="group" aria-label={t('Archive in {0}', [n.title])}>
@@ -1801,7 +1821,7 @@ export default function TabPanel() {
             <Collapse open={pending.length > 0} className="shrink-0">
               <section className="mx-2 mb-1 overflow-hidden rounded-md border border-warning/40 bg-warning/10">
                 <button
-                  className="flex h-7 w-full items-center gap-1.5 px-2 text-[11px] text-warning"
+                  className="flex h-7 w-full items-center gap-1.5 px-2 text-[11px] text-warning-text"
                   aria-expanded={pendingOpen}
                   onClick={() => setPendingOpen(!pendingOpen)}
                 >
@@ -1809,7 +1829,7 @@ export default function TabPanel() {
                   {t('Closed tabs to review')}
                   <Badge
                     variant="secondary"
-                    className="h-4 rounded bg-warning/15 px-1 text-[10px] text-warning"
+                    className="h-4 rounded bg-warning/15 px-1 text-[10px] text-warning-text"
                   >
                     <Ticker value={pending.length} />
                   </Badge>
@@ -1822,7 +1842,7 @@ export default function TabPanel() {
                 </button>
                 <Collapse open={pendingOpen}>
                   <div className="max-h-44 overflow-y-auto border-t border-warning/30 p-1.5">
-                    <p className="px-0.5 pb-1 text-[11px] text-warning/80">
+                    <p className="px-0.5 pb-1 text-[11px] text-warning-text">
                       {t('This workspace asks on every close. Keep each link, or remove it.')}
                     </p>
                     <AnimatePresence initial={false}>
@@ -2224,8 +2244,16 @@ export default function TabPanel() {
                         />
                         <Archive className="size-3" />
                         <span>{t('Archive')}</span>
-                        <span className="text-[10px] tabular-nums">
-                          <Ticker value={folderLists.roots.length} />
+                        <span
+                          className="text-[10px] tabular-nums"
+                          title={t('Folders: {0}', [folderLists.roots.length])}
+                        >
+                          <Ticker
+                            value={folderLists.roots.reduce(
+                              (sum, n) => sum + (indexed!.tabs.get(n.id) ?? 0),
+                              0,
+                            )}
+                          />
                         </span>
                       </button>
                       <Collapse open={!!archiveExpanded[current.id]}>
@@ -2289,41 +2317,23 @@ export default function TabPanel() {
                           title={t('Clear selection')}
                           onClick={() => {
                             setChecked(new Set());
-                            setBulkTarget('');
                           }}
                         >
                           <X className="size-3.5" />
                         </Button>
                       </div>
-                      <div className="flex gap-1">
-                        <SearchSelect
-                          label={t('Move selected items to')}
-                          placeholder={t('Move to…')}
-                          value={bulkTarget}
-                          className="flex-1"
-                          items={containerItems(
-                            state,
-                            state.nodes.filter((n) => n.type !== 'tab' && !checked.has(n.id)),
-                          )}
-                          onChange={setBulkTarget}
-                        />
-                        <Button
-                          size="xs"
-                          variant={bulkTarget ? 'default' : 'outline'}
-                          className="h-7 disabled:opacity-100 disabled:text-muted-foreground"
-                          disabled={!bulkTarget || busy}
-                          onClick={() =>
-                            void run({
-                              type: 'bulk',
-                              ids: [...checked],
-                              action: 'move',
-                              parentId: bulkTarget,
-                            })
-                          }
-                        >
-                          {t('Move')}
-                        </Button>
-                      </div>
+                      <SearchSelect
+                        label={t('Move selected items to')}
+                        placeholder={t('Move to…')}
+                        value=""
+                        disabled={busy}
+                        className="w-full"
+                        items={containerItems(
+                          state,
+                          state.nodes.filter((n) => n.type !== 'tab' && !checked.has(n.id)),
+                        )}
+                        onChange={(parentId) => void runBulk({ action: 'move', parentId })}
+                      />
                       <div className="grid grid-cols-2 gap-1">
                         {(['save', 'open', 'close'] as const).map((action) => (
                           <Button
@@ -2331,7 +2341,7 @@ export default function TabPanel() {
                             size="xs"
                             variant="ghost"
                             className="h-7 justify-start gap-1.5 px-2.5 font-normal has-[>svg]:px-2.5"
-                            onClick={() => void run({ type: 'bulk', ids: [...checked], action })}
+                            onClick={() => void runBulk({ action })}
                           >
                             {action === 'close' ? (
                               <TabDown className="size-3.5 text-muted-foreground" />

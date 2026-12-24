@@ -23,13 +23,12 @@ import { dueClass, TaskCheck } from './TasksView';
 import { TaskEditor, type TaskDraft } from './TaskEditor';
 import { VoiceTask } from './VoiceTask';
 import { dueLabel, taskColor } from './format';
+import { useTicked } from './use-ticked';
 
 const FOLDED = 'nested-task-strip-folded';
 const TAB = 'nested-task-strip-tab';
 /** Which list the Tasks view opens on; TasksView reads it when it mounts. */
 const VIEW_MODE = 'nested-tasks-mode';
-/** How long a task or habit ticked here stays in the list, so a stray click can be taken back. */
-const DONE_LINGER = 5000;
 
 /** The next mark of a habit for today: one more towards a counted goal, done, or undone. */
 const tickHabit = (habit: Task, today: string) =>
@@ -92,7 +91,7 @@ export function HabitTick({
 }
 
 /** On a row just ticked: a click takes the tick back while the ring runs out. */
-const UndoLabel = () => (
+export const UndoLabel = () => (
   <span aria-hidden="true" className="shrink-0 text-2xs font-medium text-primary">
     {t('Undo')}
   </span>
@@ -147,39 +146,7 @@ export function TaskStrip({
     localStorage.setItem(FOLDED, value ? '1' : '0');
     setFolded(value);
   };
-  /** Tasks and habits ticked a moment ago, as they were before; another click puts them back. */
-  const [ticked, setTicked] = useState<Map<string, Leaving & { task: Task }>>(new Map());
-  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
-  const release = (id: string) => {
-    clearTimeout(timers.current.get(id));
-    timers.current.delete(id);
-    setTicked((old) => {
-      const next = new Map(old);
-      next.delete(id);
-      return next;
-    });
-  };
-  /** Keeps a ticked entry in the list for a moment; `request` is the tick itself. */
-  const hold = (task: Task, request: Promise<unknown>) => {
-    const from = Date.now();
-    setTicked((old) => new Map(old).set(task.id, { task, from, until: from + DONE_LINGER }));
-    timers.current.set(
-      task.id,
-      setTimeout(() => release(task.id), DONE_LINGER),
-    );
-    void request.catch((e) => {
-      release(task.id);
-      onError(errorOf(e));
-    });
-  };
-  const toggleTask = (task: Task) => {
-    const before = ticked.get(task.id)?.task;
-    if (before) {
-      release(task.id);
-      act({ type: 'taskPut', task: before });
-    } else hold(task, taskRequest({ type: 'taskDone', id: task.id, done: true }));
-  };
+  const { ticked, release, hold, toggleTask } = useTicked(onError);
   const toggleHabit = (habit: Task) => {
     const before = ticked.get(habit.id)?.task;
     if (before) {
@@ -256,6 +223,7 @@ export function TaskStrip({
                 role="tab"
                 data-strip-tab={value}
                 aria-selected={tab === value}
+                tabIndex={tab === value ? 0 : -1}
                 className="flex h-6 min-w-0 items-center gap-1 rounded-md px-1.5 text-2xs font-medium text-muted-foreground hover:text-foreground aria-selected:active-fill aria-selected:text-foreground"
                 onClick={() => {
                   localStorage.setItem(TAB, value);

@@ -157,15 +157,17 @@ export function FullBackupControls({
   }
   return (
     <section
-      className="settings-card space-y-3 p-3 [&>*]:border-t-0!"
+      className="settings-card space-y-2 px-3 py-2 [&>*]:border-t-0!"
       aria-label={t('Full backup')}
     >
-      <h3 className="font-medium">{t('Full backup')}</h3>
-      <p className="text-[11px] text-muted-foreground">
-        {t(
-          'Everything in one file: workspaces, tabs, folders, notes, rules, tasks and habits, snapshots, trash, tracker and work day history, AI recaps and settings.',
-        )}
-      </p>
+      <div className="space-y-1">
+        <h3 className="text-xs font-medium">{t('Full backup')}</h3>
+        <p className="text-[11px] leading-snug text-muted-foreground">
+          {t(
+            'Everything in one file: workspaces, tabs, folders, notes, rules, tasks and habits, snapshots, trash, tracker and work day history, AI recaps and settings.',
+          )}
+        </p>
+      </div>
       <label className="flex items-center gap-2">
         <input
           type="checkbox"
@@ -176,7 +178,7 @@ export function FullBackupControls({
         />
         {t('Include Gemini API key')}
       </label>
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-[11px] leading-snug text-muted-foreground">
         {t(
           'The file is not encrypted. It may contain private URLs, notes and your API key. Keep it private.',
         )}

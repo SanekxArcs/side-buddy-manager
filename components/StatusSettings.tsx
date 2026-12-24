@@ -24,6 +24,70 @@ import {
 import type { Command } from '../core/engine';
 import { cn } from '../lib/utils';
 type Run = (command: Command) => Promise<boolean>;
+/** The status pill's own menu: one click on a status sets it. */
+export function FolderStatusMenu({
+  node,
+  state,
+  run,
+  onManage,
+  onClose,
+}: {
+  node: TreeNode;
+  state: State;
+  run: Run;
+  onManage: () => void;
+  onClose: () => void;
+}) {
+  const item = (id: string, name: string, on: boolean, color?: string) => (
+    <button
+      key={id}
+      type="button"
+      role="menuitemradio"
+      aria-checked={on}
+      className="menu-action"
+      onClick={() => {
+        onClose();
+        if (!on)
+          void run({
+            type: 'edit',
+            id: node.id,
+            status: id ? name : '',
+            ...(id ? { colorByStatus: node.colorByStatus ?? true } : {}),
+          });
+      }}
+    >
+      <span className="grid size-4 flex-none! place-items-center">
+        <span
+          className="size-2 rounded-full border border-muted-foreground/60"
+          style={color ? { backgroundColor: color, borderColor: color } : undefined}
+        />
+      </span>
+      <span>{name}</span>
+      {on && <Check aria-hidden="true" className="size-3.5!" />}
+    </button>
+  );
+  return (
+    <div role="menu" aria-label={t('Folder status')}>
+      {(state.statuses ?? []).map((status) =>
+        item(status.id, status.name, status.name === node.status, COLOR_HEX[status.color]),
+      )}
+      {item('', t('No status'), !node.status)}
+      <div className="my-1 border-t border-border/60" />
+      <button
+        type="button"
+        role="menuitem"
+        className="menu-action"
+        onClick={() => {
+          onClose();
+          onManage();
+        }}
+      >
+        <Settings2 />
+        <span>{t('Manage statuses')}</span>
+      </button>
+    </div>
+  );
+}
 export function FolderStatusPicker({
   node,
   state,

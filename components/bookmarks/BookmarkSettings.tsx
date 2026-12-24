@@ -165,7 +165,7 @@ export function BookmarkSettings() {
               }
             />
           </div>
-          <p className="px-1 text-[11px] leading-snug text-muted-foreground">
+          <p className="text-[11px] leading-snug text-muted-foreground">
             {t(
               'AI sorting and folder suggestions use the Gemini key from the AI section. Titles, links and folder names are sent only when an AI feature runs.',
             )}

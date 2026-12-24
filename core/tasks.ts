@@ -209,7 +209,8 @@ export const taskCommandSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('taskDelete'), id: z.string() }),
   /** Puts back a task exactly as it was (undo of a delete or of a completion). */
   z.object({ type: z.literal('taskPut'), task: taskSchema }),
-  z.object({ type: z.literal('taskClearDone') }),
+  /** Deletes finished tasks: the ones named, or all of them. */
+  z.object({ type: z.literal('taskClearDone'), ids: z.array(z.string()).optional() }),
   /**
    * Adds habits brought from another app. A habit whose id is already stored keeps its own
    * settings and gains the logged days it did not have yet.
@@ -618,7 +619,8 @@ export function habitStats(task: Task, range: number, today: string): HabitStats
 }
 /** Habits still waiting for a mark on that day. */
 export function habitPending(task: Task, today: string) {
-  if (task.kind !== 'habit' || task.quit || !scheduledOn(task, today) || doneOn(task, today)) return false;
+  if (task.kind !== 'habit' || task.quit || !scheduledOn(task, today) || doneOn(task, today))
+    return false;
   if (task.log?.[today] === SKIPPED) return false;
   const unit = habitPeriod(task);
   return !(
@@ -800,7 +802,9 @@ export function applyTaskCommand(
       store.tasks = store.tasks.filter((t) => t.id !== command.id);
       return store;
     case 'taskClearDone':
-      store.tasks = store.tasks.filter((t) => !t.doneAt);
+      store.tasks = store.tasks.filter(
+        (t) => !t.doneAt || (command.ids && !command.ids.includes(t.id)),
+      );
       return store;
     case 'taskImport': {
       const added = command.tasks.filter((t) => !store.tasks.some((s) => s.id === t.id));

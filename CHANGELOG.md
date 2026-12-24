@@ -1,5 +1,19 @@
 # Changelog
 
+- Keyboard focus is visible everywhere: tree rows, item menus, tabs and the habit grid had lost their ring.
+
+- **Clear completed** in Tasks asks a second time, says how many tasks go, and deletes only the ones on screen. A task ticked in the Tasks view stays five seconds with **Undo**, as on the main panel. Merging folders offers **Undo** too.
+
+- Folder numbers add up: a folder shows the tabs outside its archive, the archive shows its own tabs, and a folder with nothing open is only an outline. Click a status pill to pick another status right there.
+
+- Selecting several tabs: choosing a folder moves them at once, and the selection ends when the action is done.
+
+- Work view: worked days carry a thin bar for their hours instead of a solid fill, overtime already taken back is named as such, and the totals name the week you look at.
+
+- Search opens with **Recent**, and archived results keep their full title. Tab tooltips show the whole title above the address.
+
+- Settings: field units sit after the field, the cards share one rhythm, and grouping with AI offers to add a key when there is none.
+
 - The open tab stands out in every theme, AMOLED included, and rows light up under the pointer there. Small text on coloured rows, badges and error lines passes the AA contrast in all 20 themes.
 
 - Folder menu: **Open all** says how many tabs it opens, and the header how many are in the archive. The tab menu no longer has a separate Close: **Save & close** and the bin cover both outcomes.

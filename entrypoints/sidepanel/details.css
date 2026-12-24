@@ -4,7 +4,7 @@
 
   /* One action per row: 28px tall, a 16px icon on the left, a 12px label. */
   .menu-action {
-    @apply flex h-7 w-full min-w-0 items-center gap-2 rounded-md px-1.5 text-left text-xs text-foreground transition-[background-color,color] duration-150 outline-none hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50;
+    @apply flex h-7 w-full min-w-0 items-center gap-2 rounded-md px-1.5 text-left text-xs text-foreground transition-[background-color,color] duration-150 hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50;
   }
   .menu-action > svg {
     @apply size-4 shrink-0 text-muted-foreground transition-colors duration-150;
@@ -48,13 +48,13 @@
 
   /* An on/off setting as one button: lit in the accent colour when on, grey when off. */
   .menu-toggle {
-    @apply inline-flex h-6 shrink-0 items-center gap-1 rounded-full border border-border px-2 text-[11px] font-medium text-muted-foreground transition-colors duration-150 outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50;
+    @apply inline-flex h-6 shrink-0 items-center gap-1 rounded-full border border-border px-2 text-[11px] font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground disabled:pointer-events-none disabled:opacity-50;
   }
   .menu-toggle > svg {
     @apply size-3 shrink-0;
   }
   .menu-toggle[aria-checked='true'] {
-    @apply active-fill border-transparent text-foreground;
+    @apply active-chip text-foreground;
   }
 
   /*
@@ -168,7 +168,7 @@
 
   /* ---- Pill tabs (search filters, AI tool tabs, tracker views) ---- */
   .pill-tab {
-    @apply relative isolate inline-flex h-6 shrink-0 items-center gap-1 rounded-md px-2 text-[11px] font-medium whitespace-nowrap text-muted-foreground transition-colors duration-150 outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 aria-pressed:text-foreground;
+    @apply relative isolate inline-flex h-6 shrink-0 items-center gap-1 rounded-md px-2 text-[11px] font-medium whitespace-nowrap text-muted-foreground transition-colors duration-150 hover:text-foreground disabled:pointer-events-none disabled:opacity-50 aria-pressed:text-foreground;
   }
   .pill-tab > svg {
     @apply size-3 shrink-0;

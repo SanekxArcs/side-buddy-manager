@@ -90,7 +90,15 @@
     @apply h-1 bg-primary;
   }
   .row-title {
-    @apply flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden text-left text-xs leading-4 outline-none;
+    @apply flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden text-left text-xs leading-4;
+  }
+  .row-title:focus-visible {
+    outline-offset: -2px;
+  }
+  /* Focus also selects the row, so the ring is drawn on the row, above its fill. */
+  [role='treeitem']:focus-visible > .tree-row {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
   }
   /* Two quiet ghost buttons at the end of the tree; the dashed box only appears while dragging. */
   .root-drop {

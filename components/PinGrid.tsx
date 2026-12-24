@@ -290,6 +290,8 @@ export function PinGrid({
           className="grid w-full gap-1.5"
           style={{
             gridTemplateColumns: `repeat(${layout.columns},minmax(0,1fr))`,
+            // On a wide panel square tiles stop growing: the icon inside them does not grow either.
+            maxWidth: layout.keepAspect ? `${layout.columns * 4.25}rem` : undefined,
             ['--pin-radius' as string]: compact ? '0.375rem' : undefined,
           }}
         >

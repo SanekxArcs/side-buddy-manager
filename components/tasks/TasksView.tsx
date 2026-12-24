@@ -61,11 +61,15 @@ import { Countdown, type Leaving } from './Countdown';
 import { TaskIcon } from './TaskIcon';
 import { VoiceTask } from './VoiceTask';
 import { fadeMask, useEdgeFade } from '../edge-fade';
+import { useTicked } from './use-ticked';
 import { alarmLabel, categoryLabel, dueLabel, repeatLabel } from './format';
 
 const ALL = 'all';
 const NONE = 'none';
 export const PRIORITY_COLOR = ['', COLOR_HEX.grey, COLOR_HEX.blue, COLOR_HEX.orange, COLOR_HEX.red];
+/** Pulled towards the text colour, so the thin ring and the flag reach 3:1 on every theme. */
+const priorityTone = (priority: number) =>
+  `color-mix(in oklab, ${PRIORITY_COLOR[priority]} 60%, var(--foreground))`;
 const priorityName = (priority: number) =>
   priority === 4
     ? t('Urgent')
@@ -115,7 +119,7 @@ export function TaskCheck({
   leaving?: Leaving;
   className?: string;
 }) {
-  const color = task.priority && task.priority >= 3 ? PRIORITY_COLOR[task.priority] : undefined;
+  const color = task.priority && task.priority >= 3 ? priorityTone(task.priority) : undefined;
   return (
     <button
       type="button"
@@ -147,7 +151,8 @@ function TaskRow({
   icons,
   showProject,
   inToday,
-  act,
+  leaving,
+  onToggle,
   onEdit,
 }: {
   task: Task;
@@ -157,7 +162,9 @@ function TaskRow({
   showProject: boolean;
   /** Listed under Today, so the chip needs only the time. */
   inToday?: boolean;
-  act: (command: TaskCommand) => void;
+  /** Just ticked: the row stays a moment and the tick can be taken back. */
+  leaving?: Leaving;
+  onToggle: () => void;
   onEdit: () => void;
 }) {
   const state = task.doneAt ? 'none' : dueState(task, now);
@@ -169,8 +176,9 @@ function TaskRow({
       onClick={onEdit}
     >
       <TaskCheck
-        task={task}
-        onToggle={() => act({ type: 'taskDone', id: task.id, done: !task.doneAt })}
+        task={leaving ? { ...task, doneAt: now } : task}
+        onToggle={onToggle}
+        leaving={leaving}
       />
       <TaskIcon icon={task.icon} icons={icons} className="size-4 text-sm" />
       <div className="min-w-0 flex-1">
@@ -179,13 +187,25 @@ function TaskRow({
             type="button"
             className={cn(
               'min-w-0 truncate text-left text-xs',
-              task.doneAt && 'text-muted-foreground line-through',
+              (task.doneAt || leaving) && 'text-muted-foreground line-through',
             )}
             title={task.title}
           >
             {task.title}
           </button>
-          {!!task.priority && task.priority >= 3 && !task.doneAt && (
+          {leaving && (
+            <button
+              type="button"
+              className="-my-1 ml-auto h-6 shrink-0 rounded px-1 text-2xs font-medium text-primary hover:underline"
+              onClick={(event) => {
+                event.stopPropagation();
+                onToggle();
+              }}
+            >
+              {t('Undo')}
+            </button>
+          )}
+          {!leaving && !!task.priority && task.priority >= 3 && !task.doneAt && (
             <span
               role="img"
               aria-label={priorityName(task.priority)}
@@ -194,18 +214,19 @@ function TaskRow({
             >
               <Flag
                 className="size-3"
-                style={{ color: PRIORITY_COLOR[task.priority] }}
+                style={{ color: priorityTone(task.priority) }}
                 fill={task.priority === 4 ? 'currentColor' : 'none'}
               />
             </span>
           )}
-          {!!task.links?.length && (
+          {!leaving && !!task.links?.length && (
             <button
               type="button"
               className={cn(
                 '-my-1 inline-flex h-6 shrink-0 items-center gap-0.5 rounded px-1 text-[10px] text-muted-foreground tabular-nums hover:text-foreground',
                 !(task.priority && task.priority >= 3 && !task.doneAt) && 'ml-auto',
               )}
+              aria-label={t('Open linked pages')}
               title={t('Open linked pages')}
               onClick={(event) => {
                 event.stopPropagation();
@@ -213,7 +234,7 @@ function TaskRow({
               }}
             >
               <Link2 className="size-3" aria-hidden="true" />
-              {task.links.length}
+              {task.links.length > 1 && task.links.length}
             </button>
           )}
         </div>
@@ -312,6 +333,9 @@ export function TasksView({
   const [draft, setDraft] = useState<TaskDraft>();
   const [voice, setVoice] = useState(false);
   const [error, setError] = useState('');
+  const { ticked, toggleTask } = useTicked(setError);
+  /** The finished tasks a second click deletes. */
+  const [clearing, setClearing] = useState(false);
   const [closed, setClosed] = useState<Record<string, boolean>>({ done: true });
   useEffect(() => {
     if (!request) return;
@@ -386,7 +410,11 @@ export function TasksView({
         ? !nodes.has(task.nodeId!)
         : task.nodeId === activeFilter,
   );
-  const groups = groupTasks(shown, now);
+  // A task just ticked keeps its place until the tick can no longer be taken back.
+  const groups = groupTasks(
+    shown.map((task) => ticked.get(task.id)?.task ?? task),
+    now,
+  );
   const open = shown.filter((task) => !task.doneAt).length;
   const add = () => {
     const title = quick.trim();
@@ -420,6 +448,7 @@ export function TasksView({
               type="button"
               role="tab"
               aria-selected={mode === value}
+              tabIndex={mode === value ? 0 : -1}
               title={
                 value === 'habits' && progress.total
                   ? t('{0} of {1} done today', [progress.done, progress.total])
@@ -552,7 +581,7 @@ export function TasksView({
                       type="button"
                       aria-expanded={!isClosed}
                       className={cn(
-                        'flex min-w-0 flex-1 items-center gap-1 rounded-md px-1.5 py-1 text-2xs font-semibold',
+                        'flex min-w-0 flex-1 items-center gap-1 rounded-md px-1.5 py-1 text-2xs font-medium',
                         group === 'overdue' ? 'text-destructive-text' : 'text-muted-foreground',
                       )}
                       onClick={() => setClosed((old) => ({ ...old, [group]: !isClosed }))}
@@ -566,11 +595,21 @@ export function TasksView({
                     {group === 'done' && !isClosed && (
                       <Button
                         size="xs"
-                        variant="ghost"
-                        className="h-6 px-1.5 text-2xs text-muted-foreground"
-                        onClick={() => act({ type: 'taskClearDone' })}
+                        variant={clearing ? 'destructive' : 'ghost'}
+                        className={cn(
+                          'h-6 px-1.5 text-2xs',
+                          !clearing && 'text-muted-foreground hover:text-destructive-text',
+                        )}
+                        onBlur={() => setClearing(false)}
+                        onClick={() => {
+                          if (!clearing) return setClearing(true);
+                          setClearing(false);
+                          act({ type: 'taskClearDone', ids: list.map((task) => task.id) });
+                        }}
                       >
-                        {t('Clear completed')}
+                        {clearing
+                          ? t('Delete for good? ({0})', [list.length])
+                          : t('Clear completed')}
                       </Button>
                     )}
                   </div>
@@ -585,7 +624,12 @@ export function TasksView({
                           icons={icons}
                           showProject={activeFilter === ALL}
                           inToday={group === 'today'}
-                          act={act}
+                          leaving={ticked.get(task.id)}
+                          onToggle={() =>
+                            task.doneAt
+                              ? act({ type: 'taskDone', id: task.id, done: false })
+                              : toggleTask(task)
+                          }
                           onEdit={() => setDraft({ kind: 'task', task })}
                         />
                       ))}
@@ -684,7 +728,7 @@ export function TasksView({
                       key={name ?? '*'}
                       type="button"
                       aria-pressed={activeCategory === name}
-                      className="flex h-6 shrink-0 items-center gap-1 rounded-md border px-2 text-[11px] text-muted-foreground aria-pressed:active-fill aria-pressed:border-transparent aria-pressed:text-foreground"
+                      className="flex h-6 shrink-0 items-center gap-1 rounded-md border px-2 text-[11px] text-muted-foreground aria-pressed:active-chip aria-pressed:text-foreground"
                       onClick={() => setCategory(name)}
                     >
                       {icon && <span aria-hidden="true">{icon}</span>}
@@ -711,7 +755,7 @@ export function TasksView({
                 className="pb-1.5"
               >
                 {view.group !== 'none' && (
-                  <h3 className="px-1.5 pb-1 text-2xs font-semibold text-muted-foreground">
+                  <h3 className="px-1.5 pb-1 text-2xs font-medium text-muted-foreground">
                     {sectionName(section.key)}
                     <span className="pl-1 font-normal tabular-nums">{section.habits.length}</span>
                   </h3>

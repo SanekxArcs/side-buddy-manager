@@ -22,8 +22,8 @@ export function Badge({
         'inline-flex h-[18px] shrink-0 items-center rounded px-1.5 text-2xs font-medium',
         tone === 'neutral' && 'bg-muted text-muted-foreground',
         tone === 'accent' && 'bg-primary/10 text-primary',
-        tone === 'success' && 'bg-success/12 text-success',
-        tone === 'warning' && 'bg-warning/12 text-warning',
+        tone === 'success' && 'bg-success/12 text-success-text',
+        tone === 'warning' && 'bg-warning/12 text-warning-text',
         tone === 'danger' && 'bg-destructive/12 text-destructive-text',
         className,
       )}
@@ -219,8 +219,8 @@ export function Segmented<T extends string>({
             'inline-flex h-7 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground [&_svg]:size-3.5',
             wrap
               ? cn(
-                  'rounded-md border border-border',
-                  value === o.value && 'border-transparent active-fill text-foreground',
+                  'rounded-md border',
+                  value === o.value ? 'active-chip text-foreground' : 'border-border',
                 )
               : cn('rounded-md', value === o.value && 'active-fill text-foreground'),
           )}

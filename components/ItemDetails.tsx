@@ -17,13 +17,13 @@ import {
   Home,
   HousePlus,
   Route,
+  SquareCheck,
   Star,
   Download,
   ExternalLink,
   FolderOpen,
   FolderPlus,
   Globe,
-  ListChecks,
   Lock,
   Moon,
   Pencil,
@@ -369,16 +369,19 @@ export function ItemDetails({
     <section aria-label={t('Selected item')} className="item-menu space-y-2">
       <header className="item-menu-header flex items-start gap-0.5">
         <div className="min-w-0 flex-1 pt-0.5">
-          <h2 className="truncate text-[13px] leading-tight font-semibold">{n.title}</h2>
+          <h2 className="truncate text-[13px] leading-tight font-semibold" title={n.title}>
+            {n.title}
+          </h2>
           <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11px] text-muted-foreground">
             {tab ? (
               <span className="truncate">{n.url}</span>
             ) : (
               <>
                 <span className="tabular-nums">
+                  {/* The same number as on the folder; what the archive holds is named apart. */}
                   {liveInside.length || !archivedInside
-                    ? t('{0} tabs · {1} open', [tabCount, liveInside.length])
-                    : t('{0} tabs', [tabCount])}
+                    ? t('{0} tabs · {1} open', [tabCount - archivedInside, liveInside.length])
+                    : t('{0} tabs', [tabCount - archivedInside])}
                   {archivedInside > 0 && ` · ${t('{0} archived', [archivedInside])}`}
                   {n.type === 'folder' && <ProjectTime state={state} folderId={n.id} />}
                 </span>
@@ -413,7 +416,7 @@ export function ItemDetails({
           <Star className={cn('size-4', n.favorite && 'fill-current')} />
         </Button>
         <HeaderButton label={t('Select several')} onClick={onSelect}>
-          <ListChecks className="size-4" />
+          <SquareCheck className="size-4" />
         </HeaderButton>
         <HeaderButton label={t('Close item details')} onClick={() => onClose()}>
           <X className="size-4" />
@@ -720,7 +723,9 @@ export function ItemDetails({
                     n.nativeEnabled,
                     (enabled) => void run({ type: 'native', id: n.id, enabled }),
                   )}
-                  <p className="menu-note">{t('Direct live tabs. One group per window.')}</p>
+                  <p className="menu-note">
+                    {t('The open tabs of this folder become a Chrome group, one per window.')}
+                  </p>
                 </>
               )}
             </MenuSection>

@@ -17,6 +17,7 @@ export function treeIndex(s: State, withPaths = false) {
     workspace = new Map<string, string>(),
     paths = new Map<string, string>();
   const tabs = new Map<string, number>(),
+    kept = new Map<string, number>(),
     live = new Map<string, number>(),
     awake = new Map<string, number>(),
     audible = new Map<string, number>();
@@ -44,6 +45,7 @@ export function treeIndex(s: State, withPaths = false) {
   for (let i = order.length - 1; i >= 0; i--) {
     const n = order[i]!;
     tabs.set(n.id, (tabs.get(n.id) ?? 0) + Number(n.type === 'tab'));
+    kept.set(n.id, (kept.get(n.id) ?? 0) + Number(n.type === 'tab'));
     live.set(n.id, (live.get(n.id) ?? 0) + Number(n.type === 'tab' && bindings.has(n.id)));
     const b = n.type === 'tab' ? bindings.get(n.id) : undefined;
     // Open tabs that Sleep would unload: not already asleep, viewed or playing sound.
@@ -55,6 +57,8 @@ export function treeIndex(s: State, withPaths = false) {
     audible.set(n.id, (audible.get(n.id) ?? 0) + Number(!!b?.audible));
     if (n.parentId) {
       tabs.set(n.parentId, (tabs.get(n.parentId) ?? 0) + tabs.get(n.id)!);
+      if (!(n.type === 'folder' && n.archived))
+        kept.set(n.parentId, (kept.get(n.parentId) ?? 0) + kept.get(n.id)!);
       live.set(n.parentId, (live.get(n.parentId) ?? 0) + live.get(n.id)!);
       awake.set(n.parentId, (awake.get(n.parentId) ?? 0) + awake.get(n.id)!);
       audible.set(n.parentId, (audible.get(n.parentId) ?? 0) + audible.get(n.id)!);
@@ -80,6 +84,8 @@ export function treeIndex(s: State, withPaths = false) {
     workspace,
     paths,
     tabs,
+    /** Tabs per item without the folders archived inside it. */
+    kept,
     live,
     awake,
     /** Open tabs playing sound, counted per item including everything inside a folder. */

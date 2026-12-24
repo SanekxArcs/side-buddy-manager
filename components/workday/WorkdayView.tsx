@@ -25,6 +25,7 @@ import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { ConfirmDelete } from '../ConfirmDelete';
 import { capital } from '../tasks/format';
+import { COLOR_HEX } from '../../core/model';
 import { hoursText, timeText } from './WorkdayControl';
 
 const HOUR = 3600000;
@@ -34,29 +35,18 @@ const MARK_LABEL: Record<DayMark, string> = {
   holiday: 'Public holiday',
   off: 'Day off',
 };
-const MARK_TONE: Record<DayMark, string> = {
-  vacation: 'bg-emerald-500/30 text-foreground ring-1 ring-emerald-400/70 ring-inset',
-  sick: 'bg-rose-500/30 text-foreground ring-1 ring-rose-400/70 ring-inset',
-  holiday: 'bg-violet-500/30 text-foreground ring-1 ring-violet-400/70 ring-inset',
-  off: 'bg-muted text-muted-foreground',
+/** The panel's own colours, none near the accent that marks worked days. */
+const MARK_COLOR: Record<DayMark, string> = {
+  vacation: COLOR_HEX.blue,
+  sick: COLOR_HEX.red,
+  holiday: COLOR_HEX.purple,
+  off: COLOR_HEX.grey,
 };
-const MARK_DOT: Record<DayMark, string> = {
-  vacation: 'bg-emerald-400',
-  sick: 'bg-rose-400',
-  holiday: 'bg-violet-400',
-  off: 'bg-muted-foreground',
-};
-/** Steps of the accent colour by hours worked; no middle tint, where neither text colour reads. */
-const level = (ms: number) =>
-  ms <= 0
-    ? ''
-    : ms < 2 * HOUR
-      ? 'bg-primary/12'
-      : ms < 4 * HOUR
-        ? 'bg-primary/22'
-        : ms < 7 * HOUR
-          ? 'bg-primary/80 text-primary-foreground'
-          : 'bg-primary text-primary-foreground';
+const markTint = (mark: DayMark) => ({
+  backgroundColor: `color-mix(in srgb, ${MARK_COLOR[mark]} 32%, var(--background))`,
+});
+/** A day this long fills the bar under its number. */
+const FULL_DAY = 8 * HOUR;
 const monthStart = (key: string) => key.slice(0, 8) + '01';
 const shiftMonth = (key: string, amount: number) => {
   const d = dayDate(monthStart(key));
@@ -73,38 +63,43 @@ export async function enableWorkday(on: boolean) {
 
 function Totals({ days, title }: { days: DaySummary[]; title: string }) {
   const worked = days.reduce((sum, d) => sum + d.workedMs, 0);
-  const overtime = days.reduce((sum, d) => sum + d.overtimeMs, 0);
+  // What is still to take back, as in the balance above; the rest is named as taken.
+  const overtime = days.reduce((sum, d) => sum + d.overtimeLeftMs, 0);
+  const taken = days.reduce((sum, d) => sum + d.overtimeMs - d.overtimeLeftMs, 0);
   const count = days.filter((d) => d.workedMs > 0).length;
   const projects = projectTotals(days).filter((p) => p.ms >= 60000);
-  const top = projects[0]?.ms ?? 0;
   return (
     <section aria-label={title} className="space-y-1.5">
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="text-[11px] font-medium text-muted-foreground">{title}</h3>
         <span className="truncate text-[11px] text-muted-foreground tabular-nums">
           {t('Days: {0}', [count])}
-          {overtime >= 60000 ? ` · ${t('+{0} overtime', [hoursText(overtime)])}` : ''}
+          {overtime >= 60000
+            ? ` · ${t('+{0} overtime', [hoursText(overtime)])}`
+            : taken >= 60000
+              ? ` · ${t('{0} taken back', [hoursText(taken)])}`
+              : ''}
         </span>
       </div>
       <strong className="block text-lg leading-none font-semibold tracking-tight tabular-nums">
         {hoursText(worked)}
       </strong>
       {projects.length > 0 && (
-        <ul className="space-y-1 pt-0.5" data-workday-projects>
+        <ul className="mt-2 divide-y overflow-hidden rounded-lg border" data-workday-projects>
           {projects.slice(0, 12).map((p) => (
-            <li key={p.name} className="space-y-0.5">
+            <li key={p.name} className="px-2.5 pt-1.5 pb-2">
               <div className="flex items-baseline justify-between gap-2">
-                <span className="min-w-0 truncate" title={p.name}>
+                <span className="min-w-0 truncate font-medium" title={p.name}>
                   {p.name === OUTSIDE ? t('Other work') : p.name}
                 </span>
                 <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
                   {hoursText(p.ms)}
                 </span>
               </div>
-              <div className="h-1 overflow-hidden rounded-full bg-muted" aria-hidden>
+              <div className="mt-1.5 h-0.5 rounded-full bg-muted" aria-hidden>
                 <div
-                  className="h-full rounded-full bg-primary/70"
-                  style={{ width: `${(p.ms / top) * 100}%` }}
+                  className="h-full rounded-full bg-primary/60"
+                  style={{ width: `${Math.max(1, (p.ms / worked) * 100)}%` }}
                 />
               </div>
             </li>
@@ -171,7 +166,7 @@ export function WorkdayView() {
             'Start and end your day by hand, take lunch and breaks with reminders, and see hours, overtime and time off in a calendar.',
           )}
         </p>
-        <Button size="xs" onClick={() => void enableWorkday(true)}>
+        <Button size="xs" className="h-7" onClick={() => void enableWorkday(true)}>
           {t('Turn on Work day')}
         </Button>
       </div>
@@ -218,10 +213,11 @@ export function WorkdayView() {
               placeholder={t('Hours, e.g. 4')}
               value={hours}
               onChange={(e) => setHours(e.target.value)}
-              className="h-6 min-w-0 flex-1"
+              className="min-w-0 flex-1"
             />
             <Button
               size="xs"
+              className="h-7"
               type="submit"
               disabled={busy || !(Number(hours.replace(',', '.')) > 0)}
             >
@@ -229,6 +225,7 @@ export function WorkdayView() {
             </Button>
             <Button
               size="xs"
+              className="h-7"
               type="button"
               variant="outline"
               disabled={busy}
@@ -238,13 +235,13 @@ export function WorkdayView() {
             </Button>
           </form>
         )}
-        <p className="text-[11px] leading-snug text-muted-foreground">
-          {balance > 0
-            ? t(
-                'Hours come off the oldest days first; a day stops glowing once all of it is taken.',
-              )
-            : t('Days with overtime glow in the calendar until you take the hours back.')}
-        </p>
+        {balance > 0 && (
+          <p className="text-[11px] leading-snug text-muted-foreground">
+            {t(
+              'Hours come off the oldest days first; a day stops glowing once all of it is taken.',
+            )}
+          </p>
+        )}
       </section>
 
       <section aria-label={t('Work calendar')} className="space-y-1">
@@ -298,7 +295,11 @@ export function WorkdayView() {
               {row.map((d) => {
                 const inMonth = d.day.slice(0, 7) === month.slice(0, 7);
                 const title = [
-                  d.day,
+                  new Intl.DateTimeFormat(language, {
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric',
+                  }).format(dayDate(d.day)),
                   d.mark && t(MARK_LABEL[d.mark]),
                   d.workedMs > 0 && t('{0} worked', [hoursText(d.workedMs)]),
                   d.overtimeLeftMs > 0 && t('+{0} overtime', [hoursText(d.overtimeLeftMs)]),
@@ -315,22 +316,22 @@ export function WorkdayView() {
                     data-mark={d.mark}
                     tabIndex={d.day === tabStop ? 0 : -1}
                     aria-selected={d.day === selected}
+                    aria-current={d.day === today ? 'date' : undefined}
                     aria-label={title}
+                    style={inMonth && d.mark ? markTint(d.mark) : undefined}
                     title={title}
                     disabled={d.day > today && !d.mark && d.day.slice(0, 7) !== month.slice(0, 7)}
                     className={cn(
-                      'relative flex h-7 items-center justify-center rounded-md text-[11px] tabular-nums outline-none transition-colors hover:ring-1 hover:ring-border focus-visible:ring-2 focus-visible:ring-ring',
+                      'relative flex h-7 items-center justify-center rounded-md text-[11px] tabular-nums transition-colors hover:ring-1 hover:ring-border focus-visible:outline-offset-1',
                       inMonth
-                        ? d.mark
-                          ? MARK_TONE[d.mark]
-                          : level(d.workedMs)
-                        : 'text-[10px] text-muted-foreground/80',
+                        ? !d.mark && d.workedMs > 0 && 'bg-primary/12'
+                        : 'text-[10px] text-muted-foreground',
                       // Overtime not taken back yet glows until it is.
                       d.overtimeLeftMs > 0 &&
                         'shadow-[0_0_0_1.5px_var(--color-amber-400),0_0_8px_var(--color-amber-400)]',
                       d.day === today && 'font-semibold underline underline-offset-2',
                       d.day === selected &&
-                        'ring-2 ring-foreground/70 hover:ring-2 hover:ring-foreground/70',
+                        'ring-2 ring-foreground/70 ring-inset hover:ring-2 hover:ring-foreground/70',
                     )}
                     onClick={() => {
                       setSelected(d.day);
@@ -338,6 +339,14 @@ export function WorkdayView() {
                     }}
                   >
                     {Number(d.day.slice(8))}
+                    {inMonth && d.workedMs > 0 && (
+                      <span aria-hidden className="absolute inset-x-2 bottom-[3px] h-0.5">
+                        <span
+                          className="block h-full rounded-full bg-primary/80"
+                          style={{ width: `${Math.min(1, d.workedMs / FULL_DAY) * 100}%` }}
+                        />
+                      </span>
+                    )}
                   </button>
                 );
               })}
@@ -359,7 +368,17 @@ export function WorkdayView() {
         endTime={settings.endTime}
       />
 
-      <Totals days={week} title={t('This week')} />
+      <Totals
+        days={week}
+        title={
+          weekStart(selected) === weekStart(today)
+            ? t('This week')
+            : new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short' }).formatRange(
+                dayDate(weekStart(selected)),
+                dayDate(addDays(weekStart(selected), 6)),
+              )
+        }
+      />
       <Totals
         days={monthDays}
         title={capital(new Intl.DateTimeFormat(language, { month: 'long' }).format(dayDate(month)))}
@@ -513,38 +532,38 @@ function DayDetails({
             }).then(() => setEditing(false));
           }}
         >
-          <label className="space-y-0.5 text-[10px] text-muted-foreground">
+          <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
             {t('Start')}
             <Input
               type="time"
               required
               value={from}
               onChange={(e) => setFrom(e.target.value)}
-              className="time-field h-6 w-14 px-1.5 text-center"
+              className="time-field w-14 px-1.5 text-center"
               onClick={(e) => e.currentTarget.showPicker?.()}
             />
           </label>
-          <label className="space-y-0.5 text-[10px] text-muted-foreground">
+          <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
             {t('End')}
             <Input
               type="time"
               required
               value={to}
               onChange={(e) => setTo(e.target.value)}
-              className="time-field h-6 w-14 px-1.5 text-center"
+              className="time-field w-14 px-1.5 text-center"
               onClick={(e) => e.currentTarget.showPicker?.()}
             />
           </label>
-          <label className="space-y-0.5 text-[10px] text-muted-foreground">
+          <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
             {t('Lunch, min')}
             <Input
               inputMode="numeric"
               value={lunch}
               onChange={(e) => setLunch(e.target.value)}
-              className="h-6 w-14 px-1.5"
+              className="w-14 px-1.5"
             />
           </label>
-          <Button size="xs" type="submit" disabled={busy}>
+          <Button size="xs" className="h-7" type="submit" disabled={busy}>
             {t('Save')}
           </Button>
         </form>
@@ -557,11 +576,11 @@ function DayDetails({
             size="xs"
             variant="ghost"
             aria-pressed={day.mark === mark}
+            style={
+              day.mark === mark ? { ...markTint(mark), borderColor: MARK_COLOR[mark] } : undefined
+            }
             disabled={busy}
-            className={cn(
-              'h-6 gap-1.5 border border-border px-1.5 text-[11px] font-normal',
-              day.mark === mark && MARK_TONE[mark],
-            )}
+            className="h-6 gap-1.5 border border-border px-1.5 text-[11px] font-normal"
             onClick={() =>
               void send({
                 type: 'workdayMark',
@@ -570,7 +589,11 @@ function DayDetails({
               })
             }
           >
-            <span aria-hidden className={cn('size-1.5 rounded-full', MARK_DOT[mark])} />
+            <span
+              aria-hidden
+              className="size-1.5 rounded-full"
+              style={{ backgroundColor: MARK_COLOR[mark] }}
+            />
             {t(MARK_LABEL[mark])}
           </Button>
         ))}

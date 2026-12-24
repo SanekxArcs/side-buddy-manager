@@ -246,12 +246,9 @@ export function SiteCheckPage({ index }: { index: BookmarkIndex }) {
                   'Each bookmark is opened twice in the background: the exact saved link and its bare domain. That tells a page that moved apart from a site that’s gone.',
                 )}
               </p>
-              <div className="mt-3 text-left">
-                <SiteCheckExplainer />
-              </div>
               <Button
                 variant="primary"
-                className="mt-1"
+                className="mt-3"
                 onClick={() => start('all')}
                 disabled={!checkable.length}
               >

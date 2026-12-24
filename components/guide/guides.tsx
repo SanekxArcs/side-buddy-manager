@@ -690,9 +690,7 @@ function tabs(): GuideStep[] {
       ],
       bullets: [
         t('Alt+Shift+K opens search on top of any page, even when the panel is closed.'),
-        t(
-          'Include bookmarks adds your Chrome bookmarks. Ask AI searches by meaning and needs a Gemini key.',
-        ),
+        t('Ask AI searches by meaning and needs a Gemini key.'),
       ],
     },
     {
@@ -962,7 +960,7 @@ function bookmarks(): GuideStep[] {
           </Card>
           <div className="flex items-center gap-1.5">
             <span className="flex h-5 items-center rounded-md border px-1.5 text-[10px] font-medium">
-              {t('Keep oldest of each')}
+              {t('Keep the oldest copies')}
             </span>
             <Num n={3} />
           </div>
@@ -973,7 +971,7 @@ function bookmarks(): GuideStep[] {
           'Exact: the same page. Similar: the same address with other parameters. Same site: many links from one website.',
         ),
         t('In each group, choose the copy to keep.'),
-        t('Keep oldest of each cleans all exact copies in one go. You can undo right after.'),
+        t('Keep the oldest copies cleans all exact copies in one go. You can undo right after.'),
       ],
     },
     {
