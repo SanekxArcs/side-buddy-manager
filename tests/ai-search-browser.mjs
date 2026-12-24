@@ -180,7 +180,7 @@ try {
   console.log('PASS compact model selector, Flash-Lite default and persisted model switching');
 
   await page.getByRole('button', { name: 'Group tabs', exact: true }).click();
-  await page.getByRole('switch', { name: 'Create AI routing rules' }).click();
+  await page.getByRole('switch', { name: 'Create AI rules' }).click();
   const before = (await command({ type: 'read' })).nodes.map((n) => ({
     id: n.id,
     parent: n.parentId,

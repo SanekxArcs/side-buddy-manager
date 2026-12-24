@@ -82,7 +82,7 @@ export function useGridTile(id: string, tile: Tile, title: string, disabled?: bo
         <button
           type="button"
           data-pin-unpin
-          className="absolute -top-0.5 -left-0.5 z-30 flex size-4 items-center justify-center rounded-full border border-border bg-popover text-muted-foreground shadow-sm transition-[color,background-color,opacity] hover:bg-destructive hover:text-white focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="absolute -top-0.5 -left-0.5 z-30 flex size-4 items-center justify-center rounded-full border border-border bg-popover text-muted-foreground shadow-sm transition-[color,background-color,opacity] hover:bg-destructive hover:text-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           aria-label={t('Unpin {0}', [title])}
           title={t('Unpin')}
           onPointerDown={(e) => e.stopPropagation()}

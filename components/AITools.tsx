@@ -19,24 +19,8 @@ import type { Command } from '../core/engine';
 import { DuplicateManager } from './DuplicateManager';
 import { FolderCopies } from './FolderCopies';
 import { LooseTabs } from './LooseTabs';
+import { RulePattern } from './RulePattern';
 import { suggestRules, type RuleSuggestion } from '../core/rule-suggestions';
-
-/** A rule's kind and pattern. The pattern gives way from its start: rules differ at the end. */
-function RulePattern({ rule, dim }: { rule: Pick<FolderRule, 'kind' | 'pattern'>; dim: boolean }) {
-  return (
-    <span
-      className={cn('flex min-w-0 flex-1 gap-1', dim && 'text-muted-foreground')}
-      title={rule.pattern}
-    >
-      <span className="shrink-0 text-muted-foreground">
-        {t(rule.kind === 'domain' ? 'Domain' : 'URL contains')}:
-      </span>
-      <span dir="rtl" className="min-w-0 flex-1 truncate text-left">
-        <bdi>{rule.pattern}</bdi>
-      </span>
-    </span>
-  );
-}
 
 /** Every routing rule in the library, grouped by folder, with its switch and a delete. */
 function ActiveRules({ state, run }: { state: State; run: (c: Command) => Promise<boolean> }) {
@@ -258,14 +242,17 @@ function RuleSuggestions({ state, run }: { state: State; run: (c: Command) => Pr
         </section>
       ))}
       {suggestions.length > 0 && (
-        <Button
-          size="xs"
-          className="h-7 px-3"
-          disabled={busy || !chosen.length}
-          onClick={() => void apply()}
-        >
-          {t('Add rules ({0})', [chosen.length])}
-        </Button>
+        // In sight from the first row: the list can be longer than the panel.
+        <div className="sticky -bottom-3 z-10 -mx-3 border-t bg-popover px-3 py-2">
+          <Button
+            size="xs"
+            className="h-7 px-3"
+            disabled={busy || !chosen.length}
+            onClick={() => void apply()}
+          >
+            {t('Add rules ({0})', [chosen.length])}
+          </Button>
+        </div>
       )}
       {message && (
         <p role="status" className="text-[11px] text-muted-foreground">
@@ -365,7 +352,7 @@ export function AITools({
         {/* Fills the whole panel, like Settings, so lists and previews get every pixel. */}
         <DialogContent className="top-0 left-0 flex h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 p-0 shadow-none *:data-[slot=dialog-close]:top-2 *:data-[slot=dialog-close]:right-2 data-[state=closed]:zoom-out-100 data-[state=closed]:slide-out-to-right-4 data-[state=open]:zoom-in-100 data-[state=open]:slide-in-from-right-4 sm:max-w-none">
           <DialogHeader className="shrink-0 gap-0.5 border-b px-3 py-2.5 text-left">
-            <DialogTitle className="text-sm">{t('Auto grouping')}</DialogTitle>
+            <DialogTitle className="text-sm">{t('Auto group')}</DialogTitle>
             <DialogDescription className="text-[11px]">
               {t(
                 'Organize tabs with rules from your folders or with AI, and clear out duplicates.',
@@ -522,9 +509,9 @@ export function AITools({
                   )}
                 </p>
                 <label className="flex items-center justify-between gap-2">
-                  {t('Create routing rules')}
+                  {t('Create rules')}
                   <Switch
-                    aria-label={t('Create AI routing rules')}
+                    aria-label={t('Create AI rules')}
                     size="sm"
                     checked={rules}
                     onCheckedChange={setRules}
@@ -835,8 +822,8 @@ export function AITools({
                 {errorText(error)}
               </p>
             )}
-            {runError}
           </div>
+          {runError && <div className="mx-3 my-1.5 shrink-0">{runError}</div>}
           {toast}
         </DialogContent>
       </Dialog>

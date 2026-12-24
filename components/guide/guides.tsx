@@ -723,10 +723,10 @@ function tabs(): GuideStep[] {
       ),
       points: [
         t(
-          'Rules: a folder can claim a site, so new tabs from github.com go straight to Development. Set them in the folder’s menu, under Automatic routing.',
+          'Rules: a folder can claim a site, so new tabs from github.com go straight to Development. Set them in the folder’s menu, under Rules.',
         ),
         t(
-          'Auto group, in the menu bar, applies all rules at once or asks AI to suggest folders. You review before anything moves.',
+          'Auto group, in the menu bar, applies all rules at once or asks AI to suggest folders. AI waits for your review; applied rules can be undone.',
         ),
         t(
           'Sleep unloads a tab to free memory; it wakes when you open it. Settings can do it for tabs left unused.',
@@ -1520,7 +1520,7 @@ function tasks(): GuideStep[] {
         t('Reminders: Chrome shows a notification at the time you set.'),
         t('Dictate: say the project, the task and the deadline in one go. It needs a Gemini key.'),
         t(
-          'Today’s tasks can show in the Tabs view, above or below the pins: Settings → Behaviour → Tasks and habits.',
+          'Tasks can show in the Tabs view, above or below the pins: Settings → Behaviour → Tasks and habits.',
         ),
       ],
       bullets: [t('Search finds tasks too, and can add a new one.')],

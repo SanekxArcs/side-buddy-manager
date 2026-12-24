@@ -122,7 +122,7 @@ try {
     );
     assert.equal(await focusedName(), 'Edit saved address', 'Save returns focus to Edit');
   }
-  for (const name of ['Keep open', 'Never sleep', 'Automatic routing'])
+  for (const name of ['Keep open', 'Never sleep', 'Follow rules'])
     await menu.getByRole('switch', { name, exact: true }).waitFor();
   const star = menu.getByRole('switch', { name: 'Favorite', exact: true });
   await star.click();

@@ -2212,7 +2212,7 @@ export class Engine {
             s.rules?.some((r) => r.folderId === id) ||
             s.mappings.some((m) => m.folderId === id)
           )
-            throw Error('Select only empty folders without routing rules.');
+            throw Error('Select only empty folders without rules.');
         }
         s.nodes = s.nodes.filter((n) => !ids.has(n.id));
       } else if (c.type === 'saveCloseTree' || c.type === 'openTree' || c.type === 'bulk') {

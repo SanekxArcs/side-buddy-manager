@@ -142,7 +142,7 @@ function StorageUsage() {
           <Button
             size="xs"
             variant="ghost"
-            className="text-muted-foreground hover:text-foreground"
+            className="-mr-2 text-muted-foreground hover:text-foreground"
             onClick={() => void load()}
           >
             {t('Refresh')}

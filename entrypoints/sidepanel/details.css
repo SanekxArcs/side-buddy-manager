@@ -158,7 +158,7 @@
     @apply text-[11px] leading-snug text-muted-foreground;
   }
   .dialog-label {
-    @apply flex flex-col gap-1.5 text-xs font-medium text-foreground;
+    @apply flex flex-col gap-1 text-[11px] font-medium text-muted-foreground;
   }
   .dialog-input {
     @apply h-7 rounded-md text-xs! shadow-none;

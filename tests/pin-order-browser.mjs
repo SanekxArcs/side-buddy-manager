@@ -297,6 +297,7 @@ try {
     animations: 'disabled',
   });
   await contextMenu(target);
+  await expandSection(page, 'Pinned tile size');
   await page.getByRole('group', { name: 'Tile rows', exact: true }).scrollIntoViewIfNeeded();
   await page.screenshot({
     path: path.join(root, 'screenshots/pin-grid-menu.png'),

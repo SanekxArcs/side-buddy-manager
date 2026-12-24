@@ -1,5 +1,21 @@
 # Changelog
 
+- **Move to…** in the bookmark menu works again: its folder list opened above the window.
+
+- Rules work the same in a folder’s menu and in Auto group: one step, a message with the number of moved tabs, and **Undo**. The separate preview is gone. **Add rules** stays in sight above a long list.
+
+- Closing search, New folder, Rename or a task returns the focus to where you were, also after a menu.
+
+- A task or habit with something typed no longer closes on a stray click or Esc.
+
+- “Every few days” and “times a month” accept any number: typing 14 used to give 24.
+
+- Save page shows the saved bookmark’s own title and can change it without moving the bookmark.
+
+- A task ticked in search stays for five seconds, so the tick can be taken back.
+
+- Item menu: Rules, More and Notes start folded, so every section title is in sight. AI settings link to where a free Gemini key is made.
+
 - **Undo** and **Recently removed** agree: undoing a delete takes the link out of Recently removed, and undoing a restore puts it back. Before, a restored link could end up in neither place.
 
 - **Add rules** in Auto group adds all chosen rules as one step, with **Undo**. Rules show the end of the address, where they differ, and long lists are easier to tick.

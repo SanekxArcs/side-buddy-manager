@@ -258,8 +258,8 @@ export interface HabitForm {
   weekly: number;
   /** The weekday a times-a-week habit's week begins on, 0 Monday … 6 Sunday. */
   weekFrom: number;
-  monthly: number;
-  interval: number;
+  monthly: string;
+  interval: string;
   goalType: GoalType;
   goal: string;
   unit: string;
@@ -289,8 +289,8 @@ export function habitForm(from?: Partial<Task>): HabitForm {
     days: from?.days?.length ? from.days : WORKDAYS,
     weekly: from?.weekly ?? 3,
     weekFrom: from?.weekFrom ?? 0,
-    monthly: from?.monthly ?? 10,
-    interval: from?.interval ?? 2,
+    monthly: String(from?.monthly ?? 10),
+    interval: String(from?.interval ?? 2),
     goalType: from?.steps?.length ? 'steps' : (from?.goal ?? 1) > 1 ? 'amount' : 'once',
     goal: String(from?.goal ?? 8),
     unit: from?.unit ?? '',
@@ -331,8 +331,8 @@ export function habitPatch(form: HabitForm): TaskPatch {
     weekly: form.schedule === 'weekly' ? form.weekly : null,
     // Monday is the usual start and is left unset.
     weekFrom: form.schedule === 'weekly' && form.weekFrom ? form.weekFrom : null,
-    monthly: form.schedule === 'monthly' ? form.monthly : null,
-    interval: form.schedule === 'interval' ? form.interval : null,
+    monthly: form.schedule === 'monthly' ? whole(form.monthly, 1, 31, 1) : null,
+    interval: form.schedule === 'interval' ? whole(form.interval, 2, 365, 2) : null,
     goal: amount ? goal : null,
     unit: amount ? clean(form.unit) : null,
     step: amount && step > 1 ? Math.min(step, goal) : null,
@@ -600,7 +600,7 @@ export function HabitFields({
             max={31}
             value={form.monthly}
             aria-label={t('How many times a month')}
-            onChange={(event) => set({ monthly: whole(event.target.value, 1, 31, 1) })}
+            onChange={(event) => set({ monthly: event.target.value })}
           />
         </label>
       )}
@@ -613,7 +613,7 @@ export function HabitFields({
             max={365}
             value={form.interval}
             aria-label={t('Every how many days')}
-            onChange={(event) => set({ interval: whole(event.target.value, 2, 365, 2) })}
+            onChange={(event) => set({ interval: event.target.value })}
           />
           <span className="block text-[10px] font-normal">
             {t('Counted from the start date, or from the day the habit was made.')}

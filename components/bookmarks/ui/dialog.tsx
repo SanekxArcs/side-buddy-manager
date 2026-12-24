@@ -4,6 +4,16 @@ import { X } from 'lucide-react';
 import { cn } from '../../../lib/bookmarks/utils';
 import { t } from '../../../lib/i18n';
 import { Button } from './button';
+import { Button as PanelButton } from '../../ui/button';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  useFocusReturn,
+} from '../../ui/dialog';
 
 export function ConfirmDialog({
   open,
@@ -23,41 +33,34 @@ export function ConfirmDialog({
   onConfirm: () => void;
 }) {
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
-      <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50 animate-in" />
-        <DialogPrimitive.Content className="fixed top-1/2 left-1/2 z-50 w-[calc(100%-32px)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-xl border border-border bg-background p-5 shadow-lg animate-in">
-          <DialogPrimitive.Title className="text-sm font-semibold">{title}</DialogPrimitive.Title>
-          {description ? (
-            <DialogPrimitive.Description className="mt-1.5 text-xs text-muted-foreground">
-              {description}
-            </DialogPrimitive.Description>
-          ) : (
-            <DialogPrimitive.Description className="sr-only">{title}</DialogPrimitive.Description>
-          )}
-          <div className="mt-5 flex justify-end gap-2">
-            <DialogPrimitive.Close asChild>
-              <Button size="sm">{t('Cancel')}</Button>
-            </DialogPrimitive.Close>
-            <Button
-              size="sm"
-              variant={destructive ? 'danger' : 'primary'}
-              className={
-                destructive
-                  ? 'border-destructive bg-destructive text-white hover:bg-destructive/90'
-                  : undefined
-              }
-              onClick={() => {
-                onConfirm();
-                onOpenChange(false);
-              }}
-            >
-              {confirmLabel ?? t('Confirm')}
-            </Button>
-          </div>
-        </DialogPrimitive.Content>
-      </DialogPrimitive.Portal>
-    </DialogPrimitive.Root>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="compact-dialog">
+        <DialogHeader className="text-left">
+          <DialogTitle className="text-sm">{title}</DialogTitle>
+          <DialogDescription className={cn('text-xs', !description && 'sr-only')}>
+            {description ?? title}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="flex justify-end gap-1.5">
+          <DialogClose asChild>
+            <PanelButton size="xs" variant="ghost" className="h-7 px-2">
+              {t('Cancel')}
+            </PanelButton>
+          </DialogClose>
+          <PanelButton
+            size="xs"
+            variant={destructive ? 'destructive' : 'default'}
+            className="h-7 px-3"
+            onClick={() => {
+              onConfirm();
+              onOpenChange(false);
+            }}
+          >
+            {confirmLabel ?? t('Confirm')}
+          </PanelButton>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -79,6 +82,7 @@ export function Sheet({
   footer?: ReactNode;
   className?: string;
 }) {
+  const back = useFocusReturn();
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
@@ -88,7 +92,9 @@ export function Sheet({
             'fixed inset-y-0 right-0 z-40 flex w-full max-w-lg flex-col border-l border-border bg-background shadow-lg animate-in',
             className,
           )}
+          onCloseAutoFocus={back.onCloseAutoFocus}
         >
+          {back.opener}
           <div
             className={cn(
               'flex justify-between gap-4 border-b border-border px-4 py-3',

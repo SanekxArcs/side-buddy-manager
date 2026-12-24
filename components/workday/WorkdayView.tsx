@@ -263,7 +263,7 @@ export function WorkdayView() {
             <ChevronRight />
           </Button>
           {/* After both arrows, so neither moves with the length of the month's name. */}
-          <strong className="ml-1 min-w-0 flex-1 truncate font-medium">
+          <strong aria-live="polite" className="ml-1 min-w-0 flex-1 truncate font-medium">
             {capital(
               new Intl.DateTimeFormat(language, { month: 'long', year: 'numeric' }).format(
                 dayDate(month),

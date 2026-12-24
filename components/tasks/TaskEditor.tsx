@@ -85,7 +85,14 @@ export function TaskEditor({
   const fileRef = useRef<HTMLInputElement>(null);
   /** Pictures uploaded in this dialog, shown before the task list re-reads them. */
   const [fresh, setFresh] = useState<Record<string, string>>({});
+  // With something typed, only the dialog's own buttons close it: a stray click or Esc must not
+  // throw the text away.
+  const [typed, setTyped] = useState(false);
+  const keep = (event: Event) => {
+    if (typed) event.preventDefault();
+  };
   useEffect(() => {
+    setTyped(false);
     if (!draft) return;
     // A new task can start from values understood elsewhere, such as dictation.
     const from = task ?? draft.preset;
@@ -247,7 +254,11 @@ export function TaskEditor({
   );
   return (
     <Dialog open={!!draft} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="compact-dialog max-h-[calc(100%-24px)] overflow-y-auto">
+      <DialogContent
+        className="compact-dialog max-h-[calc(100%-24px)] overflow-y-auto"
+        onEscapeKeyDown={keep}
+        onInteractOutside={keep}
+      >
         <DialogHeader className="gap-1 text-left">
           <DialogTitle className="text-sm">
             {task
@@ -266,6 +277,7 @@ export function TaskEditor({
         </DialogHeader>
         <form
           className="space-y-2.5"
+          onChangeCapture={() => setTyped(true)}
           onSubmit={(event) => {
             event.preventDefault();
             void save();
@@ -626,7 +638,12 @@ export function TaskEditor({
             >
               {t('Cancel')}
             </Button>
-            <Button type="submit" size="sm" className="h-7 px-3 text-xs" disabled={busy}>
+            <Button
+              type="submit"
+              size="sm"
+              className="h-7 px-3 text-xs"
+              disabled={busy || !title.trim()}
+            >
               {task ? t('Save') : t('Create')}
             </Button>
           </div>

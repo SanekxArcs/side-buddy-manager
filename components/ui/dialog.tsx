@@ -40,18 +40,70 @@ function DialogOverlay({
   );
 }
 
+/** The tree row used last: a menu opened from it is gone by the time its dialog closes. */
+let lastRow: HTMLElement | undefined;
+if (typeof document !== 'undefined')
+  for (const type of ['focusin', 'pointerdown'])
+    document.addEventListener(
+      type,
+      (event) => {
+        const row = (event.target as HTMLElement | null)?.closest?.<HTMLElement>('[data-node-id]');
+        if (row) lastRow = row;
+      },
+      true,
+    );
+
+/** Reads the focus while rendering, before an `autoFocus` inside the dialog takes it. */
+function Opener({ store }: { store: React.RefObject<HTMLElement | null> }) {
+  React.useState(() => {
+    store.current = document.activeElement as HTMLElement | null;
+  });
+  return null;
+}
+
+/**
+ * Most dialogs open from state, without a trigger, so the way back is remembered here.
+ * Render `opener` inside the content and pass `onCloseAutoFocus` to it.
+ */
+export function useFocusReturn(onCloseAutoFocus?: (event: Event) => void) {
+  const store = React.useRef<HTMLElement | null>(null);
+  return {
+    opener: <Opener store={store} />,
+    onCloseAutoFocus: (event: Event) => {
+      onCloseAutoFocus?.(event);
+      if (event.defaultPrevented) return;
+      const now = document.activeElement;
+      if (now && now !== document.body) return;
+      const from = store.current;
+      if (!from) return;
+      // Gone, or already given up by a closing menu: the row the menu belongs to.
+      const lost = !from.isConnected || from === document.body;
+      const row =
+        lost && lastRow
+          ? lastRow.isConnected
+            ? lastRow
+            : document.querySelector<HTMLElement>(
+                `[data-node-id="${CSS.escape(lastRow.dataset.nodeId!)}"]`,
+              )
+          : undefined;
+      const target = lost ? row : from;
+      if (!target) return;
+      event.preventDefault();
+      target.focus({ preventScroll: true });
+    },
+  };
+}
+
 function DialogContent({
   className,
   children,
   showCloseButton = true,
-  onOpenAutoFocus,
   onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean;
 }) {
-  // Most dialogs open from state, without a trigger, so the way back is remembered here.
-  const opener = React.useRef<HTMLElement | null>(null);
+  const back = useFocusReturn(onCloseAutoFocus);
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
@@ -62,19 +114,9 @@ function DialogContent({
           className,
         )}
         {...props}
-        onOpenAutoFocus={(event) => {
-          opener.current = document.activeElement as HTMLElement | null;
-          onOpenAutoFocus?.(event);
-        }}
-        onCloseAutoFocus={(event) => {
-          onCloseAutoFocus?.(event);
-          if (event.defaultPrevented) return;
-          const lost = !document.activeElement || document.activeElement === document.body;
-          if (!lost || !opener.current?.isConnected || opener.current === document.body) return;
-          event.preventDefault();
-          opener.current.focus({ preventScroll: true });
-        }}
+        onCloseAutoFocus={back.onCloseAutoFocus}
       >
+        {back.opener}
         {children}
         {showCloseButton && (
           <DialogPrimitive.Close

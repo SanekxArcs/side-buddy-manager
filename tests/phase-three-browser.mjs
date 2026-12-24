@@ -189,16 +189,9 @@ try {
   const routedId = beforeRouting.bindings.find((b) => b.tabId === routedTab).nodeId;
   await command({ type: 'reveal', id: target.id });
   await row(target).getByRole('button', { name: 'Target', exact: true }).click({ button: 'right' });
-  await expandSection(page, 'Auto-routing rules');
-  await page.getByLabel('Routing pattern', { exact: true }).fill('route.test');
+  await expandSection(page, 'Rules');
+  await page.getByLabel('Rule pattern', { exact: true }).fill('route.test');
   await page.getByRole('button', { name: 'Add rule', exact: true }).click();
-  await page.getByRole('heading', { name: 'Routing preview', exact: true }).waitFor();
-  assert.equal(
-    (await command({ type: 'read' })).nodes.find((n) => n.id === first.id).parentId,
-    folder.id,
-  );
-  assert.equal((await command({ type: 'read' })).rules.length, 0, 'Preview must not install rules');
-  await page.getByRole('button', { name: 'Confirm routing', exact: true }).click();
   await page.waitForFunction(
     async (id) =>
       (await chrome.runtime.sendMessage({ channel: 'nested-tabs', command: { type: 'read' } }))
@@ -214,7 +207,7 @@ try {
   assert.equal(afterRouting.nodes.find((n) => n.id === routedId).parentId, target.id);
   await page.getByRole('button', { name: 'Close item details', exact: true }).click();
   await command({ type: 'closeRemove', id: routedId });
-  console.log('PASS routing preview has no mutation until explicit confirmation');
+  console.log('PASS a new folder rule moves matching tabs in one step and leaves saved addresses');
   const tabs = await worker.evaluate(async () =>
     Promise.all(
       ['include.test', 'exclude.test', 'secret.test'].map(

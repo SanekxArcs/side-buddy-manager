@@ -179,7 +179,17 @@ export function AISettings() {
             </div>
           </div>
           <p className="text-[11px] leading-snug text-muted-foreground">
-            {t('The key stays in this extension and is left out of JSON exports.')}
+            {t('The key stays in this extension and is left out of JSON exports.')}{' '}
+            {!hasKey && (
+              <a
+                href="https://aistudio.google.com/apikey"
+                target="_blank"
+                rel="noreferrer"
+                className="text-primary underline underline-offset-2"
+              >
+                {t('Create a free key in Google AI Studio')}
+              </a>
+            )}
           </p>
           {hasKey && granted === false && (
             <div className="flex items-center gap-2 rounded-md bg-warning/10 px-2 py-1.5 text-[11px]">

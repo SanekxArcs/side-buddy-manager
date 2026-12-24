@@ -35,6 +35,7 @@ import { compareTasks, dayKey, dueState, habitGoal, type Task } from '../core/ta
 import { taskRequest, useNow, useTaskStore, useTasksEnabled } from '../lib/use-tasks';
 import { useVoiceSearch } from '../lib/use-voice-search';
 import { dueClass, TaskCheck } from './tasks/TasksView';
+import { useTicked } from './tasks/use-ticked';
 import { HabitTick } from './tasks/TaskStrip';
 import { TabFavicon } from './TreeRow';
 import { fadeMask, useEdgeFade } from './edge-fade';
@@ -50,7 +51,7 @@ const FILTER_NAMES: Record<SearchFilter, string> = {
   tabs: 'Tabs',
   saved: 'Saved tabs',
   bookmarks: 'Bookmarks',
-  projects: 'Workspaces',
+  projects: 'Folders',
   tasks: 'Tasks',
   habits: 'Habits',
 };
@@ -202,6 +203,7 @@ export function UnifiedSearch({
   const taskStore = useTaskStore();
   const now = useNow();
   const today = dayKey(now);
+  const { ticked, toggleTask } = useTicked(setError);
   const [note, setNote] = useState('');
   const taskById = useMemo(
     () => new Map(taskStore.tasks.map((task) => [task.id, task])),
@@ -222,12 +224,14 @@ export function UnifiedSearch({
     return {
       // Open tasks, the nearest deadline first.
       tasks: taskStore.tasks
-        .filter((task) => task.kind === 'task' && !task.doneAt)
+        .filter((task) => task.kind === 'task' && (!task.doneAt || ticked.has(task.id)))
+        // Just ticked: stays in its place for the moment it can be taken back.
+        .map((task) => ticked.get(task.id)?.task ?? task)
         .sort(compareTasks)
         .map(item),
       habits: taskStore.tasks.filter((task) => task.kind === 'habit' && !task.quit).map(item),
     };
-  }, [tasksOn, tree, taskStore]);
+  }, [tasksOn, tree, taskStore, ticked]);
   const filters = useMemo<SearchFilter[]>(
     () => (tasksOn ? [...BASE_FILTERS, 'tasks', 'habits'] : BASE_FILTERS),
     [tasksOn],
@@ -633,12 +637,9 @@ export function UnifiedSearch({
                   <span className="shrink-0 pl-2">
                     {task.kind === 'task' ? (
                       <TaskCheck
-                        task={task}
-                        onToggle={() =>
-                          void taskRequest({ type: 'taskDone', id: task.id, done: true }).catch(
-                            (e) => setError(String(e)),
-                          )
-                        }
+                        task={ticked.has(task.id) ? { ...task, doneAt: now } : task}
+                        leaving={ticked.get(task.id)}
+                        onToggle={() => toggleTask(ticked.get(task.id)?.task ?? task)}
                       />
                     ) : (
                       <HabitTick habit={task} today={today} onError={setError} />

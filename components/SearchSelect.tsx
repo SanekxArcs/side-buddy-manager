@@ -154,7 +154,7 @@ export function SearchSelect({
                 title={item.label}
                 data-value={item.id}
                 data-active={i === active ? '' : undefined}
-                className="flex min-h-7 cursor-default items-center gap-1.5 rounded-md px-2 py-1 text-xs data-[active]:bg-accent data-[active]:text-accent-foreground"
+                className="flex min-h-7 cursor-default items-center gap-1.5 rounded-md px-2 py-1 text-xs data-[active]:bg-accent data-[active]:text-accent-foreground data-[active]:[--muted-foreground:var(--foreground)]"
                 onPointerMove={() => setActive(i)}
                 onClick={() => choose(item.id)}
               >

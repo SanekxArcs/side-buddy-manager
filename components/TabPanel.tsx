@@ -177,13 +177,22 @@ function toastFor(command: Command): string | undefined {
   }
 }
 
-/** Where a restored item or copy ended up. */
-function restoredTo(command: Command, before: State, after: PanelState): string | undefined {
+/** Where things ended up, for commands whose result cannot be seen from the button. */
+function whereTo(command: Command, before: State, after: PanelState): string | undefined {
   if (command.type === 'restoreTrash') {
     const id = before.trash?.find((x) => x.id === command.id)?.node.id;
     const parent = after.nodes.find((n) => n.id === id)?.parentId;
     const place = after.nodes.find((n) => n.id === parent);
     return place && t('Restored in “{0}”.', [place.title]);
+  }
+  if (command.type === 'applyRules') {
+    const parents = new Map(before.nodes.map((n) => [n.id, n.parentId]));
+    const moved = after.nodes.filter(
+      (n) => parents.has(n.id) && parents.get(n.id) !== n.parentId,
+    ).length;
+    return moved
+      ? t('Tabs moved: {0}', [moved])
+      : t('Every tab is already where the rules put it.');
   }
   if (command.type !== 'restoreSnapshot') return undefined;
   const had = new Set(before.nodes.map((n) => n.id));
@@ -676,7 +685,7 @@ export default function TabPanel() {
             : undefined;
         const restored =
           state && typeof value !== 'string'
-            ? restoredTo(command, state, value as PanelState)
+            ? whereTo(command, state, value as PanelState)
             : undefined;
         const message = batch ?? restored ?? toastFor(command);
         if (message)
@@ -687,6 +696,7 @@ export default function TabPanel() {
               // Undo cannot reopen or close Chrome tabs, and a snapshot changes nothing.
               (!batch || (command.type === 'bulk' && command.action === 'save')) &&
               command.type !== 'snapshot' &&
+              restored !== t('Every tab is already where the rules put it.') &&
               command.type !== 'undo' &&
               command.type !== 'redo' &&
               typeof value !== 'string' &&
@@ -2652,7 +2662,7 @@ export default function TabPanel() {
               <Button
                 size="xs"
                 variant="ghost"
-                className="relative isolate h-7 gap-1.5 rounded-md px-2 text-xs hover:bg-transparent aria-pressed:text-foreground"
+                className="relative isolate h-7 gap-1.5 rounded-md px-2 text-xs hover:bg-transparent aria-pressed:text-foreground aria-pressed:[--muted-foreground:var(--foreground)]"
                 aria-label={t('Tracker')}
                 aria-pressed={panelView === 'tracker'}
                 title={panelView === 'tracker' ? undefined : t('Tracker')}
@@ -2681,7 +2691,7 @@ export default function TabPanel() {
                 <Button
                   size="xs"
                   variant="ghost"
-                  className="relative isolate h-7 gap-1.5 rounded-md px-2 text-xs hover:bg-transparent aria-pressed:text-foreground"
+                  className="relative isolate h-7 gap-1.5 rounded-md px-2 text-xs hover:bg-transparent aria-pressed:text-foreground aria-pressed:[--muted-foreground:var(--foreground)]"
                   aria-label={t('Tasks')}
                   aria-pressed={panelView === 'tasks'}
                   title={panelView === 'tasks' ? undefined : t('Tasks')}

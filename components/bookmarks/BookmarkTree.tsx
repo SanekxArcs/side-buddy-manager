@@ -1,4 +1,12 @@
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from 'react';
 import {
   AppWindow,
   Camera,
@@ -88,25 +96,22 @@ function MenuAction({
   icon,
   label,
   tone,
-  onClick,
-  disabled,
+  ...props
 }: {
   icon: ReactNode;
   label: string;
   tone?: 'primary' | 'destructive';
-  onClick?: () => void;
-  disabled?: boolean;
-}) {
+  // Everything a popover trigger hands down, its ref included: the popover hangs on it.
+} & Omit<ComponentProps<'button'>, 'children' | 'className'>) {
   return (
     <button
       type="button"
-      disabled={disabled}
+      {...props}
       className={cn(
         'menu-action',
         tone === 'primary' && 'menu-action-primary',
         tone === 'destructive' && 'menu-action-destructive',
       )}
-      onClick={onClick}
     >
       {icon}
       <span>{label}</span>
@@ -1033,8 +1038,10 @@ export function BookmarkTree({
                   index={index}
                   exclude={menuIds.flatMap((id) => [...descendants(index, id)])}
                   onSelect={(target) => {
-                    if (target.type === 'existing')
+                    if (target.type === 'existing') {
+                      setMenu(undefined);
                       void perform(() => moveNodes(menuIds, target.folderId), t('Moved'), menuIds);
+                    }
                   }}
                   trigger={<MenuAction icon={<FolderInput />} label={t('Move to…')} />}
                 />
@@ -1211,8 +1218,10 @@ export function BookmarkTree({
                   index={index}
                   exclude={[...descendants(index, menuRow.id)]}
                   onSelect={(target) => {
-                    if (target.type === 'existing')
+                    if (target.type === 'existing') {
+                      setMenu(undefined);
                       void perform(() => moveNodes([menuRow.id], target.folderId), t('Moved'));
+                    }
                   }}
                   trigger={<MenuAction icon={<FolderInput />} label={t('Move to…')} />}
                 />

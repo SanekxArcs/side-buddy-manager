@@ -276,7 +276,7 @@ export function VoiceTask({
               </Button>
             }
           >
-            {t('Dictation needs Gemini to turn speech into a task.')}
+            {t('Add a Gemini key and allow access to Gemini to use dictation.')}
           </Callout>
         )}
         {phase === 'starting' && (

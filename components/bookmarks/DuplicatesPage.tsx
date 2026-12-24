@@ -206,7 +206,7 @@ function GroupCard({
         <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground" title={group.label}>
           {readable(group.label)}
         </span>
-        {group.kind !== 'site' ? (
+        {group.kind !== 'site' && settings.apiKey ? (
           <Button
             size="sm"
             variant="ghost"
@@ -290,7 +290,12 @@ function GroupCard({
               </div>
               <div className="flex shrink-0 items-center gap-0.5 text-muted-foreground">
                 {exact ? (
-                  <Button size="sm" variant="ghost" onClick={() => keepOnly(b)}>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="text-foreground"
+                    onClick={() => keepOnly(b)}
+                  >
                     {t('Keep only this')}
                   </Button>
                 ) : null}

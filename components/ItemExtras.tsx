@@ -7,7 +7,8 @@ import { Input } from './ui/input';
 import { Switch } from './ui/switch';
 import { uid, type PanelState, type State, type TreeNode } from '../core/model';
 import type { Command } from '../core/engine';
-import { normalizePattern, previewRules, routingFingerprint } from '../core/rules';
+import { normalizePattern } from '../core/rules';
+import { RulePattern } from './RulePattern';
 import { suggestRules } from '../core/rule-suggestions';
 import type { FolderRule } from '../core/model';
 
@@ -190,26 +191,26 @@ export function RoutingRules({ node: n, state, run }: { node: TreeNode; state: S
   const [pattern, setPattern] = useState('');
   const [kind, setKind] = useState<'domain' | 'url'>('domain');
   const [error, setError] = useState('');
-  const currentRouting = useMemo(() => routingFingerprint(state), [state]);
   const suggestions = useMemo(() => suggestRules(state, n.id), [state, n.id]);
-  const [preview, setPreview] = useState<{
-    rule?: FolderRule;
-    fingerprint: string;
-    rows: ReturnType<typeof previewRules>;
-  }>();
-  const review = (rule?: FolderRule) => {
+  const add = async (kind: FolderRule['kind'], pattern: string) => {
+    setError('');
     try {
-      const draft = rule
-        ? { ...rule, pattern: normalizePattern(rule.kind, rule.pattern) }
-        : undefined;
-      setPreview({
-        rule: draft,
-        fingerprint: currentRouting,
-        rows: previewRules(state, draft),
+      return await run({
+        type: 'rulesAdd',
+        rules: [
+          {
+            id: uid(),
+            folderId: n.id,
+            kind,
+            pattern: normalizePattern(kind, pattern),
+            enabled: true,
+            priority: 0,
+          },
+        ],
       });
-      setError('');
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
+      return false;
     }
   };
   return (
@@ -222,29 +223,12 @@ export function RoutingRules({ node: n, state, run }: { node: TreeNode; state: S
       {suggestions.length > 0 && (
         <section aria-label={t('Suggested rules')} className="menu-card">
           <p className="font-medium">{t('Suggested rules')}</p>
-          <p className="menu-note">
-            {t('Shared by tabs in this folder and by no tab elsewhere. Adding opens a preview.')}
-          </p>
+          <p className="menu-note">{t('Shared by tabs in this folder and by no tab elsewhere.')}</p>
           {suggestions.map((x) => (
             <div key={`${x.kind}:${x.pattern}`} className="flex min-h-7 items-center gap-1">
-              <span className="min-w-0 flex-1 truncate" title={x.pattern}>
-                {t(x.kind === 'domain' ? 'Domain' : 'URL contains')}: {x.pattern}
-                <span className="text-muted-foreground"> · {t('{0} tabs', [x.covers])}</span>
-              </span>
-              <Button
-                size="xs"
-                variant="outline"
-                onClick={() =>
-                  review({
-                    id: uid(),
-                    folderId: n.id,
-                    kind: x.kind,
-                    pattern: x.pattern,
-                    enabled: true,
-                    priority: 0,
-                  })
-                }
-              >
+              <RulePattern rule={x} />
+              <span className="shrink-0 text-muted-foreground">{t('{0} tabs', [x.covers])}</span>
+              <Button size="xs" variant="outline" onClick={() => void add(x.kind, x.pattern)}>
                 {t('Add')}
               </Button>
             </div>
@@ -259,18 +243,11 @@ export function RoutingRules({ node: n, state, run }: { node: TreeNode; state: S
               aria-label={t('Enable {0}', [r.pattern])}
               size="sm"
               checked={r.enabled}
-              onCheckedChange={(v) =>
-                v
-                  ? review({ ...r, enabled: true })
-                  : void run({ type: 'ruleUpsert', rule: { ...r, enabled: false } })
+              onCheckedChange={(enabled) =>
+                void run({ type: 'ruleUpsert', rule: { ...r, enabled } })
               }
             />
-            <span
-              className={`min-w-0 flex-1 truncate ${r.enabled ? '' : 'text-muted-foreground'}`}
-              title={r.pattern}
-            >
-              {t(r.kind === 'domain' ? 'Domain' : 'URL contains')}: {r.pattern}
-            </span>
+            <RulePattern rule={r} dim={!r.enabled} />
             <Button
               size="icon-xs"
               variant="ghost"
@@ -286,7 +263,7 @@ export function RoutingRules({ node: n, state, run }: { node: TreeNode; state: S
         className="space-y-1"
         onSubmit={async (e) => {
           e.preventDefault();
-          review({ id: uid(), folderId: n.id, kind, pattern, enabled: true, priority: 0 });
+          if (await add(kind, pattern)) setPattern('');
         }}
       >
         <select
@@ -299,7 +276,7 @@ export function RoutingRules({ node: n, state, run }: { node: TreeNode; state: S
           <option value="url">{t('URL contains')}</option>
         </select>
         <Input
-          aria-label={t('Routing pattern')}
+          aria-label={t('Rule pattern')}
           className="menu-input"
           placeholder={kind === 'domain' ? 'youtube.com' : '/projects/client-a/'}
           value={pattern}
@@ -310,95 +287,17 @@ export function RoutingRules({ node: n, state, run }: { node: TreeNode; state: S
           <Button size="xs" variant="outline">
             {t('Add rule')}
           </Button>
-          <Button type="button" size="xs" variant="ghost" onClick={() => review()}>
+          <Button
+            type="button"
+            size="xs"
+            variant="ghost"
+            onClick={() => void run({ type: 'applyRules' })}
+          >
             <RotateCcw className="size-3" />
             {t('Apply rules now')}
           </Button>
         </div>
       </form>
-      {preview && (
-        <section aria-label={t('Routing preview')} className="menu-card">
-          <h4 className="font-medium">{t('Routing preview')}</h4>
-          <p className="tabular-nums">
-            {t('{0} moves · {1} conflicts', [
-              preview.rows.filter((r) => r.moves).length,
-              preview.rows.filter((r) => r.matches.length > 1).length,
-            ])}
-          </p>
-          <p className="menu-note">
-            {t(
-              'If several rules match, the longest pattern wins. Saved addresses and tabs you moved by hand stay put.',
-            )}
-          </p>
-          <div className="max-h-48 space-y-2 overflow-y-auto">
-            {preview.rows.slice(0, 100).map((r) => (
-              <div key={r.node.id} className="break-words text-[11px]">
-                <p className="font-medium text-foreground">{r.node.title}</p>
-                <p className="text-muted-foreground">
-                  {r.protected
-                    ? t('Protected — unchanged')
-                    : r.moves
-                      ? t('Move to')
-                      : t('Already in')}
-                  :{' '}
-                  {
-                    state.nodes.find(
-                      (n) => n.id === (r.protected ? r.node.parentId : r.winner.folderId),
-                    )?.title
-                  }
-                </p>
-                <p className="text-muted-foreground">
-                  {t('Winning rule: ')}
-                  {r.winner.pattern}
-                </p>
-                {r.matches.length > 1 && (
-                  <p className="text-muted-foreground">
-                    {t('Other matches: ')}
-                    {r.matches
-                      .slice(1)
-                      .map((m) => m.pattern)
-                      .join(', ')}
-                  </p>
-                )}
-              </div>
-            ))}
-            {preview.rows.length > 100 && <p>{t('Showing the first 100 matches.')}</p>}
-            {!preview.rows.length && <p>{t('No matching tabs.')}</p>}
-          </div>
-          {preview.fingerprint !== currentRouting && (
-            <p role="alert" className="text-warning-text">
-              {t('Routing changed. Preview again before applying.')}
-            </p>
-          )}
-          <div className="flex flex-wrap gap-1">
-            <Button
-              size="xs"
-              disabled={preview.fingerprint !== currentRouting}
-              onClick={async () => {
-                const command: Command = preview.rule
-                  ? {
-                      type: 'ruleUpsert',
-                      rule: preview.rule,
-                      expectedRouting: preview.fingerprint,
-                    }
-                  : { type: 'applyRules', expectedRouting: preview.fingerprint };
-                if (await run(command)) {
-                  setPreview(undefined);
-                  setPattern('');
-                }
-              }}
-            >
-              {t('Confirm routing')}
-            </Button>
-            <Button size="xs" variant="outline" onClick={() => review(preview.rule)}>
-              {t('Refresh preview')}
-            </Button>
-            <Button size="xs" variant="ghost" onClick={() => setPreview(undefined)}>
-              {t('Cancel')}
-            </Button>
-          </div>
-        </section>
-      )}
       {error && (
         <p role="alert" className="text-[11px] text-destructive-text">
           {errorText(error)}

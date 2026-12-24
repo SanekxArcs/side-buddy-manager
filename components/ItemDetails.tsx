@@ -62,8 +62,9 @@ import { Switch } from './ui/switch';
 
 const capitalize = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
 
-/** Item controls are visible immediately; groups can be collapsed for this visit. */
+/** The look and the address are open at once; the rest are titles, so none hides below the fold. */
 function MenuSection({
+  id,
   title,
   hint,
   children,
@@ -73,7 +74,7 @@ function MenuSection({
   hint?: ReactNode;
   children: ReactNode;
 }) {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(!/-(rules|more|notes|tile)$/.test(id));
   return (
     <div className="menu-section">
       <div className="flex items-center gap-2">
@@ -653,7 +654,7 @@ export function ItemDetails({
             />
             <MenuToggle
               icon={<Route />}
-              label={t('Automatic routing')}
+              label={t('Follow rules')}
               checked={!n.autoRouteDisabled}
               disabled={busy}
               onChange={(v) => edit({ autoRouteDisabled: !v })}
@@ -745,7 +746,7 @@ export function ItemDetails({
             {n.type === 'folder' && (
               <MenuSection
                 id="folder-rules"
-                title={t('Auto-routing rules')}
+                title={t('Rules')}
                 hint={
                   suggested
                     ? t('{0} suggested', [suggested])

@@ -117,10 +117,9 @@ try {
   await expandSection(panel, 'Appearance');
   await panel.getByLabel('Custom icon', { exact: true }).fill('🎬');
   await panel.getByLabel('Custom icon', { exact: true }).press('Tab');
-  await expandSection(panel, 'Auto-routing rules');
-  await panel.getByLabel('Routing pattern', { exact: true }).fill('video.project.test');
+  await expandSection(panel, 'Rules');
+  await panel.getByLabel('Rule pattern', { exact: true }).fill('video.project.test');
   await panel.getByRole('button', { name: 'Add rule', exact: true }).click();
-  await panel.getByRole('button', { name: 'Confirm routing', exact: true }).click();
   await panel.getByRole('button', { name: 'Close item details', exact: true }).click();
   s = await cmd({ type: 'read' });
   assert.equal(s.nodes.find((x) => x.id === folder.id).status, 'In progress');

@@ -49,10 +49,15 @@ try {
     .locator(`[data-node-id="${folder.id}"]`)
     .getByRole('button', { name: 'UI fixture', exact: true })
     .click({ button: 'right' });
-  for (const name of ['Appearance', 'Notes', 'More'])
+  for (const [name, open] of [
+    ['Appearance', 'true'],
+    ['More', 'false'],
+    ['Notes', 'false'],
+  ])
     assert.equal(
       await page.getByRole('button', { name, exact: true }).getAttribute('aria-expanded'),
-      'true',
+      open,
+      `${name} starts ${open === 'true' ? 'open' : 'closed'}`,
     );
   const manage = await page
     .getByRole('button', { name: 'Manage statuses', exact: true })

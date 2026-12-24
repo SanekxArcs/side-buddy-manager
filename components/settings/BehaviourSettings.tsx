@@ -530,9 +530,9 @@ export function BehaviourSettings({
         {tasksEnabled && (
           <SettingOption
             id="settings-tasks-place"
-            label={t('Today’s tasks in the tabs view')}
+            label={t('Tasks in the tabs view')}
             summary={t(
-              'Lists overdue and due-today tasks of the open workspace and habits not yet ticked, before or after the pinned tabs.',
+              'Lists the open tasks of the workspace, the earliest deadline first, and today’s habits not yet ticked, before or after the pinned tabs.',
             )}
             control={
               <Select
@@ -545,7 +545,7 @@ export function BehaviourSettings({
               >
                 <SelectTrigger
                   id="settings-tasks-place"
-                  aria-label={t('Today’s tasks in the tabs view')}
+                  aria-label={t('Tasks in the tabs view')}
                   className="compact-select w-36"
                 >
                   <SelectValue />
@@ -802,9 +802,7 @@ export function BehaviourSettings({
       </SettingsSection>
 
       <p className="pt-1 text-[11px] leading-snug text-muted-foreground">
-        {t(
-          'Folder colors, icons, statuses, routing rules and Chrome group mapping are in each folder’s menu.',
-        )}
+        {t('Folder colors, icons, statuses, rules and Chrome groups are in each folder’s menu.')}
       </p>
     </section>
   );

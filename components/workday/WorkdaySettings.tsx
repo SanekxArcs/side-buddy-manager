@@ -71,7 +71,10 @@ function Minutes({
         }}
         onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
       />
-      <span id={`${id}-unit`} className="text-[11px] whitespace-nowrap text-muted-foreground">
+      <span
+        id={`${id}-unit`}
+        className="min-w-[4.25rem] text-[11px] whitespace-nowrap text-muted-foreground"
+      >
         {unit}
       </span>
     </>

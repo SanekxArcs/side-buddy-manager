@@ -9,8 +9,13 @@ restored|відновлено|przywrócono
 Copies restored: {0}|Відновлено копій: {0}|Przywrócone kopie: {0}
 Rule turned on.|Правило увімкнено.|Reguła włączona.
 Rule turned off.|Правило вимкнено.|Reguła wyłączona.
-Dictation needs Gemini to turn speech into a task.|Диктування потребує Gemini, щоб перетворити мовлення на завдання.|Dyktowanie wymaga Gemini, aby zamienić mowę w zadanie.
 The recap is written by Gemini and needs a key.|Підсумок пише Gemini, для цього потрібен ключ.|Podsumowanie pisze Gemini, do tego potrzebny jest klucz.
+Tabs moved: {0}|Переміщено вкладок: {0}|Przeniesione karty: {0}
+Every tab is already where the rules put it.|Усі вкладки вже лежать за правилами.|Wszystkie karty są już zgodne z regułami.
+Save title|Зберегти назву|Zapisz tytuł
+Bookmark renamed|Закладку перейменовано|Zmieniono nazwę zakładki
+Create a free key in Google AI Studio|Створити безкоштовний ключ у Google AI Studio|Utwórz bezpłatny klucz w Google AI Studio
+Add a Gemini key and allow access to Gemini to use dictation.|Щоб диктувати, додайте ключ Gemini і дозвольте доступ до Gemini.|Aby dyktować, dodaj klucz Gemini i zezwól na dostęp do Gemini.
 Merged.|Об’єднано.|Scalono.
 Workspace color|Колір простору|Kolor obszaru
 Workspace color {0}|Колір простору: {0}|Kolor obszaru: {0}
@@ -451,7 +456,6 @@ No rules yet. Add them from the Rules tab or from a folder menu.|Правил щ
 New tab in {0}|Нова вкладка в {0}|Nowa karta w {0}
 New tab in this folder|Нова вкладка в цій теці|Nowa karta w tym folderze
 Auto group|Автогрупування|Autogrupowanie
-Auto grouping|Автоматичне групування|Automatyczne grupowanie
 Organize tabs with rules from your folders or with AI, and clear out duplicates.|Упорядковуйте вкладки за правилами з ваших тек або за допомогою ШІ й прибирайте дублікати.|Porządkuj karty regułami z Twoich folderów albo z pomocą AI i usuwaj duplikaty.
 Rules|Правила|Reguły
 Taken from tabs you already keep together. Adding them moves matching tabs now and later; saved addresses and tabs you moved by hand stay put.|На основі вкладок, які вже лежать разом. Додані правила переміщують відповідні вкладки зараз і надалі; збережені адреси та вкладки, переміщені вручну, лишаються на місці.|Na podstawie kart, które już są razem. Dodane reguły przenoszą pasujące karty teraz i później; zapisane adresy i karty przeniesione ręcznie zostają na miejscu.
@@ -459,7 +463,7 @@ No suggestions right now. They appear when two or more tabs in one folder share 
 Add rules ({0})|Додати правила ({0})|Dodaj reguły ({0})
 Rules added: {0}|Додано правил: {0}|Dodane reguły: {0}
 Suggested rules|Запропоновані правила|Proponowane reguły
-Shared by tabs in this folder and by no tab elsewhere. Adding opens a preview.|Спільні для вкладок цієї теки й відсутні в інших. Додавання відкриває попередній перегляд.|Wspólne dla kart w tym folderze i nieużywane nigdzie indziej. Dodanie otwiera podgląd.
+Shared by tabs in this folder and by no tab elsewhere.|Спільне для вкладок цієї теки й відсутнє деінде.|Wspólne dla kart tego folderu i nieobecne gdzie indziej.
 Add|Додати|Dodaj
 {0} suggested|Запропоновано: {0}|Sugerowane: {0}
 Sleep all pinned|Приспати всі закріплені|Uśpij wszystkie przypięte
@@ -586,9 +590,9 @@ Export full history for Claude (JSON)|Експортувати всю істор
 Downloads all retained days, recorded URLs and titles, time rules, tracker settings and saved AI recaps. Nothing is sent automatically. Deleted or expired history is not available. Review this private file before uploading it to Claude.|Завантажує всі збережені дні, записані URL і заголовки, правила часу, налаштування обліку та збережені ШІ-підсумки. Нічого не надсилається автоматично. Видалена або прострочена історія недоступна. Перевірте цей приватний файл перед завантаженням у Claude.|Pobiera wszystkie zachowane dni, zapisane adresy URL i tytuły, reguły czasu, ustawienia rejestru i zapisane podsumowania AI. Nic nie jest wysyłane automatycznie. Usunięta lub wygasła historia jest niedostępna. Sprawdź ten prywatny plik przed przesłaniem go do Claude.
 Delete selected folders; keep their tabs and links.|Видалити вибрані теки, зберігши вкладки та посилання.|Usuń zaznaczone foldery, zachowując karty i linki.
 Delete selected folders?|Видалити вибрані теки?|Usunąć zaznaczone foldery?
-Tabs, links and unselected folders move one level up or to {0}. Open tabs stay open. Routing rules of deleted folders are removed. You can undo this.|Вкладки, посилання та невибрані теки перемістяться на рівень вище або в «{0}». Відкриті вкладки залишаться відкритими. Правила автосортування видалених тек буде видалено. Це можна скасувати.|Karty, linki i niezaznaczone foldery przejdą poziom wyżej lub do „{0}”. Otwarte karty pozostaną otwarte. Reguły przenoszenia usuniętych folderów zostaną usunięte. Możesz to cofnąć.
+Tabs, links and unselected folders move one level up or to {0}. Open tabs stay open. Routing rules of deleted folders are removed. You can undo this.|Вкладки, посилання та невибрані теки перемістяться на рівень вище або в «{0}». Відкриті вкладки залишаться відкритими. Правила видалених тек буде видалено. Це можна скасувати.|Karty, linki i niezaznaczone foldery przejdą poziom wyżej lub do „{0}”. Otwarte karty pozostaną otwarte. Reguły usuniętych folderów zostaną usunięte. Możesz to cofnąć.
 Delete selected|Видалити вибрані|Usuń zaznaczone
-Select only empty folders without routing rules.|Виберіть лише порожні теки без правил автосортування.|Wybierz tylko puste foldery bez reguł przenoszenia.
+Select only empty folders without rules.|Виберіть лише порожні теки без правил.|Wybierz tylko puste foldery bez reguł.
 There is nothing inside.|Усередині нічого немає.|W środku nic nie ma.
 Move to workspace root|Перемістити в корінь простору|Przenieś do katalogu głównego obszaru
 Tracked today|Відстежено сьогодні|Śledzono dzisiaj
@@ -699,8 +703,7 @@ Ask AI|Запитати ШІ|Zapytaj AI
 Ask keeps closed links in Pending until you decide.|Закриті посилання очікуватимуть на ваше рішення.|Zamknięte linki czekają na Twoją decyzję.
 Ask keeps closures pending for your decision. Save keeps a link to reopen; Remove clears unsaved entries. Tabs with a saved address stay.|«Запитувати» залишає закриті вкладки на розгляд. «Зберігати» лишає посилання, «Видаляти» прибирає незбережені записи. Вкладки зі збереженою адресою залишаються.|„Pytaj” pozostawia zamknięte karty do decyzji. „Zapisuj” zachowuje link, „Usuwaj” usuwa niezapisane wpisy. Karty z zapisanym adresem zostają.
 At saved address|На збереженій адресі|Pod zapisanym adresem
-Auto-routing rules|Правила автосортування|Reguły automatycznego przenoszenia
-Automatic routing|Автосортування|Automatyczne przenoszenie
+Follow rules|За правилами|Według reguł
 Automatic tracking|Автоматичний облік|Automatyczne rejestrowanie
 Automatically follows active tabs; click to locate again|Стежить за активною вкладкою; натисніть, щоб знайти її|Śledzi aktywną kartę; kliknij, aby znaleźć ją ponownie
 Away from saved address|Поза збереженою адресою|Poza zapisanym adresem
@@ -751,13 +754,12 @@ Color|Колір|Kolor
 Color follows status|Колір за статусом|Kolor według statusu
 Columns|Стовпці|Kolumny
 Configure pinned grid|Налаштувати сітку закріплених|Ustaw siatkę przypiętych
-Confirm routing|Підтвердити переміщення|Potwierdź przenoszenie
 Counts only the active HTTP(S) tab in the focused Chrome window. Background tabs, incognito, other apps, idle and locked time are excluded. Enable recording when you need it.|Враховується лише активна HTTP(S)-вкладка у вікні Chrome з фокусом. Фонові вкладки, інкогніто, інші програми, простій і блокування виключені. Вмикайте запис за потреби.|Uwzględnia tylko aktywną kartę HTTP(S) w oknie Chrome z fokusem. Karty w tle, incognito, inne aplikacje, bezczynność i blokada są wykluczone. Włączaj zapis w razie potrzeby.
 Create|Створити|Utwórz
 Create AI Chrome groups|Створювати групи Chrome за допомогою ШІ|Twórz grupy Chrome z AI
-Create AI routing rules|Створювати правила за допомогою ШІ|Twórz reguły z AI
+Create AI rules|Створювати правила за допомогою ШІ|Twórz reguły z AI
 Create Chrome tab groups|Створювати групи вкладок Chrome|Twórz grupy kart Chrome
-Create routing rules|Створювати правила автосортування|Twórz reguły przenoszenia
+Create rules|Створювати правила|Twórz reguły
 Custom icon|Власна піктограма|Własna ikona
 Custom name|Власна назва|Własna nazwa
 Data settings|Налаштування даних|Ustawienia danych
@@ -797,7 +799,7 @@ Finding your tabs…|Шукаємо вкладки…|Szukanie kart…
 Folder|Тека|Folder
 Folder archive|Архів тек|Archiwum folderów
 Folder color|Колір теки|Kolor folderu
-Folder colors, icons, statuses, routing rules and Chrome group mapping are in each folder’s menu.|Колір, піктограма, статус, правила та групи Chrome налаштовуються в меню кожної теки.|Kolory, ikony, statusy, reguły i grupy Chrome są w menu każdego folderu.
+Folder colors, icons, statuses, rules and Chrome groups are in each folder’s menu.|Колір, піктограма, статус, правила та групи Chrome налаштовуються в меню кожної теки.|Kolory, ikony, statusy, reguły i grupy Chrome są w menu każdego folderu.
 Folder settings|Налаштування теки|Ustawienia folderu
 Folder status|Статус теки|Status folderu
 Folder status controls|Керування статусами тек|Zarządzanie statusami folderów
@@ -837,7 +839,6 @@ Loading…|Завантаження…|Wczytywanie…
 Local|Локально|Lokalnie
 Local history and saved copies.|Локальна історія та збережені копії.|Lokalna historia i zapisane kopie.
 Locate active|Знайти активну|Znajdź aktywną
-If several rules match, the longest pattern wins. Saved addresses and tabs you moved by hand stay put.|Якщо підходить кілька правил, діє найдовший шаблон. Збережені адреси та вкладки, переміщені вручну, лишаються на місці.|Gdy pasuje kilka reguł, działa najdłuższy wzorzec. Zapisane adresy i karty przeniesione ręcznie zostają na miejscu.
 Make Side Buddy Manager feel like yours.|Налаштуйте Side Buddy Manager під себе.|Dostosuj Side Buddy Manager do siebie.
 Manage statuses|Керувати статусами|Zarządzaj statusami
 Mapped Chrome group|Пов’язана група Chrome|Powiązana grupa Chrome
@@ -859,7 +860,6 @@ New {0}|Створення: {0}|Utwórz: {0}
 Next activity day|Наступний день активності|Następny dzień aktywności
 No matching bookmarks.|Закладок не знайдено.|Nie znaleziono zakładek.
 No matching items. Try another term or Ask AI.|Нічого не знайдено. Змініть запит або запитайте ШІ.|Brak wyników. Zmień zapytanie lub zapytaj AI.
-No matching tabs.|Відповідних вкладок немає.|Brak pasujących kart.
 No recorded activity for this day.|За цей день активності немає.|Brak zapisanej aktywności z tego dnia.
 No status|Без статусу|Bez statusu
 No statuses yet. Add your first one above.|Статусів ще немає. Додайте перший вище.|Brak statusów. Dodaj pierwszy powyżej.
@@ -891,14 +891,12 @@ Pinned tile size|Розмір закріпленої плитки|Rozmiar przypi
 Previous activity day|Попередній день активності|Poprzedni dzień aktywności
 Project|Проєкт|Projekt
 Notes|Нотатки|Notatki
-Protected — unchanged|Захищена — без змін|Chroniona — bez zmian
 Ranked local search and optional AI across tabs, folders and bookmarks.|Локальний пошук із ранжуванням і необов’язковий ШІ для вкладок, тек і закладок.|Lokalne wyszukiwanie z rankingiem i opcjonalne AI dla kart, folderów i zakładek.
 Recently removed · 30 days|Нещодавно видалені · 30 днів|Ostatnio usunięte · 30 dni
 Recorded address detail|Деталізація записаних адрес|Szczegółowość zapisywanych adresów
 Redo|Повторити|Ponów
 Re-read the tab list from Chrome|Звірити список вкладок із Chrome|Wczytaj ponownie listę kart z Chrome
 The tab list matches Chrome|Список вкладок збігається з Chrome|Lista kart zgadza się z Chrome
-Refresh preview|Оновити перегляд|Odśwież podgląd
 Refresh tabs|Оновити вкладки|Odśwież karty
 Regenerate day summary|Повторити підсумок дня|Wygeneruj podsumowanie ponownie
 Remove|Видалити|Usuń
@@ -913,9 +911,7 @@ Restore folder|Відновити теку|Przywróć folder
 Resume activity tracking|Відновити облік активності|Wznów rejestrowanie aktywności
 Return to saved address {0}|Повернутися до збереженої адреси: {0}|Wróć do zapisanego adresu: {0}
 Review exactly what will be sent to Google Gemini. This preview expires after 5 minutes. Excluded domains and address privacy are already applied.|Перегляньте точні дані для Google Gemini. Перегляд дійсний 5 хвилин. Виключення доменів і приватність адрес уже враховано.|Sprawdź dokładne dane dla Google Gemini. Podgląd wygasa po 5 minutach. Wykluczenia domen i prywatność adresów są już uwzględnione.
-Routing changed. Preview again before applying.|Сортування змінилося. Оновіть перегляд перед застосуванням.|Reguły lub karty się zmieniły. Odśwież podgląd przed zastosowaniem.
-Routing pattern|Шаблон автосортування|Wzorzec przenoszenia
-Routing preview|Перегляд автосортування|Podgląd przenoszenia
+Rule pattern|Шаблон правила|Wzorzec reguły
 Rows|Рядки|Wiersze
 Rule match type|Тип збігу правила|Typ dopasowania reguły
 Rules label your time reports, including past days. They do not move tabs. The first enabled match wins; domain matches include subdomains.|Правила позначають звіти часу, зокрема за минулі дні. Вкладки не переміщуються. Перемагає перше ввімкнене правило; домени включають піддомени.|Reguły opisują raporty czasu, także z poprzednich dni. Nie przenoszą kart. Wygrywa pierwsze włączone dopasowanie; domeny obejmują subdomeny.
@@ -959,7 +955,6 @@ Shared across all folders and workspaces. Use ↑ / ↓ to set the order shown i
 Shortening retention deletes older activity and summaries immediately. Address detail and exclusions apply to future recording and all new AI recaps; existing history is unchanged.|Скорочення строку зберігання одразу видаляє старі записи й підсумки. Деталізація адрес і виключення діють для нових записів та ШІ-підсумків; наявна історія не змінюється.|Skrócenie okresu od razu usuwa starszą aktywność i podsumowania. Szczegółowość adresów i wykluczenia dotyczą nowych zapisów i podsumowań AI; istniejąca historia pozostaje bez zmian.
 Show full URL|Показати повну адресу|Pokaż pełny adres
 Show more activity|Показати більше активності|Pokaż więcej aktywności
-Showing the first 100 matches.|Показано перші 100 збігів.|Pokazano pierwsze 100 dopasowań.
 Snapshot|Знімок|Migawka
 Snapshots|Знімки|Migawki
 Snapshots & recovery|Знімки й відновлення|Migawki i odzyskiwanie
@@ -1271,7 +1266,6 @@ Delete all activity and the AI summary for {0}? Tracking continues if enabled.|�
 {0} visits|відвідувань: {0}|wizyty: {0}
 {0} visits · {1}|відвідувань: {0} · {1}|wizyty: {0} · {1}
 {0} links · {1} omitted · {2}|посилань: {0} · пропущено: {1} · {2}|linki: {0} · pominięto: {1} · {2}
-{0} moves · {1} conflicts|{0} переміщень · {1} конфліктів|{0} przeniesień · {1} konfliktów
 Delete “{0}”? It will be cleared from {1} current items and saved snapshots. Folders and tabs stay.|Видалити «{0}»? Його буде видалено з {1} поточних елементів і збережених знімків. Теки й вкладки залишаться.|Usunąć „{0}”? Zostanie usunięty z {1} bieżących elementów i zapisanych migawek. Foldery i karty zostają.
 Move status {0} up|Перемістити статус {0} вище|Przenieś status {0} w górę
 Move status {0} down|Перемістити статус {0} нижче|Przenieś status {0} w dół
@@ -1572,8 +1566,8 @@ Find in Side Buddy Manager|Пошук у Side Buddy Manager|Szukaj w Side Buddy 
 Tasks and habits|Завдання і звички|Zadania i nawyki
 A Tasks view next to Tabs, Bookmarks and Tracker: to-dos with deadlines and reminders, and habits you tick off day by day.|Вкладка «Завдання» поруч із вкладками, закладками й трекером: справи з дедлайнами та нагадуваннями і звички, які ви відмічаєте день за днем.|Widok „Zadania” obok kart, zakładek i trackera: sprawy z terminami i przypomnieniami oraz nawyki odhaczane dzień po dniu.
 Tasks can belong to a workspace, a folder or a tab, or to nothing at all. Folders show how many open tasks they hold. Reminders use Chrome notifications, which Chrome asks about the first time you set one. Turning this off hides the view and stops reminders; your tasks are kept.|Завдання можна прив’язати до простору, теки чи вкладки або залишити без прив’язки. Теки показують, скільки в них відкритих завдань. Нагадування працюють через сповіщення Chrome — дозвіл Chrome запитає, коли ви вперше встановите нагадування. Якщо вимкнути, вкладка зникне й нагадування зупиняться; завдання збережуться.|Zadanie może należeć do obszaru, folderu lub karty albo do niczego. Foldery pokazują, ile mają otwartych zadań. Przypomnienia korzystają z powiadomień Chrome — Chrome zapyta o zgodę przy pierwszym przypomnieniu. Wyłączenie ukrywa widok i zatrzymuje przypomnienia; zadania zostają.
-Today’s tasks in the tabs view|Завдання на сьогодні у списку вкладок|Dzisiejsze zadania w widoku kart
-Lists overdue and due-today tasks of the open workspace and habits not yet ticked, before or after the pinned tabs.|Показує прострочені й сьогоднішні завдання відкритого простору та ще не відмічені звички — перед закріпленими вкладками або після них.|Pokazuje zaległe i dzisiejsze zadania otwartego obszaru oraz nieodhaczone nawyki — przed przypiętymi kartami lub po nich.
+Tasks in the tabs view|Завдання у списку вкладок|Zadania w widoku kart
+Lists the open tasks of the workspace, the earliest deadline first, and today’s habits not yet ticked, before or after the pinned tabs.|Показує невиконані завдання простору, спершу з найближчим дедлайном, і ще не відмічені сьогоднішні звички: перед закріпленими вкладками або після них.|Pokazuje otwarte zadania obszaru, najpierw z najbliższym terminem, oraz nieodhaczone dzisiejsze nawyki: przed przypiętymi kartami lub po nich.
 Rows before scrolling|Рядків до прокрутки|Wierszy przed przewijaniem
 How many tasks and habits the list in the tabs view shows at once. When there are more, the list scrolls inside.|Скільки завдань і звичок список у вкладках показує одночасно. Якщо їх більше, список прокручується всередині.|Ile zadań i nawyków lista w widoku kart pokazuje naraz. Gdy jest ich więcej, lista przewija się w środku.
 Before pinned tabs|Перед закріпленими|Przed przypiętymi
@@ -2100,8 +2094,8 @@ Alt+Shift+K opens search on top of any page, even when the panel is closed.|Alt+
 Ask AI searches by meaning and needs a Gemini key.|«Запитати ШІ» шукає за змістом і потребує ключа Gemini.|„Zapytaj AI” szuka według znaczenia i wymaga klucza Gemini.
 Let it tidy up for you|Нехай порядок наводиться сам|Niech porządkuje się samo
 A few helpers keep the tree in order without daily work.|Кілька помічників тримають дерево в порядку без щоденної ручної роботи.|Kilku pomocników utrzymuje porządek w drzewie bez codziennej pracy.
-Rules: a folder can claim a site, so new tabs from github.com go straight to Development. Set them in the folder’s menu, under Automatic routing.|Правила: тека може «забрати» сайт, і нові вкладки з github.com одразу потраплятимуть у «Розробку». Налаштовуються в меню теки, розділ «Автосортування».|Reguły: folder może „przejąć” witrynę, więc nowe karty z github.com trafiają prosto do „Programowania”. Ustawisz je w menu folderu, w sekcji „Automatyczne przenoszenie”.
-Auto group, in the menu bar, applies all rules at once or asks AI to suggest folders. You review before anything moves.|«Автогрупування» на панелі меню застосовує всі правила разом або просить ШІ запропонувати теки. Ви все переглядаєте, перш ніж щось переміститься.|„Autogrupowanie” na pasku menu stosuje wszystkie reguły naraz albo prosi AI o propozycję folderów. Przeglądasz wszystko, zanim cokolwiek się przeniesie.
+Rules: a folder can claim a site, so new tabs from github.com go straight to Development. Set them in the folder’s menu, under Rules.|Правила: тека може «забрати» сайт, і нові вкладки з github.com одразу потраплятимуть у «Розробку». Налаштовуються в меню теки, розділ «Правила».|Reguły: folder może „przejąć” witrynę, więc nowe karty z github.com trafiają prosto do „Programowania”. Ustawisz je w menu folderu, w sekcji „Reguły”.
+Auto group, in the menu bar, applies all rules at once or asks AI to suggest folders. AI waits for your review; applied rules can be undone.|«Автогрупування» на панелі меню застосовує всі правила разом або просить ШІ запропонувати теки. Пропозиції ШІ ви спершу переглядаєте, а застосовані правила можна скасувати.|„Autogrupowanie” na pasku menu stosuje wszystkie reguły naraz albo prosi AI o propozycję folderów. Propozycje AI najpierw przeglądasz, a zastosowane reguły możesz cofnąć.
 Sleep unloads a tab to free memory; it wakes when you open it. Settings can do it for tabs left unused.|«Приспати» вивантажує вкладку, щоб звільнити пам’ять; вона прокидається, коли ви її відкриваєте. У налаштуваннях це можна ввімкнути для вкладок, якими давно не користувалися.|„Uśpij” zwalnia pamięć zajmowaną przez kartę; karta budzi się, gdy ją otworzysz. W ustawieniach można to włączyć dla nieużywanych kart.
 Archive puts a finished folder away at the bottom of the tree, without deleting it.|Архів прибирає завершену теку вниз дерева, не видаляючи її.|Archiwum odkłada ukończony folder na dół drzewa, bez usuwania go.
 Nothing gets lost|Нічого не губиться|Nic nie ginie
@@ -2207,7 +2201,7 @@ Tasks reach beyond their own view.|Завдання працюють не лиш
 “Project Website. Send the report. Tomorrow at three.”|«Проєкт Сайт. Надіслати звіт. Завтра о третій».|„Projekt Strona. Wysłać raport. Jutro o trzeciej”.
 Reminders: Chrome shows a notification at the time you set.|Нагадування: Chrome показує сповіщення у вказаний вами час.|Przypomnienia: Chrome pokazuje powiadomienie o ustawionej godzinie.
 Dictate: say the project, the task and the deadline in one go. It needs a Gemini key.|Диктування: назвіть проєкт, завдання й дедлайн одним реченням. Потрібен ключ Gemini.|Dyktowanie: powiedz projekt, zadanie i termin za jednym razem. Wymaga klucza Gemini.
-Today’s tasks can show in the Tabs view, above or below the pins: Settings → Behaviour → Tasks and habits.|Завдання на сьогодні можна показувати у «Вкладках», над закріпленими або під ними: Налаштування → Поведінка → Завдання і звички.|Dzisiejsze zadania można pokazywać w widoku kart, nad przypiętymi lub pod nimi: Ustawienia → Zachowanie → Zadania i nawyki.
+Tasks can show in the Tabs view, above or below the pins: Settings → Behaviour → Tasks and habits.|Завдання можна показувати у «Вкладках», над закріпленими або під ними: Налаштування → Поведінка → Завдання і звички.|Zadania można pokazywać w widoku kart, nad przypiętymi lub pod nimi: Ustawienia → Zachowanie → Zadania i nawyki.
 Search finds tasks too, and can add a new one.|Пошук знаходить і завдання, а також може додати нове.|Wyszukiwanie znajduje też zadania i może dodać nowe.
 How this view works|Як працює ця вкладка|Jak działa ten widok
 New here?|Ви тут уперше?|Pierwszy raz tutaj?
@@ -2238,7 +2232,7 @@ Views and search above the tree, like a browser toolbar.|Вкладки й по�
 Views and search under the tree, close to the thumb on a touch screen.|Вкладки й пошук під деревом, ближче до пальця на сенсорному екрані.|Widoki i wyszukiwanie pod drzewem, bliżej kciuka na ekranie dotykowym.
 Workspaces as a JSON file|Простори у файлі JSON|Obszary w pliku JSON
 A file with your workspaces, folders and saved links only, to move them to another browser or share one workspace. Settings, activity and tasks are not in it; Full backup above keeps everything.|Файл лише з вашими просторами, теками й збереженими посиланнями, щоб перенести їх в інший браузер або поділитися одним простором. Налаштувань, активності й завдань у ньому немає; повна резервна копія вище зберігає все.|Plik tylko z Twoimi obszarami, folderami i zapisanymi linkami, aby przenieść je do innej przeglądarki lub udostępnić jeden obszar. Nie ma w nim ustawień, aktywności ani zadań; pełna kopia zapasowa powyżej zachowuje wszystko.
-Importing adds the saved links to what you have, without deleting anything. Routing rules from the file arrive turned off.|Імпорт додає збережені посилання до наявних і нічого не видаляє. Правила автосортування з файлу надходять вимкненими.|Import dodaje zapisane linki do istniejących i niczego nie usuwa. Reguły przenoszenia z pliku trafiają wyłączone.
+Importing adds the saved links to what you have, without deleting anything. Routing rules from the file arrive turned off.|Імпорт додає збережені посилання до наявних і нічого не видаляє. Правила з файлу надходять вимкненими.|Import dodaje zapisane linki do istniejących i niczego nie usuwa. Reguły z pliku trafiają wyłączone.
 Tree and folders|Дерево й теки|Drzewo i foldery
 How folders and tabs are ordered and grouped.|Як упорядковуються та групуються теки й вкладки.|Jak foldery i karty są ułożone i grupowane.
 Folders and tabs keep the order they were added in, so a tab can sit between folders.|Теки й вкладки йдуть у порядку додавання, тож вкладка може опинитися між теками.|Foldery i karty zachowują kolejność dodania, więc karta może stać między folderami.

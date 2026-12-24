@@ -97,7 +97,25 @@ try {
   await page.getByRole('button', { name: 'New folder here', exact: true }).waitFor();
   await page.getByRole('button', { name: 'Sort A–Z (folders first)', exact: true }).waitFor();
   await page.keyboard.press('Escape');
-  console.log('PASS right-click opens the folder menu');
+  // The folder list hangs on its button: without its ref it opened above the window.
+  await tree.getByText('News', { exact: true }).click({ button: 'right' });
+  await page.getByRole('button', { name: 'Move to…', exact: true }).click();
+  const find = page.getByLabel('Find bookmark folder', { exact: true });
+  await find.waitFor();
+  await page.waitForTimeout(250);
+  const at = await find.boundingBox();
+  assert.ok(
+    at && at.y >= 0 && at.y + at.height <= page.viewportSize().height,
+    `Folder list is in view: ${JSON.stringify(at)}`,
+  );
+  await page.keyboard.press('Escape');
+  await find.waitFor({ state: 'detached' });
+  await page.waitForTimeout(150);
+  await page.keyboard.press('Escape');
+  await page
+    .getByRole('button', { name: 'New folder here', exact: true })
+    .waitFor({ state: 'detached' });
+  console.log('PASS right-click opens the folder menu and its folder list');
 
   // Drag a bookmark into a folder.
   await tree

@@ -39,15 +39,16 @@ export function SaveView({ index, settings, onOpenSettings }: Props) {
   const [reason, setReason] = useState<string | null>(null);
   const [busy, setBusy] = useState<'suggest' | 'save' | null>(null);
 
-  useEffect(() => {
-    if (tab?.title) setTitle(tab.title);
-  }, [tab?.title]);
-
   const url = tab?.url;
   const saved = useMemo(
     () => (url ? index.bookmarks.filter((b) => b.url === url) : []),
     [index, url],
   );
+  const savedTitle = saved[0]?.title;
+  useEffect(() => {
+    // A saved page shows the bookmark's own title, so moving it never renames it unasked.
+    if (savedTitle ?? tab?.title) setTitle(savedTitle ?? tab!.title!);
+  }, [savedTitle, tab?.title]);
 
   // The folder that already holds this site wins; otherwise the folder used most recently,
   // like the browser's own star dialog.
@@ -133,11 +134,12 @@ export function SaveView({ index, settings, onOpenSettings }: Props) {
           index: existing.index,
           title: existing.title,
         };
-        await browser.bookmarks.move(existing.id, { parentId: folderId });
+        const moving = existing.parentId !== folderId && !inSavedFolder;
+        if (moving) await browser.bookmarks.move(existing.id, { parentId: folderId });
         if (title.trim() && title.trim() !== existing.title)
           await browser.bookmarks.update(existing.id, { title: title.trim() });
         // Like every other move in the view, this one can be taken back.
-        toast.success(t('Bookmark moved'), {
+        toast.success(moving ? t('Bookmark moved') : t('Bookmark renamed'), {
           description: label,
           action: {
             label: t('Undo'),
@@ -176,6 +178,7 @@ export function SaveView({ index, settings, onOpenSettings }: Props) {
   const inSavedFolder = saved.some(
     (b) => currentValid.type === 'existing' && b.parentId === currentValid.folderId,
   );
+  const renamed = !!title.trim() && title.trim() !== savedTitle;
 
   return (
     <div className="flex h-full flex-col">
@@ -187,7 +190,7 @@ export function SaveView({ index, settings, onOpenSettings }: Props) {
               )
             : t('Saves the tab you are looking at.')}
         </p>
-        <div className="flex items-start gap-3 rounded-xl border border-border bg-card p-3">
+        <div className="flex items-start gap-3 rounded-lg border border-border bg-card p-3">
           <Favicon url={url} size={20} className="mt-0.5 shrink-0" />
           <div className="min-w-0 flex-1">
             <input
@@ -313,9 +316,15 @@ export function SaveView({ index, settings, onOpenSettings }: Props) {
           className="flex-1"
           onClick={save}
           loading={busy === 'save'}
-          disabled={busy === 'suggest' || inSavedFolder}
+          disabled={busy === 'suggest' || (inSavedFolder && !renamed)}
         >
-          {saved.length ? (inSavedFolder ? t('Saved here') : t('Move here')) : t('Save bookmark')}
+          {!saved.length
+            ? t('Save bookmark')
+            : !inSavedFolder
+              ? t('Move here')
+              : renamed
+                ? t('Save title')
+                : t('Saved here')}
         </Button>
       </div>
     </div>
