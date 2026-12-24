@@ -6,15 +6,12 @@ import { makeTempDir } from './temp-dir.mjs';
 const extension = path.resolve('.output/chrome-mv3');
 const out = path.resolve('.artifacts/ui/interaction-fixes');
 await mkdir(out, { recursive: true });
-const context = await chromium.launchPersistentContext(
-  await makeTempDir('nested-ui-fixes-'),
-  {
-    channel: 'chromium',
-    headless: true,
-    args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
-    viewport: { width: 340, height: 760 },
-  },
-);
+const context = await chromium.launchPersistentContext(await makeTempDir('nested-ui-fixes-'), {
+  channel: 'chromium',
+  headless: true,
+  args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
+  viewport: { width: 340, height: 760 },
+});
 try {
   const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
   const id = new URL(worker.url()).host;
@@ -33,25 +30,16 @@ try {
   };
   await page.getByRole('button', { name: 'General settings', exact: true }).click();
   const nav = page.getByRole('navigation', { name: 'Settings sections' });
-  await nav.hover();
-  await page.mouse.wheel(0, 260);
-  await page.waitForFunction(() => document.querySelector('.settings-tabs').scrollLeft > 100);
-  await nav.evaluate((el) => {
-    el.scrollLeft = 0;
-  });
-  const box = await nav.boundingBox();
-  await page.mouse.move(box.x + 260, box.y + 14);
-  await page.mouse.down();
-  await page.mouse.move(box.x + 50, box.y + 14, { steps: 12 });
-  await page.mouse.up();
-  assert.ok(await nav.evaluate((el) => el.scrollLeft > 100));
+  // Every section is in sight at once, none cut or scrolled away.
+  const inSight = await nav.evaluate((el) =>
+    [...el.querySelectorAll('button')].every((b) => {
+      const r = b.getBoundingClientRect();
+      return r.left >= 0 && r.right <= innerWidth && b.scrollWidth <= b.clientWidth;
+    }),
+  );
+  assert.ok(inSight, 'every settings section is visible');
   await nav.getByRole('button', { name: 'Tracker', exact: true }).click();
-  await page.waitForFunction(() => {
-    const el = document.querySelector('[aria-label="Settings sections"]');
-    const n = el?.querySelector('[aria-pressed="true"]')?.getBoundingClientRect();
-    const r = el?.getBoundingClientRect();
-    return n && r && Math.abs(n.x + n.width / 2 - r.x - r.width / 2) < 5;
-  });
+  await nav.locator('button[aria-pressed="true"]', { hasText: 'Tracker' }).waitFor();
   await page.waitForTimeout(400);
   await page.screenshot({ path: path.join(out, 'settings.png') });
   await page.keyboard.press('Escape');

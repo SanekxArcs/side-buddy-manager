@@ -4,7 +4,6 @@ import {
   Search,
   Folder,
   Bookmark,
-  FileText,
   Layers3,
   Sparkles,
   X,
@@ -37,6 +36,8 @@ import { taskRequest, useNow, useTaskStore, useTasksEnabled } from '../lib/use-t
 import { useVoiceSearch } from '../lib/use-voice-search';
 import { dueClass, TaskCheck } from './tasks/TasksView';
 import { HabitTick } from './tasks/TaskStrip';
+import { TabFavicon } from './TreeRow';
+import { fadeMask, useEdgeFade } from './edge-fade';
 import { dueLabel } from './tasks/format';
 /**
  * A search result, the offer to add what was typed as a new task or habit, or a page to go
@@ -47,7 +48,7 @@ const BASE_FILTERS: SearchFilter[] = ['all', 'tabs', 'saved', 'bookmarks', 'proj
 const FILTER_NAMES: Record<SearchFilter, string> = {
   all: 'All',
   tabs: 'Tabs',
-  saved: 'Saved',
+  saved: 'Saved tabs',
   bookmarks: 'Bookmarks',
   projects: 'Workspaces',
   tasks: 'Tasks',
@@ -63,6 +64,17 @@ export function Mark({ text, query }: { text: string; query: string }) {
       ))}
     </>
   );
+}
+/** The folders an item is in; its address too when only that matches, or when nothing else says. */
+function whereText(n: SearchItem, query: string) {
+  const parent = n.path.endsWith(n.title)
+    ? n.path.slice(0, -n.title.length).replace(/ \/ $/, '')
+    : n.path;
+  const url = n.homeUrl || n.url;
+  const typed = query.trim().toLowerCase();
+  const byUrl =
+    !!typed && url.toLowerCase().includes(typed) && !n.title.toLowerCase().includes(typed);
+  return [parent, (byUrl || !parent) && url].filter(Boolean).join(' · ');
 }
 const key = (n: Row) => (n.go ? `go:${n.id}` : `${n.kind}:${n.id}`);
 /** A key named in the hints under the list. */
@@ -93,7 +105,8 @@ export function UnifiedSearch({
   onOpened?: () => void;
   onClose?: () => void;
 }) {
-  useLanguage();
+  const [language] = useLanguage();
+  const tasksOn = useTasksEnabled();
   const [state, setState] = useState<State>();
   const [query, setQuery] = useState(initialQuery);
   const [filter, setFilter] = useState<SearchFilter>('all');
@@ -125,6 +138,12 @@ export function UnifiedSearch({
   }, []);
   const input = useRef<HTMLInputElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
+  const [filtersRef, filtersFade] = useEdgeFade<HTMLDivElement>([tasksOn, language]);
+  useEffect(() => {
+    filtersRef.current
+      ?.querySelector('[aria-pressed="true"]')
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [filter]);
   const bm = useBookmarks();
   useEffect(() => {
     let active = true;
@@ -168,7 +187,6 @@ export function UnifiedSearch({
     [tree, bm.items],
   );
   // Tasks and habits join the search once the feature is on.
-  const tasksOn = useTasksEnabled();
   const taskStore = useTaskStore();
   const now = useNow();
   const today = dayKey(now);
@@ -480,8 +498,10 @@ export function UnifiedSearch({
         )}
       </div>
       <div
+        ref={filtersRef}
         data-search-filters
-        className="flex shrink-0 flex-wrap items-center gap-0.5 border-b px-2 py-1"
+        style={fadeMask(filtersFade)}
+        className="scrollbar-none flex shrink-0 scroll-px-8 items-center gap-0.5 overflow-x-auto border-b px-2 py-1"
       >
         {filters.map((id) => (
           <Button
@@ -490,40 +510,13 @@ export function UnifiedSearch({
             size="xs"
             variant="ghost"
             aria-pressed={filter === id}
-            className="relative isolate h-6 rounded-full px-2 text-[11px] aria-pressed:text-foreground"
+            className="relative isolate h-6 shrink-0 rounded-full px-2 text-[11px] text-muted-foreground hover:text-foreground aria-pressed:text-foreground"
             onClick={() => setFilter(id)}
           >
             {filter === id && <Pill id="search-filter" className="rounded-full" />}
             {t(FILTER_NAMES[id])}
           </Button>
         ))}
-        {tasksOn && (
-          <span data-quick-add className="ml-auto flex items-center gap-0.5">
-            {(['task', 'habit'] as const).map((kind) => (
-              <Button
-                key={kind}
-                size="xs"
-                variant="ghost"
-                data-quick-add-kind={kind}
-                aria-label={kind === 'task' ? t('Add task') : t('Add habit')}
-                title={
-                  typed
-                    ? kind === 'task'
-                      ? t('Add task “{0}”', [typed])
-                      : t('Add habit “{0}”', [typed])
-                    : kind === 'task'
-                      ? t('Add task')
-                      : t('Add habit')
-                }
-                className="h-6 gap-0.5 rounded-full px-1.5 text-[11px] text-primary"
-                onClick={() => void add(kind)}
-              >
-                <Plus className="size-3" />
-                {kind === 'task' ? t('Task') : t('Habit')}
-              </Button>
-            ))}
-          </span>
-        )}
       </div>
       {note && !error && !bm.error && (
         <p role="status" data-search-note className="shrink-0 px-3 pt-2 text-[11px] text-primary">
@@ -557,8 +550,7 @@ export function UnifiedSearch({
           const task =
             n.add || (n.kind !== 'task' && n.kind !== 'habit') ? undefined : taskById.get(n.id);
           const due = task?.kind === 'task' && task.due ? dueState(task, now) : undefined;
-          const sub =
-            n.add || n.go ? '' : n.path + (n.homeUrl || n.url ? ` · ${n.homeUrl || n.url}` : '');
+          const sub = n.add || n.go ? '' : whereText(n, query);
           const head = heading(i);
           return (
             <Fragment key={key(n)}>
@@ -625,7 +617,10 @@ export function UnifiedSearch({
                   ) : n.kind === 'folder' ? (
                     <Folder className="size-3.5 shrink-0 text-primary" />
                   ) : (
-                    <FileText className="size-3.5 shrink-0 text-muted-foreground" />
+                    <TabFavicon
+                      node={{ url: n.homeUrl || n.url }}
+                      className={n.live ? undefined : 'opacity-60'}
+                    />
                   )}
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-xs">
@@ -763,30 +758,16 @@ export function UnifiedSearch({
           </Button>
         )}
       </div>
-      <footer className="flex shrink-0 flex-wrap items-center justify-between gap-1 border-t px-3 py-2 text-[10px] text-muted-foreground">
-        <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-          <span className="flex items-center gap-1">
-            {t('Navigate')} <Key k="↑" />
-            <Key k="↓" />
-          </span>
-          <span className="flex items-center gap-1">
-            {t('Open')} <Key k="↵" />
-          </span>
-          <span className="flex items-center gap-1">
-            {t('Change type')} <Key k="←" />
-            <Key k="→" />
-          </span>
+      <footer className="flex shrink-0 items-center justify-between gap-2 px-3 pb-2 text-[10px] text-muted-foreground">
+        <span className="flex min-w-0 items-center gap-x-2.5 whitespace-nowrap">
           {tasksOn && (
             <span className="flex items-center gap-1">
               {t('Add task')} <Key k="Ctrl" />
               <Key k="↵" />
             </span>
           )}
-          <span className="flex items-center gap-1">
-            {t('Close')} <Key k="Esc" />
-          </span>
         </span>
-        <span>
+        <span className="shrink-0 whitespace-nowrap">
           {currentAI
             ? t('AI: {0}/{1} items', [currentAI.considered, currentAI.total])
             : t('{0}{1} results', [results.length, local.length === 80 ? '+' : ''])}

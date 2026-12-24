@@ -44,7 +44,10 @@
     pointer-events: none;
     background-color: var(--muted);
     @apply h-6 rounded-md opacity-0;
-    transition: width 160ms ease-out, margin-left 160ms ease-out, opacity 120ms ease-out;
+    transition:
+      width 160ms ease-out,
+      margin-left 160ms ease-out,
+      opacity 120ms ease-out;
   }
   .tree-row:hover .row-actions,
   .tree-row.selected .row-actions,
@@ -113,23 +116,15 @@
 [data-pin-grid][data-compact] :is([data-pin-unpin], [data-pin-resize]) {
   opacity: 0;
 }
-[data-pin-grid][data-compact] [data-pinned-node-id]:is(:hover, :focus-within) :is([data-pin-unpin], [data-pin-resize]),
+[data-pin-grid][data-compact]
+  [data-pinned-node-id]:is(:hover, :focus-within)
+  :is([data-pin-unpin], [data-pin-resize]),
 [data-pin-grid][data-compact] :is([data-pin-unpin], [data-pin-resize]):focus-visible {
   opacity: 1;
 }
 /* A selected pinned tile is outlined as a whole, so the small box is not the only sign. */
 [data-pinned-node-id]:has(> .select-check:checked) > [data-drag-surface] {
   box-shadow: 0 0 0 2px var(--primary);
-}
-
-/* Select mode on pins: the check sits inside the tile; unchecked ones stay faint until hover or focus. */
-[data-pinned-node-id] > .pin-check:not(:checked) {
-  opacity: 0.45;
-  transition: opacity 150ms;
-}
-[data-pinned-node-id]:hover > .pin-check,
-[data-pinned-node-id] > .pin-check:focus-visible {
-  opacity: 1;
 }
 
 /* Pin edit hint: small cells hide the handles until hover, and the hint says so. */
@@ -175,6 +170,22 @@ body:has([data-pin-grid][data-compact]) .pin-hint-wide {
     --fade-top: 12px;
     --fade-bottom: 0px;
   }
+}
+[data-testid='tab-list-scroll'] [data-node-id] {
+  scroll-margin-top: var(--pins-height, 0px);
+}
+/* Rows scrolled under the pins fade instead of being sliced; only while the pins are stuck. */
+[data-pins-bar] {
+  container-type: scroll-state;
+}
+@container scroll-state(stuck: top) {
+  [data-pins-bar]:not(:empty)::after {
+    content: '';
+    @apply pointer-events-none absolute inset-x-0 top-full h-3 bg-linear-to-b from-background to-transparent;
+  }
+}
+[data-testid='tab-list-scroll']:has([data-pins-bar]:not(:empty)) {
+  --fade-top: 0px !important;
 }
 [data-testid='tab-list-scroll'] {
   mask-image: linear-gradient(

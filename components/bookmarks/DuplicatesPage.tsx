@@ -9,6 +9,7 @@ import { Badge, EmptyState, Favicon, Segmented } from '../../components/bookmark
 import { resolveDuplicates, type DuplicateDecision } from '../../lib/bookmarks/ai';
 import {
   displayUrl,
+  readable,
   openUrl,
   type Bookmark,
   type BookmarkIndex,
@@ -197,7 +198,7 @@ function GroupCard({
       <header className="flex min-h-10 items-center gap-2 border-b border-border bg-card py-1.5 pr-1.5 pl-3">
         <Favicon url={group.items[0]!.url} />
         <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground" title={group.label}>
-          {group.label}
+          {readable(group.label)}
         </span>
         {group.kind !== 'site' ? (
           <Button

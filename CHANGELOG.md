@@ -1,5 +1,17 @@
 # Changelog
 
+- A calmer, clearer panel. The interface now uses its own font, Inter, everywhere (it silently fell back to the system font), and secondary text in the Petrol theme is easier to read. The chosen tab, filter or view looks the same in every place.
+
+- Tabs: pinned tabs stay at the top while the list scrolls under them, and the task card scrolls away. The number on Tasks counts only what is due today or overdue. Suggestions of what to archive moved from a banner to a small button in the status line. Selecting several entries puts the actions at the bottom, and a click anywhere on a row or a pinned tab ticks it.
+
+- Search: one line of filters, site icons, the place of each result, and archived entries last. Tracker: opens on today and all its views are in one strip. Settings: every section is visible at once. Bookmarks: tools used rarely are behind **⋯**.
+
+- Auto group has four tabs: Rules (now with the rules in use), Group tabs, Duplicates and AI.
+
+- Deleting a day from Tracker → Work asks first.
+
+- Ukrainian: folders are "тека" everywhere, hours and minutes are "год" and "хв", and counts read correctly for every number.
+
 - A task ticked on the main panel shows how long it stays: a ring around its box runs out over five seconds, then the row folds away. Habits work the same way: one that reaches its goal for today leaves the list after the countdown instead of staying crossed out. Another click before that takes the tick back; later you can do it in the full list.
 
 - Settings → Advanced → About: **Support the project** now opens the author's tip page, pay.o-d.dev, in the language of the extension. The button reads **Leave a tip**.

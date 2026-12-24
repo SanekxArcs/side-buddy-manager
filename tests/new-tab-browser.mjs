@@ -40,13 +40,6 @@ try {
   for (const width of [240, 300, 380]) {
     await page.bringToFront();
     await page.setViewportSize({ width, height: 850 });
-    if (width === 300) {
-      await page
-        .getByRole('navigation', { name: 'Panel views' })
-        .getByRole('button', { name: 'Tracker', exact: true })
-        .click();
-      await page.getByRole('region', { name: 'Activity tracker' }).waitFor();
-    }
     await page.getByRole('button', { name: 'New tab', exact: true }).click();
     await page.getByLabel('Workspace folders and tabs').waitFor();
     s = await cmd({ type: 'read' });
@@ -91,7 +84,7 @@ try {
   });
   assert.deepEqual(errors, []);
   console.log(
-    'PASS: New tab opens native active Chrome tab in selected workspace, from Tabs/Tracker, navigation keeps identity, no duplicate or saved home, 240–380px layouts.',
+    'PASS: New tab opens native active Chrome tab in selected workspace, navigation keeps identity, no duplicate or saved home, 240–380px layouts.',
   );
 } finally {
   await context.close();

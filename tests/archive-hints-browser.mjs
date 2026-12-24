@@ -46,7 +46,7 @@ try {
     });
   }
   const hints = page.getByRole('region', { name: 'Archive suggestions' });
-  await hints.getByRole('button', { name: /^Archive suggestions\s*2$/ }).click();
+  await page.getByRole('button', { name: 'Archive suggestions: 2', exact: true }).click();
   await hints
     .getByText('No tab in these folders was opened for 30+ days.', { exact: false })
     .waitFor();

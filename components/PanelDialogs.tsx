@@ -52,7 +52,7 @@ export function ItemFormDialog({
                   ? t('New folder')
                   : t('New workspace')}
           </DialogTitle>
-          <DialogDescription className="text-[11px]">
+          <DialogDescription className="sr-only">
             {form?.kind === 'workspace'
               ? t('A separate space for your next project.')
               : t('Keep your tree organized, one item at a time.')}
@@ -77,19 +77,19 @@ export function ItemFormDialog({
               if (ok) onChange(undefined);
             }}
           >
-            <label className="block space-y-1 text-[11px]">
+            <label className="dialog-label">
               {t('Name')}
               <Input
                 autoFocus
                 required
                 maxLength={500}
-                className="mt-1 h-8 text-xs!"
+                className="dialog-input h-8"
                 value={form.title}
                 onChange={(e) => onChange({ ...form, title: e.target.value })}
               />
             </label>
             {(form.kind === 'folder' || form.kind === 'tab') && (
-              <label className="block space-y-1 text-[11px]">
+              <label className="dialog-label">
                 {t('Create in')}
                 <SearchSelect
                   label={t('Create in')}
@@ -115,13 +115,13 @@ export function ItemFormDialog({
               </label>
             )}
             {form.kind === 'tab' && (
-              <label className="block space-y-1 text-[11px]">
+              <label className="dialog-label">
                 {t('URL')}
                 <Input
                   required
                   type="url"
                   placeholder="https://"
-                  className="mt-1 h-8 text-xs!"
+                  className="dialog-input h-8"
                   value={form.url}
                   onChange={(e) => onChange({ ...form, url: e.target.value })}
                 />

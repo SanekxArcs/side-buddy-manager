@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type ComponentProps } from 'react';
+import { pinsHeight } from './WindowedList';
 
 /** Keep a keyboard entry point when virtualization unmounts the roving row. */
 export function KeyboardTree({ children, ...props }: ComponentProps<'div'>) {
@@ -30,13 +31,13 @@ export function KeyboardTree({ children, ...props }: ComponentProps<'div'>) {
         const rows = [
           ...event.currentTarget.querySelectorAll<HTMLElement>('[data-node-id][role="treeitem"]'),
         ];
-        const bounds = event.currentTarget
-          .closest('[data-testid="tab-list-scroll"]')
-          ?.getBoundingClientRect();
+        const list = event.currentTarget.closest('[data-testid="tab-list-scroll"]');
+        const bounds = list?.getBoundingClientRect();
+        const top = list ? bounds!.top + pinsHeight(list) : 0;
         const row =
           rows.find((row) => {
             const rect = row.getBoundingClientRect();
-            return !bounds || (rect.top >= bounds.top && rect.bottom <= bounds.bottom);
+            return !bounds || (rect.top >= top && rect.bottom <= bounds.bottom);
           }) ?? rows[0];
         row?.focus({ preventScroll: true });
       }}

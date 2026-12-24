@@ -47,7 +47,16 @@ try {
   const card = page.locator('[data-workday]').first();
   await card.waitFor();
   assert.equal(await card.getAttribute('data-workday'), 'idle');
-  await page.locator('[data-workday-chip="idle"]').waitFor();
+  // The tracker shows the card itself, so the menu chip only appears in the other views.
+  const chip = async (state) => {
+    await page.getByRole('button', { name: 'Tabs', exact: true }).click();
+    await page.locator(`[data-workday-chip="${state}"]`).waitFor();
+    await page.getByRole('button', { name: 'Tracker', exact: true }).click();
+    await page.getByRole('button', { name: 'Work', exact: true }).click();
+    await card.waitFor();
+    assert.equal(await page.locator('[data-workday-chip]').count(), 0);
+  };
+  await chip('idle');
 
   // Two finished days last week: one with an hour of overtime, one with two.
   await worker.evaluate(() => {
@@ -96,11 +105,11 @@ try {
   // The day itself: start, break, back to work, end.
   await card.getByRole('button', { name: 'Start day' }).click();
   await page.locator('[data-workday="open"]').first().waitFor();
-  await page.locator('[data-workday-chip="open"]').waitFor();
+  await chip('open');
   await shot(page, '03-working');
   await card.getByRole('button', { name: 'Break', exact: true }).click();
   await page.locator('[data-workday="rest"]').first().waitFor();
-  await page.locator('[data-workday-chip="rest"]').waitFor();
+  await chip('rest');
   await shot(page, '04-break');
   const alarms = await worker.evaluate(() => chrome.alarms.getAll());
   assert.ok(alarms.some((a) => a.name === 'workday-tick'));

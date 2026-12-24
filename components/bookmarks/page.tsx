@@ -18,17 +18,9 @@ export function Page({
     <div className="mx-auto w-full max-w-4xl px-2 pt-3 pb-6">
       <h1 className="sr-only">{title}</h1>
       {description || actions ? (
-        <div className="mb-3 flex items-start justify-between gap-3">
+        <div className="mb-3 flex flex-col items-start gap-2">
           {description ? (
-            // With an action beside it, the first line sits on the button's midline.
-            <p
-              className={cn(
-                'min-w-0 text-xs text-pretty text-muted-foreground',
-                actions && 'pt-1.5',
-              )}
-            >
-              {description}
-            </p>
+            <p className="text-xs text-pretty text-muted-foreground">{description}</p>
           ) : null}
           {actions}
         </div>

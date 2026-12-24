@@ -275,7 +275,7 @@ try {
     await page.getByRole('button', { name: 'Clear selection', exact: true }).click();
   });
   await capture('14-new-folder-dialog.png', async () => {
-    await page.getByRole('button', { name: 'Folder', exact: true }).click();
+    await page.getByRole('button', { name: 'New folder', exact: true }).click();
     await page.getByRole('dialog').waitFor();
     await page.getByRole('textbox', { name: 'Name', exact: true }).waitFor();
     await shot('14-new-folder-dialog.png');

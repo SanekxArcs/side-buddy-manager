@@ -206,7 +206,9 @@ try {
     .getByRole('navigation', { name: 'Panel views' })
     .getByRole('button', { name: 'Bookmarks', exact: true })
     .click();
+  await page.getByRole('button', { name: 'More tools', exact: true }).click();
   await page.getByRole('button', { name: 'Page snapshots', exact: true }).click();
+  await page.getByRole('button', { name: 'View snapshot' }).first().waitFor();
   assert.equal(
     await page.getByRole('button', { name: 'View snapshot' }).count(),
     3,

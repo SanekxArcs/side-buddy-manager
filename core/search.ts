@@ -153,6 +153,8 @@ export function rankSearch(
   return ranked
     .sort(
       (a, b) =>
+        // What is still in use comes before anything in the archive.
+        Number(!!a.item.archived) - Number(!!b.item.archived) ||
         (hasQuery ? kindPriority[a.item.kind] - kindPriority[b.item.kind] : 0) ||
         b.score - a.score ||
         (b.item.at ?? 0) - (a.item.at ?? 0) ||

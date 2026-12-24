@@ -160,12 +160,13 @@ try {
   // Closing the archive removes its rows from the tab order.
   await page.waitForFunction(() => !document.querySelector('[data-tree-view="global"]'));
   // The archive toggle sits between the tree and the add buttons: Tab moves on to New tab and
-  // Folder, and Shift+Tab walks back through the toggle into the main tree.
-  const focusedLabel = () => page.locator(':focus').getAttribute('aria-label');
+  // New folder, and Shift+Tab walks back through the toggle into the main tree.
+  const focusedLabel = () =>
+    page.locator(':focus').evaluate((el) => el.getAttribute('aria-label') ?? el.textContent.trim());
   await page.keyboard.press('Tab');
   assert.equal(await focusedLabel(), 'New tab');
   await page.keyboard.press('Tab');
-  assert.equal(await focusedLabel(), 'Folder');
+  assert.equal(await focusedLabel(), 'New folder');
   await page.keyboard.press('Shift+Tab');
   assert.equal(await focusedLabel(), 'New tab');
   await page.keyboard.press('Shift+Tab');

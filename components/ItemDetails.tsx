@@ -369,12 +369,9 @@ export function ItemDetails({
           <h2 className="truncate text-[13px] leading-tight font-semibold">{n.title}</h2>
           <p className="mt-0.5 flex min-w-0 items-center gap-1.5 truncate text-[11px] text-muted-foreground">
             {tab ? (
-              n.url
+              <span className="truncate">{n.url}</span>
             ) : (
               <>
-                <span className="shrink-0">
-                  {n.type === 'workspace' ? t('Workspace') : t('Folder')}
-                </span>
                 <span className="truncate tabular-nums">
                   {t('{0} tabs · {1} open', [tabCount, liveInside.length])}
                   {n.type === 'folder' && <ProjectTime state={state} folderId={n.id} />}
@@ -529,6 +526,7 @@ export function ItemDetails({
             {n.type === 'folder' && !n.archived && topLevel && (
               <MenuAction
                 icon={<Bot />}
+                wide
                 disabled={busy}
                 label={agent ? t('Move out of Agents') : t('Move to Agents')}
                 onClick={async () => {
@@ -794,7 +792,8 @@ export function ItemDetails({
                 tone="destructive"
                 className="w-auto"
                 disabled={busy || !live || kept}
-                label={t('Close tab')}
+                aria-label={t('Close tab')}
+                label={t('Close')}
                 onClick={() => void run({ type: 'close', id: n.id })}
               />
               {/* Always here, so an open tab is removed in one step instead of close, reopen

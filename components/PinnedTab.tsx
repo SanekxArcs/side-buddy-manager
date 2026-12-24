@@ -138,7 +138,7 @@ export function PinnedTab({
                 event.preventDefault();
                 return;
               }
-              if (event.ctrlKey || event.metaKey || event.shiftKey) {
+              if (selection || event.ctrlKey || event.metaKey || event.shiftKey) {
                 event.preventDefault();
                 onCheck();
               } else if (!drag.isDragging && !editing) onOpen();
@@ -196,7 +196,7 @@ export function PinnedTab({
                 </span>
               )}
             </span>
-            {audible && (
+            {audible && !selection && (
               <span
                 className="absolute top-0.5 right-0.5 flex rounded-full bg-background/90 p-px text-primary shadow-sm animate-in fade-in-0 zoom-in-50 duration-300"
                 title={t('Playing sound · right-click for controls')}
@@ -205,7 +205,7 @@ export function PinnedTab({
                 <Volume2 className={cn('sound-wave', big ? 'size-3.5' : 'size-2.5')} />
               </span>
             )}
-            {!live && (
+            {!live && !selection && (
               <span
                 className="absolute top-1.5 right-1.5 size-1 rounded-full bg-muted-foreground"
                 aria-label={t(dragDisabled ? 'Saved tab' : 'Saved pinned tab')}
@@ -251,7 +251,7 @@ export function PinnedTab({
         <PopoverContent
           align="start"
           collisionPadding={8}
-          className="w-72 max-w-[calc(100vw-16px)] overflow-y-auto px-3 py-0"
+          className="w-80 max-w-[calc(100vw-16px)] overflow-y-auto px-3 py-0"
           style={{ maxHeight: 'min(75vh, var(--radix-popover-content-available-height))' }}
         >
           {details}

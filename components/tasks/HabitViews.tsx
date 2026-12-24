@@ -160,7 +160,7 @@ export function HabitCheck({
     view.check === 'square'
       ? 'rounded-md border-[1.5px]'
       : view.check === 'classic'
-        ? 'rounded-md border-transparent'
+        ? 'rounded-md border'
         : 'rounded-full border-[1.5px]';
   return (
     <button
@@ -174,15 +174,11 @@ export function HabitCheck({
         'flex shrink-0 items-center justify-center gap-1 px-1.5 font-medium tabular-nums transition-colors',
         box,
         shape,
-        offDay && !done && 'opacity-60',
+        offDay && !done && 'border-dashed',
       )}
       style={{
-        borderColor: view.check === 'classic' ? 'transparent' : color,
-        ...(done
-          ? { backgroundColor: color, color: readableOn(color) }
-          : view.check === 'classic'
-            ? { color, backgroundColor: `color-mix(in oklab, ${color} 14%, transparent)` }
-            : { color }),
+        borderColor: color,
+        ...(done ? { backgroundColor: color, color: readableOn(color) } : {}),
       }}
       onClick={(event) => {
         event.stopPropagation();
@@ -197,8 +193,6 @@ export function HabitCheck({
         ) : (
           <Check className="size-3.5" strokeWidth={3} />
         )
-      ) : view.check === 'classic' ? (
-        <Check className="size-3.5 opacity-70" />
       ) : null}
     </button>
   );
@@ -704,9 +698,9 @@ export function ProgressRing({ done, total }: { done: number; total: number }) {
   );
 }
 
-/** The selected look of a segment, shared by every segmented control: the chips' mint outline. */
+/** The selected look of a segment, shared by every segmented control. */
 export const SEGMENT_ON =
-  'border border-transparent aria-checked:border-primary/70 aria-checked:bg-primary/15 aria-checked:text-foreground aria-pressed:border-primary/70 aria-pressed:bg-primary/15 aria-pressed:text-foreground';
+  'aria-checked:active-fill aria-checked:text-foreground aria-pressed:active-fill aria-pressed:text-foreground';
 
 function Toggle({
   label,
@@ -792,9 +786,7 @@ function SelectRow<T extends string>({
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="border-t border-border/60 pt-1.5 first:border-t-0 first:pt-0">
-      <h3 className="pb-0.5 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
-        {title}
-      </h3>
+      <h3 className="pb-0.5 text-2xs font-semibold text-muted-foreground">{title}</h3>
       {children}
     </section>
   );

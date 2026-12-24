@@ -97,7 +97,7 @@ export function SearchSelect({
               {selected?.label ?? placeholder}
             </span>
           )}
-          <ChevronDown className="size-4 shrink-0 text-muted-foreground opacity-50" />
+          <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
         </button>
       </PopoverPrimitive.Trigger>
       <PopoverPrimitive.Portal>

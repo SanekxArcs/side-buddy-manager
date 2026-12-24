@@ -446,10 +446,11 @@ try {
   await find.press('Control+Enter');
   assert.match(await palette.locator('[data-search-note]').innerText(), /Water the plants/);
   await palette.getByRole('option', { name: /Water the plants/ }).waitFor();
-  // The buttons beside the filters add what is typed as a task or as a habit.
+  // The last rows offer what is typed as a task or as a habit.
+  await palette.locator('[data-search-filter="all"]').click();
   await find.fill('Stretch');
-  await palette.getByRole('button', { name: 'Add habit', exact: true }).click();
-  await palette.getByRole('option', { name: /Stretch/ }).waitFor();
+  await palette.locator('[data-add="habit"]').click();
+  await palette.locator('[role="option"]:not([data-add])', { hasText: 'Stretch' }).waitFor();
   await palette.locator('[data-search-filter="habits"][aria-pressed="true"]').waitFor();
   await shot(palette, 'palette-habits');
   // Ticking a habit right in the list.

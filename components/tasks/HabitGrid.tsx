@@ -70,8 +70,8 @@ function cellStyle(
     case 'missed':
       return {
         backgroundColor: tint
-          ? `color-mix(in oklab, var(--foreground) 20%, color-mix(in oklab, ${color} 10%, transparent))`
-          : 'color-mix(in oklab, var(--foreground) 16%, transparent)',
+          ? `color-mix(in oklab, var(--foreground) 12%, color-mix(in oklab, ${color} 10%, transparent))`
+          : 'color-mix(in oklab, var(--foreground) 10%, transparent)',
       };
     case 'future':
       return { visibility: 'hidden' };
@@ -333,7 +333,7 @@ export function HabitGrid({
         {side && (
           <dl
             data-habit-side
-            className={cn('grid min-w-24 flex-1 auto-rows-fr gap-1', monthLabels && 'pt-4')}
+            className={cn('grid w-24 flex-none auto-rows-fr gap-1', monthLabels && 'pt-4')}
             style={{ paddingBottom: PAD }}
           >
             {(

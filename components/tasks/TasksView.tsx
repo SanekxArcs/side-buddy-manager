@@ -58,6 +58,7 @@ import { TaskEditor, type TaskDraft } from './TaskEditor';
 import { Countdown, type Leaving } from './Countdown';
 import { TaskIcon } from './TaskIcon';
 import { VoiceTask } from './VoiceTask';
+import { fadeMask, useEdgeFade } from '../edge-fade';
 import { alarmLabel, categoryLabel, dueLabel, repeatLabel } from './format';
 
 const ALL = 'all';
@@ -87,36 +88,6 @@ export const dueClass = (state: DueState) =>
     : state === 'today'
       ? 'bg-warning/15 text-warning-text'
       : 'bg-muted text-muted-foreground';
-
-/** Which ends of a sideways strip have more to scroll to. */
-function useEdgeFade<T extends HTMLElement>(deps: unknown[]) {
-  const ref = useRef<T>(null);
-  const [fade, setFade] = useState({ start: false, end: false });
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const measure = () =>
-      setFade((old) => {
-        const start = el.scrollLeft > 1;
-        const end = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
-        return old.start === start && old.end === end ? old : { start, end };
-      });
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    el.addEventListener('scroll', measure, { passive: true });
-    return () => {
-      observer.disconnect();
-      el.removeEventListener('scroll', measure);
-    };
-  }, deps);
-  return [ref, fade] as const;
-}
-const fadeMask = ({ start, end }: { start: boolean; end: boolean }) => {
-  if (!start && !end) return undefined;
-  const mask = `linear-gradient(to right, ${start ? 'transparent, #000 24px' : '#000'}, ${end ? '#000 calc(100% - 24px), transparent' : '#000'})`;
-  return { maskImage: mask, WebkitMaskImage: mask };
-};
 
 /** Opens the pages linked to a task, switching to ones that are already open. */
 export async function openTaskLinks(task: Task) {
@@ -152,7 +123,7 @@ export function TaskCheck({
         task.doneAt ? t('Mark {0} not done', [task.title]) : t('Complete {0}', [task.title])
       }
       className={cn(
-        'relative flex size-4 shrink-0 items-center justify-center rounded-full border-[1.5px] border-muted-foreground/60 transition-colors hover:border-primary hover:bg-primary/15 aria-checked:border-primary aria-checked:bg-primary aria-checked:text-primary-foreground',
+        'relative flex size-4 shrink-0 items-center justify-center rounded-full border-[1.5px] border-muted-foreground/60 transition-colors group-hover/tick:border-primary group-hover/tick:bg-primary/15 hover:border-primary hover:bg-primary/15 aria-checked:border-primary aria-checked:bg-primary aria-checked:text-primary-foreground',
         className,
       )}
       style={color && !task.doneAt ? { borderColor: color } : undefined}
@@ -213,8 +184,22 @@ function TaskRow({
           >
             {task.title}
           </button>
+          {!!task.links?.length && (
+            <button
+              type="button"
+              className="-my-1 ml-auto inline-flex h-6 shrink-0 items-center gap-0.5 rounded px-1 text-[10px] text-muted-foreground tabular-nums hover:text-foreground"
+              title={t('Open linked pages')}
+              onClick={(event) => {
+                event.stopPropagation();
+                void openTaskLinks(task);
+              }}
+            >
+              <Link2 className="size-3" aria-hidden="true" />
+              {task.links.length}
+            </button>
+          )}
         </div>
-        {(task.due || node || task.repeat || task.priority || task.links?.length || task.alarm) && (
+        {(task.due || node || task.repeat || task.priority || task.alarm) && (
           <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] text-muted-foreground">
             {task.due && (!inToday || task.dueTime) && (
               <span
@@ -252,7 +237,7 @@ function TaskRow({
               </span>
             )}
             {!!task.priority && task.priority >= 3 && !task.doneAt && (
-              <span className="font-medium text-foreground">{priorityName(task.priority)}</span>
+              <span>{priorityName(task.priority)}</span>
             )}
             {showProject && node && (
               <span className="inline-flex min-w-0 items-center gap-1">
@@ -263,20 +248,6 @@ function TaskRow({
                 />
                 <span className="truncate">{node.customTitle || node.title}</span>
               </span>
-            )}
-            {!!task.links?.length && (
-              <button
-                type="button"
-                className="inline-flex items-center gap-0.5 rounded hover:text-foreground"
-                title={t('Open linked pages')}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  void openTaskLinks(task);
-                }}
-              >
-                <Link2 className="size-2.5" aria-hidden="true" />
-                {task.links.length}
-              </button>
             )}
           </div>
         )}
@@ -558,7 +529,7 @@ export function TasksView({
                       type="button"
                       aria-expanded={!isClosed}
                       className={cn(
-                        'flex min-w-0 flex-1 items-center gap-1 rounded-md px-1.5 py-1 text-[10px] font-semibold tracking-wide uppercase',
+                        'flex min-w-0 flex-1 items-center gap-1 rounded-md px-1.5 py-1 text-2xs font-semibold',
                         group === 'overdue' ? 'text-destructive' : 'text-muted-foreground',
                       )}
                       onClick={() => setClosed((old) => ({ ...old, [group]: !isClosed }))}
@@ -573,7 +544,7 @@ export function TasksView({
                       <Button
                         size="xs"
                         variant="ghost"
-                        className="h-5 px-1.5 text-[10px] text-muted-foreground"
+                        className="h-6 px-1.5 text-2xs text-muted-foreground"
                         onClick={() => act({ type: 'taskClearDone' })}
                       >
                         {t('Clear completed')}
@@ -690,7 +661,7 @@ export function TasksView({
                       key={name ?? '*'}
                       type="button"
                       aria-pressed={activeCategory === name}
-                      className="flex h-6 shrink-0 items-center gap-1 rounded-md border px-2 text-[11px] text-muted-foreground aria-pressed:border-primary/70 aria-pressed:bg-primary/15 aria-pressed:text-foreground"
+                      className="flex h-6 shrink-0 items-center gap-1 rounded-md border px-2 text-[11px] text-muted-foreground aria-pressed:active-fill aria-pressed:border-transparent aria-pressed:text-foreground"
                       onClick={() => setCategory(name)}
                     >
                       {icon && <span aria-hidden="true">{icon}</span>}
@@ -717,7 +688,7 @@ export function TasksView({
                 className="pb-1.5"
               >
                 {view.group !== 'none' && (
-                  <h3 className="px-1.5 pb-1 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
+                  <h3 className="px-1.5 pb-1 text-2xs font-semibold text-muted-foreground">
                     {sectionName(section.key)}
                     <span className="pl-1 font-normal tabular-nums">{section.habits.length}</span>
                   </h3>

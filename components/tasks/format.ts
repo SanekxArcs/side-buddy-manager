@@ -10,7 +10,7 @@ export const taskColor = (color?: Task['color']) =>
 export const categoryLabel = (name: string) =>
   DEFAULT_CATEGORIES.some((c) => c.name === name) ? t(name) : name;
 
-const capital = (text: string) =>
+export const capital = (text: string) =>
   text.charAt(0).toLocaleUpperCase(currentLanguage()) + text.slice(1);
 /** "12 Nov", with the year when it is not this year. */
 export function dateLabel(day: string, now: number) {

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { t } from '../lib/i18n-core';
 export interface ActivityPage {
   tabId: number;
   url: string;
@@ -325,5 +326,9 @@ export function formatActivity(ms: number) {
   const sec = Math.floor(ms / 1000),
     min = Math.floor(sec / 60),
     hours = Math.floor(min / 60);
-  return hours ? `${hours}h ${String(min % 60).padStart(2, '0')}m` : min ? `${min}m` : `${sec}s`;
+  return hours
+    ? t('{0}h {1}m', [hours, String(min % 60).padStart(2, '0')])
+    : min
+      ? t('{0}m', [min])
+      : t('{0}s', [sec]);
 }

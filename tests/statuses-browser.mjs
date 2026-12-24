@@ -137,7 +137,7 @@ try {
     'true',
   );
   await page.getByRole('button', { name: 'Close item details', exact: true }).click();
-  await row.getByRole('button', { name: 'Change status for Client project', exact: true }).click();
+  await row.getByRole('button', { name: /: Change status for Client project$/ }).click();
   await page.getByRole('combobox', { name: 'Folder status', exact: true }).waitFor();
   await page.getByRole('button', { name: 'Manage statuses', exact: true }).click();
   await page.getByRole('button', { name: 'Edit status For review', exact: true }).click();

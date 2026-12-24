@@ -182,8 +182,6 @@ export function GeneralSettings(props: Props) {
     localStorage.setItem(TAB_SECTION, section);
     document.title = `${t('Settings')} · Side Buddy Manager`;
   }, [inside, section, language]);
-  const tabs = useRef<HTMLElement>(null);
-  const tabDrag = useRef<{ x: number; scroll: number; moved: boolean } | null>(null);
   useEffect(() => {
     if (props.backupRequest) {
       setSection('Data');
@@ -203,21 +201,6 @@ export function GeneralSettings(props: Props) {
       setOpen(true);
     }
   }, [props.statusRequest]);
-  // Keep the active chip in view when a section is opened from elsewhere in the panel.
-  useEffect(() => {
-    if (!open) return;
-    // The dialog lays out after it mounts, so measure on the next frame.
-    const frame = requestAnimationFrame(() => {
-      const nav = tabs.current;
-      const active = nav?.querySelector<HTMLElement>('[aria-pressed="true"]');
-      if (!nav || !active) return;
-      const navRect = nav.getBoundingClientRect();
-      const rect = active.getBoundingClientRect();
-      const left = nav.scrollLeft + rect.left - navRect.left - (nav.clientWidth - rect.width) / 2;
-      nav.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [open, section]);
   const [saving, setSaving] = useState(false);
   const leave = (action: () => void) => {
     setOpen(false);
@@ -254,19 +237,19 @@ export function GeneralSettings(props: Props) {
       </DialogTrigger>
       <DialogContent
         showCloseButton={!inside}
-        className="top-0 left-0 flex h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 p-0 shadow-none data-[state=closed]:zoom-out-100 data-[state=closed]:slide-out-to-right-4 data-[state=open]:zoom-in-100 data-[state=open]:slide-in-from-right-4 sm:max-w-none"
+        className="top-0 left-0 flex h-dvh w-full max-w-none *:data-[slot=dialog-close]:top-2 *:data-[slot=dialog-close]:right-2 *:data-[slot=dialog-close]:size-7 translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 p-0 shadow-none data-[state=closed]:zoom-out-100 data-[state=closed]:slide-out-to-right-4 data-[state=open]:zoom-in-100 data-[state=open]:slide-in-from-right-4 sm:max-w-none"
         aria-describedby="general-settings-description"
       >
         <DialogHeader
           className={cn(
-            'shrink-0 gap-0.5 px-3 pt-3 pb-1 text-left',
+            'h-11 shrink-0 justify-center px-3 text-left',
             inside && 'mx-auto w-full max-w-[37.5rem]',
           )}
         >
           <DialogTitle className="text-[13px] leading-tight font-semibold">
             {t('Settings')}
           </DialogTitle>
-          <DialogDescription id="general-settings-description" className="text-[11px]">
+          <DialogDescription id="general-settings-description" className="sr-only">
             {t('Make Side Buddy Manager feel like yours.')}
           </DialogDescription>
         </DialogHeader>
@@ -275,7 +258,7 @@ export function GeneralSettings(props: Props) {
             variant="ghost"
             size="icon-xs"
             data-settings-tab
-            className="absolute top-5 right-12 size-7 text-muted-foreground hover:text-foreground"
+            className="absolute top-2 right-11 size-7 text-muted-foreground hover:text-foreground"
             aria-label={fullTab.isOpen ? t('Go to the settings tab') : t('Open settings in a tab')}
             title={
               fullTab.isOpen
@@ -294,43 +277,10 @@ export function GeneralSettings(props: Props) {
         )}
         {props.error && <div className="shrink-0 px-3 pb-1">{props.error}</div>}
         <nav
-          ref={tabs}
-          onWheel={(e) => {
-            if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-              e.currentTarget.scrollLeft += e.deltaY;
-            }
-          }}
-          onPointerDown={(e) => {
-            if (e.pointerType !== 'mouse' || e.button !== 0) return;
-            tabDrag.current = { x: e.clientX, scroll: e.currentTarget.scrollLeft, moved: false };
-          }}
-          onPointerMove={(e) => {
-            const drag = tabDrag.current;
-            if (!drag || !e.buttons) return;
-            if (Math.abs(e.clientX - drag.x) > 4) {
-              drag.moved = true;
-              e.currentTarget.setPointerCapture(e.pointerId);
-              e.currentTarget.scrollLeft = drag.scroll - (e.clientX - drag.x);
-            }
-          }}
-          onPointerUp={(e) => {
-            if (e.currentTarget.hasPointerCapture(e.pointerId))
-              e.currentTarget.releasePointerCapture(e.pointerId);
-          }}
-          onPointerCancel={() => {
-            tabDrag.current = null;
-          }}
-          onClickCapture={(e) => {
-            if (tabDrag.current?.moved) {
-              e.preventDefault();
-              e.stopPropagation();
-            }
-            tabDrag.current = null;
-          }}
           aria-label={t('Settings sections')}
           className={cn(
-            'settings-tabs flex min-w-0 shrink-0 items-center gap-1 overflow-x-auto py-1.5 pr-8 pl-4',
-            inside && 'mx-auto max-w-full',
+            'settings-tabs flex shrink-0 flex-wrap gap-1 px-3 pt-1 pb-2',
+            inside && 'mx-auto w-full max-w-[37.5rem]',
           )}
         >
           {groups.map((group) => (
@@ -343,14 +293,14 @@ export function GeneralSettings(props: Props) {
                   size="xs"
                   aria-pressed={name === section}
                   className={cn(
-                    'relative isolate h-7 shrink-0 rounded-full px-2.5 text-xs font-medium transition-colors duration-150',
+                    'relative isolate h-6 shrink-0 rounded-full px-2 text-2xs font-medium transition-colors duration-150',
                     name === section
                       ? 'text-foreground hover:bg-transparent'
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                   onClick={() => setSection(name)}
                 >
-                  {name === section && <Pill id="settings-section" className="settings-pill" />}
+                  {name === section && <Pill id="settings-section" className="rounded-full" />}
                   {t(name)}
                 </Button>
               ))}

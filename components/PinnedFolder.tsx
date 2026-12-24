@@ -131,7 +131,7 @@ export function PinnedFolder({
             aria-label={t('Open pinned folder {0}', [label])}
             title={`${label} · ${t('{0} tabs · {1} open', [tabs, live])}`}
             onClick={(event) => {
-              if (onCheck && (event.ctrlKey || event.metaKey || event.shiftKey)) {
+              if (onCheck && (selection || event.ctrlKey || event.metaKey || event.shiftKey)) {
                 event.preventDefault();
                 onCheck();
               } else if (!drag.isDragging && !editing) onOpen();
@@ -188,7 +188,7 @@ export function PinnedFolder({
             </span>
             {tabs > 0 && (
               <span
-                className="absolute right-0.5 bottom-0.5 min-w-3 rounded-full bg-background/90 px-[3px] text-center text-[9px] leading-3 font-medium tabular-nums text-muted-foreground shadow-sm"
+                className="absolute right-0.5 bottom-0.5 min-w-3 rounded-full bg-background/90 px-[3px] text-center text-[10px] leading-3 font-medium tabular-nums text-muted-foreground shadow-sm"
                 aria-hidden="true"
               >
                 {tabs}
@@ -201,7 +201,7 @@ export function PinnedFolder({
         <PopoverContent
           align="start"
           collisionPadding={8}
-          className="w-72 max-w-[calc(100vw-16px)] overflow-y-auto px-3 py-0"
+          className="w-80 max-w-[calc(100vw-16px)] overflow-y-auto px-3 py-0"
           style={{ maxHeight: 'min(75vh, var(--radix-popover-content-available-height))' }}
         >
           {details}

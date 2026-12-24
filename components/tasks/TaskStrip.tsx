@@ -72,7 +72,7 @@ export function HabitTick({
             : t('Complete {0}', [habit.title])
       }
       aria-pressed={done}
-      className="relative flex size-4 shrink-0 items-center justify-center rounded-[5px] border-[1.5px] hover:bg-primary/15"
+      className="relative flex size-4 shrink-0 items-center justify-center rounded-[5px] border-[1.5px] group-hover/tick:bg-primary/15 hover:bg-primary/15"
       style={{ borderColor: color, color, ...(done ? { background: color } : {}) }}
       onClick={(event) => {
         event.stopPropagation();
@@ -91,6 +91,13 @@ export function HabitTick({
     </button>
   );
 }
+
+/** On a row just ticked: a click takes the tick back while the ring runs out. */
+const UndoLabel = () => (
+  <span aria-hidden="true" className="shrink-0 text-2xs font-medium text-primary">
+    {t('Undo')}
+  </span>
+);
 
 /**
  * Work inside the tabs view, switched at the top between two lists: the open tasks of the
@@ -247,7 +254,7 @@ export function TaskStrip({
                 role="tab"
                 data-strip-tab={value}
                 aria-selected={tab === value}
-                className="flex h-5 min-w-0 items-center gap-1 rounded-md px-1.5 text-2xs font-medium text-muted-foreground hover:text-foreground aria-selected:bg-primary/15 aria-selected:text-foreground"
+                className="flex h-6 min-w-0 items-center gap-1 rounded-md px-1.5 text-2xs font-medium text-muted-foreground hover:text-foreground aria-selected:active-fill aria-selected:text-foreground"
                 onClick={() => {
                   localStorage.setItem(TAB, value);
                   setTab(value);
@@ -297,7 +304,7 @@ export function TaskStrip({
                   return (
                     <ListRow key={task.id} data-strip-task={due}>
                       <div
-                        className="flex cursor-pointer items-center gap-1.5 rounded-md px-1 py-1 hover:bg-muted/60"
+                        className="group/tick flex cursor-pointer items-center gap-1.5 rounded-md px-1 py-1 hover:bg-muted/60"
                         onClick={() => toggleTask(task)}
                       >
                         <TaskCheck
@@ -314,7 +321,8 @@ export function TaskStrip({
                         >
                           {task.title}
                         </span>
-                        {project && (
+                        {done && <UndoLabel />}
+                        {!done && project && (
                           <span
                             data-strip-project
                             className="inline-flex max-w-[40%] min-w-0 shrink items-center gap-1 text-[10px] text-muted-foreground"
@@ -327,7 +335,7 @@ export function TaskStrip({
                             <span className="truncate">{project}</span>
                           </span>
                         )}
-                        {task.due && (
+                        {!done && task.due && (
                           <span
                             data-due={due}
                             className={cn(
@@ -373,7 +381,7 @@ export function TaskStrip({
                   return (
                     <ListRow key={habit.id} data-strip-habit>
                       <div
-                        className="flex cursor-pointer items-center gap-1.5 rounded-md px-1 py-1 hover:bg-muted/60"
+                        className="group/tick flex cursor-pointer items-center gap-1.5 rounded-md px-1 py-1 hover:bg-muted/60"
                         onClick={() => toggleHabit(habit)}
                       >
                         <HabitTick
@@ -392,7 +400,8 @@ export function TaskStrip({
                         >
                           {habit.title}
                         </span>
-                        {goal > 1 && (
+                        {done && <UndoLabel />}
+                        {!done && goal > 1 && (
                           <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">
                             {value}/{goal}
                           </span>

@@ -126,7 +126,7 @@ export function TabFavicon({
   className,
   size = 32,
 }: {
-  node: TreeNode;
+  node: Pick<TreeNode, 'url'>;
   className?: string;
   /** Requested pixel size; large pinned tiles ask for a sharper icon. */
   size?: number;
@@ -179,7 +179,7 @@ export function FolderGlyph({
   return (
     <span
       className={cn(
-        'relative mt-px flex h-3 min-w-4 shrink-0 items-center justify-center rounded-[3px] rounded-tl-none px-[3px] text-[8px] leading-none font-bold text-foreground tabular-nums select-none',
+        'relative mt-px flex h-3 min-w-4 shrink-0 items-center justify-center rounded-[3px] rounded-tl-none px-[3px] text-[10px] leading-none font-semibold text-foreground tabular-nums select-none',
         className,
       )}
       style={{
@@ -340,7 +340,8 @@ export function Row({
               if (!(e.target as Element).closest('button,input,select,textarea,a')) {
                 onSelect();
                 onDetails(false);
-                if (n.type === 'tab') onOpen();
+                if (multi) onCheck();
+                else if (n.type === 'tab') onOpen();
                 else onToggle();
               }
             }}
@@ -365,13 +366,13 @@ export function Row({
               className="native-drop-indicator pointer-events-none absolute -bottom-px right-0 left-0 z-20 h-0.5 rounded bg-primary"
             />
             {multi && (
-              <label className="-ml-0.5 flex h-7 w-5 shrink-0 items-center justify-center">
+              <label className="relative z-10 -ml-0.5 flex h-7 w-5 shrink-0 items-center justify-center">
                 <input
                   type="checkbox"
                   aria-label={t('Select {0}', [n.title])}
                   checked={checked}
                   onChange={onCheck}
-                  className="select-check size-3.5"
+                  className="select-check size-4"
                   tabIndex={tabIndex}
                 />
               </label>
@@ -453,7 +454,8 @@ export function Row({
               onClick={() => {
                 onSelect();
                 onDetails(false);
-                if (n.type === 'tab') onOpen();
+                if (multi) onCheck();
+                else if (n.type === 'tab') onOpen();
                 else onToggle();
               }}
               title={(!live && n.home ? n.home.url : n.url) || n.title}
@@ -513,12 +515,12 @@ export function Row({
             {n.status && (
               <PopoverTrigger asChild>
                 <button
-                  className="flex h-4 max-w-20 shrink-0 items-center gap-1 rounded-full bg-muted px-1.5 text-[10px] leading-3 font-medium text-foreground transition-colors duration-150 hover:bg-accent"
+                  className="flex h-4 max-w-[45%] shrink-0 items-center gap-1 rounded-full bg-muted px-1.5 text-[10px] leading-4 font-medium text-foreground transition-colors duration-150 hover:bg-accent"
                   style={{
                     backgroundColor: statusTint ? `${statusTint}26` : undefined,
                   }}
                   title={n.status}
-                  aria-label={t('Change status for {0}', [n.title])}
+                  aria-label={`${n.status}: ${t('Change status for {0}', [n.title])}`}
                   onClick={onSelect}
                   tabIndex={tabIndex}
                 >
@@ -788,7 +790,7 @@ export function Row({
             align="end"
             sideOffset={3}
             collisionPadding={{ top: 8, right: 8, bottom: 12, left: 8 }}
-            className="w-72 max-w-[calc(100vw-16px)] overflow-y-auto px-3 py-0"
+            className="w-80 max-w-[calc(100vw-16px)] overflow-y-auto px-3 py-0"
             style={{ maxHeight: 'min(440px, var(--radix-popover-content-available-height))' }}
           >
             {details}
@@ -828,7 +830,6 @@ export function RootDrop({
             variant="ghost"
             size="xs"
             className="h-full justify-center gap-1.5 px-3 text-[11px] text-muted-foreground hover:text-foreground"
-            aria-label={t('New tab')}
             disabled={busy}
             onClick={onNewTab}
           >
@@ -840,7 +841,6 @@ export function RootDrop({
             variant="ghost"
             size="xs"
             className="h-full justify-center gap-1.5 px-3 text-[11px] text-muted-foreground hover:text-foreground"
-            aria-label={t('Folder')}
             disabled={busy}
             onClick={onNewFolder}
           >

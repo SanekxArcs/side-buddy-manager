@@ -7,7 +7,8 @@ function fakeChrome(initial: Record<string, unknown> = {}) {
   const data: Record<string, unknown> = { ...initial };
   const listeners: ((changes: Change, area: string) => void)[] = [];
   const menus = new Map<string, { title?: string; parentId?: string | number }>();
-  const notifications: { id: string; options: chrome.notifications.NotificationCreateOptions }[] = [];
+  const notifications: { id: string; options: chrome.notifications.NotificationCreateOptions }[] =
+    [];
   const chrome = {
     storage: {
       local: {
@@ -21,7 +22,10 @@ function fakeChrome(initial: Record<string, unknown> = {}) {
           for (const listener of listeners) listener(changes, 'local');
         }),
       },
-      onChanged: { addListener: (listener: (changes: Change, area: string) => void) => listeners.push(listener) },
+      onChanged: {
+        addListener: (listener: (changes: Change, area: string) => void) =>
+          listeners.push(listener),
+      },
     },
     runtime: { lastError: undefined as { message: string } | undefined },
     contextMenus: {
@@ -32,15 +36,19 @@ function fakeChrome(initial: Record<string, unknown> = {}) {
         await new Promise((r) => setTimeout(r, 5));
       }),
       // Chrome reports a duplicate id through lastError in the callback.
-      create: vi.fn((item: { id: string; title?: string; parentId?: string | number }, done?: () => void) => {
-        const duplicate = menus.has(item.id);
-        if (!duplicate) menus.set(item.id, item);
-        queueMicrotask(() => {
-          chrome.runtime.lastError = duplicate ? { message: `Cannot create item with duplicate id ${item.id}` } : undefined;
-          done?.();
-          chrome.runtime.lastError = undefined;
-        });
-      }),
+      create: vi.fn(
+        (item: { id: string; title?: string; parentId?: string | number }, done?: () => void) => {
+          const duplicate = menus.has(item.id);
+          if (!duplicate) menus.set(item.id, item);
+          queueMicrotask(() => {
+            chrome.runtime.lastError = duplicate
+              ? { message: `Cannot create item with duplicate id ${item.id}` }
+              : undefined;
+            done?.();
+            chrome.runtime.lastError = undefined;
+          });
+        },
+      ),
     },
     permissions: { contains: vi.fn(async () => true) },
     notifications: {
@@ -75,17 +83,26 @@ describe('service worker language', () => {
     const fake = fakeChrome({ 'nested-language': 'uk' });
     const { startWorkerLanguage } = await import('../lib/worker-language');
     const { buildContextMenus, MENU_ROOT } = await import('../lib/context-menus');
-    const targets = [{ id: 'inbox', title: 'Inbox' }, { id: 'f1', title: 'Work / Docs' }];
+    const targets = [
+      { id: 'inbox', title: 'Inbox' },
+      { id: 'f1', title: 'Work / Docs' },
+    ];
     let rebuilt: Promise<void> | undefined;
     await startWorkerLanguage(() => {
       rebuilt = buildContextMenus(targets);
     });
     await buildContextMenus(targets);
-    expect(fake.menus.get('bookmark-save-page')?.title).toBe('Додати сторінку в закладки у запропоновану папку');
-    expect(fake.menus.get(`${MENU_ROOT}:link`)?.title).toBe('Зберегти посилання в Side Buddy Manager');
+    expect(fake.menus.get('bookmark-save-page')?.title).toBe(
+      'Додати сторінку в закладки у запропоновану теку',
+    );
+    expect(fake.menus.get(`${MENU_ROOT}:link`)?.title).toBe(
+      'Зберегти посилання в Side Buddy Manager',
+    );
     await fake.chrome.storage.local.set({ 'nested-language': 'pl' });
     await rebuilt;
-    expect(fake.menus.get('bookmark-save-link')?.title).toBe('Dodaj link do zakładek w sugerowanym folderze');
+    expect(fake.menus.get('bookmark-save-link')?.title).toBe(
+      'Dodaj link do zakładek w sugerowanym folderze',
+    );
     expect(fake.menus.get(`${MENU_ROOT}:page`)?.title).toBe('Zapisz stronę w Side Buddy Manager');
     // Folder names are data and stay as they are.
     expect(fake.menus.get(`${MENU_ROOT}:page:f1`)?.title).toBe('Work / Docs');
@@ -97,14 +114,19 @@ describe('service worker language', () => {
   it('serializes overlapping rebuilds into one correct menu set', async () => {
     const fake = fakeChrome({ 'nested-language': 'uk' });
     const { startWorkerLanguage } = await import('../lib/worker-language');
-    const { buildContextMenus, createMenuScheduler, MENU_ROOT } = await import('../lib/context-menus');
+    const { buildContextMenus, createMenuScheduler, MENU_ROOT } = await import(
+      '../lib/context-menus'
+    );
     const { currentLanguage } = await import('../lib/i18n-core');
     await startWorkerLanguage();
     // Unserialized, two overlapping builds hit duplicate ids: removeAll A, removeAll B, create A, create B.
     const raw = await Promise.allSettled([buildContextMenus([]), buildContextMenus([])]);
     expect(raw.some((r) => r.status === 'rejected')).toBe(true);
 
-    const targets = [{ id: 'inbox', title: 'Inbox' }, { id: 'f1', title: 'Work / Docs' }];
+    const targets = [
+      { id: 'inbox', title: 'Inbox' },
+      { id: 'f1', title: 'Work / Docs' },
+    ];
     const errors: unknown[] = [];
     let reads = 0;
     let computed!: () => void;
@@ -127,7 +149,9 @@ describe('service worker language', () => {
     expect(reads).toBe(2);
     expect(fake.menus.size).toBe(8);
     expect(fake.menus.get(`${MENU_ROOT}:page`)?.title).toBe('Zapisz stronę w Side Buddy Manager');
-    expect(fake.menus.get('bookmark-save-page')?.title).toBe('Dodaj stronę do zakładek w sugerowanym folderze');
+    expect(fake.menus.get('bookmark-save-page')?.title).toBe(
+      'Dodaj stronę do zakładek w sugerowanym folderze',
+    );
     // Same signature: no rebuild.
     await menus.flush();
     expect(fake.chrome.contextMenus.removeAll).toHaveBeenCalledTimes(4);
@@ -160,17 +184,27 @@ describe('service worker language', () => {
     const { startWorkerLanguage } = await import('../lib/worker-language');
     const { recordFiling, BOOKMARK_ACTIVITY } = await import('../lib/bookmarks/automation');
     void startWorkerLanguage();
-    await recordFiling({ title: 'Bookmark sorted', message: 'Docs → Bar / Dev', undo: { bookmarkId: 'b1' } });
+    await recordFiling({
+      title: 'Bookmark sorted',
+      message: 'Docs → Bar / Dev',
+      undo: { bookmarkId: 'b1' },
+    });
     expect(fake.notifications[0]!.options).toMatchObject({
       title: 'Zakładka uporządkowana',
       message: 'Docs → Bar / Dev',
       buttons: [{ title: 'Cofnij' }],
     });
-    await recordFiling({ title: 'Could not undo', message: 'Error: This bookmark was moved manually. Its current location has been kept.' });
+    await recordFiling({
+      title: 'Could not undo',
+      message: 'Error: This bookmark was moved manually. Its current location has been kept.',
+    });
     expect(fake.notifications[1]!.options.title).toBe('Nie udało się cofnąć');
     expect(fake.notifications[1]!.options.message).not.toMatch(/^Error|moved manually/);
     // History keeps the English keys; the panel translates them when it renders.
-    expect((fake.data[BOOKMARK_ACTIVITY] as { title: string }[]).map((e) => e.title)).toEqual(['Could not undo', 'Bookmark sorted']);
+    expect((fake.data[BOOKMARK_ACTIVITY] as { title: string }[]).map((e) => e.title)).toEqual([
+      'Could not undo',
+      'Bookmark sorted',
+    ]);
   });
 });
 

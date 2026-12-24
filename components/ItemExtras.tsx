@@ -23,7 +23,7 @@ export function IconFields({ node: n, run }: { node: TreeNode; run: Run }) {
   return (
     <>
       <div className="menu-field">
-        <label htmlFor={`icon-${n.id}`}>{t('Icon or emoji')}</label>
+        <label htmlFor={`icon-${n.id}`}>{t('Icon')}</label>
         <div className="flex h-7 min-w-0 items-center gap-0.5 rounded-md border border-input bg-input/30 pr-0.5 focus-within:ring-1 focus-within:ring-ring">
           {n.icon?.startsWith('data:') && (
             <img src={n.icon} alt="" className="size-5 shrink-0 object-contain" />

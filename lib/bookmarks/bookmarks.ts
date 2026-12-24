@@ -119,13 +119,16 @@ export type Target =
   | { type: 'new'; name: string; parentId: string | null };
 
 export function targetLabel(target: Target, index: BookmarkIndex, root: NewFolderRoot) {
-  if (target.type === 'existing') return index.folderById.get(target.folderId)?.path ?? 'Unknown folder';
+  if (target.type === 'existing')
+    return index.folderById.get(target.folderId)?.path ?? 'Unknown folder';
   const parent = target.parentId ? index.folderById.get(target.parentId) : defaultRoot(index, root);
   return (parent ? parent.path + PATH_SEPARATOR : '') + target.name;
 }
 
 export function targetKey(target: Target) {
-  return target.type === 'existing' ? target.folderId : `new:${target.parentId ?? ''}:${target.name.toLowerCase()}`;
+  return target.type === 'existing'
+    ? target.folderId
+    : `new:${target.parentId ?? ''}:${target.name.toLowerCase()}`;
 }
 
 /** Resolves a target to a folder id, creating (or reusing) the folder if needed. */
@@ -143,7 +146,9 @@ export async function ensureFolder(
 
   const parentId = target.parentId ?? defaultRoot(index, root).id;
   const siblings = await browser.bookmarks.getChildren(parentId);
-  const existing = siblings.find((n) => !n.url && n.title.trim().toLowerCase() === target.name.trim().toLowerCase());
+  const existing = siblings.find(
+    (n) => !n.url && n.title.trim().toLowerCase() === target.name.trim().toLowerCase(),
+  );
   if (existing) {
     created.set(key, existing.id);
     return { folderId: existing.id, createdNew: false };
@@ -192,7 +197,10 @@ export async function undoMoves(undo: MoveUndo) {
   for (const item of [...undo.moved].reverse()) {
     try {
       const siblings = await browser.bookmarks.getChildren(item.parentId);
-      await browser.bookmarks.move(item.id, { parentId: item.parentId, index: Math.min(item.index, siblings.length) });
+      await browser.bookmarks.move(item.id, {
+        parentId: item.parentId,
+        index: Math.min(item.index, siblings.length),
+      });
     } catch (err) {
       console.warn('Undo move failed', item, err);
     }
@@ -221,7 +229,12 @@ export async function removeBookmarks(ids: string[]): Promise<RemovedBookmark[]>
       const [node] = await browser.bookmarks.get(id);
       if (!node?.url) continue;
       await browser.bookmarks.remove(id);
-      removed.push({ parentId: node.parentId!, index: node.index ?? 0, title: node.title, url: node.url });
+      removed.push({
+        parentId: node.parentId!,
+        index: node.index ?? 0,
+        title: node.title,
+        url: node.url,
+      });
     } catch (err) {
       console.warn('Remove failed', id, err);
     }
@@ -272,13 +285,22 @@ export function hostname(url: string) {
   }
 }
 
+/** Letters instead of %D0%BF; a path that does not decode stays as it is. */
+export const readable = (path: string) => {
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path;
+  }
+};
+
 /** Host + path without protocol, query or trailing slash, for compact display. */
 export function displayUrl(url: string) {
   try {
     const u = new URL(url);
     if (!/^https?:$/.test(u.protocol)) return url;
     const path = u.pathname === '/' ? '' : u.pathname.replace(/\/$/, '');
-    return u.hostname.replace(/^www\./, '') + path;
+    return u.hostname.replace(/^www\./, '') + readable(path);
   } catch {
     return url;
   }

@@ -1,5 +1,15 @@
 import { useState, type ReactNode } from 'react';
-import { Bell, BellOff, Briefcase, Coffee, Pause, Pencil, Play, Square, Utensils } from 'lucide-react';
+import {
+  Bell,
+  BellOff,
+  Briefcase,
+  Coffee,
+  Pause,
+  Pencil,
+  Play,
+  Square,
+  Utensils,
+} from 'lucide-react';
 import {
   activeRest,
   breakInMs,
@@ -47,7 +57,9 @@ const countdown = (ms: number) => {
 /** 1h 05m, or 12m under an hour. */
 export const hoursText = (ms: number) => {
   const minutes = Math.round(Math.max(0, ms) / 60000);
-  return minutes >= 60 ? `${Math.floor(minutes / 60)}h ${pad(minutes % 60)}m` : `${minutes}m`;
+  return minutes >= 60
+    ? t('{0}h {1}m', [Math.floor(minutes / 60), pad(minutes % 60)])
+    : t('{0}m', [minutes]);
 };
 export const timeText = (at: number) => {
   const d = new Date(at);
@@ -144,7 +156,12 @@ export function WorkdayCard({ className }: { className?: string }) {
           <strong className="text-lg leading-none font-semibold tracking-tight tabular-nums">
             {left > 0 ? countdown(left) : '+' + countdown(over)}
           </strong>
-          <span className={cn('min-w-0 truncate text-[11px]', left > 0 ? 'text-muted-foreground' : 'text-amber-600 dark:text-amber-400')}>
+          <span
+            className={cn(
+              'min-w-0 truncate text-[11px]',
+              left > 0 ? 'text-muted-foreground' : 'text-amber-600 dark:text-amber-400',
+            )}
+          >
             {!running
               ? t(rest.type === 'lunch' ? 'Lunch paused' : 'Break paused')
               : left > 0
@@ -152,9 +169,16 @@ export function WorkdayCard({ className }: { className?: string }) {
                 : t(rest.type === 'lunch' ? 'over lunch' : 'over the break')}
           </span>
         </div>
-        <Bar value={restElapsed(rest, now) / (rest.planned * 60000)} tone={left > 0 ? 'rest' : 'over'} />
+        <Bar
+          value={restElapsed(rest, now) / (rest.planned * 60000)}
+          tone={left > 0 ? 'rest' : 'over'}
+        />
         <div className="flex flex-wrap items-center gap-1">
-          <Button size="xs" disabled={busy} onClick={() => void send({ type: 'workdayRestFinish' })}>
+          <Button
+            size="xs"
+            disabled={busy}
+            onClick={() => void send({ type: 'workdayRestFinish' })}
+          >
             <Briefcase />
             {t('Back to work')}
           </Button>
@@ -186,8 +210,12 @@ export function WorkdayCard({ className }: { className?: string }) {
             className="ml-auto"
             disabled={busy}
             aria-pressed={!!rest.muted}
-            aria-label={t(rest.muted ? 'Ring when the time is over' : 'Do not ring when the time is over')}
-            title={t(rest.muted ? 'Ring when the time is over' : 'Do not ring when the time is over')}
+            aria-label={t(
+              rest.muted ? 'Ring when the time is over' : 'Do not ring when the time is over',
+            )}
+            title={t(
+              rest.muted ? 'Ring when the time is over' : 'Do not ring when the time is over',
+            )}
             onClick={() => void send({ type: 'workdayRestMute', muted: !rest.muted })}
           >
             {rest.muted ? <BellOff /> : <Bell />}
@@ -232,9 +260,7 @@ export function WorkdayCard({ className }: { className?: string }) {
             over >= 60000 ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground',
           )}
         >
-          {over >= 60000
-            ? t('+{0} overtime', [hoursText(over)])
-            : t('until {0}', [timeText(end)])}
+          {over >= 60000 ? t('+{0} overtime', [hoursText(over)]) : t('until {0}', [timeText(end)])}
         </span>
         {editing ? (
           <Input
@@ -262,17 +288,31 @@ export function WorkdayCard({ className }: { className?: string }) {
             onClick={() => setEditing(true)}
           >
             {t('from {0}', [timeText(dayStart(day))])}
-            <Pencil aria-hidden className="size-2.5 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100" />
+            <Pencil
+              aria-hidden
+              className="size-2.5 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
+            />
           </button>
         )}
       </div>
-      <Bar value={(now - dayStart(day)) / Math.max(1, end - dayStart(day))} tone={over >= 60000 ? 'over' : undefined} />
+      <Bar
+        value={(now - dayStart(day)) / Math.max(1, end - dayStart(day))}
+        tone={over >= 60000 ? 'over' : undefined}
+      />
       {away && (
-        <div className="flex flex-wrap items-center gap-1 rounded-md bg-muted px-1.5 py-1" role="status">
+        <div
+          className="flex flex-wrap items-center gap-1 rounded-md bg-muted px-1.5 py-1"
+          role="status"
+        >
           <span className="min-w-0 flex-1 text-[11px]">
             {t('Away {0}–{1}. Count it as:', [timeText(away.from), timeText(away.to)])}
           </span>
-          <Button size="xs" variant="outline" disabled={busy} onClick={() => void dismissWorkdayAway()}>
+          <Button
+            size="xs"
+            variant="outline"
+            disabled={busy}
+            onClick={() => void dismissWorkdayAway()}
+          >
             {t('Work')}
           </Button>
           <Button
@@ -335,7 +375,7 @@ export function WorkdayChip({ side }: { side: 'top' | 'bottom' }) {
   if (!settings.enabled) return null;
   const due = dueRests(settings, day, now);
   const left = rest ? restRemaining(rest, now) : 0;
-  const Icon = rest ? (rest.type === 'lunch' ? Utensils : Coffee) : open ? Briefcase : Play;
+  const Icon = rest ? (rest.type === 'lunch' ? Utensils : Coffee) : Briefcase;
   const text = rest
     ? left > 0
       ? countdown(left)
@@ -367,7 +407,10 @@ export function WorkdayChip({ side }: { side: 'top' | 'bottom' }) {
           <span className="relative flex">
             <Icon className="size-3.5" />
             {due.length > 0 && (
-              <span aria-hidden className="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-primary" />
+              <span
+                aria-hidden
+                className="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-primary"
+              />
             )}
           </span>
           {text}

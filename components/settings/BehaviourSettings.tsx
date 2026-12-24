@@ -161,11 +161,6 @@ export function BehaviourSettings({
 
   return (
     <section aria-label={t('Behaviour settings')} className="space-y-2">
-      <p className="px-1 text-[11px] leading-snug text-muted-foreground">
-        {t(
-          'Open a section to see its settings. Each one shows what happens when it is off and when it is on; the outlined card is the current choice.',
-        )}
-      </p>
       <SettingsSection
         id="tree"
         icon={<FolderTree />}

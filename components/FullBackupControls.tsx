@@ -156,7 +156,10 @@ export function FullBackupControls({
     }
   }
   return (
-    <section className="space-y-3 rounded-lg border p-3" aria-label={t('Full backup')}>
+    <section
+      className="settings-card space-y-3 p-3 [&>*]:border-t-0!"
+      aria-label={t('Full backup')}
+    >
       <h3 className="font-medium">{t('Full backup')}</h3>
       <p className="text-[11px] text-muted-foreground">
         {t(
@@ -166,6 +169,7 @@ export function FullBackupControls({
       <label className="flex items-center gap-2">
         <input
           type="checkbox"
+          className="select-check size-4"
           checked={includeApiKey}
           disabled={busy || restored}
           onChange={(e) => setIncludeApiKey(e.target.checked)}
@@ -238,6 +242,7 @@ export function FullBackupControls({
           <label className="flex items-start gap-2">
             <input
               type="checkbox"
+              className="select-check size-4"
               checked={confirmed}
               disabled={busy}
               onChange={(e) => setConfirmed(e.target.checked)}

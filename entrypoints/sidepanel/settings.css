@@ -1,37 +1,5 @@
 /* Settings dialog styles (owned by the settings area). */
 
-/* Scroll with wheel, drag or touch without a visible scrollbar. */
-.settings-tabs {
-  scrollbar-width: none;
-  scroll-padding-inline: 16px;
-  touch-action: pan-x;
-  cursor: grab;
-  user-select: none;
-}
-.settings-tabs::-webkit-scrollbar {
-  display: none;
-}
-.settings-tabs:active {
-  cursor: grabbing;
-}
-
-/* The active tab or segment sits on the popover surface and lifts off the row. */
-.settings-pill {
-  background-color: color-mix(in oklch, var(--primary) 18%, var(--background));
-  border-radius: 9999px;
-  box-shadow: var(
-    --shadow-popover,
-    0 1px 2px rgb(0 0 0 / 0.08),
-    0 0 0 1px color-mix(in oklab, var(--border) 80%, transparent)
-  );
-}
-.dark .settings-pill {
-  box-shadow: var(
-    --shadow-popover,
-    0 0 0 1px color-mix(in oklab, var(--foreground) 12%, transparent)
-  );
-}
-
 @layer components {
   /* Related settings share one card; rows inside it are separated by hairlines. */
   .settings-card {

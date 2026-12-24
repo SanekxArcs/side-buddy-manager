@@ -12,6 +12,8 @@ import {
   Trash2,
 } from 'lucide-react';
 import { Button } from './ui/button';
+import { ConfirmDelete } from './ConfirmDelete';
+import { fadeMask, useEdgeFade } from './edge-fade';
 import { Pill } from './motion';
 import { Input } from './ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
@@ -194,27 +196,44 @@ function AgentShareOption() {
           'Copies your activity to files on this computer, so Claude Code, Codex and other agents can read it by date. Nothing goes online.',
         )}
       >
-        <Switch id="activity-agent-share" checked={enabled} onCheckedChange={(on) => void toggle(on)} />
+        <Switch
+          id="activity-agent-share"
+          checked={enabled}
+          onCheckedChange={(on) => void toggle(on)}
+        />
       </Row>
       {enabled && (
         <div className="space-y-1.5 px-2.5 pb-2 text-[11px]">
           <p
             role="status"
-            className={cn('leading-snug', status.error ? 'text-destructive' : 'text-muted-foreground')}
+            className={cn(
+              'leading-snug',
+              status.error ? 'text-destructive' : 'text-muted-foreground',
+            )}
           >
             {status.error
               ? t(status.error)
               : time
-                ? t('Last shared at {0} ({1} days). Updates every minute.', [time, status.days ?? 0])
+                ? t('Last shared at {0} ({1} days). Updates every minute.', [
+                    time,
+                    status.days ?? 0,
+                  ])
                 : t('Connecting to the agent bridge…')}
           </p>
           {status.error && status.detail && (
             <p className={cn(HINT, 'break-all font-mono')}>{status.detail}</p>
           )}
-          {status.dir && !status.error &&<p className={cn(HINT, 'break-all font-mono')}>{status.dir}</p>}
-          <p className={HINT}>{t('Install the bridge once, from the Side Buddy repository folder:')}</p>
+          {status.dir && !status.error && (
+            <p className={cn(HINT, 'break-all font-mono')}>{status.dir}</p>
+          )}
+          <p className={HINT}>
+            {t('Install the bridge once, from the Side Buddy repository folder:')}
+          </p>
           <div className="flex items-center gap-1.5">
-            <code className="min-w-0 flex-1 truncate rounded bg-muted px-1.5 py-1 font-mono text-[10px]" title={command}>
+            <code
+              className="min-w-0 flex-1 truncate rounded bg-muted px-1.5 py-1 font-mono text-[10px]"
+              title={command}
+            >
               {command}
             </code>
             <Button
@@ -241,43 +260,6 @@ function AgentShareOption() {
           </div>
         </div>
       )}
-    </div>
-  );
-}
-function ConfirmDelete({
-  title,
-  note,
-  action,
-  busy,
-  onConfirm,
-  onCancel,
-  className,
-}: {
-  title: string;
-  note?: string;
-  action: string;
-  busy: boolean;
-  onConfirm: () => void;
-  onCancel: () => void;
-  className?: string;
-}) {
-  return (
-    <div
-      role="group"
-      aria-label={title}
-      className={cn('space-y-2 rounded-lg border border-destructive/30 p-2.5', className)}
-    >
-      <p className="text-xs font-medium">{title}</p>
-      {note && <p className="text-[11px] text-muted-foreground">{note}</p>}
-      <div className="flex gap-1">
-        <Button size="xs" variant="destructive" disabled={busy} onClick={onConfirm}>
-          {action}
-        </Button>
-        {/* The safe choice takes focus, so the question is announced and Enter cannot delete. */}
-        <Button size="xs" variant="ghost" autoFocus onClick={onCancel}>
-          {t('Cancel')}
-        </Button>
-      </div>
     </div>
   );
 }
@@ -756,8 +738,9 @@ type DataView = 'links' | 'map' | 'timeline' | 'compact';
 type Panel = 'work' | 'rules' | 'options';
 const DATA_VIEWS: DataView[] = ['links', 'map', 'timeline', 'compact'];
 export function ActivityTracker() {
+  // A day picked earlier is kept while the panel stays open; a new panel starts on today.
   const [day, setDay] = useState(() => {
-    const saved = localStorage.getItem('nested-tracker-day');
+    const saved = sessionStorage.getItem('nested-tracker-day');
     return saved && validDay(saved) ? saved : localDay();
   });
   const { data, error, busy, act } = useActivity(day);
@@ -785,13 +768,20 @@ export function ActivityTracker() {
     }
   }, [view]);
   useEffect(() => {
-    localStorage.setItem('nested-tracker-day', day);
+    if (day === localDay()) sessionStorage.removeItem('nested-tracker-day');
+    else sessionStorage.setItem('nested-tracker-day', day);
     setLimit(100);
     setRecapPreview(undefined);
     setConfirmDay(false);
     setCopyStatus('');
   }, [day]);
   const active = panel ?? view;
+  const [viewsRef, viewsFade] = useEdgeFade<HTMLDivElement>([]);
+  useEffect(() => {
+    viewsRef.current
+      ?.querySelector('[aria-pressed="true"]')
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [active]);
   const today = localDay(),
     isToday = day === today;
   const rows = data?.rows ?? [],
@@ -870,19 +860,28 @@ export function ActivityTracker() {
     <section aria-label={t('Activity tracker')} className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div className="mx-2 shrink-0 space-y-2 border-b py-2">
         {/* First, so the switcher stays put when Rules or Options hides the day header. */}
-        <div className="flex w-fit max-w-full items-center gap-0.5 overflow-x-auto rounded-full bg-muted p-0.5 [scrollbar-width:none]">
-          {pill('links', t('Links'))}
-          {pill('map', t('Map'))}
-          {pill('timeline', t('Timeline'))}
-          {pill('compact', t('Compact'))}
-          <span aria-hidden className="mx-0.5 h-4 w-px shrink-0 bg-border" />
-          {pill('work', t('Work'), { id: 'tracker-pill-work' })}
-          {pill('rules', t('Rules'))}
-          {pill('options', <SlidersHorizontal className="size-3.5" />, {
-            id: 'tracker-pill-options',
-            'aria-label': t('Options'),
-            title: t('Options'),
-          })}
+        <div className="flex items-center gap-1">
+          <div
+            ref={viewsRef}
+            style={fadeMask(viewsFade)}
+            className="scrollbar-none flex min-w-0 scroll-px-8 items-center gap-0.5 overflow-x-auto rounded-full bg-muted p-0.5"
+          >
+            {pill('links', t('Links'))}
+            {pill('map', t('Map'))}
+            {pill('timeline', t('Timeline'))}
+            {pill('compact', t('Compact'))}
+            <span aria-hidden className="mx-0.5 h-4 w-px shrink-0 bg-border" />
+            {pill('work', t('Work'), { id: 'tracker-pill-work' })}
+            {pill('rules', t('Rules'))}
+          </div>
+          {/* Outside the strip, so it is in sight at any width. */}
+          <span className="ml-auto">
+            {pill('options', <SlidersHorizontal className="size-3.5" />, {
+              id: 'tracker-pill-options',
+              'aria-label': t('Options'),
+              title: t('Options'),
+            })}
+          </span>
         </div>
         {/* Rules and Options hold settings for every day, so the day header steps aside. */}
         {!panel && (

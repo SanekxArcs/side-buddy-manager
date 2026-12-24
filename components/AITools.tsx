@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { treeIndex } from '../core/tree-index';
 import { Sparkles } from 'lucide-react';
 import { Button } from './ui/button';
+import { Pill } from './motion';
 import { Switch } from './ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from './ui/dialog';
@@ -45,11 +46,6 @@ function ActiveRules({ state, onState }: { state: State; onState: (s: PanelState
           rules.length,
         ])}
       </p>
-      {!rules.length && (
-        <p className="text-muted-foreground">
-          {t('No rules yet. Add them from the Rules tab or from a folder menu.')}
-        </p>
-      )}
       {[...byFolder].map(([folderId, items]) => (
         <section key={folderId} aria-label={displayPath(state, folderId)} className="space-y-1">
           <p className="truncate font-medium" title={displayPath(state, folderId)}>
@@ -292,7 +288,7 @@ export function AITools({
   run: (c: Command) => Promise<boolean>;
 }) {
   const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<'group' | 'rules' | 'active' | 'duplicates' | 'settings'>('group');
+  const [tab, setTab] = useState<'group' | 'rules' | 'duplicates' | 'settings'>('group');
   const suggestionCount = useMemo(() => (open ? suggestRules(state).length : 0), [open, state]);
   const [rules, setRules] = useState(false);
   const [native, setNative] = useState(true);
@@ -369,66 +365,46 @@ export function AITools({
           </DialogHeader>
           <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto px-3 py-3">
             <div className="flex shrink-0 flex-wrap gap-1">
-              <Button
-                size="xs"
-                variant={tab === 'rules' ? 'secondary' : 'ghost'}
-                onClick={() => setTab('rules')}
-              >
-                {t('Rules')}
-                {suggestionCount > 0 && (
-                  <span className="rounded bg-primary/15 px-1 text-[10px] text-primary">
-                    {suggestionCount}
-                  </span>
-                )}
-              </Button>
-              <Button
-                size="xs"
-                variant={tab === 'active' ? 'secondary' : 'ghost'}
-                onClick={() => setTab('active')}
-              >
-                {t('Active rules')}
-                {(state.rules?.length ?? 0) > 0 && (
-                  <span className="rounded bg-muted px-1 text-[10px] text-muted-foreground">
-                    {state.rules!.filter((r) => r.enabled).length}
-                  </span>
-                )}
-              </Button>
-              <Button
-                size="xs"
-                variant={tab === 'group' ? 'secondary' : 'ghost'}
-                onClick={() => setTab('group')}
-              >
-                {t('Group tabs')}
-              </Button>
-              <Button
-                size="xs"
-                variant={tab === 'duplicates' ? 'secondary' : 'ghost'}
-                onClick={() => setTab('duplicates')}
-              >
-                {t('Duplicates')}
-              </Button>
-              <Button
-                size="xs"
-                variant={tab === 'settings' ? 'secondary' : 'ghost'}
-                onClick={() => setTab('settings')}
-              >
-                {t('AI settings')}
-              </Button>
+              {(
+                [
+                  ['rules', t('Rules')],
+                  ['group', t('Group tabs')],
+                  ['duplicates', t('Duplicates')],
+                  ['settings', t('AI')],
+                ] as const
+              ).map(([id, name]) => (
+                <button
+                  key={id}
+                  type="button"
+                  className="pill-tab"
+                  aria-pressed={tab === id}
+                  onClick={() => setTab(id)}
+                >
+                  {tab === id && <Pill id="ai-tools-tab" className="pill-tab-fill" />}
+                  {name}
+                  {id === 'rules' && suggestionCount > 0 && (
+                    <span className="tabular-nums" title={t('Suggested rules')}>
+                      {suggestionCount}
+                    </span>
+                  )}
+                </button>
+              ))}
             </div>
             {tab === 'rules' ? (
               <>
                 <RuleSuggestions state={state} onState={onState} />
+                {(state.rules?.length ?? 0) > 0 && (
+                  <section aria-label={t('Active rules')} className="space-y-1.5 border-t pt-3">
+                    <h3 className="text-xs font-medium">{t('Active rules')}</h3>
+                    <ActiveRules state={state} onState={onState} />
+                  </section>
+                )}
                 <LooseTabs state={state} run={run} />
               </>
             ) : tab === 'duplicates' ? (
               <>
                 <FolderCopies state={state} run={run} />
                 <DuplicateManager state={state} run={run} />
-              </>
-            ) : tab === 'active' ? (
-              <>
-                <ActiveRules state={state} onState={onState} />
-                <LooseTabs state={state} run={run} />
               </>
             ) : tab === 'settings' ? (
               <AISettings />

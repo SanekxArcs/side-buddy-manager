@@ -136,7 +136,7 @@ try {
   );
   step('repeated folders: ok');
 
-  await b.page.getByRole('button', { name: /^Active rules/ }).click();
+  await b.page.getByRole('button', { name: /^Rules/ }).click();
   const clear = b.page.getByRole('region', { name: 'Clear tabs without a folder' });
   await clear.getByRole('button', { name: /^Clear \d+…/ }).click();
   if (process.env.SHOTS) await b.page.screenshot({ path: `${process.env.SHOTS}/loose.png` });

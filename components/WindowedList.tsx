@@ -6,6 +6,10 @@ import { rowOffsets, shouldWindow, windowRange, WINDOW_THRESHOLD } from '../lib/
 const defaultSize = () => 28;
 const TAB_LIST_SCROLL = '[data-testid="tab-list-scroll"]';
 
+/** Room taken at the top of the scroller by the pins, which stay in view. */
+export const pinsHeight = (list: Element) =>
+  parseFloat(getComputedStyle(list).getPropertyValue('--pins-height')) || 0;
+
 export function WindowedList<T>({
   items,
   itemKey,
@@ -49,6 +53,8 @@ export function WindowedList<T>({
     parent.addEventListener('scroll', schedule, { passive: true });
     const observer = new ResizeObserver(schedule);
     observer.observe(parent);
+    // What sits above the list in the same scroller (the task card, the pins) can grow or fold.
+    for (const child of parent.children) observer.observe(child);
     update();
     return () => {
       cancelAnimationFrame(frame);
@@ -64,7 +70,7 @@ export function WindowedList<T>({
     if (index < 0 || !element || !parent) return;
     const origin =
       element.getBoundingClientRect().top - parent.getBoundingClientRect().top + parent.scrollTop;
-    parent.scrollTop = origin + offsets[index]!;
+    parent.scrollTop = origin + offsets[index]! - pinsHeight(parent);
     setViewport({ top: offsets[index]!, height: parent.clientHeight });
     // A new snapshot must not continually pull the user's scroll back to a previous reveal.
   }, [virtual, focusKey, focusToken]);

@@ -1,7 +1,8 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { Volume2 } from 'lucide-react';
 import { SOUND_KINDS, type SoundKind } from '../../core/workday';
-import { t, errorText } from '../../lib/i18n';
+import { t, errorText, readLanguage } from '../../lib/i18n';
+import { capital } from '../tasks/format';
 import { featureRequest } from '../../shared/features';
 import { cn } from '../../lib/utils';
 import { setWorkdaySettings, useWorkdaySettings } from '../../lib/use-workday';
@@ -67,7 +68,15 @@ function Minutes({
     />
   );
 }
-const Time = ({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) => (
+const Time = ({
+  id,
+  value,
+  onChange,
+}: {
+  id: string;
+  value: string;
+  onChange: (v: string) => void;
+}) => (
   <Input
     id={id}
     type="time"
@@ -132,7 +141,10 @@ function WorkBuddyImport() {
           onChange={(e) => void load(e.target.files?.[0])}
         />
         {status && (
-          <p role="status" className={cn('text-[11px]', failed ? 'text-destructive' : 'text-muted-foreground')}>
+          <p
+            role="status"
+            className={cn('text-[11px]', failed ? 'text-destructive' : 'text-muted-foreground')}
+          >
             {status}
           </p>
         )}
@@ -148,7 +160,11 @@ export function WorkdaySettings() {
   // Monday first, as the calendar shows the week; the numbers are Date#getDay's.
   const weekdays = [1, 2, 3, 4, 5, 6, 0];
   const dayName = (n: number) =>
-    new Intl.DateTimeFormat(undefined, { weekday: 'short' }).format(new Date(2024, 0, 7 + n));
+    capital(
+      new Intl.DateTimeFormat(readLanguage(), { weekday: 'short' }).format(
+        new Date(2024, 0, 7 + n),
+      ),
+    );
   return (
     <section aria-label={t('Work day settings')} className="space-y-3">
       <div className="settings-card">
@@ -159,7 +175,11 @@ export function WorkdaySettings() {
             'A manual timer beside the automatic tracker: start and end the day, take lunch and breaks, see hours and overtime. The tracker keeps recording pages as before.',
           )}
           control={
-            <Switch id="workday-enabled" checked={s.enabled} onCheckedChange={(on) => void enableWorkday(on)} />
+            <Switch
+              id="workday-enabled"
+              checked={s.enabled}
+              onCheckedChange={(on) => void enableWorkday(on)}
+            />
           }
         />
       </div>
@@ -171,9 +191,17 @@ export function WorkdaySettings() {
             summary={t('The length of a day: work after it counts as overtime.')}
             control={
               <>
-                <Time id="workday-start" value={s.startTime} onChange={(startTime) => void save({ startTime })} />
+                <Time
+                  id="workday-start"
+                  value={s.startTime}
+                  onChange={(startTime) => void save({ startTime })}
+                />
                 <span aria-hidden>–</span>
-                <Time id="workday-end" value={s.endTime} onChange={(endTime) => void save({ endTime })} />
+                <Time
+                  id="workday-end"
+                  value={s.endTime}
+                  onChange={(endTime) => void save({ endTime })}
+                />
               </>
             }
           />
@@ -184,12 +212,14 @@ export function WorkdaySettings() {
                   key={n}
                   type="button"
                   size="xs"
-                  variant={s.days.includes(n) ? 'secondary' : 'ghost'}
+                  variant="ghost"
                   aria-pressed={s.days.includes(n)}
-                  className="h-6 px-1.5 font-normal capitalize"
+                  className="h-6 px-2 font-normal text-muted-foreground aria-pressed:active-fill aria-pressed:text-foreground"
                   onClick={() =>
                     void save({
-                      days: s.days.includes(n) ? s.days.filter((d) => d !== n) : [...s.days, n].sort(),
+                      days: s.days.includes(n)
+                        ? s.days.filter((d) => d !== n)
+                        : [...s.days, n].sort(),
                     })
                   }
                 >
@@ -201,7 +231,9 @@ export function WorkdaySettings() {
           <Row
             id="workday-start-reminder"
             label={t('Remind me to start the day')}
-            summary={t('On working days from the start time, unless the day is marked as vacation or another day off.')}
+            summary={t(
+              'On working days from the start time, unless the day is marked as vacation or another day off.',
+            )}
             control={
               <Switch
                 id="workday-start-reminder"
@@ -213,7 +245,9 @@ export function WorkdaySettings() {
           <Row
             id="workday-end-reminder"
             label={t('Remind me to end the day')}
-            summary={t('When the planned hours are worked. A late start or a long lunch moves it later.')}
+            summary={t(
+              'When the planned hours are worked. A late start or a long lunch moves it later.',
+            )}
             control={
               <Switch
                 id="workday-end-reminder"
@@ -243,9 +277,11 @@ export function WorkdaySettings() {
               <>
                 <Select
                   value={s.lunch.mode}
-                  onValueChange={(mode) => void save({ lunch: { mode: mode as 'clock' | 'worked' } })}
+                  onValueChange={(mode) =>
+                    void save({ lunch: { mode: mode as 'clock' | 'worked' } })
+                  }
                 >
-                  <SelectTrigger id="workday-lunch-mode" className="compact-select w-32">
+                  <SelectTrigger id="workday-lunch-mode" className="compact-select w-40">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -254,7 +290,11 @@ export function WorkdaySettings() {
                   </SelectContent>
                 </Select>
                 {s.lunch.mode === 'clock' ? (
-                  <Time id="workday-lunch-time" value={s.lunch.time} onChange={(time) => void save({ lunch: { time } })} />
+                  <Time
+                    id="workday-lunch-time"
+                    value={s.lunch.time}
+                    onChange={(time) => void save({ lunch: { time } })}
+                  />
                 ) : (
                   <Minutes
                     id="workday-lunch-after"
@@ -368,10 +408,15 @@ export function WorkdaySettings() {
           <Row
             id="workday-sound"
             label={t('Reminder sound')}
-            summary={t('Plays with every reminder, and every minute after a rest is over until you return or mute it.')}
+            summary={t(
+              'Plays with every reminder, and every minute after a rest is over until you return or mute it.',
+            )}
             control={
               <>
-                <Select value={s.sound.kind} onValueChange={(kind) => void save({ sound: { kind: kind as SoundKind } })}>
+                <Select
+                  value={s.sound.kind}
+                  onValueChange={(kind) => void save({ sound: { kind: kind as SoundKind } })}
+                >
                   <SelectTrigger id="workday-sound" className="compact-select w-28">
                     <SelectValue />
                   </SelectTrigger>

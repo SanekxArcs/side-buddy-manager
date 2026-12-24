@@ -68,7 +68,7 @@ export function CompactSelect({
         align="end"
         className="max-h-60 min-w-36 min-w-(--radix-select-trigger-width)"
       >
-        <div className="max-w-64">
+        <div className="max-w-[max(16rem,var(--radix-select-trigger-width))]">
           {items.map((item) => (
             <SelectItem
               key={item.id}

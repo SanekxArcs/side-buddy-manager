@@ -121,7 +121,7 @@ try {
   );
 
   // A selected folder must not silently become the global button's destination.
-  await page.getByRole('button', { name: 'Folder', exact: true }).click();
+  await page.getByRole('button', { name: 'New folder', exact: true }).click();
   // The workspace itself: its name alone, no folder path.
   assert.equal(
     (await page.getByRole('combobox', { name: 'Create in', exact: true }).textContent()).trim(),
@@ -233,7 +233,7 @@ try {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     const dock = await page.getByLabel('Bottom menu', { exact: true }).boundingBox();
     assert.ok(dock.y > 600 && dock.y + dock.height <= 851);
-    for (const name of ['Folder', 'Auto group', 'New tab']) {
+    for (const name of ['New folder', 'Auto group', 'New tab']) {
       const button = await page.getByRole('button', { name, exact: true }).boundingBox();
       assert.ok(button.x >= 0 && button.x + button.width <= width, `${name} clipped at ${width}px`);
     }

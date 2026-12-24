@@ -27,6 +27,7 @@ import {
   activeBookmarkableTab,
   createBookmark,
   isBookmarkable,
+  readable,
 } from '../../lib/bookmarks/bookmarks';
 import {
   bookmarksInScope,
@@ -53,7 +54,7 @@ import { moveWithUndo } from './actions';
 import { toast } from './toaster';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
-import { Popover, PopoverAnchor, PopoverContent } from '../ui/popover';
+import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { IconButton } from '../CompactControls';
 import { FolderGlyph } from '../TreeRow';
 import { useOpenMany } from '../OpenManyDialog';
@@ -152,6 +153,7 @@ export function BookmarkTree({
   const [lastFolder, setLastFolder] = useState<string>();
   const [editor, setEditor] = useState<Editor>();
   const [confirmDelete, setConfirmDelete] = useState<string[]>();
+  const [toolsOpen, setToolsOpen] = useState(false);
   // A delete confirm names what goes, and mentions folder contents only when a folder is in it.
   const deleteTitle = (ids: string[]) => {
     const folders = ids.filter((id) => index.folderById.has(id));
@@ -698,7 +700,7 @@ export function BookmarkTree({
               >
                 <Favicon url={row.url!} size={14} />
                 {tab && (
-                  <span className="absolute -right-0.5 -bottom-0.5 size-1.5 rounded-full border border-background bg-primary" />
+                  <span className="absolute -right-0.5 bottom-0 size-1.5 rounded-full border border-background bg-primary" />
                 )}
               </span>
             )}
@@ -819,28 +821,49 @@ export function BookmarkTree({
         >
           <Plus className="size-4" />
         </IconButton>
-        <span ref={selectToggle} className="contents">
-          <IconButton
-            label={selectionMode ? t('Stop selecting') : t('Select bookmarks')}
-            className={cn(selectionMode && 'text-primary')}
-            onClick={() => {
-              setSelectionMode(!selectionMode);
-              setSelected(new Set());
-            }}
-          >
-            <CheckSquare className="size-4" />
-          </IconButton>
-        </span>
-        <IconButton
-          label={busy ? t('Working…') : t('AI sort')}
-          disabled={busy || !index.bookmarks.length}
-          onClick={() => askSort()}
-        >
-          <Sparkles className={cn('size-4', sorting && 'animate-pulse')} />
-        </IconButton>
-        <IconButton label={t('Page snapshots')} onClick={() => setSnapshotPage(null)}>
-          <Camera className="size-4" />
-        </IconButton>
+        <Popover open={toolsOpen} onOpenChange={setToolsOpen}>
+          <span ref={selectToggle} className="contents">
+            <PopoverTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                className={cn('text-muted-foreground', sorting && 'animate-pulse text-primary')}
+                aria-label={t('More tools')}
+                title={busy ? t('Working…') : t('More tools')}
+              >
+                <MoreHorizontal className="size-4" />
+              </Button>
+            </PopoverTrigger>
+          </span>
+          <PopoverContent align="end" collisionPadding={8} className="w-56 p-1">
+            <MenuAction
+              icon={<CheckSquare />}
+              label={selectionMode ? t('Stop selecting') : t('Select bookmarks')}
+              onClick={() => {
+                setToolsOpen(false);
+                setSelectionMode(!selectionMode);
+                setSelected(new Set());
+              }}
+            />
+            <MenuAction
+              icon={<Sparkles />}
+              label={t('AI sort')}
+              disabled={busy || !index.bookmarks.length}
+              onClick={() => {
+                setToolsOpen(false);
+                askSort();
+              }}
+            />
+            <MenuAction
+              icon={<Camera />}
+              label={t('Page snapshots')}
+              onClick={() => {
+                setToolsOpen(false);
+                setSnapshotPage(null);
+              }}
+            />
+          </PopoverContent>
+        </Popover>
       </div>
       {query ? (
         <p className="flex shrink-0 items-center gap-2 px-2 pb-1.5 text-[11px] text-muted-foreground">
@@ -1008,7 +1031,7 @@ export function BookmarkTree({
               </p>
               {menuIds.length === 1 && (
                 <p className="truncate text-[11px] text-muted-foreground">
-                  {menuRow.url ?? index.folderById.get(menuRow.id)?.path}
+                  {menuRow.url ? readable(menuRow.url) : index.folderById.get(menuRow.id)?.path}
                 </p>
               )}
             </div>

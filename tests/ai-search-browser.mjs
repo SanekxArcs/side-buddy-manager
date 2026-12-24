@@ -160,7 +160,7 @@ try {
     { existing: existing.id, workspace: ws.id },
   );
   await page.getByRole('button', { name: 'Auto group', exact: true }).click();
-  await page.getByRole('button', { name: 'AI settings', exact: true }).click();
+  await page.getByRole('button', { name: 'AI', exact: true }).click();
   await page.getByLabel('Gemini API key', { exact: true }).fill('test-only-key');
   await page.getByRole('button', { name: 'Load models', exact: true }).click();
   await page.getByText(/Loaded 1 available models/).waitFor();
@@ -409,7 +409,7 @@ try {
     'PASS bookmark access, typo-ranked compact global search, AI semantic search, bookmark opening and secret-free backup',
   );
   await page.getByRole('button', { name: 'Auto group', exact: true }).click();
-  await page.getByRole('button', { name: 'AI settings', exact: true }).click();
+  await page.getByRole('button', { name: 'AI', exact: true }).click();
   await page.getByRole('button', { name: 'Forget key', exact: true }).click();
   await page.getByRole('button', { name: 'Group tabs', exact: true }).click();
   await page.getByRole('combobox', { name: 'AI grouping scope', exact: true }).click();

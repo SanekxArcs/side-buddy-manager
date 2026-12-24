@@ -244,14 +244,14 @@ try {
   await page.getByRole('button', { name: 'Експортувати все', exact: true }).waitFor();
   for (const width of [240, 300, 380]) {
     await page.setViewportSize({ width, height: 900 });
-    const fits = await page
+    const cut = await page
       .getByRole('dialog')
       .evaluate((dialog) =>
-        [...dialog.querySelectorAll('button, p, label')]
-          .filter((el) => el.getBoundingClientRect().width)
-          .every((el) => el.scrollWidth <= el.clientWidth + 2),
+        [...dialog.querySelectorAll('button, p:not(.sr-only), label')]
+          .filter((el) => el.getBoundingClientRect().width && el.scrollWidth > el.clientWidth + 2)
+          .map((el) => el.getAttribute('aria-label') ?? el.textContent),
       );
-    assert.equal(fits, true, `Full backup text must fit at ${width}px`);
+    assert.deepEqual(cut, [], `Full backup text must fit at ${width}px`);
     await page.screenshot({ path: path.join(artifact, `full-backup-uk-${width}.png`) });
   }
   assert.deepEqual(errors, []);

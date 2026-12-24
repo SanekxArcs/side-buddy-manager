@@ -20,14 +20,7 @@ import { TaskStrip } from './tasks/TaskStrip';
 import { SHOW_TASK } from '../core/task-service';
 import type { TaskDraft } from './tasks/TaskEditor';
 import { useNow, useTaskListPlace, useTasksEnabled, useTaskStore } from '../lib/use-tasks';
-import {
-  dayKey,
-  dueState,
-  habitPending,
-  parseTaskStore,
-  taskCounts,
-  TASKS_KEY,
-} from '../core/tasks';
+import { dueState, parseTaskStore, taskCounts, TASKS_KEY } from '../core/tasks';
 import { formatActivity } from '../core/activity';
 import { temporaryHome } from '../core/home';
 import { useTheme, isDarkTheme } from '../lib/theme';
@@ -225,15 +218,17 @@ export default function TabPanel() {
         : new Map<string, { open: number; overdue: number }>(),
     [tasksEnabled, taskStore, taskNow],
   );
-  // What needs attention now: overdue and due-today tasks, and habits not yet ticked.
-  const tasksDue = useMemo(() => {
-    const today = dayKey(taskNow);
-    return taskStore.tasks.filter((task) =>
-      task.kind === 'habit'
-        ? habitPending(task, today)
-        : !task.doneAt && ['overdue', 'today'].includes(dueState(task, taskNow)),
-    ).length;
-  }, [taskStore, taskNow]);
+  // What needs attention now: overdue and due-today tasks. Habits have their own count in the card.
+  const tasksDue = useMemo(
+    () =>
+      taskStore.tasks.filter(
+        (task) =>
+          task.kind === 'task' &&
+          !task.doneAt &&
+          ['overdue', 'today'].includes(dueState(task, taskNow)),
+      ).length,
+    [taskStore, taskNow],
+  );
   const tasksOverdue = useMemo(
     () =>
       taskStore.tasks.some(
@@ -437,6 +432,16 @@ export default function TabPanel() {
   }, [state?.focusRequest?.token]);
   const [selected, setSelected] = useState<string>();
   useLanguage();
+  // Rows revealed by scrolling stop below the pins, which stay in view (tree.css).
+  const pinsHost = useCallback((element: HTMLDivElement | null) => {
+    const list = element?.parentElement;
+    if (!element || !list) return;
+    const observer = new ResizeObserver(() =>
+      list.style.setProperty('--pins-height', `${element.offsetHeight}px`),
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
   const [keyboardFocus, setKeyboardFocus] = useState<{ id: string; view: string; token: string }>();
   const [announcement, setAnnouncement] = useState('');
   useEffect(() => {
@@ -1135,7 +1140,7 @@ export default function TabPanel() {
             aria-label={t('Select pinned {0}', [n.title])}
             checked={checked.has(n.id)}
             onChange={() => checkToggle(n.id)}
-            className="select-check pin-check absolute top-1 right-1 z-20 size-3 rounded-full"
+            className="select-check absolute top-0.5 right-0.5 z-20 size-4"
           />
         ) : undefined
       }
@@ -1198,7 +1203,7 @@ export default function TabPanel() {
               aria-label={t('Select pinned {0}', [n.title])}
               checked={checked.has(n.id)}
               onChange={() => checkToggle(n.id)}
-              className="select-check pin-check absolute top-1 right-1 z-20 size-3 rounded-full"
+              className="select-check absolute top-0.5 right-0.5 z-20 size-4"
             />
           ) : undefined
         }
@@ -1489,16 +1494,6 @@ export default function TabPanel() {
               <div className="min-w-0 flex-1">
                 <ProjectFocus state={state} />
               </div>
-              <IconButton
-                label={t('New tab')}
-                disabled={busy}
-                onClick={() => {
-                  setPanelView('tabs');
-                  void run({ type: 'newTab', parentId: current.id });
-                }}
-              >
-                <Plus className="size-3.5" />
-              </IconButton>
               <GuideButton guide="tracker" />
             </div>
             <WorkdayCard className="shrink-0 border-b px-2 py-2" />
@@ -1563,7 +1558,7 @@ export default function TabPanel() {
                     <PopoverContent
                       align="end"
                       collisionPadding={8}
-                      className="w-72 max-w-[calc(100vw-16px)] overflow-y-auto px-3 py-0"
+                      className="w-80 max-w-[calc(100vw-16px)] overflow-y-auto px-3 py-0"
                       style={{
                         maxHeight: 'min(75vh, var(--radix-popover-content-available-height))',
                       }}
@@ -1583,9 +1578,9 @@ export default function TabPanel() {
                 </div>
               )}
 
-              <div className="flex items-center justify-between gap-2 pl-2">
+              <div className="flex items-center gap-1 pl-2">
                 <span
-                  className="flex min-w-0 shrink items-center gap-1.5 truncate text-2xs tabular-nums text-muted-foreground"
+                  className="flex min-w-0 flex-1 items-center gap-1.5 truncate text-2xs tabular-nums text-muted-foreground"
                   aria-live="off"
                 >
                   <span className="size-1.5 shrink-0 rounded-full bg-primary" />
@@ -1600,7 +1595,7 @@ export default function TabPanel() {
                   />
                 )}
                 {players.length > 0 && !mediaPanel && (
-                  <span className="media-host ml-auto flex shrink-0 items-center">
+                  <span className="media-host flex shrink-0 items-center">
                     {mediaControls && lead && (
                       <MediaButtons
                         key={lead.b.tabId}
@@ -1651,6 +1646,14 @@ export default function TabPanel() {
                     </Popover>
                   </span>
                 )}
+                <ArchiveHints
+                  state={state}
+                  workspaceId={current.id}
+                  index={indexed!}
+                  busy={busy}
+                  run={run}
+                  onReveal={(id) => void run({ type: 'reveal', id })}
+                />
                 <Popover open={recentOpen} onOpenChange={setRecentOpen}>
                   <PopoverTrigger asChild>
                     <Button
@@ -1709,7 +1712,7 @@ export default function TabPanel() {
                     </div>
                   </PopoverContent>
                 </Popover>
-                <GuideButton guide="tabs" className="-ml-1.5 shrink-0" />
+                <GuideButton guide="tabs" className="shrink-0" />
               </div>
               {/* Settings → Media panel keeps the sound list open here while anything plays. */}
               <Collapse open={mediaPanel && players.length > 0} className="shrink-0">
@@ -1785,153 +1788,6 @@ export default function TabPanel() {
               </div>
             </Collapse>
 
-            <Collapse open={multi} className="shrink-0">
-              <div
-                role="group"
-                aria-label={t('Selection controls')}
-                className="panel-card mx-2 mb-2 space-y-1.5 p-2"
-              >
-                <div className="flex h-6 items-center gap-1">
-                  <span className="min-w-0 flex-1 truncate px-2.5 text-xs font-medium">
-                    {t('{0} selected', [checked.size])}
-                  </span>
-                  <Button
-                    size="xs"
-                    variant="ghost"
-                    className="h-6 px-1.5 text-[11px] text-muted-foreground hover:text-foreground"
-                    onClick={() =>
-                      setChecked(new Set([...rows.map((r) => r.n.id), ...pinned.map((n) => n.id)]))
-                    }
-                  >
-                    {t('Select visible')}
-                  </Button>
-                  <Button
-                    size="icon-xs"
-                    variant="ghost"
-                    className="-mr-0.5 text-muted-foreground hover:text-foreground"
-                    aria-label={t('Clear selection')}
-                    title={t('Clear selection')}
-                    onClick={() => {
-                      setChecked(new Set());
-                      setBulkTarget('');
-                    }}
-                  >
-                    <X className="size-3.5" />
-                  </Button>
-                </div>
-                <div className="flex gap-1">
-                  <SearchSelect
-                    label={t('Move selected items to')}
-                    placeholder={t('Move to…')}
-                    value={bulkTarget}
-                    className="flex-1"
-                    items={containerItems(
-                      state,
-                      state.nodes.filter((n) => n.type !== 'tab' && !checked.has(n.id)),
-                    )}
-                    onChange={setBulkTarget}
-                  />
-                  <Button
-                    size="xs"
-                    variant={bulkTarget ? 'default' : 'outline'}
-                    className="h-7 disabled:opacity-100 disabled:text-muted-foreground"
-                    disabled={!bulkTarget || busy}
-                    onClick={() =>
-                      void run({
-                        type: 'bulk',
-                        ids: [...checked],
-                        action: 'move',
-                        parentId: bulkTarget,
-                      })
-                    }
-                  >
-                    {t('Move')}
-                  </Button>
-                </div>
-                <div className="grid grid-cols-2 gap-1">
-                  {(['save', 'open', 'close'] as const).map((action) => (
-                    <Button
-                      key={action}
-                      size="xs"
-                      variant="ghost"
-                      className="h-7 justify-start gap-1.5 px-2.5 font-normal has-[>svg]:px-2.5"
-                      onClick={() => void run({ type: 'bulk', ids: [...checked], action })}
-                    >
-                      {action === 'close' ? (
-                        <TabDown className="size-3.5 text-muted-foreground" />
-                      ) : action === 'save' ? (
-                        <HousePlus className="size-3.5 text-muted-foreground" />
-                      ) : (
-                        <FolderUp className="size-3.5 text-muted-foreground" />
-                      )}
-                      {action === 'close'
-                        ? t('Save & close all')
-                        : action === 'save'
-                          ? t('Save addresses')
-                          : t('Open all')}
-                    </Button>
-                  ))}
-                  {selectedTabs.length > 0 && (
-                    <Button
-                      size="xs"
-                      variant={confirmRemove ? 'destructive' : 'ghost'}
-                      className={cn(
-                        'h-7 justify-start gap-1.5 px-2.5 font-normal has-[>svg]:px-2.5',
-                        !confirmRemove && 'hover:bg-destructive/10 hover:text-destructive',
-                      )}
-                      disabled={busy}
-                      title={t(
-                        'Open tabs close; tabs and saved links go to Recently removed. Kept-open tabs stay.',
-                      )}
-                      onClick={async () => {
-                        if (!confirmRemove) return setConfirmRemove(true);
-                        if (await run({ type: 'bulk', ids: selectedTabs, action: 'removeTabs' })) {
-                          setChecked(
-                            (old) => new Set([...old].filter((id) => !selectedTabs.includes(id))),
-                          );
-                          setSelected(undefined);
-                        }
-                      }}
-                    >
-                      <Trash2
-                        className={cn('size-3.5', !confirmRemove && 'text-muted-foreground')}
-                      />
-                      {confirmRemove
-                        ? t('Remove {0}? Click again', [selectedTabs.length])
-                        : t('Remove tabs ({0})', [selectedTabs.length])}
-                    </Button>
-                  )}
-                  {selectedFolders.length > 0 && (
-                    <Button
-                      size="xs"
-                      variant="ghost"
-                      className="h-7 justify-start gap-1.5 px-2.5 font-normal has-[>svg]:px-2.5 hover:bg-destructive/10 hover:text-destructive"
-                      disabled={busy}
-                      title={t('Delete selected folders; keep their tabs and links.')}
-                      onClick={async () => {
-                        const folders = new Set(selectedFolders);
-                        if (
-                          state.nodes.some((n) => n.parentId && folders.has(n.parentId)) ||
-                          state.rules?.some((r) => folders.has(r.folderId))
-                        ) {
-                          setDeleteFolderIds(selectedFolders);
-                          return;
-                        }
-                        if (
-                          await run({ type: 'bulk', ids: selectedFolders, action: 'deleteFolders' })
-                        ) {
-                          setChecked((old) => new Set([...old].filter((id) => !folders.has(id))));
-                          setSelected(undefined);
-                        }
-                      }}
-                    >
-                      <Trash2 className="size-3.5 text-muted-foreground" />
-                      {t('Delete folders ({0})', [selectedFolders.length])}
-                    </Button>
-                  )}
-                </div>
-              </div>
-            </Collapse>
             <Collapse open={!!error && !form && !deleteId && !detailsId} className="shrink-0">
               <div className="mx-2 my-1">{errorMessage}</div>
             </Collapse>
@@ -1997,14 +1853,6 @@ export default function TabPanel() {
                 </Collapse>
               </section>
             </Collapse>
-            <ArchiveHints
-              state={state}
-              workspaceId={current.id}
-              index={indexed!}
-              busy={busy}
-              run={run}
-              onReveal={(id) => void run({ type: 'reveal', id })}
-            />
             <div
               className="flex min-h-0 flex-1 flex-col overflow-hidden pb-2"
               onContextMenu={(event) => {
@@ -2023,6 +1871,15 @@ export default function TabPanel() {
                 // Starting a drag shows the grid's spare rows, which pushes the tree down:
                 // keep measuring while the pointer moves, so a drop lands on the row under it.
                 measuring={{ droppable: { frequency: 120 } }}
+                // A dragged pin stays over the grid: the list under it must not run away.
+                autoScroll={
+                  dragPin
+                    ? {
+                        canScroll: (element) =>
+                          element.getAttribute('data-testid') !== 'tab-list-scroll',
+                      }
+                    : true
+                }
                 collisionDetection={(args) => {
                   const fromGrid = gridLayout.tiles.has(
                     String(args.active.data.current?.nodeId ?? args.active.id),
@@ -2068,164 +1925,172 @@ export default function TabPanel() {
                   onDragEnd(e);
                 }}
               >
-                {tasksEnabled && taskPlace === 'before' && taskStrip(false)}
-                <Collapse open={pinned.length > 0} className="shrink-0">
-                  <section aria-label={t('Pinned tabs')} className="group/pinned mx-2 mb-1 pb-1">
-                    <AutoHeight>
-                      {/* The grid and an opened folder swap in place; the folder's surface
-                          grows out of its tile and shrinks back into it. */}
-                      <AnimatePresence mode="popLayout" initial={false}>
-                        {openFolder ? (
-                          <PinPane key={`folder:${openFolder.id}`} initial={false}>
-                            <PinFolderView
-                              path={openPath}
-                              columns={gridLayout.columns}
-                              keepAspect={gridLayout.keepAspect}
-                              count={folderItems.length}
-                              onNavigate={navigatePins}
-                            >
-                              <AnimatePresence>
-                                {folderItems.map((n, i) => {
-                                  const tile = {
-                                    x: i % gridLayout.columns,
-                                    y: Math.floor(i / gridLayout.columns),
-                                    w: 1,
-                                    h: 1,
-                                  };
-                                  const delay = 0.05 + Math.min(i, 12) * 0.018;
-                                  return n.type === 'folder'
-                                    ? folderTile(n, tile, true)
-                                    : pinTabTile(n, tile, true, delay);
-                                })}
-                              </AnimatePresence>
-                            </PinFolderView>
-                          </PinPane>
-                        ) : (
-                          <PinPane key="pinned-grid">
-                            <div className="flex h-6 items-center gap-1 px-1 text-2xs font-medium text-muted-foreground">
-                              <button
-                                type="button"
-                                data-pins-fold
-                                aria-expanded={!pinsFolded}
-                                className="-ml-1 flex h-6 items-center gap-1 rounded px-1 hover:text-foreground"
-                                onClick={() => foldPins(!pinsFolded)}
-                              >
-                                <ChevronRight
-                                  aria-hidden="true"
-                                  className={cn(
-                                    'size-3 shrink-0 transition-transform duration-200',
-                                    !pinsFolded && 'rotate-90',
-                                  )}
-                                />
-                                {t('Pinned tabs')}
-                                <span className="ml-0.5 font-normal tabular-nums text-muted-foreground/70">
-                                  <Ticker value={pinned.length} />
-                                </span>
-                              </button>
-                              <span
-                                className={cn(
-                                  'ml-auto flex items-center gap-0.5 transition-opacity duration-150 group-focus-within/pinned:opacity-100 group-hover/pinned:opacity-100 has-[[data-state=open]]:opacity-100',
-                                  !editPins && 'opacity-0',
-                                )}
-                              >
-                                {editPins ? (
-                                  <Button
-                                    size="xs"
-                                    variant="default"
-                                    className="h-5 gap-1 px-2 text-2xs"
-                                    onClick={() => setEditPins(false)}
-                                  >
-                                    <Check className="size-3" />
-                                    {t('Done')}
-                                  </Button>
-                                ) : (
-                                  !pinsFolded && (
-                                    <IconButton
-                                      label={t('Edit pinned layout')}
-                                      onClick={() => {
-                                        setDetailsId(undefined);
-                                        setEditPins(true);
-                                      }}
-                                    >
-                                      <PenLine className="size-3.5" />
-                                    </IconButton>
-                                  )
-                                )}
-                                {!editPins &&
-                                  pinnedTabs.some((n) => (indexed!.awake.get(n.id) ?? 0) > 0) && (
-                                    <IconButton
-                                      label={t('Sleep all pinned')}
-                                      disabled={busy}
-                                      onClick={() =>
-                                        void run({
-                                          type: 'bulk',
-                                          ids: pinnedTabs.map((n) => n.id),
-                                          action: 'sleep',
-                                        })
-                                      }
-                                    >
-                                      <Moon className="size-3.5" />
-                                    </IconButton>
-                                  )}
-                                {!editPins &&
-                                  pinnedTabs.some((n) => bindings.has(n.id) && !n.keepOpen) && (
-                                    <IconButton
-                                      label={t('Save & close all pinned')}
-                                      disabled={busy}
-                                      onClick={() =>
-                                        void run({
-                                          type: 'bulk',
-                                          ids: pinnedTabs.map((n) => n.id),
-                                          action: 'close',
-                                        })
-                                      }
-                                    >
-                                      <TabDown className="size-3.5" />
-                                    </IconButton>
-                                  )}
-                                {!editPins && !pinsFolded && (
-                                  <PinGridSettings key={current.id} node={current} run={run} />
-                                )}
-                              </span>
-                            </div>
-                            <Collapse open={editPins}>
-                              <PinGridToolbar node={current} run={run} busy={busy} />
-                            </Collapse>
-                            {/* Keyed by workspace: switching swaps the grid instead of popping every tile. */}
-                            <Collapse open={!pinsFolded}>
-                              <PinGrid
-                                key={current.id}
-                                state={state}
-                                workspaceId={current.id}
-                                dragging={!!dragPin || !!dragRow}
-                                draggedId={dragPin ?? dragRow}
-                                nativeTarget={nativePinTarget}
-                                editing={editPins}
-                                pending={pendingPins}
-                                onPlace={placePin}
-                                onUnpin={(id) => void run({ type: 'pin', id, pinned: false })}
-                              >
-                                <AnimatePresence initial={false}>
-                                  {pinned.map((n) =>
-                                    n.type === 'folder'
-                                      ? folderTile(n, gridLayout.tiles.get(n.id)!)
-                                      : pinTabTile(n, gridLayout.tiles.get(n.id)!),
-                                  )}
-                                </AnimatePresence>
-                              </PinGrid>
-                            </Collapse>
-                          </PinPane>
-                        )}
-                      </AnimatePresence>
-                    </AutoHeight>
-                  </section>
-                </Collapse>
-                {tasksEnabled && taskPlace === 'after' && taskStrip(true)}
                 <m.div
                   layoutScroll
                   data-testid="tab-list-scroll"
                   className="min-h-0 flex-1 overflow-y-auto"
                 >
+                  {tasksEnabled && taskPlace === 'before' && taskStrip(false)}
+                  {/* The task card scrolls away with the tree; the pins stay at hand above it. */}
+                  <div ref={pinsHost} data-pins-bar className="sticky top-0 z-30 bg-background">
+                    <Collapse open={pinned.length > 0}>
+                      <section
+                        aria-label={t('Pinned tabs')}
+                        className="group/pinned mx-2 mb-1 pb-1"
+                      >
+                        <AutoHeight>
+                          {/* The grid and an opened folder swap in place; the folder's surface
+                            grows out of its tile and shrinks back into it. */}
+                          <AnimatePresence mode="popLayout" initial={false}>
+                            {openFolder ? (
+                              <PinPane key={`folder:${openFolder.id}`} initial={false}>
+                                <PinFolderView
+                                  path={openPath}
+                                  columns={gridLayout.columns}
+                                  keepAspect={gridLayout.keepAspect}
+                                  count={folderItems.length}
+                                  onNavigate={navigatePins}
+                                >
+                                  <AnimatePresence>
+                                    {folderItems.map((n, i) => {
+                                      const tile = {
+                                        x: i % gridLayout.columns,
+                                        y: Math.floor(i / gridLayout.columns),
+                                        w: 1,
+                                        h: 1,
+                                      };
+                                      const delay = 0.05 + Math.min(i, 12) * 0.018;
+                                      return n.type === 'folder'
+                                        ? folderTile(n, tile, true)
+                                        : pinTabTile(n, tile, true, delay);
+                                    })}
+                                  </AnimatePresence>
+                                </PinFolderView>
+                              </PinPane>
+                            ) : (
+                              <PinPane key="pinned-grid">
+                                <div className="flex h-6 items-center gap-1 px-1 text-2xs font-medium text-muted-foreground">
+                                  <button
+                                    type="button"
+                                    data-pins-fold
+                                    aria-expanded={!pinsFolded}
+                                    className="-ml-1 flex h-6 items-center gap-1 rounded px-1 hover:text-foreground"
+                                    onClick={() => foldPins(!pinsFolded)}
+                                  >
+                                    <ChevronRight
+                                      aria-hidden="true"
+                                      className={cn(
+                                        'size-3 shrink-0 transition-transform duration-200',
+                                        !pinsFolded && 'rotate-90',
+                                      )}
+                                    />
+                                    {t('Pinned tabs')}
+                                    <span className="ml-0.5 font-normal tabular-nums">
+                                      <Ticker value={pinned.length} />
+                                    </span>
+                                  </button>
+                                  <span
+                                    className={cn(
+                                      'ml-auto flex items-center gap-0.5 transition-opacity duration-150 group-focus-within/pinned:opacity-100 group-hover/pinned:opacity-100 has-[[data-state=open]]:opacity-100',
+                                      !editPins && 'opacity-0',
+                                    )}
+                                  >
+                                    {editPins ? (
+                                      <Button
+                                        size="xs"
+                                        variant="default"
+                                        className="h-5 gap-1 px-2 text-2xs"
+                                        onClick={() => setEditPins(false)}
+                                      >
+                                        <Check className="size-3" />
+                                        {t('Done')}
+                                      </Button>
+                                    ) : (
+                                      !pinsFolded && (
+                                        <IconButton
+                                          label={t('Edit pinned layout')}
+                                          onClick={() => {
+                                            setDetailsId(undefined);
+                                            setEditPins(true);
+                                          }}
+                                        >
+                                          <PenLine className="size-3.5" />
+                                        </IconButton>
+                                      )
+                                    )}
+                                    {!editPins &&
+                                      pinnedTabs.some(
+                                        (n) => (indexed!.awake.get(n.id) ?? 0) > 0,
+                                      ) && (
+                                        <IconButton
+                                          label={t('Sleep all pinned')}
+                                          disabled={busy}
+                                          onClick={() =>
+                                            void run({
+                                              type: 'bulk',
+                                              ids: pinnedTabs.map((n) => n.id),
+                                              action: 'sleep',
+                                            })
+                                          }
+                                        >
+                                          <Moon className="size-3.5" />
+                                        </IconButton>
+                                      )}
+                                    {!editPins &&
+                                      pinnedTabs.some((n) => bindings.has(n.id) && !n.keepOpen) && (
+                                        <IconButton
+                                          label={t('Save & close all pinned')}
+                                          disabled={busy}
+                                          onClick={() =>
+                                            void run({
+                                              type: 'bulk',
+                                              ids: pinnedTabs.map((n) => n.id),
+                                              action: 'close',
+                                            })
+                                          }
+                                        >
+                                          <TabDown className="size-3.5" />
+                                        </IconButton>
+                                      )}
+                                    {!editPins && !pinsFolded && (
+                                      <PinGridSettings key={current.id} node={current} run={run} />
+                                    )}
+                                  </span>
+                                </div>
+                                <Collapse open={editPins}>
+                                  <PinGridToolbar node={current} run={run} busy={busy} />
+                                </Collapse>
+                                {/* Keyed by workspace: switching swaps the grid instead of popping every tile. */}
+                                <Collapse open={!pinsFolded}>
+                                  <PinGrid
+                                    key={current.id}
+                                    state={state}
+                                    workspaceId={current.id}
+                                    dragging={!!dragPin || !!dragRow}
+                                    draggedId={dragPin ?? dragRow}
+                                    nativeTarget={nativePinTarget}
+                                    editing={editPins}
+                                    pending={pendingPins}
+                                    onPlace={placePin}
+                                    onUnpin={(id) => void run({ type: 'pin', id, pinned: false })}
+                                  >
+                                    <AnimatePresence initial={false}>
+                                      {pinned.map((n) =>
+                                        n.type === 'folder'
+                                          ? folderTile(n, gridLayout.tiles.get(n.id)!)
+                                          : pinTabTile(n, gridLayout.tiles.get(n.id)!),
+                                      )}
+                                    </AnimatePresence>
+                                  </PinGrid>
+                                </Collapse>
+                              </PinPane>
+                            )}
+                          </AnimatePresence>
+                        </AutoHeight>
+                      </section>
+                    </Collapse>
+                  </div>
+                  {tasksEnabled && taskPlace === 'after' && taskStrip(true)}
                   <m.div
                     key={current.id}
                     initial={{ opacity: 0, y: 6 }}
@@ -2299,6 +2164,9 @@ export default function TabPanel() {
                           />
                           <Bot className="size-3" />
                           <span>{t('Agents')}</span>
+                          <span className="text-[10px] tabular-nums">
+                            <Ticker value={folderLists.agentRoots.length} />
+                          </span>
                         </button>
                         <button
                           type="button"
@@ -2306,13 +2174,10 @@ export default function TabPanel() {
                           title={t('Close agent tabs and clear the list')}
                           aria-label={t('Close agent tabs and clear the list')}
                           onClick={() => void run({ type: 'closeAgentGroups', id: current.id })}
-                          className="mr-1 grid size-5 shrink-0 place-items-center rounded hover:bg-muted hover:text-foreground"
+                          className="mr-1 grid size-6 shrink-0 place-items-center rounded hover:bg-muted hover:text-foreground"
                         >
-                          <X className="size-3" />
+                          <X className="size-3.5" />
                         </button>
-                        <span className="pr-2 text-[10px] tabular-nums">
-                          <Ticker value={folderLists.agentRoots.length} />
-                        </span>
                       </div>
                       <Collapse open={!!archiveExpanded[agentsKey]}>
                         <KeyboardTree
@@ -2352,7 +2217,7 @@ export default function TabPanel() {
                         />
                         <Archive className="size-3" />
                         <span>{t('Archive')}</span>
-                        <span className="ml-auto text-[10px] tabular-nums">
+                        <span className="text-[10px] tabular-nums">
                           <Ticker value={folderLists.roots.length} />
                         </span>
                       </button>
@@ -2377,13 +2242,174 @@ export default function TabPanel() {
                 </m.div>
                 {/* Kept outside the scroll area so New tab / New folder stay reachable at the bottom. */}
                 <div className="shrink-0 bg-background">
-                  <RootDrop
-                    dragging={!!dragPin || !!dragRow}
-                    id={current.id}
-                    busy={busy}
-                    onNewTab={() => void run({ type: 'newTab', parentId: current.id })}
-                    onNewFolder={() => newItem('folder')}
-                  />
+                  {(!multi || !!dragPin || !!dragRow) && (
+                    <RootDrop
+                      dragging={!!dragPin || !!dragRow}
+                      id={current.id}
+                      busy={busy}
+                      onNewTab={() => void run({ type: 'newTab', parentId: current.id })}
+                      onNewFolder={() => newItem('folder')}
+                    />
+                  )}
+                  {/* In place of the two buttons, so the rows being ticked do not move. */}
+                  <Collapse open={multi} className="shrink-0">
+                    <div
+                      role="group"
+                      aria-label={t('Selection controls')}
+                      className="panel-card mx-2 mt-1 space-y-1.5 p-2"
+                    >
+                      <div className="flex h-6 items-center gap-1">
+                        <span className="min-w-0 flex-1 truncate px-2.5 text-xs font-medium">
+                          {t('{0} selected', [checked.size])}
+                        </span>
+                        <Button
+                          size="xs"
+                          variant="ghost"
+                          className="h-6 px-1.5 text-[11px] text-muted-foreground hover:text-foreground"
+                          onClick={() =>
+                            setChecked(
+                              new Set([...rows.map((r) => r.n.id), ...pinned.map((n) => n.id)]),
+                            )
+                          }
+                        >
+                          {t('Select visible')}
+                        </Button>
+                        <Button
+                          size="icon-xs"
+                          variant="ghost"
+                          className="-mr-0.5 text-muted-foreground hover:text-foreground"
+                          aria-label={t('Clear selection')}
+                          title={t('Clear selection')}
+                          onClick={() => {
+                            setChecked(new Set());
+                            setBulkTarget('');
+                          }}
+                        >
+                          <X className="size-3.5" />
+                        </Button>
+                      </div>
+                      <div className="flex gap-1">
+                        <SearchSelect
+                          label={t('Move selected items to')}
+                          placeholder={t('Move to…')}
+                          value={bulkTarget}
+                          className="flex-1"
+                          items={containerItems(
+                            state,
+                            state.nodes.filter((n) => n.type !== 'tab' && !checked.has(n.id)),
+                          )}
+                          onChange={setBulkTarget}
+                        />
+                        <Button
+                          size="xs"
+                          variant={bulkTarget ? 'default' : 'outline'}
+                          className="h-7 disabled:opacity-100 disabled:text-muted-foreground"
+                          disabled={!bulkTarget || busy}
+                          onClick={() =>
+                            void run({
+                              type: 'bulk',
+                              ids: [...checked],
+                              action: 'move',
+                              parentId: bulkTarget,
+                            })
+                          }
+                        >
+                          {t('Move')}
+                        </Button>
+                      </div>
+                      <div className="grid grid-cols-2 gap-1">
+                        {(['save', 'open', 'close'] as const).map((action) => (
+                          <Button
+                            key={action}
+                            size="xs"
+                            variant="ghost"
+                            className="h-7 justify-start gap-1.5 px-2.5 font-normal has-[>svg]:px-2.5"
+                            onClick={() => void run({ type: 'bulk', ids: [...checked], action })}
+                          >
+                            {action === 'close' ? (
+                              <TabDown className="size-3.5 text-muted-foreground" />
+                            ) : action === 'save' ? (
+                              <HousePlus className="size-3.5 text-muted-foreground" />
+                            ) : (
+                              <FolderUp className="size-3.5 text-muted-foreground" />
+                            )}
+                            {action === 'close'
+                              ? t('Save & close all')
+                              : action === 'save'
+                                ? t('Save addresses')
+                                : t('Open all')}
+                          </Button>
+                        ))}
+                        {selectedTabs.length > 0 && (
+                          <Button
+                            size="xs"
+                            variant={confirmRemove ? 'destructive' : 'ghost'}
+                            className={cn(
+                              'h-7 justify-start gap-1.5 px-2.5 font-normal has-[>svg]:px-2.5',
+                              !confirmRemove && 'hover:bg-destructive/10 hover:text-destructive',
+                            )}
+                            disabled={busy}
+                            title={t(
+                              'Open tabs close; tabs and saved links go to Recently removed. Kept-open tabs stay.',
+                            )}
+                            onClick={async () => {
+                              if (!confirmRemove) return setConfirmRemove(true);
+                              if (
+                                await run({ type: 'bulk', ids: selectedTabs, action: 'removeTabs' })
+                              ) {
+                                setChecked(
+                                  (old) =>
+                                    new Set([...old].filter((id) => !selectedTabs.includes(id))),
+                                );
+                                setSelected(undefined);
+                              }
+                            }}
+                          >
+                            <Trash2
+                              className={cn('size-3.5', !confirmRemove && 'text-muted-foreground')}
+                            />
+                            {confirmRemove
+                              ? t('Remove {0}? Click again', [selectedTabs.length])
+                              : t('Remove tabs ({0})', [selectedTabs.length])}
+                          </Button>
+                        )}
+                        {selectedFolders.length > 0 && (
+                          <Button
+                            size="xs"
+                            variant="ghost"
+                            className="h-7 justify-start gap-1.5 px-2.5 font-normal has-[>svg]:px-2.5 hover:bg-destructive/10 hover:text-destructive"
+                            disabled={busy}
+                            title={t('Delete selected folders; keep their tabs and links.')}
+                            onClick={async () => {
+                              const folders = new Set(selectedFolders);
+                              if (
+                                state.nodes.some((n) => n.parentId && folders.has(n.parentId)) ||
+                                state.rules?.some((r) => folders.has(r.folderId))
+                              ) {
+                                setDeleteFolderIds(selectedFolders);
+                                return;
+                              }
+                              if (
+                                await run({
+                                  type: 'bulk',
+                                  ids: selectedFolders,
+                                  action: 'deleteFolders',
+                                })
+                              ) {
+                                setChecked(
+                                  (old) => new Set([...old].filter((id) => !folders.has(id))),
+                                );
+                                setSelected(undefined);
+                              }
+                            }}
+                          >
+                            <Trash2 className="size-3.5 text-muted-foreground" />
+                            {t('Delete folders ({0})', [selectedFolders.length])}
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  </Collapse>
                 </div>
                 <DragOverlay dropAnimation={null}>
                   {dragPin &&
@@ -2455,7 +2481,7 @@ export default function TabPanel() {
               </Button>
             )}
             <button
-              className="rounded p-0.5 text-muted-foreground hover:text-foreground"
+              className="grid size-6 shrink-0 place-items-center rounded text-muted-foreground hover:text-foreground"
               aria-label={t('Dismiss')}
               onClick={() => setToast(undefined)}
             >
@@ -2551,7 +2577,10 @@ export default function TabPanel() {
                 </Button>
               )}
             </div>
-            <WorkdayChip side={menuPosition === 'top' ? 'bottom' : 'top'} />
+            {/* The tracker shows the whole card, so the chip would only repeat it. */}
+            {panelView !== 'tracker' && (
+              <WorkdayChip side={menuPosition === 'top' ? 'bottom' : 'top'} />
+            )}
             {busy && (
               <m.span
                 key="saving"

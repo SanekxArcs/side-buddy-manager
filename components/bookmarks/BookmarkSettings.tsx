@@ -10,7 +10,8 @@ import { errorOf, errorText, t } from '../../lib/i18n';
 function useNotifications() {
   const [granted, setGranted] = useState(false);
   useEffect(() => {
-    const read = () => void chrome.permissions.contains({ permissions: ['notifications'] }).then(setGranted);
+    const read = () =>
+      void chrome.permissions.contains({ permissions: ['notifications'] }).then(setGranted);
     read();
     chrome.permissions.onAdded.addListener(read);
     chrome.permissions.onRemoved.addListener(read);
@@ -35,7 +36,9 @@ export function BookmarkSettings() {
   const [notify, setNotify] = useNotifications();
   const [error, setError] = useState('');
   const save = (patch: Parameters<typeof update>[0]) =>
-    void update(patch).catch((e) => setError(errorText(e instanceof Error ? e.message : String(e))));
+    void update(patch).catch((e) =>
+      setError(errorText(e instanceof Error ? e.message : String(e))),
+    );
   return (
     <section aria-label={t('Bookmark settings')} className="space-y-3">
       <div className="settings-card">
@@ -46,11 +49,17 @@ export function BookmarkSettings() {
             'Shows the Bookmarks view and includes bookmarks in quick search. Changes you make here are made to your Chrome bookmarks and sync like any other edit.',
           )}
           control={
-            <Switch id="settings-bookmarks" checked={bookmarks.enabled} onCheckedChange={() => void bookmarks.toggle()} />
+            <Switch
+              id="settings-bookmarks"
+              checked={bookmarks.enabled}
+              onCheckedChange={() => void bookmarks.toggle()}
+            />
           }
         >
           <p className="text-[11px] text-muted-foreground">
-            {bookmarks.enabled ? t('{0} bookmarks available', [bookmarks.items.length]) : t('Bookmark access is off')}
+            {bookmarks.enabled
+              ? t('{0} bookmarks available', [bookmarks.items.length])
+              : t('Bookmark access is off')}
           </p>
           {bookmarks.error && (
             <p role="alert" className="text-[11px] text-destructive">
@@ -77,10 +86,19 @@ export function BookmarkSettings() {
             <Setting
               id="settings-bookmark-order"
               label={t('Order')}
-              summary={t('A–Z only changes how the tree is shown. To sort a folder in Chrome too, use “Sort A–Z” in its menu.')}
+              summary={t(
+                'A–Z only changes how the tree is shown. To sort a folder in Chrome too, use “Sort A–Z” in its menu.',
+              )}
               control={
-                <Select value={settings.order} onValueChange={(value) => save({ order: value as BookmarkOrder })}>
-                  <SelectTrigger id="settings-bookmark-order" aria-label={t('Order')} className="compact-select w-32">
+                <Select
+                  value={settings.order}
+                  onValueChange={(value) => save({ order: value as BookmarkOrder })}
+                >
+                  <SelectTrigger
+                    id="settings-bookmark-order"
+                    aria-label={t('Order')}
+                    className="compact-select w-32"
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -117,7 +135,9 @@ export function BookmarkSettings() {
                 <Switch
                   id="settings-bookmark-notify"
                   checked={notify}
-                  onCheckedChange={(value) => void setNotify(value).catch((e) => setError(errorOf(e)))}
+                  onCheckedChange={(value) =>
+                    void setNotify(value).catch((e) => setError(errorOf(e)))
+                  }
                 />
               }
             />
@@ -126,8 +146,15 @@ export function BookmarkSettings() {
               label={t('New folders go to')}
               summary={t('Where folders created by AI sorting or filing are placed.')}
               control={
-                <Select value={settings.newFolderRoot} onValueChange={(value) => save({ newFolderRoot: value as NewFolderRoot })}>
-                  <SelectTrigger id="settings-bookmark-root" aria-label={t('New folders go to')} className="compact-select w-36">
+                <Select
+                  value={settings.newFolderRoot}
+                  onValueChange={(value) => save({ newFolderRoot: value as NewFolderRoot })}
+                >
+                  <SelectTrigger
+                    id="settings-bookmark-root"
+                    aria-label={t('New folders go to')}
+                    className="compact-select w-40"
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
