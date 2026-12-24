@@ -184,7 +184,7 @@ body {
   --secondary: #e9decd;
   --secondary-foreground: #4c3c2d;
   --muted: #eae0d1;
-  --muted-foreground: #76634f;
+  --muted-foreground: #705d4b;
   --accent: #e2d1bb;
   --accent-foreground: #47311e;
   --border: #d8c8b2;
@@ -201,7 +201,7 @@ body {
   --secondary: #3b4252;
   --secondary-foreground: #e5e9f0;
   --muted: #3b4252;
-  --muted-foreground: #a3adbf;
+  --muted-foreground: #a7b1c2;
   --accent: #434c5e;
   --accent-foreground: #eceff4;
   --border: #4c566a;
@@ -286,7 +286,7 @@ body {
   --secondary: #0b4250;
   --secondary-foreground: #eee8d5;
   --muted: #073642;
-  --muted-foreground: #93a1a1;
+  --muted-foreground: #9aa7a5;
   --accent: #0f4a59;
   --accent-foreground: #fdf6e3;
   --border: #1b5361;
@@ -309,6 +309,7 @@ body {
   --border: #1b7a8d;
   --input: #25879b;
   --ring: var(--primary);
+  --destructive-text: #ffdcd6;
 }
 :root[data-theme='paper'] {
   --background: #f5f5f4;
@@ -320,7 +321,7 @@ body {
   --secondary: #e9e9e7;
   --secondary-foreground: #333333;
   --muted: #ebebea;
-  --muted-foreground: #6b6b6b;
+  --muted-foreground: #656565;
   --accent: #e2e2e0;
   --accent-foreground: #1c1c1c;
   --border: #dcdcd9;
@@ -337,7 +338,7 @@ body {
   --secondary: #e2ecf8;
   --secondary-foreground: #1f3a5f;
   --muted: #e5edf7;
-  --muted-foreground: #5a6f8c;
+  --muted-foreground: #536885;
   --accent: #d6e5f7;
   --accent-foreground: #173a66;
   --border: #cddcee;
@@ -354,7 +355,7 @@ body {
   --secondary: #dff0e7;
   --secondary-foreground: #1c4436;
   --muted: #e2f0e8;
-  --muted-foreground: #557567;
+  --muted-foreground: #4d6d60;
   --accent: #d0eadd;
   --accent-foreground: #12402f;
   --border: #c6e0d2;
@@ -371,7 +372,7 @@ body {
   --secondary: #ebe4f8;
   --secondary-foreground: #3d2d66;
   --muted: #ece6f7;
-  --muted-foreground: #6e6388;
+  --muted-foreground: #6b6085;
   --accent: #e0d5f5;
   --accent-foreground: #3b2470;
   --border: #dbd0ef;
@@ -388,7 +389,7 @@ body {
   --secondary: #f6e3e7;
   --secondary-foreground: #5c2635;
   --muted: #f5e5e8;
-  --muted-foreground: #85636b;
+  --muted-foreground: #7e5c64;
   --accent: #f1d5dc;
   --accent-foreground: #5e1d30;
   --border: #ecd2d8;
@@ -405,7 +406,7 @@ body {
   --secondary: #eee8d5;
   --secondary-foreground: #073642;
   --muted: #f1ebd8;
-  --muted-foreground: #657b83;
+  --muted-foreground: #4e6a73;
   --accent: #e6dfc8;
   --accent-foreground: #073642;
   --border: #e0d8bf;
@@ -415,6 +416,8 @@ body {
 /* Status colours pulled towards the foreground, for small text on a tint of the same colour (≥4.5:1). */
 :root,
 .dark {
+  /* Hovered rows: --card equals the panel on AMOLED, so it cannot carry the hover. */
+  --hover: color-mix(in srgb, var(--foreground) 7%, var(--background));
   --destructive-text: color-mix(in oklab, var(--destructive) 40%, var(--foreground));
   --warning-text: color-mix(in oklab, var(--warning) 40%, var(--foreground));
 }
@@ -424,6 +427,7 @@ body {
   --color-foreground: var(--foreground);
   --color-foreground-secondary: var(--foreground-secondary);
   --color-card: var(--card);
+  --color-hover: var(--hover);
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
@@ -504,8 +508,19 @@ body {
     background: var(--primary-foreground);
     clip-path: polygon(14% 44%, 0 59%, 39% 100%, 100% 22%, 86% 8%, 39% 72%);
   }
+  /* On a pinned tile the box would cover the icon: it shows on the way to it and when ticked. */
+  .pin-check:not(:checked, :focus-visible) {
+    opacity: 0;
+  }
+  :hover > .pin-check {
+    opacity: 1 !important;
+  }
   .select-check:hover:not(:checked) {
     @apply border-foreground;
+  }
+  /* The field opens its own picker on a click, so the clock icon only took room from the digits. */
+  .time-field::-webkit-calendar-picker-indicator {
+    display: none;
   }
   .compact-select {
     @apply h-7! min-h-0! max-w-full justify-start gap-1.5 rounded-md px-2.5! py-0 text-xs! shadow-none *:data-[slot=select-value]:min-w-0 *:data-[slot=select-value]:flex-1;

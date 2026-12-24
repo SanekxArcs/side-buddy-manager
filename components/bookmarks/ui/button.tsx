@@ -10,18 +10,18 @@ const variants = {
     'border border-border bg-background text-foreground hover:bg-muted disabled:opacity-50',
   ghost: 'text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40',
   danger:
-    'border border-border bg-background text-destructive hover:bg-destructive/10 disabled:opacity-50',
+    'border border-border bg-background text-destructive-text hover:bg-destructive/10 disabled:opacity-50',
 };
 
 const sizes = {
   sm: 'h-7 gap-1.5 rounded-md px-2.5 text-xs',
-  md: 'h-8 gap-2 rounded-md px-3 text-sm',
+  md: 'h-7 gap-2 rounded-md px-3 text-xs',
   lg: 'h-9 gap-2 rounded-lg px-4 text-sm',
 };
 
 const iconSizes = {
   sm: 'size-7 rounded-md',
-  md: 'size-8 rounded-md',
+  md: 'size-7 rounded-md',
   lg: 'size-9 rounded-lg',
 };
 

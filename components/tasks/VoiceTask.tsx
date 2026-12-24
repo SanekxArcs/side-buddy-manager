@@ -313,7 +313,7 @@ export function VoiceTask({
         )}
         {phase === 'failed' && (
           <>
-            <p role="alert" className="text-xs text-destructive">
+            <p role="alert" className="text-xs text-destructive-text">
               {error}
             </p>
             {hint}
@@ -437,7 +437,7 @@ export function VoiceTask({
               </div>
             )}
             {error && (
-              <p role="alert" className="text-[11px] text-destructive">
+              <p role="alert" className="text-[11px] text-destructive-text">
                 {error}
               </p>
             )}

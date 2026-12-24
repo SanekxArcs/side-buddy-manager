@@ -267,11 +267,6 @@ function GroupCard({
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <span className="truncate text-sm">{b.title || displayUrl(b.url)}</span>
-                  {exact && !decision && b.id === group.items[0]!.id ? (
-                    <span className="shrink-0 text-[11px] text-muted-foreground">
-                      {t('Oldest')}
-                    </span>
-                  ) : null}
                   {keep ? (
                     <Badge tone="success">{t('Keep')}</Badge>
                   ) : remove ? (
@@ -279,6 +274,9 @@ function GroupCard({
                   ) : null}
                 </div>
                 <p className="truncate text-xs text-muted-foreground">
+                  {exact && !decision && b.id === group.items[0]!.id ? (
+                    <span className="text-foreground">{t('Oldest')} · </span>
+                  ) : null}
                   {b.path}
                   {group.kind !== 'exact' ? <> · {displayUrl(b.url)}</> : null}
                 </p>
@@ -307,7 +305,7 @@ function GroupCard({
                     icon
                     title={t('Delete')}
                     aria-label={t('Delete')}
-                    className="hover:text-destructive"
+                    className="hover:text-destructive-text"
                     onClick={() => removeWithUndo([b.id])}
                   >
                     <Trash2 />

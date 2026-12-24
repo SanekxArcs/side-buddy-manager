@@ -117,7 +117,7 @@ export function HabitWallSyncOption({ setError }: { setError: (message: string) 
           <p
             className={
               status.error && sync.code
-                ? 'text-[11px] leading-snug text-destructive'
+                ? 'text-[11px] leading-snug text-destructive-text'
                 : 'text-[11px] leading-snug text-muted-foreground'
             }
             role="status"

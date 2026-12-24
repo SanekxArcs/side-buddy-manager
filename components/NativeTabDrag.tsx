@@ -132,7 +132,8 @@ export function NativeTabDrag(props: {
       const target = targetAt(e);
       if (latest.current.busy) {
         // A drop back onto the dragged row itself changes nothing, so it needs no warning.
-        if (payload.panel !== panel || (target && target.id !== payload.id)) latest.current.onBusy?.();
+        if (payload.panel !== panel || (target && target.id !== payload.id))
+          latest.current.onBusy?.();
         return;
       }
       void (async () => {

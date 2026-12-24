@@ -244,7 +244,7 @@ function ExportActions({ state, id, title }: { state: PanelState; id: string; ti
       />
       <MenuAction icon={<Download />} label={t('Download HTML')} onClick={() => download('html')} />
       {copyFailed && (
-        <p role="alert" className="px-1 text-[11px] leading-snug text-destructive">
+        <p role="alert" className="px-1 text-[11px] leading-snug text-destructive-text">
           {t('Could not copy. Please try again.')}
         </p>
       )}
@@ -348,6 +348,9 @@ export function ItemDetails({
         }).length
       : 0;
   const tabCount = inside.filter((a) => a.type === 'tab').length;
+  // Open all skips the archive, so the menu says how many it opens and how many it leaves.
+  const openable = opening.size;
+  const archivedInside = tab ? 0 : tabCount - liveInside.length - openable;
   const rules = (state.rules ?? []).filter((r) => r.folderId === n.id);
   const suggested = n.type === 'folder' ? suggestRules(state, n.id).length : 0;
   const switchRow = (
@@ -367,13 +370,16 @@ export function ItemDetails({
       <header className="item-menu-header flex items-start gap-0.5">
         <div className="min-w-0 flex-1 pt-0.5">
           <h2 className="truncate text-[13px] leading-tight font-semibold">{n.title}</h2>
-          <p className="mt-0.5 flex min-w-0 items-center gap-1.5 truncate text-[11px] text-muted-foreground">
+          <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11px] text-muted-foreground">
             {tab ? (
               <span className="truncate">{n.url}</span>
             ) : (
               <>
-                <span className="truncate tabular-nums">
-                  {t('{0} tabs · {1} open', [tabCount, liveInside.length])}
+                <span className="tabular-nums">
+                  {liveInside.length || !archivedInside
+                    ? t('{0} tabs · {1} open', [tabCount, liveInside.length])
+                    : t('{0} tabs', [tabCount])}
+                  {archivedInside > 0 && ` · ${t('{0} archived', [archivedInside])}`}
                   {n.type === 'folder' && <ProjectTime state={state} folderId={n.id} />}
                 </span>
               </>
@@ -506,11 +512,11 @@ export function ItemDetails({
                 onClick={() => void run({ type: 'pin', id: n.id, pinned: !n.pinnedFolder })}
               />
             )}
-            {tabCount > 0 && (
+            {openable > 0 && (
               <MenuAction
                 icon={<FolderOpen />}
                 disabled={busy}
-                label={t('Open all')}
+                label={t('Open all ({0})', [openable])}
                 onClick={() => void run({ type: 'openTree', id: n.id })}
               />
             )}
@@ -549,10 +555,10 @@ export function ItemDetails({
             {windowTabs > 0 && (
               <MenuAction
                 icon={<AppWindow />}
-                wide
                 disabled={busy}
-                title={t('Open tabs move into a new window; saved links open there.')}
-                label={t('Open in new window ({0})', [windowTabs])}
+                title={`${t('Open in new window ({0})', [windowTabs])}. ${t('Open tabs move into a new window; saved links open there.')}`}
+                aria-label={t('Open in new window ({0})', [windowTabs])}
+                label={t('In a new window')}
                 onClick={async () => {
                   if (await run({ type: 'openWindow', id: n.id })) onClose();
                 }}
@@ -786,15 +792,6 @@ export function ItemDetails({
                 disabled={busy || !live || kept}
                 label={t('Save & close')}
                 onClick={() => void run({ type: 'saveClose', id: n.id })}
-              />
-              <MenuAction
-                icon={<X />}
-                tone="destructive"
-                className="w-auto"
-                disabled={busy || !live || kept}
-                aria-label={t('Close tab')}
-                label={t('Close')}
-                onClick={() => void run({ type: 'close', id: n.id })}
               />
               {/* Always here, so an open tab is removed in one step instead of close, reopen
                   the menu, remove. */}

@@ -179,7 +179,7 @@ export function FolderGlyph({
   return (
     <span
       className={cn(
-        'relative mt-px flex h-3 min-w-4 shrink-0 items-center justify-center rounded-[3px] rounded-tl-none px-[3px] text-[10px] leading-none font-semibold text-foreground tabular-nums select-none',
+        'relative mt-px flex h-3 min-w-[22px] shrink-0 items-center justify-center rounded-[3px] rounded-tl-none px-0.5 text-[10px] leading-none font-semibold text-foreground tabular-nums select-none',
         className,
       )}
       style={{
@@ -462,7 +462,7 @@ export function Row({
               tabIndex={tabIndex}
             >
               {n.type === 'folder' && (
-                <span className="flex h-4 min-w-4 shrink-0 items-center justify-center">
+                <span className="flex h-4 min-w-[22px] shrink-0 items-center justify-center">
                   {n.icon ? (
                     n.icon.startsWith('data:') ? (
                       <img
@@ -575,7 +575,7 @@ export function Row({
                 className={cn(
                   'inline-flex shrink-0 items-center gap-0.5 rounded px-1 text-[10px] font-medium tabular-nums',
                   tasksOverdue > 0
-                    ? 'bg-destructive/15 text-destructive'
+                    ? 'bg-destructive/15 text-destructive-text'
                     : 'bg-muted text-muted-foreground',
                 )}
                 title={
@@ -708,7 +708,7 @@ export function Row({
                           )
                         : liveCount > 0
                           ? t('Save & close all {0} open tabs · keep group', [liveCount])
-                          : t('Open all {0} saved tabs', [count])
+                          : t('Open all saved tabs · archived ones stay closed')
                   }
                   onClick={async () => {
                     if (closeOnly) onClose();
@@ -732,7 +732,7 @@ export function Row({
                 <Button
                   variant="ghost"
                   size="icon-xs"
-                  className="text-muted-foreground hover:text-destructive"
+                  className="text-muted-foreground hover:text-destructive-text"
                   aria-label={t('Close without saving {0}', [n.title])}
                   title={t('Close without saving')}
                   onClick={onClose}
@@ -746,7 +746,7 @@ export function Row({
                 <Button
                   variant="ghost"
                   size="icon-xs"
-                  className="text-muted-foreground hover:text-destructive"
+                  className="text-muted-foreground hover:text-destructive-text"
                   aria-label={`${t(n.home ? (live ? 'Close saved tab' : 'Remove saved address') : live ? 'Close and remove' : 'Remove')} ${n.title}`}
                   title={
                     n.home
@@ -791,7 +791,7 @@ export function Row({
             sideOffset={3}
             collisionPadding={{ top: 8, right: 8, bottom: 12, left: 8 }}
             className="w-80 max-w-[calc(100vw-16px)] overflow-y-auto px-3 py-0"
-            style={{ maxHeight: 'min(440px, var(--radix-popover-content-available-height))' }}
+            style={{ maxHeight: 'min(75vh, var(--radix-popover-content-available-height))' }}
           >
             {details}
           </PopoverContent>

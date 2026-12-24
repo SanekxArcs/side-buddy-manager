@@ -71,7 +71,7 @@ function ActiveRules({ state, onState }: { state: State; onState: (s: PanelState
               <Button
                 size="icon-xs"
                 variant="ghost"
-                className="text-muted-foreground hover:text-destructive"
+                className="text-muted-foreground hover:text-destructive-text"
                 aria-label={t('Delete rule {0}', [r.pattern])}
                 disabled={busy}
                 onClick={() => void send({ type: 'ruleDelete', id: r.id })}
@@ -93,7 +93,7 @@ function ActiveRules({ state, onState }: { state: State; onState: (s: PanelState
         </Button>
       )}
       {message && (
-        <p role="alert" className="text-[11px] text-destructive">
+        <p role="alert" className="text-[11px] text-destructive-text">
           {message}
         </p>
       )}
@@ -219,7 +219,7 @@ function RuleSuggestions({ state, onState }: { state: State; onState: (s: PanelS
               <span className="flex items-center gap-2">
                 <input
                   type="checkbox"
-                  className="size-3.5 accent-primary"
+                  className="select-check size-3.5"
                   aria-label={`${x.pattern} · ${statusLabel(x)}`}
                   checked={x.status === 'new' && !skipped.has(key(x))}
                   disabled={busy || x.status !== 'new'}
@@ -380,7 +380,7 @@ export function AITools({
                   aria-pressed={tab === id}
                   onClick={() => setTab(id)}
                 >
-                  {tab === id && <Pill id="ai-tools-tab" className="pill-tab-fill" />}
+                  {tab === id && <Pill id="ai-tools-tab" />}
                   {name}
                   {id === 'rules' && suggestionCount > 0 && (
                     <span className="tabular-nums" title={t('Suggested rules')}>
@@ -454,8 +454,8 @@ export function AITools({
                     }}
                   />
                 </label>
-                <details>
-                  <summary className="cursor-pointer text-primary">
+                <details className="settings-more">
+                  <summary className="text-muted-foreground hover:text-foreground">
                     {t('Review titles and URLs before sending ({0})', [count])}
                   </summary>
                   <div className="mt-2 max-h-40 space-y-1 overflow-y-auto">
@@ -463,6 +463,7 @@ export function AITools({
                       <label key={tab.id} className="flex min-w-0 items-start gap-2 text-[10px]">
                         <input
                           type="checkbox"
+                          className="select-check mt-px size-3.5"
                           aria-label={t('Send tab {0}', [tab.title])}
                           disabled={busy}
                           checked={!beforeExcluded.has(tab.id)}
@@ -485,10 +486,9 @@ export function AITools({
                     ))}
                   </div>
                 </details>
-                <p className="text-[11px] leading-relaxed text-muted-foreground">
+                <p className="text-[11px] leading-snug text-muted-foreground">
                   {t(
-                    '{0} selected tabs and saved links. Gemini reads their titles, URLs and folder metadata in the selected workspaces. Saved links move without opening. Nothing moves until you apply the selection. Page contents are not read.',
-                    [count],
+                    'Gemini reads titles, addresses and folder names, never page contents. Nothing moves until you apply the result.',
                   )}
                 </p>
                 <label className="flex items-center justify-between gap-2">
@@ -511,7 +511,7 @@ export function AITools({
                 </label>
                 <p className="text-[11px] text-muted-foreground">
                   {t(
-                    'Chrome groups are created separately per window. Pinned tabs are left out and stay in the pin bar. Tabs are never put into a folder named after their workspace. Saved home addresses stay intact.',
+                    'Groups are made per window. Pinned tabs and saved addresses stay as they are.',
                   )}
                 </p>
                 <Button
@@ -570,7 +570,7 @@ export function AITools({
                           <label className="flex min-w-0 items-start gap-2">
                             <input
                               type="checkbox"
-                              className="mt-0.5 size-3 shrink-0 accent-primary"
+                              className="select-check mt-px size-3.5"
                               aria-label={t('Apply AI group {0}', [g.title])}
                               checked={chosen.has(g.id)}
                               onChange={() =>
@@ -640,7 +640,7 @@ export function AITools({
                                   >
                                     <input
                                       type="checkbox"
-                                      className="mt-0.5 size-3 shrink-0 accent-primary"
+                                      className="select-check mt-px size-3.5"
                                       aria-label={t('Include AI tab {0}', [n?.title ?? id])}
                                       checked={!excluded.has(id)}
                                       onChange={() =>
@@ -720,7 +720,7 @@ export function AITools({
                                 <label key={id} className="flex min-w-0 items-start gap-1.5">
                                   <input
                                     type="checkbox"
-                                    className="mt-0.5 size-3 shrink-0 accent-primary"
+                                    className="select-check mt-px size-3.5"
                                     aria-label={t('Remove duplicate {0}', [title])}
                                     disabled={!closeDuplicates}
                                     checked={closeDuplicates && !keptDuplicates.has(id)}
@@ -800,7 +800,7 @@ export function AITools({
               </div>
             )}
             {error && (
-              <p role="alert" className="break-words text-[11px] text-destructive">
+              <p role="alert" className="break-words text-[11px] text-destructive-text">
                 {errorText(error)}
               </p>
             )}

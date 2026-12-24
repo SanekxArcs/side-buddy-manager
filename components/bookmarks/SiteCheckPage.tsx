@@ -327,7 +327,7 @@ export function SiteCheckPage({ index }: { index: BookmarkIndex }) {
                       }}
                       size="sm"
                       variant="ghost"
-                      className="text-destructive hover:text-destructive"
+                      className="text-destructive-text hover:text-destructive-text"
                       disabled={checker.running}
                       onClick={() => setConfirmDelete(true)}
                     >
@@ -769,7 +769,7 @@ function ResultRow({
               icon
               title={t('Delete')}
               aria-label={t('Delete')}
-              className="hover:text-destructive"
+              className="hover:text-destructive-text"
               onClick={() => {
                 done();
                 void removeWithUndo([b.id]);

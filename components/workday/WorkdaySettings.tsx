@@ -81,7 +81,8 @@ const Time = ({
     id={id}
     type="time"
     value={value}
-    className="h-6 w-[4.75rem] px-1.5"
+    className="time-field h-6 w-14 px-1.5 text-center"
+    onClick={(e) => e.currentTarget.showPicker?.()}
     onChange={(e) => e.target.value && onChange(e.target.value)}
   />
 );
@@ -143,7 +144,10 @@ function WorkBuddyImport() {
         {status && (
           <p
             role="status"
-            className={cn('text-[11px]', failed ? 'text-destructive' : 'text-muted-foreground')}
+            className={cn(
+              'text-[11px]',
+              failed ? 'text-destructive-text' : 'text-muted-foreground',
+            )}
           >
             {status}
           </p>
@@ -272,7 +276,7 @@ export function WorkdaySettings() {
           />
           <Row
             id="workday-lunch-mode"
-            label={t('Remind about lunch')}
+            label={t('When')}
             control={
               <>
                 <Select
@@ -285,7 +289,7 @@ export function WorkdaySettings() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="worked">{t('After work, min')}</SelectItem>
+                    <SelectItem value="worked">{t('After minutes of work')}</SelectItem>
                     <SelectItem value="clock">{t('At a time')}</SelectItem>
                   </SelectContent>
                 </Select>

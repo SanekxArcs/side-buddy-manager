@@ -247,10 +247,10 @@ A–Z only changes how the tree is shown. To sort a folder in Chrome too, use �
 As in Chrome|Як у Chrome|Jak w Chrome
 A–Z|А–Я|A–Z
 When you press the star, the new bookmark moves into the folder where it belongs. For example, a new github.com page goes to the folder that already holds your other GitHub links.|Коли ви натискаєте зірочку, нова закладка переміщується в потрібну теку. Наприклад, нова сторінка github.com потрапить у теку, де вже лежать інші ваші посилання на GitHub.|Gdy klikniesz gwiazdkę, nowa zakładka trafia do właściwego folderu. Na przykład nowa strona github.com trafi do folderu z innymi linkami do GitHub.
-Only bookmarks saved to the default spot (Bookmarks bar, Other bookmarks or the last-used folder) are moved; a folder you picked yourself is respected. Matching sites are used first, then Gemini if an API key is set in AI. Imports and moves are left alone. Every move is listed in Filing history with Undo.|Переміщуються лише закладки, збережені в типове місце (панель закладок, «Інші закладки» або остання використана тека); теку, яку ви вибрали самі, не чіпаємо. Спершу шукаються збіги за сайтом, потім Gemini, якщо в розділі ШІ задано ключ. Імпорт і переміщення не зачіпаються. Кожне переміщення є в історії розкладання з кнопкою «Скасувати».|Przenoszone są tylko zakładki zapisane w domyślnym miejscu (pasek zakładek, Inne zakładki lub ostatnio użyty folder); folder wybrany przez Ciebie jest zachowany. Najpierw szukamy pasującej witryny, potem Gemini, jeśli w AI jest klucz. Importy i przeniesienia są pomijane. Każde przeniesienie jest w historii z opcją Cofnij.
-Notify when filed|Сповіщати про розкладання|Powiadamiaj o przeniesieniu
+Only bookmarks saved to the default spot (Bookmarks bar, Other bookmarks or the last-used folder) are moved; a folder you picked yourself is respected. Matching sites are used first, then Gemini if an API key is set in AI. Imports and moves are left alone. Every move is listed in Filing history with Undo.|Переміщуються лише закладки, збережені в типове місце (панель закладок, «Інші закладки» або остання використана тека); теку, яку ви вибрали самі, не чіпаємо. Спершу шукаються збіги за сайтом, потім Gemini, якщо в розділі ШІ задано ключ. Імпорт і переміщення не зачіпаються. Кожне переміщення є в історії впорядкування з кнопкою «Скасувати».|Przenoszone są tylko zakładki zapisane w domyślnym miejscu (pasek zakładek, Inne zakładki lub ostatnio użyty folder); folder wybrany przez Ciebie jest zachowany. Najpierw szukamy pasującej witryny, potem Gemini, jeśli w AI jest klucz. Importy i przeniesienia są pomijane. Każde przeniesienie jest w historii z opcją Cofnij.
+Notify when filed|Сповіщати про впорядкування|Powiadamiaj o przeniesieniu
 A small system notification says where the bookmark went.|Невелике системне сповіщення покаже, куди потрапила закладка.|Małe powiadomienie systemowe pokaże, gdzie trafiła zakładka.
-Where folders created by AI sorting or filing are placed.|Де створюються теки, які додає ШІ-сортування або розкладання.|Gdzie trafiają foldery tworzone przez sortowanie AI lub porządkowanie.
+Where folders created by AI sorting or filing are placed.|Де створюються теки, які додає ШІ-сортування або впорядкування.|Gdzie trafiają foldery tworzone przez sortowanie AI lub porządkowanie.
 AI sorting and folder suggestions use the Gemini key from the AI section. Titles, links and folder names are sent only when an AI feature runs.|ШІ-сортування й підказки тек використовують ключ Gemini з розділу ШІ. Назви, посилання й назви тек надсилаються лише під час роботи ШІ-функції.|Sortowanie AI i podpowiedzi folderów używają klucza Gemini z sekcji AI. Tytuły, linki i nazwy folderów są wysyłane tylko podczas działania funkcji AI.
 Open a web page first, then save it here.|Спершу відкрийте вебсторінку, потім збережіть її тут.|Najpierw otwórz stronę, potem zapisz ją tutaj.
 Opened {0} tabs|Відкрито вкладок: {0}|Otwarto kart: {0}
@@ -276,7 +276,7 @@ Switch to tab|Перейти до вкладки|Przejdź do karty
 Open in new window|Відкрити в новому вікні|Otwórz w nowym oknie
 Copy link|Копіювати посилання|Kopiuj link
 Link copied|Посилання скопійовано|Link skopiowany
-Open all ({0})|Відкрити всі ({0})|Otwórz wszystkie ({0})
+Open all ({0})|Відкрити все ({0})|Otwórz wszystkie ({0})
 New bookmark here|Нова закладка тут|Nowa zakładka tutaj
 New folder here|Нова тека тут|Nowy folder tutaj
 Sort A–Z (folders first)|Сортувати А–Я (теки вгорі)|Sortuj A–Z (foldery na górze)
@@ -301,8 +301,8 @@ Apply selected moves|Застосувати вибрані переміщенн�
 just now|щойно|przed chwilą
 {0} min ago|{0} хв тому|{0} min temu
 When you press the star in Chrome, the new bookmark is moved into the folder where it belongs. Every such move is listed here, so nothing happens behind your back.|Коли ви натискаєте зірочку в Chrome, нова закладка переміщується в потрібну теку. Кожне таке переміщення видно тут — нічого не відбувається непомітно.|Gdy klikniesz gwiazdkę w Chrome, nowa zakładka trafia do właściwego folderu. Każde takie przeniesienie jest tutaj, więc nic nie dzieje się za Twoimi plecami.
-Automatic filing is off, so new bookmarks stay where Chrome puts them. Turn it on in settings to have them sorted for you.|Автоматичне розкладання вимкнене, тож нові закладки лишаються там, куди їх кладе Chrome. Увімкніть його в налаштуваннях, щоб вони сортувалися самі.|Automatyczne porządkowanie jest wyłączone, więc nowe zakładki zostają tam, gdzie zapisze je Chrome. Włącz je w ustawieniach.
-Filing settings|Налаштування розкладання|Ustawienia porządkowania
+Automatic filing is off, so new bookmarks stay where Chrome puts them. Turn it on in settings to have them sorted for you.|Автоматичне впорядкування вимкнене, тож нові закладки лишаються там, куди їх кладе Chrome. Увімкніть його в налаштуваннях, щоб вони сортувалися самі.|Automatyczne porządkowanie jest wyłączone, więc nowe zakładki zostają tam, gdzie zapisze je Chrome. Włącz je w ustawieniach.
+Filing settings|Налаштування впорядкування|Ustawienia porządkowania
 What you will see here|Що тут буде|Co tu zobaczysz
 Filed|Розкладено|Przeniesiono
 “React docs” → Bookmarks bar / Dev / Frontend, because your other react.dev links are there.|«React docs» → Панель закладок / Dev / Frontend, бо там уже є інші ваші посилання на react.dev.|„React docs” → Pasek zakładek / Dev / Frontend, bo tam są Twoje inne linki do react.dev.
@@ -311,7 +311,7 @@ Filed by AI|Розкладено ШІ|Przeniesione przez AI
 Already bookmarked|Уже в закладках|Już w zakładkach
 You saved a page that already exists in Reading list; nothing was added twice.|Ви зберегли сторінку, яка вже є в теці «Почитати»; дубль не додано.|Zapisano stronę, która już jest w folderze Do przeczytania; nic nie dodano drugi raz.
 Only bookmarks saved to the default spot are moved. If you pick a folder yourself in the star dialog, it stays there. Undo puts a bookmark back where Chrome saved it and removes any folder that was created for it.|Переміщуються лише закладки, збережені в типове місце. Якщо ви самі вибрали теку в діалозі зірочки, закладка там і лишиться. «Скасувати» повертає закладку туди, куди її зберіг Chrome, і видаляє створену для неї теку.|Przenoszone są tylko zakładki zapisane w domyślnym miejscu. Jeśli sam wybierzesz folder w oknie gwiazdki, zakładka tam zostanie. Cofnij przywraca zakładkę tam, gdzie zapisał ją Chrome, i usuwa utworzony dla niej folder.
-Nothing filed yet|Ще нічого не розкладено|Jeszcze nic nie przeniesiono
+Nothing filed yet|Ще нічого не переміщено|Jeszcze nic nie przeniesiono
 Star any page in Chrome. If a folder already holds that site, the bookmark appears there and the move shows up here.|Додайте будь-яку сторінку в закладки зірочкою. Якщо якась тека вже містить цей сайт, закладка з’явиться там, а переміщення — тут.|Dodaj dowolną stronę gwiazdką. Jeśli jakiś folder zawiera już tę witrynę, zakładka trafi tam, a przeniesienie pojawi się tutaj.
 Move undone|Переміщення скасовано|Przeniesienie cofnięte
 Switch to a web page first|Спершу перейдіть на вебсторінку|Najpierw przejdź na stronę internetową
@@ -352,15 +352,15 @@ AI shares your existing Gemini settings. Bookmark titles, URLs and folder names 
 AI sort|ШІ-сортування|Sortowanie AI
 Already well organized|Уже добре впорядковано|Już dobrze uporządkowane
 Automatic AI search|Автоматичний ШІ-пошук|Automatyczne wyszukiwanie AI
-Automatic filing and context-menu saves appear here.|Тут з’являються автоматичне розкладання й збереження з контекстного меню.|Tu pojawia się automatyczne porządkowanie i zapisy z menu kontekstowego.
+Automatic filing and context-menu saves appear here.|Тут з’являються автоматичне впорядкування й збереження з контекстного меню.|Tu pojawia się automatyczne porządkowanie i zapisy z menu kontekstowego.
 Automatically file new bookmarks|Автоматично розкладати нові закладки|Automatycznie porządkuj nowe zakładki
 Bookmark removed|Закладку видалено|Zakładka usunięta
 Bookmark settings|Налаштування закладок|Ustawienia zakładek
 Bookmarks bar|Панель закладок|Pasek zakładek
 Edit bookmark item|Редагувати закладку|Edytuj zakładkę
 Enable bookmarks|Увімкнути закладки|Włącz zakładki
-Enable filing notifications|Увімкнути сповіщення про розкладання|Włącz powiadomienia o porządkowaniu
-Filing history|Історія розкладання|Historia porządkowania
+Enable filing notifications|Увімкнути сповіщення про впорядкування|Włącz powiadomienia o porządkowaniu
+Filing history|Історія переміщень|Historia porządkowania
 Folders|Теки|Foldery
 Manage your Chrome bookmarks here. Changes sync with the browser bookmark manager.|Керуйте закладками Chrome тут. Зміни синхронізуються зі стандартним менеджером закладок.|Zarządzaj tu zakładkami Chrome. Zmiany synchronizują się z menedżerem zakładek przeglądarki.
 New bookmark|Нова закладка|Nowa zakładka
@@ -370,7 +370,7 @@ Open bookmarks in a tab|Відкрити закладки у вкладці|Otw�
 Other bookmarks|Інші закладки|Inne zakładki
 Search bookmarks|Пошук закладок|Szukaj zakładek
 Site check|Перевірка сайтів|Sprawdzanie stron
-Uses Gemini when configured, otherwise matching sites already in your folders. Manual moves and imports are left alone. Undo is in Filing history.|Використовує Gemini, якщо його налаштовано, інакше — теки, де вже є цей сайт. Ручні переміщення й імпорт не зачіпаються. Скасування — в історії розкладання.|Używa Gemini, jeśli jest skonfigurowane, w przeciwnym razie folderów z tą samą stroną. Ręczne przeniesienia i importy pozostają bez zmian. Cofnięcie jest w historii porządkowania.
+Uses Gemini when configured, otherwise matching sites already in your folders. Manual moves and imports are left alone. Undo is in Filing history.|Використовує Gemini, якщо його налаштовано, інакше — теки, де вже є цей сайт. Ручні переміщення й імпорт не зачіпаються. Скасування — в історії впорядкування.|Używa Gemini, jeśli jest skonfigurowane, w przeciwnym razie folderów z tą samą stroną. Ręczne przeniesienia i importy pozostają bez zmian. Cofnięcie jest w historii porządkowania.
 Media controls for {0}|Керування медіа для {0}|Sterowanie multimediami dla {0}
 Playing sound · right-click for controls|Відтворює звук · правий клік для керування|Odtwarza dźwięk · kliknij prawym przyciskiem, aby sterować
 Media controls|Керування медіа|Sterowanie multimediami
@@ -580,7 +580,7 @@ Delete selected folders; keep their tabs and links.|Видалити вибра�
 Delete selected folders?|Видалити вибрані теки?|Usunąć zaznaczone foldery?
 Tabs, links and unselected folders move to the parent or Inbox. Open tabs stay open. Routing rules for deleted folders are removed. You can undo this deletion.|Вкладки, посилання та невибрані теки перемістяться до батьківської теки або Вхідних. Відкриті вкладки залишаться відкритими. Правила маршрутизації видалених тек буде видалено. Видалення можна скасувати.|Karty, linki i niezaznaczone foldery zostaną przeniesione do folderu nadrzędnego lub Skrzynki. Otwarte karty pozostaną otwarte. Reguły kierowania usuniętych folderów zostaną usunięte. Możesz cofnąć to usunięcie.
 Delete selected|Видалити вибрані|Usuń zaznaczone
-Select only empty folders without routing rules.|Виберіть лише порожні теки без правил маршрутизації.|Wybierz tylko puste foldery bez reguł kierowania.
+Select only empty folders without routing rules.|Виберіть лише порожні теки без правил сортування.|Wybierz tylko puste foldery bez reguł kierowania.
 This container is empty.|Цей контейнер порожній.|Ten kontener jest pusty.
 Move to workspace root|Перемістити в корінь простору|Przenieś do katalogu głównego obszaru
 Tracked today|Відстежено сьогодні|Śledzono dzisiaj
@@ -1557,10 +1557,10 @@ Ungrouped|Без групи|Bez grupy
 Unmatched|Без правила|Bez reguły
 All links|Усі посилання|Wszystkie linki
 Find in Side Buddy Manager|Пошук у Side Buddy Manager|Szukaj w Side Buddy Manager
-{0} B|{0} Б|{0} B
-{0} KB|{0} КБ|{0} KB
-{0} MB|{0} МБ|{0} MB
-{0} GB|{0} ГБ|{0} GB
+{0} B|{0} Б|{0} B
+{0} KB|{0} КБ|{0} KB
+{0} MB|{0} МБ|{0} MB
+{0} GB|{0} ГБ|{0} GB
 Tasks and habits|Завдання і звички|Zadania i nawyki
 A Tasks view next to Tabs, Bookmarks and Tracker: to-dos with deadlines and reminders, and habits you tick off day by day.|Вкладка «Завдання» поруч із вкладками, закладками й трекером: справи з дедлайнами та нагадуваннями і звички, які ви відмічаєте день за днем.|Widok „Zadania” obok kart, zakładek i trackera: sprawy z terminami i przypomnieniami oraz nawyki odhaczane dzień po dniu.
 Tasks can belong to a workspace, a folder or a tab, or to nothing at all. Folders show how many open tasks they hold. Reminders use Chrome notifications, which Chrome asks about the first time you set one. Turning this off hides the view and stops reminders; your tasks are kept.|Завдання можна прив’язати до простору, теки чи вкладки або залишити без прив’язки. Теки показують, скільки в них відкритих завдань. Нагадування працюють через сповіщення Chrome — дозвіл Chrome запитає, коли ви вперше встановите нагадування. Якщо вимкнути, вкладка зникне й нагадування зупиняться; завдання збережуться.|Zadanie może należeć do obszaru, folderu lub karty albo do niczego. Foldery pokazują, ile mają otwartych zadań. Przypomnienia korzystają z powiadomień Chrome — Chrome zapyta o zgodę przy pierwszym przypomnieniu. Wyłączenie ukrywa widok i zatrzymuje przypomnienia; zadania zostają.
@@ -1853,7 +1853,7 @@ Copied {0} as text.|{0} скопійовано як текст.|Skopiowano {0} j
 A JSON file, kept apart from tab backups.|Файл JSON, окремо від резервних копій вкладок.|Plik JSON, osobno od kopii zapasowych kart.
 Delete day…|Видалити день…|Usuń dzień…
 Tracking is paused. Press play next to the date to resume.|Відстеження призупинено. Натисніть «відтворити» біля дати, щоб відновити.|Śledzenie wstrzymane. Naciśnij odtwarzanie obok daty, aby wznowić.
-Group by|Групувати за|Grupuj według
+Group by|Групування:|Grupowanie:
 Record activity|Записувати активність|Nagrywaj aktywność
 Address detail|Деталізація адреси|Szczegółowość adresu
 Without query|Без параметрів запиту|Bez parametrów zapytania
@@ -1879,7 +1879,7 @@ Domain-only mode also replaces page titles with the domain. Workspace and folder
 Delete activity for {0}?|Видалити активність за {0}?|Usunąć aktywność z {0}?
 Delete all activity and AI recaps?|Видалити всю активність і AI-підсумки?|Usunąć całą aktywność i podsumowania AI?
 Clear all activity|Очистити всю активність|Wyczyść całą aktywność
-Rules label your time by site, past days included. The first match wins. See them in Links → Group by: My rules.|Правила позначають ваш час за сайтами, разом із минулими днями. Діє перший збіг. Дивіться їх у Посилання → Групувати за: Мої правила.|Reguły oznaczają Twój czas według witryn, także w minionych dniach. Wygrywa pierwsze dopasowanie. Zobacz je w Linki → Grupuj według: Moje reguły.
+Rules label your time by site, past days included. The first match wins. See them in Links → Group by: My rules.|Правила позначають ваш час за сайтами, разом із минулими днями. Діє перший збіг. Дивіться їх у Посилання → Групування: Мої правила.|Reguły oznaczają Twój czas według witryn, także w minionych dniach. Wygrywa pierwsze dopasowanie. Zobacz je w Linki → Grupuj według: Moje reguły.
 Address contains {0}|Адреса містить {0}|Adres zawiera {0}
 New rule|Нове правило|Nowa reguła
 Match|Збіг|Dopasowanie
@@ -1902,7 +1902,7 @@ New activity since this recap|Нова активність після цьог�
 Through {0}|До {0}|Do {0}
 Bookmark filed|Закладку розкладено|Zakładka przeniesiona
 Bookmark not filed|Закладку не розкладено|Nie przeniesiono zakładki
-Turn on automatic filing in Filing settings to see moves here.|Увімкніть автоматичне розкладання в налаштуваннях, щоб бачити тут переміщення.|Włącz automatyczne porządkowanie w Ustawieniach porządkowania, aby widzieć tu przeniesienia.
+Turn on automatic filing in Filing settings to see moves here.|Увімкніть автоматичне впорядкування в налаштуваннях, щоб бачити тут переміщення.|Włącz automatyczne porządkowanie w Ustawieniach porządkowania, aby widzieć tu przeniesienia.
 Check this link again|Перевірити це посилання ще раз|Sprawdź ten link ponownie
 Opened 1 tab|Відкрито 1 вкладку|Otwarto 1 kartę
 Open 1 bookmark|Відкрити 1 закладку|Otwórz 1 zakładkę
@@ -1931,7 +1931,7 @@ Delete {0} folders?|Видалити теки ({0})?|Usunąć foldery ({0})?
 Delete {0} bookmarks and {1} folders?|Видалити закладки ({0}) і теки ({1})?|Usunąć zakładki ({0}) i foldery ({1})?
 {0} bookmarks inside the folders go too. You can undo right after.|Закладки всередині тек ({0}) теж буде видалено. Це можна одразу скасувати.|Zakładki w folderach ({0}) też zostaną usunięte. Możesz to od razu cofnąć.
 You can undo right after.|Це можна одразу скасувати.|Możesz to od razu cofnąć.
-Automatic filing is off. New bookmarks stay where Chrome puts them.|Автоматичне розкладання вимкнено. Нові закладки залишаються там, куди їх кладе Chrome.|Automatyczne porządkowanie jest wyłączone. Nowe zakładki zostają tam, gdzie umieści je Chrome.
+Automatic filing is off. New bookmarks stay where Chrome puts them.|Автоматичне впорядкування вимкнено. Нові закладки залишаються там, куди їх кладе Chrome.|Automatyczne porządkowanie jest wyłączone. Nowe zakładki zostają tam, gdzie umieści je Chrome.
 No matching folder found. Pick one in Save page, or add a Gemini key.|Відповідної теки не знайдено. Виберіть її в «Зберегти сторінку» або додайте ключ Gemini.|Nie znaleziono pasującego folderu. Wybierz go w „Zapisz stronę” albo dodaj klucz Gemini.
 Keep the oldest copy of each page?|Залишити найстарішу копію кожної сторінки?|Zachować najstarszą kopię każdej strony?
 {0} newer copies will be deleted. You can undo this right after.|Новіші копії ({0}) буде видалено. Це можна одразу скасувати.|Nowsze kopie ({0}) zostaną usunięte. Możesz to od razu cofnąć.
@@ -2102,7 +2102,7 @@ Bookmarks: the whole tree of your bookmarks.|Закладки: усе дерев
 Save page: bookmark the page you are on, into the right folder.|Зберегти сторінку: додати поточну сторінку в закладки, одразу в потрібну теку.|Zapisz stronę: dodaj bieżącą stronę do zakładek, od razu do właściwego folderu.
 Duplicates: bookmarks saved more than once.|Дублікати: закладки, збережені більше одного разу.|Duplikaty: zakładki zapisane więcej niż raz.
 Site check: links that no longer work.|Перевірка сайтів: посилання, які більше не працюють.|Sprawdzanie stron: linki, które już nie działają.
-Filing history: what was filed automatically, with Undo.|Історія розкладання: що було розкладено автоматично, з можливістю скасувати.|Historia porządkowania: co zostało uporządkowane automatycznie, z możliwością cofnięcia.
+Filing history: what was filed automatically, with Undo.|Історія переміщень: що було розкладено автоматично, з можливістю скасувати.|Historia porządkowania: co zostało uporządkowane automatycznie, z możliwością cofnięcia.
 Open the bookmarks in a full tab when you need more room.|Відкрийте закладки в окремій вкладці браузера, коли потрібно більше місця.|Otwórz zakładki w pełnej karcie, gdy potrzebujesz więcej miejsca.
 The bookmark tree|Дерево закладок|Drzewo zakładek
 Browse, rename and move bookmarks without opening Chrome’s bookmark manager.|Переглядайте, перейменовуйте й переміщуйте закладки, не відкриваючи менеджер закладок Chrome.|Przeglądaj, zmieniaj nazwy i przenoś zakładki bez otwierania menedżera zakładek Chrome.
@@ -2127,10 +2127,10 @@ Alive: the page loads. Nothing to do.|Працює: сторінка заван�
 Page changed: the site works, but this page moved or is gone.|Сторінка змінилася: сайт працює, але цю сторінку перенесли або видалили.|Strona zmieniona: witryna działa, ale ta strona została przeniesiona lub usunięta.
 Site down: the whole site does not answer. The bookmark is safe to delete.|Сайт недоступний: увесь сайт не відповідає. Закладку можна сміливо видаляти.|Witryna nie działa: cała witryna nie odpowiada. Zakładkę można bezpiecznie usunąć.
 Nothing is deleted automatically. Mark as fine keeps a link that was reported by mistake.|Автоматично нічого не видаляється. «Позначити як справну» лишає посилання, яке потрапило в список помилково.|Nic nie jest usuwane automatycznie. „Oznacz jako sprawną” zachowuje link zgłoszony przez pomyłkę.
-Automatic filing and page snapshots|Автоматичне розкладання і знімки сторінок|Automatyczne porządkowanie i migawki stron
+Automatic filing and page snapshots|Автоматичне впорядкування і знімки сторінок|Automatyczne porządkowanie i migawki stron
 Two extras for people who save a lot.|Дві додаткові можливості для тих, хто зберігає багато.|Dwa dodatki dla tych, którzy dużo zapisują.
-Automatic filing: press the star in Chrome and the new bookmark moves to the folder where it belongs. It is off by default; turn it on in Settings → Bookmarks.|Автоматичне розкладання: натисніть зірочку в Chrome — і нова закладка переїде в теку, де їй місце. Типово вимкнено; вмикається в Налаштуваннях → Закладки.|Automatyczne porządkowanie: naciśnij gwiazdkę w Chrome, a nowa zakładka trafi do folderu, w którym jest jej miejsce. Domyślnie wyłączone; włącz w Ustawieniach → Zakładki.
-Filing history lists every such move, each with Undo.|Історія розкладання показує кожне таке переміщення, і кожне можна скасувати.|Historia porządkowania pokazuje każde takie przeniesienie, a każde można cofnąć.
+Automatic filing: press the star in Chrome and the new bookmark moves to the folder where it belongs. It is off by default; turn it on in Settings → Bookmarks.|Автоматичне впорядкування: натисніть зірочку в Chrome — і нова закладка переїде в теку, де їй місце. Типово вимкнено; вмикається в Налаштуваннях → Закладки.|Automatyczne porządkowanie: naciśnij gwiazdkę w Chrome, a nowa zakładka trafi do folderu, w którym jest jej miejsce. Domyślnie wyłączone; włącz w Ustawieniach → Zakładki.
+Filing history lists every such move, each with Undo.|Історія переміщень показує кожне таке переміщення, і кожне можна скасувати.|Historia porządkowania pokazuje każde takie przeniesienie, a każde można cofnąć.
 Page snapshots keep a copy of a page on this device: an HTML archive, a full-page screenshot or a PDF. Find them in a bookmark’s menu.|Знімки сторінок зберігають копію сторінки на цьому пристрої: HTML-архів, знімок усієї сторінки або PDF. Шукайте їх у меню закладки.|Migawki stron przechowują kopię strony na tym urządzeniu: archiwum HTML, zrzut całej strony lub PDF. Znajdziesz je w menu zakładki.
 Where the day went|Куди подівся день|Na co poszedł dzień
 The tracker measures how long each site was in front of you. It is off until you turn it on, and the record stays in this browser.|Облік вимірює, скільки часу кожен сайт був у вас перед очима. Він вимкнений, доки ви його не ввімкнете, а записи лишаються в цьому браузері.|Rejestr mierzy, jak długo każda witryna była przed Twoimi oczami. Jest wyłączony, dopóki go nie włączysz, a zapis zostaje w tej przeglądarce.
@@ -2139,12 +2139,11 @@ The recording status, with a button to pause and resume.|Стан запису �
 The total active time of the day.|Загальний активний час за день.|Łączny aktywny czas w ciągu dnia.
 The bottom bar shows today’s time while you work.|Нижня панель показує час за сьогодні, поки ви працюєте.|Dolny pasek pokazuje dzisiejszy czas w trakcie pracy.
 Only the active tab of the focused window counts. Idle time, incognito windows and other apps are left out.|Рахується тільки активна вкладка вікна у фокусі. Простій, вікна інкогніто й інші програми не враховуються.|Liczy się tylko aktywna karta w oknie, które ma fokus. Bezczynność, okna incognito i inne aplikacje są pomijane.
-Four ways to read a day|Чотири способи подивитися на день|Cztery sposoby spojrzenia na dzień
-The same record, shown four ways. Switch at the top of the view.|Ті самі записи в чотирьох виглядах. Перемикач — угорі.|Ten sam zapis pokazany na cztery sposoby. Przełącznik jest u góry widoku.
+Three ways to read a day|Три способи переглянути день|Trzy sposoby przeglądania dnia
+The same record, shown three ways. Switch at the top of the view.|Той самий запис, показаний трьома способами. Перемикайте вгорі розділу.|Ten sam zapis pokazany na trzy sposoby. Przełączaj u góry widoku.
 Links: time per site, grouped by your rules, by folder, or link by link.|Посилання: час по сайтах, згрупований за вашими правилами, за теками або по кожному посиланню окремо.|Linki: czas według witryn, pogrupowany według Twoich reguł, folderów lub link po linku.
 Map: which site led to which, with a replay of the day.|Карта: з якого сайту ви переходили на який, з відтворенням дня.|Mapa: z której witryny przechodziłeś do której, z odtworzeniem dnia.
-Timeline: every visit in order, with its start and end time.|Хронологія: кожне відвідування по порядку, з часом початку й кінця.|Oś czasu: każda wizyta po kolei, z godziną początku i końca.
-Compact: the same timeline, denser.|Компактно: та сама хронологія, але щільніше.|Kompaktowo: ta sama oś czasu, gęściej.
+Timeline: every visit in order, with its start and end time. Compact joins repeated visits.|Хронологія: кожне відвідування по порядку, з часом початку й кінця. «Компактно» об’єднує повторні.|Oś czasu: każda wizyta po kolei, z godziną rozpoczęcia i końca. „Kompaktowo” łączy powtórne.
 Time per project|Час за проєктами|Czas według projektów
 Time is credited to the folder each tab sits in, so your tree doubles as a list of projects.|Час зараховується теці, у якій лежить вкладка, тож ваше дерево водночас є списком проєктів.|Czas jest przypisywany folderowi, w którym leży karta, więc Twoje drzewo jest zarazem listą projektów.
 Automatic: every tab counts toward its own folder.|Автоматично: кожна вкладка рахується у свою теку.|Automatycznie: każda karta liczy się do własnego folderu.
@@ -2154,7 +2153,7 @@ Rules give your time names of your own, such as Deep work or Meetings.|Прав�
 Meetings|Зустрічі|Spotkania
 A rule has a name and a match: a domain, or a piece of text in the address.|Правило має назву й умову: домен або фрагмент тексту в адресі.|Reguła ma nazwę i warunek: domenę lub fragment tekstu w adresie.
 The first rule that matches wins, so the order matters.|Спрацьовує перше правило, яке підійшло, тому порядок важливий.|Wygrywa pierwsza pasująca reguła, więc kolejność ma znaczenie.
-Rules label past days too. See the result in Links → Group by → My rules.|Правила позначають і минулі дні. Результат дивіться в «Посилання» → «Групувати за» → «Мої правила».|Reguły oznaczają też minione dni. Wynik zobaczysz w „Linki” → „Grupuj według” → „Moje reguły”.
+Rules live in Options and label past days too. See the result in Links → Group by → My rules.|Правила лежать у «Параметрах» і позначають також минулі дні. Результат дивіться в «Посилання» → «Групування» → «Мої правила».|Reguły są w „Opcjach” i oznaczają też minione dni. Wynik zobaczysz w „Linki” → „Grupowanie” → „Moje reguły”.
 Privacy and the day recap|Приватність і підсумок дня|Prywatność i podsumowanie dnia
 You decide how much is recorded. The settings are behind the sliders button.|Ви вирішуєте, скільки записувати. Налаштування — за кнопкою з повзунками.|Ty decydujesz, ile jest zapisywane. Ustawienia są pod przyciskiem z suwakami.
 Address detail: record only the domain, the address without its query, or the full address.|Деталізація адреси: записувати лише домен, адресу без параметрів запиту або повну адресу.|Szczegółowość adresu: zapisuj tylko domenę, adres bez parametrów zapytania albo pełny adres.
@@ -2224,7 +2223,7 @@ Views and search above the tree, like a browser toolbar.|Вкладки й по�
 Views and search under the tree, close to the thumb on a touch screen.|Вкладки й пошук під деревом, ближче до пальця на сенсорному екрані.|Widoki i wyszukiwanie pod drzewem, bliżej kciuka na ekranie dotykowym.
 Workspaces as a JSON file|Простори у файлі JSON|Obszary w pliku JSON
 A file with your workspaces, folders and saved links only, to move them to another browser or share one workspace. Settings, activity and tasks are not in it; Full backup above keeps everything.|Файл лише з вашими просторами, теками й збереженими посиланнями, щоб перенести їх в інший браузер або поділитися одним простором. Налаштувань, активності й завдань у ньому немає; повна резервна копія вище зберігає все.|Plik tylko z Twoimi obszarami, folderami i zapisanymi linkami, aby przenieść je do innej przeglądarki lub udostępnić jeden obszar. Nie ma w nim ustawień, aktywności ani zadań; pełna kopia zapasowa powyżej zachowuje wszystko.
-Importing adds the saved links to what you have, without deleting anything. Routing rules from the file arrive turned off.|Імпорт додає збережені посилання до наявних і нічого не видаляє. Правила розподілу з файлу надходять вимкненими.|Import dodaje zapisane linki do istniejących i niczego nie usuwa. Reguły kierowania z pliku trafiają wyłączone.
+Importing adds the saved links to what you have, without deleting anything. Routing rules from the file arrive turned off.|Імпорт додає збережені посилання до наявних і нічого не видаляє. Правила сортування з файлу надходять вимкненими.|Import dodaje zapisane linki do istniejących i niczego nie usuwa. Reguły kierowania z pliku trafiają wyłączone.
 Tree and folders|Дерево й теки|Drzewo i foldery
 How folders and tabs are ordered and grouped.|Як упорядковуються та групуються теки й вкладки.|Jak foldery i karty są ułożone i grupowane.
 Folders and tabs keep the order they were added in, so a tab can sit between folders.|Теки й вкладки йдуть у порядку додавання, тож вкладка може опинитися між теками.|Foldery i karty zachowują kolejność dodania, więc karta może stać między folderami.
@@ -2300,6 +2299,19 @@ Moved to Recently removed|Переміщено в «Нещодавно вида�
 Send the report|Надіслати звіт|Wysłać raport
 On|Увімкнено|Włączone
 Now|Зараз|Teraz
+Open all saved tabs · archived ones stay closed|Відкрити всі збережені вкладки · архівні лишаться закритими|Otwórz wszystkie zapisane karty · zarchiwizowane zostaną zamknięte
+{0} archived|в архіві: {0}|w archiwum: {0}
+In a new window|У новому вікні|W nowym oknie
+No matching items. Try another term.|Нічого не знайдено. Змініть запит.|Brak wyników. Zmień zapytanie.
+Joins repeated visits to one site|Об’єднує повторні відвідування одного сайту|Łączy powtórne wizyty na jednej stronie
+When|Коли|Kiedy
+After minutes of work|Через, хв роботи|Po, min pracy
+Maintenance|Обслуговування|Konserwacja
+Download diagnostics|Завантажити діагностику|Pobierz diagnostykę
+Gemini reads titles, addresses and folder names, never page contents. Nothing moves until you apply the result.|Gemini читає назви, адреси й назви тек, але не вміст сторінок. Нічого не переміщується, доки ви не застосуєте результат.|Gemini czyta tytuły, adresy i nazwy folderów, nigdy treść stron. Nic się nie przenosi, dopóki nie zastosujesz wyniku.
+Groups are made per window. Pinned tabs and saved addresses stay as they are.|Групи створюються окремо для кожного вікна. Закріплені вкладки й збережені адреси не змінюються.|Grupy powstają osobno w każdym oknie. Przypięte karty i zapisane adresy pozostają bez zmian.
+Everything in one file: workspaces, tabs, folders, notes, rules, tasks and habits, snapshots, trash, tracker and work day history, AI recaps and settings.|Усе в одному файлі: простори, вкладки, теки, нотатки, правила, завдання і звички, знімки, кошик, історія обліку й робочого дня, ШІ-підсумки та налаштування.|Wszystko w jednym pliku: obszary, karty, foldery, notatki, reguły, zadania i nawyki, migawki, kosz, historia trackera i dnia pracy, podsumowania AI i ustawienia.
+Tree|Дерево|Drzewo
 {0} of {1} on|Увімкнено {0} з {1}|Włączone {0} z {1}
 Shared across all folders and workspaces. Drag a status by its handle, or use ↑ / ↓, to set the order shown in folder selectors. Choose a status in a folder’s menu. Colors match Chrome’s group palette; enable Color follows status to also color its folder icon and mapped Chrome groups.|Спільні для всіх тек і просторів. Перетягніть статус за ручку або скористайтеся ↑ / ↓, щоб задати порядок у списках вибору. Статус вибирається в меню теки. Кольори відповідають палітрі груп Chrome; увімкніть «Колір за статусом», щоб також фарбувати значок теки та пов’язані групи Chrome.|Wspólne dla wszystkich folderów i obszarów. Przeciągnij status za uchwyt lub użyj ↑ / ↓, aby ustawić kolejność na listach wyboru. Status wybierasz w menu folderu. Kolory odpowiadają palecie grup Chrome; włącz „Kolor według statusu”, aby kolorować też ikonę folderu i powiązane grupy Chrome.
 Drag to reorder|Перетягніть, щоб змінити порядок|Przeciągnij, aby zmienić kolejność

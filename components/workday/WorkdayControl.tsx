@@ -118,7 +118,7 @@ export function WorkdayCard({ className }: { className?: string }) {
     >
       {children}
       {error && (
-        <p role="alert" className="text-[11px] text-destructive">
+        <p role="alert" className="text-[11px] text-destructive-text">
           {error}
         </p>
       )}

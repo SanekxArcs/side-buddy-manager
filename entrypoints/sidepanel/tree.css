@@ -10,13 +10,19 @@
     @apply relative flex h-7 items-center gap-1 rounded-md border border-transparent pr-2 text-xs transition-[background-color,border-color,opacity] duration-150;
   }
   .tree-row:hover {
-    --row-bg: var(--card);
+    --row-bg: var(--hover);
   }
   .tree-row.active-tab {
-    --row-bg: color-mix(in oklch, var(--primary) 10%, var(--background));
+    --row-bg: color-mix(in srgb, var(--primary) 18%, var(--background));
   }
   .tree-row.selected {
     --row-bg: var(--accent);
+  }
+  /* Quiet text on a tinted row takes the full text colour, or it drops under AA. */
+  .tree-row.active-tab,
+  .tree-row.selected,
+  .on-tint {
+    --muted-foreground: var(--foreground);
   }
   /* The active Chrome tab carries a 2px primary bar on the left edge; it steps aside while dragging. */
   .tree-row.active-tab:not(.dragging)::before {

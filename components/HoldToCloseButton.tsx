@@ -92,7 +92,7 @@ export function HoldToCloseButton({
           onClick?.(event);
         }}
       >
-        {ring ? <X className="size-3.5 text-destructive" /> : children}
+        {ring ? <X className="size-3.5 text-destructive-text" /> : children}
       </Button>
       {ring &&
         createPortal(
@@ -102,7 +102,7 @@ export function HoldToCloseButton({
             width="44"
             height="44"
             viewBox="0 0 44 44"
-            className="pointer-events-none fixed z-[10000] text-destructive"
+            className="pointer-events-none fixed z-[10000] text-destructive-text"
             style={{ left: ring.x - 22, top: ring.y - 22 }}
           >
             <circle cx="22" cy="22" r="18" fill="none" stroke="var(--background)" strokeWidth="6" />

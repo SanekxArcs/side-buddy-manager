@@ -29,7 +29,7 @@ import { cn } from '../../lib/utils';
 
 type View = 'tree' | 'save' | 'duplicates' | 'check' | 'history';
 const VIEWS: { id: View; label: string; icon: ComponentType<{ className?: string }> }[] = [
-  { id: 'tree', label: 'Bookmarks', icon: FolderTree },
+  { id: 'tree', label: 'Tree', icon: FolderTree },
   { id: 'save', label: 'Save page', icon: BookmarkPlus },
   { id: 'duplicates', label: 'Duplicates', icon: Copy },
   { id: 'check', label: 'Site check', icon: Activity },
@@ -67,7 +67,7 @@ export default function BookmarkManager({ onOpenSettings }: Props) {
             </Button>
           </div>
           {bookmarks.error && (
-            <p role="alert" className="text-destructive">
+            <p role="alert" className="text-destructive-text">
               {errorText(bookmarks.error)}
             </p>
           )}

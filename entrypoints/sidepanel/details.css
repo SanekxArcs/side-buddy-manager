@@ -27,10 +27,10 @@
   }
   /* Closing actions read like the others and turn red only when the pointer reaches them. */
   .menu-action-destructive {
-    @apply hover:bg-destructive/10 hover:text-destructive;
+    @apply hover:bg-destructive/10 hover:text-destructive-text;
   }
   .menu-action-destructive:hover > svg {
-    @apply text-destructive;
+    @apply text-destructive-text;
   }
 
   /* An action that is only its icon (Remove, in the closing bar). */
@@ -41,9 +41,6 @@
   /* The actions at the top: two columns of buttons, a long label takes the whole row. */
   .menu-grid {
     @apply grid grid-flow-dense grid-cols-2 gap-1;
-  }
-  .menu-grid > .menu-action {
-    @apply bg-muted/50;
   }
   .menu-grid > .menu-action:hover {
     @apply bg-accent;
@@ -57,7 +54,7 @@
     @apply size-3 shrink-0;
   }
   .menu-toggle[aria-checked='true'] {
-    @apply border-primary/40 bg-primary/15 text-primary hover:text-primary;
+    @apply active-fill border-transparent text-foreground;
   }
 
   /*
@@ -148,7 +145,7 @@
     @apply text-muted-foreground;
   }
   .menu-chip-destructive {
-    @apply text-muted-foreground hover:bg-destructive/10 hover:text-destructive;
+    @apply text-muted-foreground hover:bg-destructive/10 hover:text-destructive-text;
   }
 
   /* ---- Dialogs ---- */
@@ -166,18 +163,15 @@
   }
   /* The destructive choice stays calm until the pointer or keyboard reaches it. */
   .dialog-destructive {
-    @apply border-transparent bg-transparent text-muted-foreground shadow-none hover:bg-destructive/10 hover:text-destructive focus-visible:bg-destructive/10 focus-visible:text-destructive;
+    @apply border-transparent bg-transparent text-muted-foreground shadow-none hover:bg-destructive/10 hover:text-destructive-text focus-visible:bg-destructive/10 focus-visible:text-destructive-text;
   }
 
   /* ---- Pill tabs (search filters, AI tool tabs, tracker views) ---- */
   .pill-tab {
-    @apply relative isolate inline-flex h-6 shrink-0 items-center gap-1 rounded-full px-2.5 text-[11px] font-medium whitespace-nowrap text-muted-foreground transition-colors duration-150 outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 aria-pressed:text-foreground;
+    @apply relative isolate inline-flex h-6 shrink-0 items-center gap-1 rounded-md px-2 text-[11px] font-medium whitespace-nowrap text-muted-foreground transition-colors duration-150 outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 aria-pressed:text-foreground;
   }
   .pill-tab > svg {
     @apply size-3 shrink-0;
-  }
-  .pill-tab-fill {
-    @apply rounded-full;
   }
   .pill-count {
     @apply rounded-full bg-primary/10 px-1.5 text-[10px] tabular-nums text-primary;

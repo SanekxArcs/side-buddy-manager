@@ -158,7 +158,9 @@ try {
   for (const node of [a, b, p]) assert.equal(s.bindings.filter((b) => b.nodeId === node).length, 1);
   assert.equal(s.bindings.find((b) => b.nodeId === p).pinned, true);
   await page.getByRole('button', { name: 'Daily project', exact: true }).click({ button: 'right' });
-  await page.getByRole('button', { name: 'Open all', exact: true }).click();
+  // Everything is open already, so the menu has nothing to open.
+  await page.getByRole('button', { name: 'New tab', exact: true }).first().waitFor();
+  assert.equal(await page.getByRole('button', { name: /^Open all/ }).count(), 0);
   s = await cmd({ type: 'read' });
   for (const node of [a, b, p]) assert.equal(s.bindings.filter((b) => b.nodeId === node).length, 1);
   await page.keyboard.press('Escape');

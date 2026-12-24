@@ -193,10 +193,14 @@ export function SettingsSection({
             <span
               className={cn(
                 'shrink-0 rounded-full px-1.5 py-0.5 text-[10px] leading-none font-medium tabular-nums',
-                enabled ? 'bg-primary/12 text-primary' : 'bg-muted text-muted-foreground',
+                enabled ? 'bg-primary/12 text-foreground' : 'bg-muted text-muted-foreground',
               )}
+              title={t('{0} of {1} on', [enabled, total])}
             >
-              {t('{0} of {1} on', [enabled, total])}
+              <span aria-hidden>
+                {enabled}/{total}
+              </span>
+              <span className="sr-only">{t('{0} of {1} on', [enabled, total])}</span>
             </span>
           )}
           <ChevronDown

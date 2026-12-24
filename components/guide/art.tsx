@@ -235,7 +235,12 @@ export function Seg({
 /** The rounded strip that holds segments. */
 export function SegBar({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <span className={cn('inline-flex min-w-0 items-center gap-0.5 rounded-lg bg-muted p-0.5', className)}>
+    <span
+      className={cn(
+        'inline-flex min-w-0 items-center gap-0.5 rounded-lg bg-muted p-0.5',
+        className,
+      )}
+    >
       {children}
     </span>
   );

@@ -289,7 +289,7 @@ export function WorkspaceSettings({
       </form>
 
       {error && (
-        <p role="alert" className="text-[11px] text-destructive">
+        <p role="alert" className="text-[11px] text-destructive-text">
           {errorText(error)}
         </p>
       )}

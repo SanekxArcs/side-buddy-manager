@@ -210,7 +210,7 @@ export function SaveView({ index, settings, onOpenSettings }: Props) {
                 variant="ghost"
                 size="sm"
                 icon
-                className="-my-1 -mr-1.5 hover:text-destructive"
+                className="-my-1 -mr-1.5 hover:text-destructive-text"
                 title={t('Remove bookmark')}
                 aria-label={t('Remove bookmark')}
                 onClick={() => removeWithUndo(saved.map((b) => b.id))}

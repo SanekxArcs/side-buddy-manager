@@ -333,7 +333,7 @@ export function HabitGrid({
         {side && (
           <dl
             data-habit-side
-            className={cn('grid w-24 flex-none auto-rows-fr gap-1', monthLabels && 'pt-4')}
+            className={cn('grid min-w-24 flex-1 auto-rows-fr gap-1', monthLabels && 'pt-4')}
             style={{ paddingBottom: PAD }}
           >
             {(

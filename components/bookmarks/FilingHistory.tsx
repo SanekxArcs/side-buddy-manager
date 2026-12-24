@@ -56,17 +56,19 @@ export function FilingHistory({
       <Page
         title={t('Filing history')}
         description={
-          settings.autoSort
+          settings.autoSort || events?.length
             ? t(
                 'When you press the star in Chrome, the new bookmark is moved into the folder where it belongs. Every such move is listed here, so nothing happens behind your back.',
               )
-            : t('Automatic filing is off. New bookmarks stay where Chrome puts them.')
+            : undefined
         }
         actions={
-          <Button size="sm" className="shrink-0" onClick={onOpenSettings}>
-            <Settings2 />
-            {t('Filing settings')}
-          </Button>
+          events?.length ? (
+            <Button size="sm" className="shrink-0" onClick={onOpenSettings}>
+              <Settings2 />
+              {t('Filing settings')}
+            </Button>
+          ) : undefined
         }
       >
         {/* What the list will show matters only while it is empty. */}
@@ -106,7 +108,11 @@ export function FilingHistory({
                 ? t(
                     'Star any page in Chrome. If a folder already holds that site, the bookmark appears there and the move shows up here.',
                   )
-                : t('Turn on automatic filing in Filing settings to see moves here.')}
+                : t('Automatic filing is off. New bookmarks stay where Chrome puts them.')}
+              <Button size="sm" className="mx-auto mt-3" onClick={onOpenSettings}>
+                <Settings2 />
+                {t('Filing settings')}
+              </Button>
             </EmptyState>
           </div>
         ) : (

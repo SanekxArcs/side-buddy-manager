@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { Check, Folder, FolderPlus } from 'lucide-react';
+import { Check, ChevronDown, Folder, FolderPlus } from 'lucide-react';
 import { Popover, PopoverTrigger, PopoverContent } from '../ui/popover';
 import { Button } from './ui/button';
 import { targetFolders, type BookmarkIndex, type Target } from '../../lib/bookmarks/bookmarks';
@@ -59,7 +59,10 @@ export function FolderPicker({
         {trigger ?? (
           <Button className={className ?? 'w-full min-w-0 justify-start font-normal'}>
             <Folder />
-            <span className="truncate">{triggerLabel ?? parent?.path ?? t(placeholder)}</span>
+            <span className="min-w-0 flex-1 truncate text-left">
+              {triggerLabel ?? parent?.path ?? t(placeholder)}
+            </span>
+            <ChevronDown className="text-muted-foreground" />
           </Button>
         )}
       </PopoverTrigger>

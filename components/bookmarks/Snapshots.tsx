@@ -119,7 +119,7 @@ export function Snapshots({ page, onClose }: { page: SnapshotPage | null; onClos
             </div>
           )}
           {error && (
-            <p role="alert" className="break-words text-xs text-destructive">
+            <p role="alert" className="break-words text-xs text-destructive-text">
               {errorText(error)}
             </p>
           )}

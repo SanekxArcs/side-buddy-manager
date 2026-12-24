@@ -24,7 +24,7 @@ Moving a live tab between Chrome windows preserves its existing tab identity and
 
 **Settings → Behaviour** adds two timers, both off by default: **Sleep unused tabs** unloads open tabs nobody looked at for 15 min to 4 h, and **Save & close stale tabs** saves and closes tabs untouched for 3 to 30 days once an hour, leaving the saved link in place. The viewed tab, audible tabs, pinned tabs and tabs marked Keep open or Never sleep are left alone.
 
-Tab groups opened by AI agents get their own **Agents** section below the tree: a Chrome tab group whose name starts with an emoji (the ✅ and ⌛ groups Claude opens) is listed there instead of among your folders, and the folder menu moves any top-level folder in or out. **Close idle agent groups**, off by default, closes the tabs of an agent group once nothing changed in it for 15 min to 3 days; they go to Recently removed. Tabs the agent closes itself leave the panel too, and the × on the heading clears the list, with links left from closed tabs. Prevent duplicates, Switch to an open copy, Close empty tabs and routing rules leave agent groups alone, and also a group named just Claude or Claude (…).
+Tab groups opened by AI agents get their own **Agents** section below the tree: a Chrome tab group whose name starts with an emoji (the ✅ and ⌛ groups Claude opens) is listed there instead of among your folders, and the folder menu moves any top-level folder in or out. **Close idle agent groups**, off by default, closes the tabs of an agent group once nothing changed in it for 15 min to 3 days; they go to Recently removed. Tabs the agent closes itself leave the panel too, and the clear button on the heading empties the list, with links left from closed tabs. Prevent duplicates, Switch to an open copy, Close empty tabs and routing rules leave agent groups alone, and also a group named just Claude or Claude (…).
 
 **Clear tabs without a folder** (Auto group → Rules) closes and removes everything that sits in no folder, except pinned and marked tabs. **Repeated folders** (Auto group → Duplicates) appears when a folder at the top repeats one kept elsewhere, and merges it back. Opening more than 10 tabs at once asks first.
 
@@ -44,7 +44,7 @@ Open search from the panel or use **Alt+Shift+K**. Use arrow keys to navigate, E
 
 Local search ranks names, current/saved URLs, paths, statuses, and notes. It supports multiple words, accent-insensitive matching, and limited typo tolerance. Filters separate tabs, saved links, bookmarks, and workspaces. AI search appears once a Gemini key is saved.
 
-**Include bookmarks** requests optional access to native bookmark titles, URLs, and folder paths. Changes refresh the index. The extension does not create, move, rename, or delete native bookmarks.
+**Settings → Bookmarks → Bookmark access** requests optional access to native bookmark titles, URLs, and folder paths. Changes refresh the index. The extension does not create, move, rename, or delete native bookmarks.
 
 ## Recovery and backups
 

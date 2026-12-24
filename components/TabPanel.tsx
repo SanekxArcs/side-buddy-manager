@@ -58,7 +58,9 @@ import {
   Folder,
   FolderPlus,
   FolderUp,
+  History,
   HousePlus,
+  ListX,
   Lightbulb,
   ListTree,
   ListTodo,
@@ -772,6 +774,18 @@ export default function TabPanel() {
     ));
   const pending = state.nodes.filter((n) => n.pending);
   const liveCount = scope.filter((n) => bindings.has(n.id)).length;
+  const recentFolders = scope
+    .filter((n) => n.type === 'folder' && !isArchived(state, n.id))
+    .map((folder) => ({
+      folder,
+      recent: (indexed!.byParent.get(folder.id) ?? []).reduce(
+        (last, n) => (n.type === 'tab' ? Math.max(last, n.lastAccessed ?? 0) : last),
+        0,
+      ),
+    }))
+    .filter((item) => item.recent > 0)
+    .sort((a, b) => b.recent - a.recent)
+    .slice(0, 6);
   const savedCount = scope.filter(
     (n) => n.type === 'tab' && !n.pending && !bindings.has(n.id),
   ).length;
@@ -1021,7 +1035,7 @@ export default function TabPanel() {
   const errorMessage = error && (
     <div
       role="alert"
-      className="flex items-start justify-between gap-2 rounded-md bg-destructive/5 px-2 py-1.5 text-[11px] text-destructive"
+      className="flex items-start justify-between gap-2 rounded-md bg-destructive/5 px-2 py-1.5 text-[11px] text-destructive-text"
     >
       <span className="min-w-0 break-words">{errorText(error)}</span>
       <button aria-label={t('Dismiss error')} onClick={() => setError('')}>
@@ -1140,7 +1154,7 @@ export default function TabPanel() {
             aria-label={t('Select pinned {0}', [n.title])}
             checked={checked.has(n.id)}
             onChange={() => checkToggle(n.id)}
-            className="select-check absolute top-0.5 right-0.5 z-20 size-4"
+            className="select-check pin-check absolute top-0.5 right-0.5 z-20 size-4"
           />
         ) : undefined
       }
@@ -1203,7 +1217,7 @@ export default function TabPanel() {
               aria-label={t('Select pinned {0}', [n.title])}
               checked={checked.has(n.id)}
               onChange={() => checkToggle(n.id)}
-              className="select-check absolute top-0.5 right-0.5 z-20 size-4"
+              className="select-check pin-check absolute top-0.5 right-0.5 z-20 size-4"
             />
           ) : undefined
         }
@@ -1380,22 +1394,26 @@ export default function TabPanel() {
       <div data-local-archive={n.id}>
         <button
           type="button"
-          style={{ paddingLeft: rowIndent(depth) + 1 }}
+          style={{ paddingLeft: rowIndent(depth) }}
           aria-label={t('Toggle archive in {0}', [n.title])}
           aria-expanded={!!archiveExpanded[n.id]}
           onClick={() => setArchiveExpanded((old) => ({ ...old, [n.id]: !old[n.id] }))}
-          className="relative flex h-7 w-full items-center gap-1.5 rounded px-2 text-[10px] text-muted-foreground hover:bg-muted/50"
+          className="tree-row w-full text-[11px]! text-muted-foreground"
         >
           <TreeLines guide={normalGuides.get(id)} />
-          <ChevronRight
-            className={cn(
-              'size-3 transition-transform duration-200',
-              archiveExpanded[n.id] && 'rotate-90',
-            )}
-          />
-          <Archive className="size-3" />
-          <span>{t('Archive')}</span>
-          <span className="ml-auto pr-1">{archivedChildren.length}</span>
+          <span className="-ml-0.5 grid size-5 shrink-0 place-items-center">
+            <ChevronRight
+              className={cn(
+                'size-3 transition-transform duration-200',
+                archiveExpanded[n.id] && 'rotate-90',
+              )}
+            />
+          </span>
+          <span className="grid min-w-[22px] shrink-0 place-items-center">
+            <Archive className="size-3" />
+          </span>
+          <span className="ml-px">{t('Archive')}</span>
+          <span className="text-[10px] tabular-nums">{archivedChildren.length}</span>
         </button>
         {archiveExpanded[n.id] && (
           <div role="group" aria-label={t('Archive in {0}', [n.title])}>
@@ -1490,7 +1508,7 @@ export default function TabPanel() {
             initial={{ opacity: 0, x: 12 }}
             animate={{ opacity: 1, x: 0 }}
           >
-            <div className="flex shrink-0 items-start gap-1 border-b px-2 py-2">
+            <div className="flex shrink-0 items-center gap-1 border-b px-2 py-2">
               <div className="min-w-0 flex-1">
                 <ProjectFocus state={state} />
               </div>
@@ -1580,11 +1598,13 @@ export default function TabPanel() {
 
               <div className="flex items-center gap-1 pl-2">
                 <span
-                  className="flex min-w-0 flex-1 items-center gap-1.5 truncate text-2xs tabular-nums text-muted-foreground"
+                  className="flex min-w-0 flex-1 items-center gap-1.5 text-2xs tabular-nums text-muted-foreground"
                   aria-live="off"
                 >
                   <span className="size-1.5 shrink-0 rounded-full bg-primary" />
-                  {t('{0} live', [liveCount])}, {t('{0} saved', [savedCount])}
+                  <span className="truncate">
+                    {t('{0} live', [liveCount])}, {t('{0} saved', [savedCount])}
+                  </span>
                 </span>
                 {state.showWorkspacePicker === false && (
                   <WindowsOverview
@@ -1654,64 +1674,51 @@ export default function TabPanel() {
                   run={run}
                   onReveal={(id) => void run({ type: 'reveal', id })}
                 />
-                <Popover open={recentOpen} onOpenChange={setRecentOpen}>
-                  <PopoverTrigger asChild>
-                    <Button
-                      size="xs"
-                      variant="ghost"
-                      className="h-6 shrink-0 px-1.5 text-2xs text-muted-foreground hover:text-foreground"
+                {recentFolders.length > 0 && (
+                  <Popover open={recentOpen} onOpenChange={setRecentOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        title={t('Recent folders')}
+                        className="h-6 shrink-0 px-1.5 text-2xs text-muted-foreground hover:text-foreground"
+                      >
+                        <History className="size-3.5 min-[375px]:hidden" />
+                        <span className="max-[374px]:sr-only">{t('Recent folders')}</span>
+                        <ChevronDown className="size-3" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent
+                      align="end"
+                      collisionPadding={8}
+                      className="max-h-[65vh] w-64 space-y-0.5 overflow-y-auto p-1.5"
                     >
-                      {t('Recent folders')}
-                      <ChevronDown className="size-3" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent align="start" className="w-64 max-h-[65vh] overflow-y-auto p-2">
-                    <ProjectFocus state={state} />
-                    <div className="mt-2 space-y-1 border-t pt-2">
-                      {recentOpen &&
-                        scope
-                          .filter((n) => n.type === 'folder' && !isArchived(state, n.id))
-                          .map((folder) => ({
-                            folder,
-                            recent: Math.max(
-                              0,
-                              ...(indexed!.byParent.get(folder.id) ?? [])
-                                .filter((n) => n.type === 'tab')
-                                .map((n) => n.lastAccessed ?? 0),
-                            ),
-                          }))
-                          .filter((item) => item.recent > 0)
-                          .sort((a, b) => b.recent - a.recent)
-                          .slice(0, 6)
-                          .map(({ folder }) => {
-                            const nodes = indexed!
-                              .descendants(folder.id)
-                              .filter((n) => n.type === 'tab');
-                            const live = nodes.filter((n) => bindings.has(n.id)).length;
-                            return (
-                              <Button
-                                key={folder.id}
-                                variant="ghost"
-                                size="xs"
-                                className="h-auto w-full justify-between gap-2 py-1 text-[10px]"
-                                onClick={() => {
-                                  setRecentOpen(false);
-                                  void run({ type: 'reveal', id: folder.id });
-                                }}
-                              >
-                                <span className="truncate">{folder.title}</span>
-                                <span className="shrink-0 text-muted-foreground">
-                                  {t('{0} live', [live])} / {t('{0} saved', [nodes.length - live])}
-                                </span>
-                              </Button>
-                            );
-                          })}
-                      <p className="text-[11px] text-muted-foreground">
-                        {t('Choose a recent folder to reveal its tabs.')}
-                      </p>
-                    </div>
-                  </PopoverContent>
-                </Popover>
+                      {recentFolders.map(({ folder }) => {
+                        const nodes = indexed!
+                          .descendants(folder.id)
+                          .filter((n) => n.type === 'tab');
+                        const live = nodes.filter((n) => bindings.has(n.id)).length;
+                        return (
+                          <Button
+                            key={folder.id}
+                            variant="ghost"
+                            size="xs"
+                            className="h-7 w-full justify-between gap-2 text-xs"
+                            onClick={() => {
+                              setRecentOpen(false);
+                              void run({ type: 'reveal', id: folder.id });
+                            }}
+                          >
+                            <span className="truncate">{folder.title}</span>
+                            <span className="shrink-0 text-[10px] font-normal text-muted-foreground">
+                              {t('{0} live', [live])} / {t('{0} saved', [nodes.length - live])}
+                            </span>
+                          </Button>
+                        );
+                      })}
+                    </PopoverContent>
+                  </Popover>
+                )}
                 <GuideButton guide="tabs" className="shrink-0" />
               </div>
               {/* Settings → Media panel keeps the sound list open here while anything plays. */}
@@ -2143,7 +2150,7 @@ export default function TabPanel() {
                     <section
                       aria-label={t('Agent tab groups')}
                       data-testid="agent-groups"
-                      className="mx-1.5 mt-3 border-t pt-1"
+                      className="mx-2 mt-3 border-t pt-1"
                     >
                       <div className="group/agents flex h-8 items-center rounded text-[11px] text-muted-foreground hover:bg-muted/50">
                         <button
@@ -2176,7 +2183,7 @@ export default function TabPanel() {
                           onClick={() => void run({ type: 'closeAgentGroups', id: current.id })}
                           className="mr-1 grid size-6 shrink-0 place-items-center rounded hover:bg-muted hover:text-foreground"
                         >
-                          <X className="size-3.5" />
+                          <ListX className="size-3.5" />
                         </button>
                       </div>
                       <Collapse open={!!archiveExpanded[agentsKey]}>
@@ -2198,7 +2205,7 @@ export default function TabPanel() {
                     </section>
                   )}
                   {folderLists.roots.length > 0 && (
-                    <section aria-label={t('Folder archive')} className="mx-1.5 mt-3 border-t pt-1">
+                    <section aria-label={t('Folder archive')} className="mx-2 mt-3 border-t pt-1">
                       <button
                         type="button"
                         aria-label={t('Toggle folder archive')}
@@ -2346,7 +2353,8 @@ export default function TabPanel() {
                             variant={confirmRemove ? 'destructive' : 'ghost'}
                             className={cn(
                               'h-7 justify-start gap-1.5 px-2.5 font-normal has-[>svg]:px-2.5',
-                              !confirmRemove && 'hover:bg-destructive/10 hover:text-destructive',
+                              !confirmRemove &&
+                                'hover:bg-destructive/10 hover:text-destructive-text',
                             )}
                             disabled={busy}
                             title={t(
@@ -2377,7 +2385,7 @@ export default function TabPanel() {
                           <Button
                             size="xs"
                             variant="ghost"
-                            className="h-7 justify-start gap-1.5 px-2.5 font-normal has-[>svg]:px-2.5 hover:bg-destructive/10 hover:text-destructive"
+                            className="h-7 justify-start gap-1.5 px-2.5 font-normal has-[>svg]:px-2.5 hover:bg-destructive/10 hover:text-destructive-text"
                             disabled={busy}
                             title={t('Delete selected folders; keep their tabs and links.')}
                             onClick={async () => {
@@ -2497,6 +2505,7 @@ export default function TabPanel() {
                 variant="ghost"
                 className="relative isolate h-7 gap-1.5 rounded-md px-2 text-xs hover:bg-transparent aria-pressed:text-foreground"
                 aria-pressed={panelView === 'tabs'}
+                title={panelView === 'tabs' ? undefined : t('Tabs')}
                 onClick={() => {
                   setPanelView('tabs');
                   void locateActive(true).catch(() => {});
@@ -2512,6 +2521,7 @@ export default function TabPanel() {
                   variant="ghost"
                   className="relative isolate h-7 gap-1.5 rounded-md px-2 text-xs hover:bg-transparent aria-pressed:text-foreground"
                   aria-pressed={panelView === 'bookmarks'}
+                  title={panelView === 'bookmarks' ? undefined : t('Bookmarks')}
                   onClick={() => setPanelView('bookmarks')}
                 >
                   {panelView === 'bookmarks' && <Pill id="panel-view" />}
@@ -2527,6 +2537,7 @@ export default function TabPanel() {
                 className="relative isolate h-7 gap-1.5 rounded-md px-2 text-xs hover:bg-transparent aria-pressed:text-foreground"
                 aria-label={t('Tracker')}
                 aria-pressed={panelView === 'tracker'}
+                title={panelView === 'tracker' ? undefined : t('Tracker')}
                 aria-describedby="tracker-tracked-today"
                 onClick={() => setPanelView('tracker')}
               >
@@ -2555,6 +2566,7 @@ export default function TabPanel() {
                   className="relative isolate h-7 gap-1.5 rounded-md px-2 text-xs hover:bg-transparent aria-pressed:text-foreground"
                   aria-label={t('Tasks')}
                   aria-pressed={panelView === 'tasks'}
+                  title={panelView === 'tasks' ? undefined : t('Tasks')}
                   onClick={() => setPanelView('tasks')}
                 >
                   {panelView === 'tasks' && <Pill id="panel-view" />}
@@ -2567,7 +2579,9 @@ export default function TabPanel() {
                       data-tasks-due
                       className={cn(
                         'text-[10px] tabular-nums',
-                        tasksOverdue ? 'font-semibold text-destructive' : 'text-muted-foreground',
+                        tasksOverdue
+                          ? 'font-semibold text-destructive-text'
+                          : 'text-muted-foreground',
                       )}
                       title={t('{0} to do today', [tasksDue])}
                     >

@@ -166,7 +166,8 @@ function VolumeRange(props: { gain: number; label: string; onChange: (gain: numb
   /** One decimal shown: the number gets a wider slot, and the ruler stops short of it. */
   const decimal = scale.tenths && !scale.snap;
   /** Whole percents by default; tenths with 0.1 steps or smooth Perceptual. */
-  const moved = (next: number) => (inTenths(scale) ? Math.abs(next - unit) >= 0.05 : next !== percent);
+  const moved = (next: number) =>
+    inTenths(scale) ? Math.abs(next - unit) >= 0.05 : next !== percent;
   const send = (next: number) => moved(next) && props.onChange(unitGain(next, scale.mode));
   const [dragging, setDragging] = useState(false);
   useEffect(() => {
@@ -253,7 +254,11 @@ function VolumeRange(props: { gain: number; label: string; onChange: (gain: numb
                   className={cn(
                     'absolute top-0 w-px -translate-x-1/2 rounded-full',
                     major ? 'h-1.5' : 'h-1',
-                    v === percent ? 'bg-primary' : major ? 'bg-muted-foreground/70' : 'bg-muted-foreground/35',
+                    v === percent
+                      ? 'bg-primary'
+                      : major
+                        ? 'bg-muted-foreground/70'
+                        : 'bg-muted-foreground/35',
                   )}
                   style={{ left: at(v) }}
                 />
@@ -296,7 +301,7 @@ function VolumeBar(props: {
     <span className="flex min-w-0 flex-1 items-start gap-2">
       {props.mute !== false && (
         <button
-          className={cn(iconButton, 'size-6', muted && 'text-destructive')}
+          className={cn(iconButton, 'size-6', muted && 'text-destructive-text')}
           title={muted ? t('Unmute tab') : t('Mute tab')}
           aria-label={muted ? t('Unmute tab') : t('Mute tab')}
           onClick={toggleMute}
@@ -354,9 +359,14 @@ export function PlayerControls(props: {
           className={cn(
             iconButton,
             'size-6',
-            muted && 'bg-destructive/10 text-destructive hover:bg-destructive/15 hover:text-destructive',
+            muted &&
+              'bg-destructive/10 text-destructive-text hover:bg-destructive/15 hover:text-destructive-text',
           )}
-          title={muted ? t('Muted · stays silent until you unmute it') : t('Mute this tab, even when it plays again')}
+          title={
+            muted
+              ? t('Muted · stays silent until you unmute it')
+              : t('Mute this tab, even when it plays again')
+          }
           aria-label={muted ? t('Unmute {0}', [props.title]) : t('Mute {0}', [props.title])}
           aria-pressed={muted}
           onClick={toggleMute}
@@ -487,7 +497,9 @@ export function SoundButton(props: {
         onKeyDownCapture={(e) => {
           if (e.key !== 'Tab' || e.altKey || e.ctrlKey || e.metaKey) return;
           const controls = [
-            ...(content.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled)') ?? []),
+            ...(content.current?.querySelectorAll<HTMLElement>(
+              'button:not(:disabled), input:not(:disabled)',
+            ) ?? []),
           ];
           const edge = e.shiftKey ? controls[0] : controls[controls.length - 1];
           if (edge && document.activeElement !== edge) return;

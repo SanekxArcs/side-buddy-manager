@@ -331,7 +331,7 @@ export function AISettings() {
         <Button
           size="xs"
           variant="outline"
-          className="shrink-0 text-destructive"
+          className="shrink-0 text-destructive-text"
           disabled={busy || !loaded || !hasKey}
           onClick={() =>
             void attempt(async () => {

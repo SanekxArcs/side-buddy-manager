@@ -648,7 +648,7 @@ export function BookmarkTree({
                 aria-label={t('Select {0}', [row.title])}
                 checked={checked}
                 onChange={() => choose(row.id)}
-                className="size-3.5 accent-primary"
+                className="select-check size-3.5"
                 tabIndex={-1}
               />
             </label>
@@ -919,7 +919,7 @@ export function BookmarkTree({
               <Button
                 size="xs"
                 variant="ghost"
-                className="text-destructive hover:text-destructive"
+                className="text-destructive-text hover:text-destructive-text"
                 disabled={busy}
                 onClick={() => setConfirmDelete(selectedIds)}
               >
@@ -949,7 +949,7 @@ export function BookmarkTree({
       <div
         ref={tree}
         data-bookmark-tree-scroll
-        className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-1 pb-2"
+        className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-2 pb-2"
         role="tree"
         aria-label={t('Bookmarks tree')}
         aria-multiselectable

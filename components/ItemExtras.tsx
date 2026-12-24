@@ -98,7 +98,7 @@ export function IconFields({ node: n, run }: { node: TreeNode; run: Run }) {
         }}
       />
       {error && (
-        <p role="alert" className="text-[11px] text-destructive">
+        <p role="alert" className="text-[11px] text-destructive-text">
           {errorText(error)}
         </p>
       )}
@@ -274,7 +274,7 @@ export function RoutingRules({ node: n, state, run }: { node: TreeNode; state: S
             <Button
               size="icon-xs"
               variant="ghost"
-              className="text-muted-foreground hover:text-destructive"
+              className="text-muted-foreground hover:text-destructive-text"
               aria-label={t('Delete rule {0}', [r.pattern])}
               onClick={() => void run({ type: 'ruleDelete', id: r.id })}
             >
@@ -400,7 +400,7 @@ export function RoutingRules({ node: n, state, run }: { node: TreeNode; state: S
         </section>
       )}
       {error && (
-        <p role="alert" className="text-[11px] text-destructive">
+        <p role="alert" className="text-[11px] text-destructive-text">
           {errorText(error)}
         </p>
       )}
@@ -502,7 +502,7 @@ export function Library({
                         <Button
                           size="icon-xs"
                           variant="ghost"
-                          className="text-muted-foreground hover:text-destructive"
+                          className="text-muted-foreground hover:text-destructive-text"
                           aria-label={t('Delete snapshot {0}', [x.title])}
                           disabled={busy}
                           onClick={() => setConfirmDelete(x.id)}

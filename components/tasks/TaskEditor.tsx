@@ -277,7 +277,7 @@ export function TaskEditor({
                 <button
                   type="button"
                   data-icon-button
-                  className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-muted text-base hover:bg-accent"
+                  className="flex size-7 shrink-0 items-center justify-center rounded-md border border-border bg-muted text-base hover:bg-accent"
                   aria-label={t('Icon')}
                   title={t('Icon')}
                 >
@@ -363,7 +363,11 @@ export function TaskEditor({
             />
           </div>
           {nameMissing && (
-            <p id="task-name-error" role="alert" className="-mt-1 text-[11px] text-destructive">
+            <p
+              id="task-name-error"
+              role="alert"
+              className="-mt-1 text-[11px] text-destructive-text"
+            >
               {habit ? t('Give the habit a name.') : t('Give the task a name.')}
             </p>
           )}
@@ -389,14 +393,14 @@ export function TaskEditor({
             <>
               <div className="flex gap-2">
                 <label className={cn(label, 'min-w-0 flex-1')}>
-                  <span className="flex h-4 items-center justify-between gap-1">
+                  <span className="relative flex items-center">
                     {t('Deadline')}
                     {due && (
                       <button
                         type="button"
                         aria-label={t('Clear deadline')}
                         title={t('Clear deadline')}
-                        className="-my-1.5 -mr-1.5 rounded p-1.5 text-muted-foreground hover:text-foreground"
+                        className="absolute -top-1 right-0 rounded p-1 text-muted-foreground hover:text-foreground"
                         onClick={(event) => {
                           event.preventDefault();
                           setDue('');
@@ -415,7 +419,7 @@ export function TaskEditor({
                   />
                 </label>
                 <label className={cn(label, 'min-w-0 flex-1')}>
-                  <span className="flex h-4 items-center">{t('Time')}</span>
+                  {t('Time')}
                   <Input
                     type="time"
                     value={dueTime}
@@ -582,7 +586,7 @@ export function TaskEditor({
             </div>
           )}
           {error && (
-            <p role="alert" className="text-[11px] text-destructive">
+            <p role="alert" className="text-[11px] text-destructive-text">
               {error}
             </p>
           )}
@@ -594,7 +598,7 @@ export function TaskEditor({
                 variant={confirmDelete ? 'destructive' : 'ghost'}
                 className={cn(
                   '-ml-2.5 h-7 gap-1 text-xs',
-                  !confirmDelete && 'text-muted-foreground hover:text-destructive',
+                  !confirmDelete && 'text-muted-foreground hover:text-destructive-text',
                 )}
                 disabled={busy}
                 onClick={() => {

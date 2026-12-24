@@ -1,7 +1,13 @@
 import { useMemo } from 'react';
 import { ArrowRight, Folder, FolderInput, FolderPlus } from 'lucide-react';
 import type { Move } from '../../lib/bookmarks/ai';
-import { displayUrl, targetKey, targetLabel, type BookmarkIndex, type Target } from '../../lib/bookmarks/bookmarks';
+import {
+  displayUrl,
+  targetKey,
+  targetLabel,
+  type BookmarkIndex,
+  type Target,
+} from '../../lib/bookmarks/bookmarks';
 import type { Settings } from '../../lib/bookmarks/settings';
 import { cn } from '../../lib/bookmarks/utils';
 import { t } from '../../lib/i18n';
@@ -21,7 +27,15 @@ interface Props {
 }
 
 /** AI-proposed moves grouped by destination, each toggleable and re-targetable. */
-export function ProposalReview({ index, settings, moves, selected, onSelectedChange, onRetarget, compact }: Props) {
+export function ProposalReview({
+  index,
+  settings,
+  moves,
+  selected,
+  onSelectedChange,
+  onRetarget,
+  compact,
+}: Props) {
   const groups = useMemo(() => {
     const map = new Map<string, { target: Target; moves: Move[] }>();
     for (const m of moves) {
@@ -46,7 +60,10 @@ export function ProposalReview({ index, settings, moves, selected, onSelectedCha
         const checkedCount = ids.filter((id) => selected.has(id)).length;
         const isNew = group.target.type === 'new';
         return (
-          <section key={targetKey(group.target)} className="overflow-hidden rounded-lg border border-border">
+          <section
+            key={targetKey(group.target)}
+            className="overflow-hidden rounded-lg border border-border"
+          >
             <label className="flex cursor-pointer items-center gap-2.5 border-b border-border bg-card px-3 py-2">
               <Checkbox
                 checked={checkedCount === ids.length}
@@ -60,7 +77,10 @@ export function ProposalReview({ index, settings, moves, selected, onSelectedCha
               ) : (
                 <Folder className="size-3.5 shrink-0 text-muted-foreground" />
               )}
-              <span className="min-w-0 flex-1 truncate text-xs font-medium" title={targetLabel(group.target, index, settings.newFolderRoot)}>
+              <span
+                className="min-w-0 flex-1 truncate text-xs font-medium"
+                title={targetLabel(group.target, index, settings.newFolderRoot)}
+              >
                 {targetLabel(group.target, index, settings.newFolderRoot)}
               </span>
               {isNew ? <Badge tone="accent">{t('New')}</Badge> : null}
@@ -71,7 +91,10 @@ export function ProposalReview({ index, settings, moves, selected, onSelectedCha
                 const b = index.bookmarkById.get(m.bookmarkId);
                 if (!b) return null;
                 return (
-                  <li key={m.bookmarkId} className="group flex items-start gap-2.5 border-b border-border px-3 py-2 last:border-b-0">
+                  <li
+                    key={m.bookmarkId}
+                    className="group flex items-start gap-2.5 border-b border-border px-3 py-2 last:border-b-0"
+                  >
                     <Checkbox
                       className="mt-0.5"
                       checked={selected.has(m.bookmarkId)}
@@ -86,9 +109,20 @@ export function ProposalReview({ index, settings, moves, selected, onSelectedCha
                       <div className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
                         <span className="truncate">{b.path.split(' / ').pop()}</span>
                         <ArrowRight className="size-3 shrink-0" />
-                        <span className="truncate">{targetLabel(m.target, index, settings.newFolderRoot).split(' / ').pop()}</span>
+                        <span className="truncate">
+                          {targetLabel(m.target, index, settings.newFolderRoot).split(' / ').pop()}
+                        </span>
                       </div>
-                      {m.reason ? <p className={cn('mt-1 text-xs text-muted-foreground', compact && 'line-clamp-2')}>{m.reason}</p> : null}
+                      {m.reason ? (
+                        <p
+                          className={cn(
+                            'mt-1 text-xs text-muted-foreground',
+                            compact && 'line-clamp-2',
+                          )}
+                        >
+                          {m.reason}
+                        </p>
+                      ) : null}
                     </div>
                     <FolderPicker
                       index={index}

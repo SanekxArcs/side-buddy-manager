@@ -190,7 +190,11 @@ export function GuideDialog() {
         </div>
 
         <div className="flex shrink-0 items-center gap-2 border-t px-4 py-2.5">
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1" role="group" aria-label={t('Steps')}>
+          <div
+            className="flex min-w-0 flex-1 flex-wrap items-center gap-1"
+            role="group"
+            aria-label={t('Steps')}
+          >
             {guide.steps.map((entry, i) => (
               <button
                 key={i}

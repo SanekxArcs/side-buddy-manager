@@ -3,6 +3,7 @@ import {
   Bell,
   Check,
   ChevronRight,
+  Flag,
   Link2,
   Mic,
   Plus,
@@ -42,6 +43,7 @@ import { GuideButton } from '../guide/GuideDialog';
 import { containerItems, SearchSelect } from '../SearchSelect';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
+import { arrowTabs } from '../arrow-tabs';
 import { Pill } from '../motion';
 import {
   DayPicker,
@@ -163,17 +165,16 @@ function TaskRow({
     <li
       data-task-id={task.id}
       data-due={state}
-      className="group/task flex cursor-default items-start gap-2 rounded-lg px-2 py-1.5 hover:bg-card"
+      className="group/task flex cursor-default items-start gap-2 rounded-lg px-2 py-1.5 hover:bg-hover"
       onClick={onEdit}
     >
       <TaskCheck
         task={task}
-        className="mt-0.5"
         onToggle={() => act({ type: 'taskDone', id: task.id, done: !task.doneAt })}
       />
+      <TaskIcon icon={task.icon} icons={icons} className="size-4 text-sm" />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
-          <TaskIcon icon={task.icon} icons={icons} className="size-4 text-sm" />
           <button
             type="button"
             className={cn(
@@ -184,10 +185,27 @@ function TaskRow({
           >
             {task.title}
           </button>
+          {!!task.priority && task.priority >= 3 && !task.doneAt && (
+            <span
+              role="img"
+              aria-label={priorityName(task.priority)}
+              title={priorityName(task.priority)}
+              className="ml-auto shrink-0"
+            >
+              <Flag
+                className="size-3"
+                style={{ color: PRIORITY_COLOR[task.priority] }}
+                fill={task.priority === 4 ? 'currentColor' : 'none'}
+              />
+            </span>
+          )}
           {!!task.links?.length && (
             <button
               type="button"
-              className="-my-1 ml-auto inline-flex h-6 shrink-0 items-center gap-0.5 rounded px-1 text-[10px] text-muted-foreground tabular-nums hover:text-foreground"
+              className={cn(
+                '-my-1 inline-flex h-6 shrink-0 items-center gap-0.5 rounded px-1 text-[10px] text-muted-foreground tabular-nums hover:text-foreground',
+                !(task.priority && task.priority >= 3 && !task.doneAt) && 'ml-auto',
+              )}
               title={t('Open linked pages')}
               onClick={(event) => {
                 event.stopPropagation();
@@ -199,7 +217,11 @@ function TaskRow({
             </button>
           )}
         </div>
-        {(task.due || node || task.repeat || task.priority || task.alarm) && (
+        {((task.due && (!inToday || task.dueTime)) ||
+          (showProject && node) ||
+          task.repeat ||
+          task.alarm ||
+          (inToday && task.remind !== undefined)) && (
           <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] text-muted-foreground">
             {task.due && (!inToday || task.dueTime) && (
               <span
@@ -235,9 +257,6 @@ function TaskRow({
                 <Repeat className="size-2.5" aria-hidden="true" />
                 {repeatLabel(task.repeat)}
               </span>
-            )}
-            {!!task.priority && task.priority >= 3 && !task.doneAt && (
-              <span>{priorityName(task.priority)}</span>
             )}
             {showProject && node && (
               <span className="inline-flex min-w-0 items-center gap-1">
@@ -348,7 +367,7 @@ export function TasksView({
     ...new Set(tasks.flatMap((task) => (nodes.has(task.nodeId!) ? task.nodeId! : []))),
   ];
   const filters = [
-    { id: ALL, label: t('All projects') },
+    { id: ALL, label: t('All') },
     { id: NONE, label: t('No project') },
     ...owners.flatMap((id) => {
       const node = nodes.get(id)!;
@@ -385,7 +404,11 @@ export function TasksView({
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-tasks-view>
       <div className="flex shrink-0 items-center gap-1 border-b px-2 py-1.5">
-        <div className="flex items-center gap-0.5 rounded-lg bg-muted p-0.5" role="tablist">
+        <div
+          className="flex items-center gap-0.5 rounded-lg bg-muted p-0.5"
+          role="tablist"
+          onKeyDown={arrowTabs}
+        >
           {(
             [
               ['tasks', t('Tasks'), ''],
@@ -405,9 +428,7 @@ export function TasksView({
               className="relative isolate flex h-6 items-center gap-1 rounded-md px-2 text-[11px] whitespace-nowrap text-muted-foreground aria-selected:text-foreground"
               onClick={() => setMode(value)}
             >
-              {mode === value && (
-                <Pill id="tasks-mode" className="bg-primary/15 ring-1 ring-primary/70 ring-inset" />
-              )}
+              {mode === value && <Pill id="tasks-mode" />}
               {name}
               {value === 'habits' && view.progressRing && progress.total > 0 && (
                 <ProgressRing done={progress.done} total={progress.total} />
@@ -426,14 +447,16 @@ export function TasksView({
             </button>
           ))}
         </div>
-        {mode === 'tasks' ? (
+        {mode === 'tasks' && !owners.length ? (
+          <span className="ml-auto" />
+        ) : mode === 'tasks' ? (
           <SearchSelect
             label={t('Project')}
             value={activeFilter}
             onChange={setFilter}
             items={filters}
             align="end"
-            className="ml-auto h-6 max-w-32 border-transparent bg-transparent text-[11px] dark:bg-transparent"
+            className="ml-auto h-6 max-w-32 gap-1 border-transparent bg-transparent px-1.5 text-[11px] dark:bg-transparent"
           />
         ) : habits.length === 0 ? (
           <span className="ml-auto" />
@@ -491,7 +514,7 @@ export function TasksView({
         <GuideButton guide="tasks" />
       </div>
       {error && (
-        <p role="alert" className="shrink-0 px-3 pt-1.5 text-[11px] text-destructive">
+        <p role="alert" className="shrink-0 px-3 pt-1.5 text-[11px] text-destructive-text">
           {error}
         </p>
       )}
@@ -530,7 +553,7 @@ export function TasksView({
                       aria-expanded={!isClosed}
                       className={cn(
                         'flex min-w-0 flex-1 items-center gap-1 rounded-md px-1.5 py-1 text-2xs font-semibold',
-                        group === 'overdue' ? 'text-destructive' : 'text-muted-foreground',
+                        group === 'overdue' ? 'text-destructive-text' : 'text-muted-foreground',
                       )}
                       onClick={() => setClosed((old) => ({ ...old, [group]: !isClosed }))}
                     >

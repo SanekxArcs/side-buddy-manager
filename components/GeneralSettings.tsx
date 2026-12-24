@@ -2,7 +2,7 @@ import { t, useLanguage, errorText, readLanguage, type Language } from '../lib/i
 import { WorkdaySettings } from './workday/WorkdaySettings';
 import { StatusSettings } from './StatusSettings';
 import { WorkspaceSettings } from './WorkspaceSettings';
-import { FullBackupControls } from './FullBackupControls';
+import { DiagnosticsButton, FullBackupControls } from './FullBackupControls';
 import { TrackerPreferences } from './ActivityTracker';
 import { BehaviourSettings } from './settings/BehaviourSettings';
 import { useEffect, useRef, useState } from 'react';
@@ -237,13 +237,15 @@ export function GeneralSettings(props: Props) {
       </DialogTrigger>
       <DialogContent
         showCloseButton={!inside}
+        // A tab that just opened should not greet with a focus ring.
+        onOpenAutoFocus={inside ? (event) => event.preventDefault() : undefined}
         className="top-0 left-0 flex h-dvh w-full max-w-none *:data-[slot=dialog-close]:top-2 *:data-[slot=dialog-close]:right-2 *:data-[slot=dialog-close]:size-7 translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 p-0 shadow-none data-[state=closed]:zoom-out-100 data-[state=closed]:slide-out-to-right-4 data-[state=open]:zoom-in-100 data-[state=open]:slide-in-from-right-4 sm:max-w-none"
         aria-describedby="general-settings-description"
       >
         <DialogHeader
           className={cn(
             'h-11 shrink-0 justify-center px-3 text-left',
-            inside && 'mx-auto w-full max-w-[37.5rem]',
+            inside && 'mx-auto w-full max-w-[52rem]',
           )}
         >
           <DialogTitle className="text-[13px] leading-tight font-semibold">
@@ -276,193 +278,213 @@ export function GeneralSettings(props: Props) {
           </Button>
         )}
         {props.error && <div className="shrink-0 px-3 pb-1">{props.error}</div>}
-        <nav
-          aria-label={t('Settings sections')}
-          className={cn(
-            'settings-tabs flex shrink-0 flex-wrap gap-1 px-3 pt-1 pb-2',
-            inside && 'mx-auto w-full max-w-[37.5rem]',
-          )}
+        {/* In a tab there is room for the groups as a column beside the settings. */}
+        <div
+          className={
+            inside
+              ? 'mx-auto flex min-h-0 w-full max-w-[52rem] flex-1 flex-col sm:flex-row sm:gap-4'
+              : 'contents'
+          }
         >
-          {groups.map((group) => (
-            <div key={group.name} className="contents">
-              <span className="sr-only">{t(group.name)}</span>
-              {group.sections.map((name) => (
-                <Button
-                  key={name}
-                  variant="ghost"
-                  size="xs"
-                  aria-pressed={name === section}
-                  className={cn(
-                    'relative isolate h-6 shrink-0 rounded-full px-2 text-2xs font-medium transition-colors duration-150',
-                    name === section
-                      ? 'text-foreground hover:bg-transparent'
-                      : 'text-muted-foreground hover:text-foreground',
-                  )}
-                  onClick={() => setSection(name)}
-                >
-                  {name === section && <Pill id="settings-section" className="rounded-full" />}
-                  {t(name)}
-                </Button>
-              ))}
-            </div>
-          ))}
-        </nav>
-        <div className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-3 pt-2 pb-4 text-xs [overflow-wrap:anywhere]">
-          <m.div
-            key={section}
-            className="mx-auto max-w-xl space-y-3"
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
+          <nav
+            aria-label={t('Settings sections')}
+            className={cn(
+              'settings-tabs flex shrink-0 flex-wrap gap-1 px-3 pt-1 pb-2',
+              inside && 'sm:w-48 sm:flex-col sm:flex-nowrap sm:gap-4 sm:pt-2',
+            )}
           >
-            <h2 className="sr-only">{t(section)}</h2>
-            {section === 'Workspaces' && (
-              <WorkspaceSettings
-                state={props.state}
-                run={props.run}
-                activeWorkspace={props.activeWorkspace}
-                onOpen={inside ? undefined : (id) => leave(() => props.onSwitchWorkspace(id))}
-              />
-            )}
-            {section === 'Statuses' && <StatusSettings state={props.state} run={props.run} />}
-            {section === 'Tracker' && (
-              <div className="settings-tracker">
-                <TrackerPreferences />
+            {groups.map((group) => (
+              <div
+                key={group.name}
+                className={cn('contents', inside && 'sm:flex sm:flex-col sm:gap-0.5')}
+              >
+                <span className="sr-only">{t(group.name)}</span>
+                {group.sections.map((name) => (
+                  <Button
+                    key={name}
+                    variant="ghost"
+                    size="xs"
+                    aria-pressed={name === section}
+                    className={cn(
+                      inside && 'sm:h-7 sm:justify-start sm:px-2.5 sm:text-xs',
+                      'relative isolate h-6 shrink-0 rounded-md px-2 text-2xs font-medium transition-colors duration-150',
+                      name === section
+                        ? 'text-foreground hover:bg-transparent'
+                        : 'text-muted-foreground hover:text-foreground',
+                    )}
+                    onClick={() => setSection(name)}
+                  >
+                    {name === section && <Pill id="settings-section" />}
+                    {t(name)}
+                  </Button>
+                ))}
               </div>
-            )}
-            {section === 'Work day' && <WorkdaySettings />}
-            {section === 'Appearance' && (
-              <section aria-label={t('Appearance settings')} className="space-y-3">
-                <div className="settings-card">
-                  <Setting
-                    id="settings-language"
-                    label={t('Language')}
-                    control={
-                      <Select
-                        value={language}
-                        onValueChange={(value) => changeLanguage(value as Language)}
-                      >
-                        <SelectTrigger
-                          id="settings-language"
-                          aria-label={t('Language')}
-                          className="compact-select w-32"
-                        >
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="en">English</SelectItem>
-                          <SelectItem value="uk">Українська</SelectItem>
-                          <SelectItem value="pl">Polski</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    }
-                  />
-                </div>
-                <MenuPositionSetting />
-                <AppearanceSettings theme={props.theme} onThemeChange={props.onThemeChange} />
-              </section>
-            )}
-            {section === 'AI' && (
-              <section aria-label={t('AI settings')} className="space-y-3">
-                <p className="text-[11px] leading-snug text-muted-foreground">
-                  {t(
-                    'Choose your model and manage the local API key. AI grouping and AI search run only when you request them.',
-                  )}
-                </p>
-                <AISettings />
-              </section>
-            )}
-            {section === 'Behaviour' && (
-              <BehaviourSettings
-                state={props.state}
-                saving={saving}
-                preference={preference}
-                setError={setError}
-              />
-            )}
-            {section === 'Bookmarks' && <BookmarkSettings />}
-            {section === 'About' && <AboutSettings />}
-            {section === 'Data' && (
-              <section aria-label={t('Data settings')} className="space-y-3">
-                <FullBackupControls
-                  incomingFile={props.incomingFullFile}
-                  onConsumed={props.onIncomingConsumed}
+            ))}
+          </nav>
+          <div className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-3 pt-2 pb-4 text-xs [overflow-wrap:anywhere]">
+            <m.div
+              key={section}
+              className="mx-auto max-w-xl space-y-3"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+            >
+              <h2 className="sr-only">{t(section)}</h2>
+              {section === 'Workspaces' && (
+                <WorkspaceSettings
+                  state={props.state}
+                  run={props.run}
+                  activeWorkspace={props.activeWorkspace}
+                  onOpen={inside ? undefined : (id) => leave(() => props.onSwitchWorkspace(id))}
                 />
-                <div className="settings-card">
-                  <div className="settings-row space-y-2">
-                    <div className="space-y-1">
-                      <h3 className="text-xs font-medium">{t('Workspaces as a JSON file')}</h3>
-                      <p className="text-[11px] leading-snug text-muted-foreground">
-                        {t(
-                          'A file with your workspaces, folders and saved links only, to move them to another browser or share one workspace. Settings, activity and tasks are not in it; Full backup above keeps everything.',
-                        )}
-                      </p>
-                      <p className="text-[11px] leading-snug text-muted-foreground">
-                        {t(
-                          'Importing adds the saved links to what you have, without deleting anything. Routing rules from the file arrive turned off.',
-                        )}
-                      </p>
-                    </div>
-                    <div className="grid grid-cols-1 gap-2 min-[300px]:grid-cols-2">
-                      <Button
-                        variant="outline"
-                        size="xs"
-                        className="h-7"
-                        onClick={() => leave(props.onImport)}
-                      >
-                        {t('Import JSON')}
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="xs"
-                        className="h-7"
-                        onClick={() => props.onExport()}
-                      >
-                        {t('Export JSON')}
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="xs"
-                        className="h-7 min-[300px]:col-span-2"
-                        onClick={() => props.onExport(props.activeWorkspace)}
-                      >
-                        {t('Export current workspace')}
-                      </Button>
-                    </div>
-                  </div>
-                  <div className="settings-row grid grid-cols-1 gap-2 min-[340px]:grid-cols-2">
-                    <Button
-                      variant="outline"
-                      size="xs"
-                      className="h-7"
-                      onClick={() => leave(props.onRecovery)}
-                    >
-                      {t('Snapshots and recovery')}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="xs"
-                      className="h-7"
-                      disabled={saving}
-                      onClick={async () => {
-                        setSaving(true);
-                        try {
-                          await props.run({ type: 'reconcile' });
-                        } finally {
-                          setSaving(false);
-                        }
-                      }}
-                    >
-                      {t('Refresh open tabs')}
-                    </Button>
-                  </div>
+              )}
+              {section === 'Statuses' && <StatusSettings state={props.state} run={props.run} />}
+              {section === 'Tracker' && (
+                <div className="settings-tracker">
+                  <TrackerPreferences />
                 </div>
-                <StorageUsage />
-                <p className="px-1 text-[11px] text-muted-foreground">
-                  Side Buddy Manager v{BUILD_VERSION} {t('· Stored locally')}
-                </p>
-              </section>
-            )}
-          </m.div>
+              )}
+              {section === 'Work day' && <WorkdaySettings />}
+              {section === 'Appearance' && (
+                <section aria-label={t('Appearance settings')} className="space-y-3">
+                  <div className="settings-card">
+                    <Setting
+                      id="settings-language"
+                      label={t('Language')}
+                      control={
+                        <Select
+                          value={language}
+                          onValueChange={(value) => changeLanguage(value as Language)}
+                        >
+                          <SelectTrigger
+                            id="settings-language"
+                            aria-label={t('Language')}
+                            className="compact-select w-32"
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="en">English</SelectItem>
+                            <SelectItem value="uk">Українська</SelectItem>
+                            <SelectItem value="pl">Polski</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      }
+                    />
+                  </div>
+                  <MenuPositionSetting />
+                  <AppearanceSettings theme={props.theme} onThemeChange={props.onThemeChange} />
+                </section>
+              )}
+              {section === 'AI' && (
+                <section aria-label={t('AI settings')} className="space-y-3">
+                  <p className="text-[11px] leading-snug text-muted-foreground">
+                    {t(
+                      'Choose your model and manage the local API key. AI grouping and AI search run only when you request them.',
+                    )}
+                  </p>
+                  <AISettings />
+                </section>
+              )}
+              {section === 'Behaviour' && (
+                <BehaviourSettings
+                  state={props.state}
+                  saving={saving}
+                  preference={preference}
+                  setError={setError}
+                />
+              )}
+              {section === 'Bookmarks' && <BookmarkSettings />}
+              {section === 'About' && <AboutSettings />}
+              {section === 'Data' && (
+                <section aria-label={t('Data settings')} className="space-y-3">
+                  <FullBackupControls
+                    incomingFile={props.incomingFullFile}
+                    onConsumed={props.onIncomingConsumed}
+                  />
+                  <div className="settings-card">
+                    <div className="settings-row space-y-2">
+                      <div className="space-y-1">
+                        <h3 className="text-xs font-medium">{t('Workspaces as a JSON file')}</h3>
+                        <p className="text-[11px] leading-snug text-muted-foreground">
+                          {t(
+                            'A file with your workspaces, folders and saved links only, to move them to another browser or share one workspace. Settings, activity and tasks are not in it; Full backup above keeps everything.',
+                          )}
+                        </p>
+                        <p className="text-[11px] leading-snug text-muted-foreground">
+                          {t(
+                            'Importing adds the saved links to what you have, without deleting anything. Routing rules from the file arrive turned off.',
+                          )}
+                        </p>
+                      </div>
+                      <div className="grid grid-cols-1 gap-2 min-[300px]:grid-cols-2">
+                        <Button
+                          variant="outline"
+                          size="xs"
+                          className="h-7"
+                          onClick={() => leave(props.onImport)}
+                        >
+                          {t('Import JSON')}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="xs"
+                          className="h-7"
+                          onClick={() => props.onExport()}
+                        >
+                          {t('Export JSON')}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="xs"
+                          className="h-7 min-[300px]:col-span-2"
+                          onClick={() => props.onExport(props.activeWorkspace)}
+                        >
+                          {t('Export current workspace')}
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                  <section
+                    className="settings-card space-y-2 p-3 [&>*]:border-t-0!"
+                    aria-label={t('Maintenance')}
+                  >
+                    <h3 className="font-medium">{t('Maintenance')}</h3>
+                    <div className="grid gap-2">
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        className="h-7"
+                        onClick={() => leave(props.onRecovery)}
+                      >
+                        {t('Snapshots and recovery')}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        className="h-7"
+                        disabled={saving}
+                        onClick={async () => {
+                          setSaving(true);
+                          try {
+                            await props.run({ type: 'reconcile' });
+                          } finally {
+                            setSaving(false);
+                          }
+                        }}
+                      >
+                        {t('Refresh open tabs')}
+                      </Button>
+                      <DiagnosticsButton />
+                    </div>
+                  </section>
+                  <StorageUsage />
+                  <p className="px-1 text-[11px] text-muted-foreground">
+                    Side Buddy Manager v{BUILD_VERSION} {t('· Stored locally')}
+                  </p>
+                </section>
+              )}
+            </m.div>
+          </div>
         </div>
       </DialogContent>
     </Dialog>

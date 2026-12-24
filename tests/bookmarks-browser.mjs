@@ -15,15 +15,12 @@ await writeFile(path.join(extension, 'manifest.json'), JSON.stringify(manifest))
 const out = path.resolve('.artifacts/ui/bookmarks');
 await mkdir(out, { recursive: true });
 
-const context = await chromium.launchPersistentContext(
-  await makeTempDir('nested-bookmarks-'),
-  {
-    channel: 'chromium',
-    headless: true,
-    args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
-    viewport: { width: 340, height: 760 },
-  },
-);
+const context = await chromium.launchPersistentContext(await makeTempDir('nested-bookmarks-'), {
+  channel: 'chromium',
+  headless: true,
+  args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
+  viewport: { width: 340, height: 760 },
+});
 try {
   const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
   const id = new URL(worker.url()).host;
@@ -33,7 +30,11 @@ try {
     const other = root.children.find((n) => n.folderType === 'other' || n.id === '2');
     const dev = await chrome.bookmarks.create({ parentId: bar.id, title: 'Dev' });
     const news = await chrome.bookmarks.create({ parentId: bar.id, title: 'News' });
-    await chrome.bookmarks.create({ parentId: dev.id, title: 'Repo A', url: 'https://github.com/a' });
+    await chrome.bookmarks.create({
+      parentId: dev.id,
+      title: 'Repo A',
+      url: 'https://github.com/a',
+    });
     const story = await chrome.bookmarks.create({
       parentId: other.id,
       title: 'Morning story',
@@ -55,7 +56,9 @@ try {
   console.log('PASS bookmarks view opens from the bottom switcher');
 
   // Explicit opt-in: fresh profiles do not automatically move bookmarks or send them to AI.
-  await worker.evaluate(() => chrome.storage.local.set({ nestedBookmarkSettings: { autoSort: true } }));
+  await worker.evaluate(() =>
+    chrome.storage.local.set({ nestedBookmarkSettings: { autoSort: true } }),
+  );
   // Automatic filing: a new GitHub bookmark saved via the browser star goes into Dev.
   const starred = await worker.evaluate(
     (parentId) =>
@@ -70,7 +73,10 @@ try {
           const [node] = await chrome.bookmarks.get(args.id);
           if (node.parentId === args.dev) return resolve(true);
           if (Date.now() > until) {
-            const log = await chrome.storage.local.get(['nestedBookmarkActivity', 'nestedBookmarkSettings']);
+            const log = await chrome.storage.local.get([
+              'nestedBookmarkActivity',
+              'nestedBookmarkSettings',
+            ]);
             return reject(Error(`Still in ${node.parentId}: ${JSON.stringify(log)}`));
           }
           setTimeout(poll, 200);
@@ -94,7 +100,9 @@ try {
   console.log('PASS right-click opens the folder menu');
 
   // Drag a bookmark into a folder.
-  await tree.getByText('Morning story', { exact: true }).dragTo(tree.getByText('News', { exact: true }));
+  await tree
+    .getByText('Morning story', { exact: true })
+    .dragTo(tree.getByText('News', { exact: true }));
   await page.waitForFunction(
     async ({ id, parent }) => (await chrome.bookmarks.get(id))[0].parentId === parent,
     { id: fixture.story, parent: fixture.news },
@@ -143,7 +151,11 @@ try {
         results: Object.fromEntries(
           urls.map((u) => [
             u,
-            { page: { status: 'http-error', code: 404 }, domain: { status: 'alive' }, checkedAt: now },
+            {
+              page: { status: 'http-error', code: 404 },
+              domain: { status: 'alive' },
+              checkedAt: now,
+            },
           ]),
         ),
         kept: [],
@@ -159,7 +171,9 @@ try {
   const narrow = async (name) => {
     const width = await page.evaluate(() => {
       const overflow = document.documentElement.scrollWidth - document.documentElement.clientWidth;
-      const titles = [...document.querySelectorAll('li .truncate.text-sm')].map((el) => el.parentElement.parentElement.getBoundingClientRect().width);
+      const titles = [...document.querySelectorAll('li .truncate.text-sm')].map(
+        (el) => el.parentElement.parentElement.getBoundingClientRect().width,
+      );
       return { overflow, narrowest: Math.min(...titles) };
     });
     assert.ok(width.overflow <= 1, `${name}: no horizontal overflow (${width.overflow})`);
@@ -173,15 +187,19 @@ try {
   await page.screenshot({ path: path.join(out, 'site-check-340.png') });
   // Opening a result marks it as under review; marking it fine closes that tab again.
   const row = page.locator('li').filter({ hasText: 'Old documentation page 0' });
-  assert.match(await row.getByRole('button', { name: /Open home page .*Alive/ }).getAttribute('title'), /broken0\.example/);
+  assert.match(
+    await row.getByRole('button', { name: /Open home page .*Alive/ }).getAttribute('title'),
+    /broken0\.example/,
+  );
   const opened = context.waitForEvent('page');
   await row.getByRole('button', { name: 'Open page', exact: true }).click();
   const review = await opened;
   await row.getByText(/Open in a tab for review/).waitFor();
   await page.bringToFront();
   await page.screenshot({ path: path.join(out, 'site-check-review-340.png') });
+  const closed = review.waitForEvent('close', { timeout: 10000 });
   await row.getByRole('button', { name: 'Mark as fine' }).click();
-  await review.waitForEvent('close', { timeout: 10000 });
+  await closed;
   await tools.getByRole('button', { name: 'Duplicates' }).click();
   await page.getByText('Copy of documentation 0').first().waitFor();
   await narrow('Duplicates');
@@ -199,7 +217,10 @@ try {
 
   // Bookmark settings live in General settings, not inside the view.
   await page.getByRole('button', { name: 'General settings' }).click();
-  await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name: 'Bookmarks' }).click();
+  await page
+    .getByRole('navigation', { name: 'Settings sections' })
+    .getByRole('button', { name: 'Bookmarks' })
+    .click();
   await page.getByLabel('Automatically file new bookmarks').waitFor();
   await page.getByLabel('Order').waitFor();
   await page.screenshot({ path: path.join(out, 'settings-340.png') });

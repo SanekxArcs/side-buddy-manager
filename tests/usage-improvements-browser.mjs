@@ -153,7 +153,7 @@ try {
     .waitFor();
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
 
-  await page.getByRole('button', { name: 'Recent folders', exact: true }).click();
+  await page.getByRole('button', { name: 'Tracker', exact: true }).click();
   await page.getByRole('combobox', { name: 'Working on', exact: true }).click();
   await page.getByRole('option', { name: /^Inbox \/ Client Alpha\s*\d/ }).click();
   await page.waitForFunction(
@@ -166,7 +166,7 @@ try {
       ).value.settings.activeProjectId === id,
     alpha,
   );
-  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Tabs', exact: true }).click();
 
   await page.getByRole('button', { name: 'General settings', exact: true }).click();
   await page.getByRole('button', { name: 'AI', exact: true }).click();
@@ -193,7 +193,7 @@ try {
     false,
   );
   const downloaded = page.waitForEvent('download');
-  await controls.getByRole('button', { name: 'Share diagnostics', exact: true }).click();
+  await page.getByRole('button', { name: 'Download diagnostics', exact: true }).click();
   const download = await downloaded;
   const diagnosticText = await readFile(await download.path(), 'utf8');
   assert.equal(JSON.parse(diagnosticText).kind, 'nested-tabs-diagnostics');
@@ -241,7 +241,7 @@ try {
       path: path.join(root, `screenshots/usage-bottom-${width}.png`),
       animations: 'disabled',
     });
-    await page.getByRole('button', { name: 'Recent folders', exact: true }).click();
+    await page.getByRole('button', { name: 'Tracker', exact: true }).click();
     const projectMenu = await page
       .getByRole('combobox', { name: 'Working on', exact: true })
       .boundingBox();
@@ -250,10 +250,10 @@ try {
       path: path.join(root, `screenshots/project-timing-${width}.png`),
       animations: 'disabled',
     });
-    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Tabs', exact: true }).click();
   }
   await page.getByRole('button', { name: 'Tracker', exact: true }).click();
-  await page.getByRole('button', { name: 'Compact', exact: true }).click();
+  await page.getByRole('button', { name: 'Timeline', exact: true }).click();
   assert.ok(await page.getByRole('combobox', { name: 'Working on', exact: true }).isVisible());
   assert.ok(await page.getByLabel('Bottom menu', { exact: true }).isVisible());
   assert.deepEqual(errors, []);

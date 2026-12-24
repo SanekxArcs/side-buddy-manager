@@ -81,7 +81,7 @@ export function HabitPixelImport({ className }: { className?: string }) {
           role="status"
           className={
             'pt-1 text-[10px] leading-snug ' +
-            (message.error ? 'text-destructive' : 'text-muted-foreground')
+            (message.error ? 'text-destructive-text' : 'text-muted-foreground')
           }
         >
           {message.text}

@@ -208,7 +208,7 @@ function AgentShareOption() {
             role="status"
             className={cn(
               'leading-snug',
-              status.error ? 'text-destructive' : 'text-muted-foreground',
+              status.error ? 'text-destructive-text' : 'text-muted-foreground',
             )}
           >
             {status.error
@@ -473,7 +473,7 @@ function Preferences({ data, act, busy }: { data: TrackerView; act: Action; busy
               id="tracker-delete-all"
               size="xs"
               variant="outline"
-              className="h-7 shrink-0 text-destructive"
+              className="h-7 shrink-0 text-destructive-text"
               disabled={busy || confirmAll}
               aria-label={t('Delete all activity…')}
               onClick={() => setConfirmAll(true)}
@@ -514,7 +514,7 @@ export function TrackerPreferences() {
         <p className="text-xs text-muted-foreground">{t('Loading tracker…')}</p>
       )}
       {error && (
-        <p role="alert" className="text-xs text-destructive">
+        <p role="alert" className="text-xs text-destructive-text">
           {errorText(error)}
         </p>
       )}
@@ -735,7 +735,7 @@ function TrackedURL({ url }: { url: string }) {
   );
 }
 type DataView = 'links' | 'map' | 'timeline' | 'compact';
-type Panel = 'work' | 'rules' | 'options';
+type Panel = 'work' | 'options';
 const DATA_VIEWS: DataView[] = ['links', 'map', 'timeline', 'compact'];
 export function ActivityTracker() {
   // A day picked earlier is kept while the panel stays open; a new panel starts on today.
@@ -775,7 +775,8 @@ export function ActivityTracker() {
     setConfirmDay(false);
     setCopyStatus('');
   }, [day]);
-  const active = panel ?? view;
+  // Compact is a denser Timeline, so both light the same tab.
+  const active = panel ?? (view === 'compact' ? 'timeline' : view);
   const [viewsRef, viewsFade] = useEdgeFade<HTMLDivElement>([]);
   useEffect(() => {
     viewsRef.current
@@ -844,7 +845,7 @@ export function ActivityTracker() {
       className="pill-tab shrink-0 focus-visible:-outline-offset-2"
       aria-pressed={active === id}
       onClick={() => {
-        if (id === 'work' || id === 'rules' || id === 'options') setPanel(panel === id ? null : id);
+        if (id === 'work' || id === 'options') setPanel(panel === id ? null : id);
         else {
           setView(id);
           setPanel(null);
@@ -852,7 +853,7 @@ export function ActivityTracker() {
       }}
       {...extra}
     >
-      {active === id && <Pill id="tracker-view" className="pill-tab-fill" />}
+      {active === id && <Pill id="tracker-view" />}
       {label}
     </Button>
   );
@@ -864,15 +865,13 @@ export function ActivityTracker() {
           <div
             ref={viewsRef}
             style={fadeMask(viewsFade)}
-            className="scrollbar-none flex min-w-0 scroll-px-8 items-center gap-0.5 overflow-x-auto rounded-full bg-muted p-0.5"
+            className="scrollbar-none flex min-w-0 scroll-px-8 items-center gap-0.5 overflow-x-auto rounded-lg bg-muted p-0.5"
           >
             {pill('links', t('Links'))}
             {pill('map', t('Map'))}
             {pill('timeline', t('Timeline'))}
-            {pill('compact', t('Compact'))}
             <span aria-hidden className="mx-0.5 h-4 w-px shrink-0 bg-border" />
             {pill('work', t('Work'), { id: 'tracker-pill-work' })}
-            {pill('rules', t('Rules'))}
           </div>
           {/* Outside the strip, so it is in sight at any width. */}
           <span className="ml-auto">
@@ -988,14 +987,55 @@ export function ActivityTracker() {
             </div>
             {/* An empty day says so in the body; a "0m" headline would only restate it. */}
             {rows.length > 0 && (
-              <div className="flex items-baseline justify-between gap-2">
-                <strong className="text-lg font-semibold tracking-tight tabular-nums">
+              <div className="flex items-center justify-between gap-2">
+                <strong
+                  className="text-lg font-semibold tracking-tight tabular-nums"
+                  title={`${links(unique)} · ${visits(visitCount)}`}
+                >
                   <span className="sr-only">{t('Total active time')}: </span>
                   {formatActivity(total)}
                 </strong>
-                <span className="truncate text-[11px] text-muted-foreground tabular-nums">
-                  {links(unique)} · {visits(visitCount)}
-                </span>
+                {view === 'links' ? (
+                  <Select
+                    value={mode}
+                    onValueChange={(value) => {
+                      setMode(value);
+                      setLimit(100);
+                    }}
+                  >
+                    <SelectTrigger
+                      aria-label={t('Group by')}
+                      className="compact-select h-7 w-fit max-w-[60%] gap-1"
+                    >
+                      <span className="flex min-w-0 items-center gap-1">
+                        <span className="text-muted-foreground">{t('Group by')}</span>
+                        <SelectValue />
+                      </span>
+                    </SelectTrigger>
+                    <SelectContent position="popper">
+                      <SelectItem value="domain">{t('Domain')}</SelectItem>
+                      <SelectItem value="rules">{t('My rules')}</SelectItem>
+                      <SelectItem value="project">{t('Folder')}</SelectItem>
+                      <SelectItem value="none">{t('Each link')}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                ) : view === 'map' ? (
+                  <span className="truncate text-[11px] text-muted-foreground tabular-nums">
+                    {links(unique)} · {visits(visitCount)}
+                  </span>
+                ) : (
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    className="pill-tab"
+                    aria-pressed={view === 'compact'}
+                    title={t('Joins repeated visits to one site')}
+                    onClick={() => setView(view === 'compact' ? 'timeline' : 'compact')}
+                  >
+                    {view === 'compact' && <Pill id="tracker-compact" />}
+                    {t('Compact')}
+                  </Button>
+                )}
               </div>
             )}
           </>
@@ -1005,7 +1045,7 @@ export function ActivityTracker() {
         {error && (
           <p
             role="alert"
-            className="rounded-md border border-destructive/30 p-2 text-xs text-destructive [overflow-wrap:anywhere]"
+            className="rounded-md border border-destructive/30 p-2 text-xs text-destructive-text [overflow-wrap:anywhere]"
           >
             {errorText(error)}
           </p>
@@ -1019,9 +1059,13 @@ export function ActivityTracker() {
         {data &&
           panel !== 'work' &&
           (panel === 'options' ? (
-            <Preferences data={data} act={act} busy={busy} />
-          ) : panel === 'rules' ? (
-            <Rules rules={data.rules} act={act} busy={busy} />
+            <div className="space-y-5">
+              <Preferences data={data} act={act} busy={busy} />
+              <div className="space-y-2 border-t pt-3">
+                <h3 className="text-xs font-medium">{t('Time grouping rules')}</h3>
+                <Rules rules={data.rules} act={act} busy={busy} />
+              </div>
+            </div>
           ) : !rows.length ? (
             <div className="space-y-1 py-10 text-center text-muted-foreground">
               <Clock3 aria-hidden className="mx-auto mb-2 size-6 stroke-1" />
@@ -1038,31 +1082,6 @@ export function ActivityTracker() {
             </div>
           ) : (
             <>
-              {view === 'links' && (
-                <Select
-                  value={mode}
-                  onValueChange={(value) => {
-                    setMode(value);
-                    setLimit(100);
-                  }}
-                >
-                  <SelectTrigger
-                    aria-label={t('Group by')}
-                    className="compact-select w-fit min-w-40"
-                  >
-                    <span className="flex min-w-0 items-center gap-1">
-                      <span className="text-muted-foreground">{t('Group by')}</span>
-                      <SelectValue />
-                    </span>
-                  </SelectTrigger>
-                  <SelectContent position="popper">
-                    <SelectItem value="domain">{t('Domain')}</SelectItem>
-                    <SelectItem value="rules">{t('My rules')}</SelectItem>
-                    <SelectItem value="project">{t('Folder')}</SelectItem>
-                    <SelectItem value="none">{t('Each link')}</SelectItem>
-                  </SelectContent>
-                </Select>
-              )}
               {view === 'map' ? (
                 <ActivityMap
                   day={day}
@@ -1303,7 +1322,7 @@ export function ActivityTracker() {
                       variant="ghost"
                       size="xs"
                       id="tracker-delete-day"
-                      className="ml-auto font-normal text-muted-foreground hover:text-destructive focus-visible:text-destructive"
+                      className="ml-auto font-normal text-muted-foreground hover:text-destructive-text focus-visible:text-destructive-text"
                       disabled={busy}
                       onClick={() => setConfirmDay(true)}
                     >

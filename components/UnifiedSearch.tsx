@@ -66,16 +66,20 @@ export function Mark({ text, query }: { text: string; query: string }) {
   );
 }
 /** The folders an item is in; its address too when only that matches, or when nothing else says. */
-function whereText(n: SearchItem, query: string) {
-  const parent = n.path.endsWith(n.title)
+/** Where a result sits. A lone workspace is named nowhere: it would repeat on every row. */
+function whereText(n: SearchItem, query: string, lone?: string) {
+  let parent = n.path.endsWith(n.title)
     ? n.path.slice(0, -n.title.length).replace(/ \/ $/, '')
     : n.path;
+  const inLone = !!lone && (parent === lone || parent.startsWith(lone + ' / '));
+  if (inLone) parent = parent.slice(lone.length + 3);
   const url = n.homeUrl || n.url;
   const typed = query.trim().toLowerCase();
   const byUrl =
     !!typed && url.toLowerCase().includes(typed) && !n.title.toLowerCase().includes(typed);
-  return [parent, (byUrl || !parent) && url].filter(Boolean).join(' · ');
+  return [parent, (byUrl || (!parent && !inLone)) && url].filter(Boolean).join(' · ');
 }
+const sameAddress = (a: string, b: string) => a.replace(/\/$/, '') === b.replace(/\/$/, '');
 const key = (n: Row) => (n.go ? `go:${n.id}` : `${n.kind}:${n.id}`);
 /** A key named in the hints under the list. */
 const Key = ({ k }: { k: string }) => (
@@ -278,13 +282,30 @@ export function UnifiedSearch({
           .filter((kind) => kind === 'task' || !address)
           .map((kind) => ({ id: 'new', kind, title: typed, url: '', path: '', add: kind }))
       : [];
-  const results: Row[] = [...top, ...local, ...extra, ...adds];
-  const aiFrom = top.length + local.length;
+  // A site already kept as an entry is that entry, once, at the top.
+  const bare = (n: SearchItem) =>
+    (n.homeUrl || n.url).replace(/^https?:\/\//, '').replace(/^www\./, '');
+  const filed = top.map((row) => {
+    const own =
+      row.go === 'site' &&
+      local.find(
+        (n) =>
+          n.kind === 'tab' &&
+          !n.archived &&
+          (sameAddress(bare(n), bare(row)) || n.title === row.title),
+      );
+    return own || row;
+  });
+  const rest = local.filter((n) => !filed.includes(n));
+  const spaces = state?.nodes.filter((n) => n.type === 'workspace') ?? [];
+  const lone = spaces.length === 1 ? spaces[0]!.title : undefined;
+  const results: Row[] = [...filed, ...rest, ...extra, ...adds];
+  const aiFrom = top.length + rest.length;
   const addsFrom = aiFrom + extra.length;
   const heading = (i: number) =>
     i === 0 && top.length
       ? t('Go to')
-      : i === top.length && top.length && local.length
+      : i === top.length && top.length && rest.length
         ? t('Results')
         : i === aiFrom && extra.length
           ? t('Suggested by AI')
@@ -478,7 +499,7 @@ export function UnifiedSearch({
             aria-label={voice.phase === 'listening' ? t('Stop and search') : t('Search by voice')}
             title={voice.phase === 'listening' ? t('Stop and search') : t('Search by voice')}
             disabled={voice.phase === 'thinking'}
-            className={cn('relative shrink-0', voice.phase !== 'idle' && 'text-destructive')}
+            className={cn('relative shrink-0', voice.phase !== 'idle' && 'text-destructive-text')}
             onClick={voice.toggle}
           >
             {voice.phase === 'listening' && (
@@ -510,10 +531,10 @@ export function UnifiedSearch({
             size="xs"
             variant="ghost"
             aria-pressed={filter === id}
-            className="relative isolate h-6 shrink-0 rounded-full px-2 text-[11px] text-muted-foreground hover:text-foreground aria-pressed:text-foreground"
+            className="relative isolate h-6 shrink-0 rounded-md px-2 text-[11px] text-muted-foreground hover:text-foreground aria-pressed:text-foreground"
             onClick={() => setFilter(id)}
           >
-            {filter === id && <Pill id="search-filter" className="rounded-full" />}
+            {filter === id && <Pill id="search-filter" />}
             {t(FILTER_NAMES[id])}
           </Button>
         ))}
@@ -524,7 +545,10 @@ export function UnifiedSearch({
         </p>
       )}
       {(error || bm.error) && (
-        <p role="alert" className="shrink-0 break-words px-3 py-2 text-[11px] text-destructive">
+        <p
+          role="alert"
+          className="shrink-0 break-words px-3 py-2 text-[11px] text-destructive-text"
+        >
           {errorText(error || bm.error)}
         </p>
       )}
@@ -535,7 +559,15 @@ export function UnifiedSearch({
         role="listbox"
         className="min-h-0 flex-1 overflow-y-auto p-1.5"
       >
-        {!results.length && (
+        {!results.length && filter === 'bookmarks' && !bm.enabled && (
+          <div className="space-y-2 px-3 py-8 text-center text-xs">
+            <p className="text-muted-foreground">{t('Bookmark access is off')}</p>
+            <Button size="xs" className="h-7 px-3" onClick={() => void bm.toggle()}>
+              {t('Enable bookmarks')}
+            </Button>
+          </div>
+        )}
+        {!results.length && !(filter === 'bookmarks' && !bm.enabled) && (
           <p className="px-3 py-8 text-center text-xs text-muted-foreground">
             {!state
               ? t('Loading…')
@@ -543,14 +575,16 @@ export function UnifiedSearch({
                 ? t('No open tasks. Type a name and press Enter to add one.')
                 : filter === 'habits'
                   ? t('No habits yet. Type a name and press Enter to add one.')
-                  : t('No matching items. Try another term or Ask AI.')}
+                  : aiReady
+                    ? t('No matching items. Try another term or Ask AI.')
+                    : t('No matching items. Try another term.')}
           </p>
         )}
         {results.map((n, i) => {
           const task =
             n.add || (n.kind !== 'task' && n.kind !== 'habit') ? undefined : taskById.get(n.id);
           const due = task?.kind === 'task' && task.due ? dueState(task, now) : undefined;
-          const sub = n.add || n.go ? '' : whereText(n, query);
+          const sub = n.add || n.go ? '' : whereText(n, query, lone);
           const head = heading(i);
           return (
             <Fragment key={key(n)}>
@@ -571,7 +605,7 @@ export function UnifiedSearch({
               {/* The highlight and hover live on the whole row, so they cover the checkbox too. */}
               <m.div
                 role="presentation"
-                className={`relative isolate flex items-center rounded-md ${index === i ? '' : 'hover:bg-muted/50'}`}
+                className={`relative isolate flex items-center rounded-md ${index === i ? 'on-tint' : 'hover:bg-hover'}`}
                 initial={{ opacity: 0, y: 4 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.16, delay: Math.min(i, 8) * 0.015 }}
@@ -596,6 +630,8 @@ export function UnifiedSearch({
                 )}
                 <button
                   role="option"
+                  // The field keeps the focus and names the row through aria-activedescendant.
+                  tabIndex={-1}
                   aria-selected={i === index}
                   aria-description={i >= aiFrom && i < addsFrom ? t('Suggested by AI') : undefined}
                   id={`search-${key(n)}`}
@@ -696,16 +732,22 @@ export function UnifiedSearch({
           );
         })}
       </m.div>
-      <div className="flex shrink-0 flex-wrap items-center gap-1 border-t px-2 py-1">
-        <Button
-          size="xs"
-          variant="ghost"
-          className="h-6 px-1 text-[11px]"
-          onClick={() => void bm.toggle()}
-        >
-          <Bookmark className="size-3" />
-          {bm.enabled ? t('Bookmarks on') : t('Include bookmarks')}
-        </Button>
+      <div
+        data-search-footer
+        className="flex min-h-9 shrink-0 items-center gap-2 border-t px-3 py-1 text-[10px] whitespace-nowrap text-muted-foreground"
+      >
+        <span className={tasksOn && typed && !currentAI ? 'sr-only' : undefined}>
+          {currentAI
+            ? t('AI: {0}/{1} items', [currentAI.considered, currentAI.total])
+            : t('{0}{1} results', [results.length, local.length === 80 ? '+' : ''])}
+        </span>
+        {/* The shortcut adds what is typed, so it is named once there is something to add. */}
+        {tasksOn && typed && !currentAI && (
+          <span className="flex min-w-0 items-center gap-1">
+            {t('Add task')} <Key k="Ctrl" />
+            <Key k="↵" />
+          </span>
+        )}
         {!aiReady && (
           <Button
             size="xs"
@@ -758,21 +800,6 @@ export function UnifiedSearch({
           </Button>
         )}
       </div>
-      <footer className="flex shrink-0 items-center justify-between gap-2 px-3 pb-2 text-[10px] text-muted-foreground">
-        <span className="flex min-w-0 items-center gap-x-2.5 whitespace-nowrap">
-          {tasksOn && (
-            <span className="flex items-center gap-1">
-              {t('Add task')} <Key k="Ctrl" />
-              <Key k="↵" />
-            </span>
-          )}
-        </span>
-        <span className="shrink-0 whitespace-nowrap">
-          {currentAI
-            ? t('AI: {0}/{1} items', [currentAI.considered, currentAI.total])
-            : t('{0}{1} results', [results.length, local.length === 80 ? '+' : ''])}
-        </span>
-      </footer>
       <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
         <DialogContent className="compact-dialog flex max-h-[85vh] flex-col overflow-hidden">
           <DialogHeader className="shrink-0">

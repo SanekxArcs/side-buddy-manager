@@ -14,7 +14,9 @@ import {
 } from '../../core/tasks';
 import { taskRequest, useNow, useTaskListRows, useTaskStore } from '../../lib/use-tasks';
 import { useTaskIcons } from '../../lib/task-icons';
+import { arrowTabs } from '../arrow-tabs';
 import { IconButton } from '../CompactControls';
+import { fadeMask, useEdgeFade } from '../edge-fade';
 import { AnimatePresence, Collapse, ListRow } from '../motion';
 import { Countdown, type Leaving } from './Countdown';
 import { dueClass, TaskCheck } from './TasksView';
@@ -22,9 +24,6 @@ import { TaskEditor, type TaskDraft } from './TaskEditor';
 import { VoiceTask } from './VoiceTask';
 import { dueLabel, taskColor } from './format';
 
-/** How many tasks the strip lists before "Show more"; overdue and today's are never cut. */
-export const STRIP_LIMIT = 5;
-const EXPANDED = 'nested-task-strip-all';
 const FOLDED = 'nested-task-strip-folded';
 const TAB = 'nested-task-strip-tab';
 /** Which list the Tasks view opens on; TasksView reads it when it mounts. */
@@ -140,7 +139,6 @@ export function TaskStrip({
   const rows = useTaskListRows();
   const [draft, setDraft] = useState<TaskDraft>();
   const [voice, setVoice] = useState(false);
-  const [expanded, setExpanded] = useState(() => localStorage.getItem(EXPANDED) === '1');
   const [folded, setFolded] = useState(() => localStorage.getItem(FOLDED) === '1');
   const [tab, setTab] = useState<'tasks' | 'habits'>(() =>
     localStorage.getItem(TAB) === 'habits' ? 'habits' : 'tasks',
@@ -209,10 +207,6 @@ export function TaskStrip({
     .map((task) => ticked.get(task.id)?.task ?? task)
     .sort(compareTasks);
   const left = open.filter((task) => !ticked.has(task.id)).length;
-  const urgent = open.filter((task) => ['overdue', 'today'].includes(dueState(task, now))).length;
-  const short = Math.max(urgent, STRIP_LIMIT);
-  const tasks = expanded ? open : open.slice(0, short);
-  const hidden = open.length - short;
   // Today's habits still waiting for a mark, and the ones finished here a moment ago.
   const habits = store.tasks.filter(
     (task) => habitPending(task, today) || (task.kind === 'habit' && ticked.has(task.id)),
@@ -222,6 +216,10 @@ export function TaskStrip({
     ['tasks', t('Tasks'), left],
     ['habits', t('Habits'), habitsLeft],
   ] as const;
+  const [listRef, listFade] = useEdgeFade<HTMLUListElement>(
+    [tab, folded, rows, open.length, habits.length],
+    true,
+  );
   const undo = t('Leaves the list in a moment. Click to take it back.');
   const act = (command: Parameters<typeof taskRequest>[0]) =>
     void taskRequest(command).catch((e) => onError(errorOf(e)));
@@ -246,7 +244,11 @@ export function TaskStrip({
               className={cn('size-3 transition-transform duration-200', !folded && 'rotate-90')}
             />
           </button>
-          <div role="tablist" className="flex min-w-0 flex-1 items-center gap-0.5">
+          <div
+            role="tablist"
+            onKeyDown={arrowTabs}
+            className="flex min-w-0 flex-1 items-center gap-0.5"
+          >
             {lists.map(([value, name, count]) => (
               <button
                 key={value}
@@ -290,11 +292,12 @@ export function TaskStrip({
           <ul
             data-strip-list
             className="scroll-py-1 overflow-y-auto overscroll-contain"
-            style={{ maxHeight: `${rows * 1.5}rem` }}
+            ref={listRef}
+            style={{ maxHeight: `${rows * 1.5}rem`, ...fadeMask(listFade, 'bottom') }}
           >
             {tab === 'tasks' && (
               <AnimatePresence initial={false}>
-                {tasks.map((task) => {
+                {open.map((task) => {
                   const leaving = ticked.get(task.id);
                   const done = !!leaving;
                   const due = dueState(task, now);
@@ -354,22 +357,6 @@ export function TaskStrip({
                   );
                 })}
               </AnimatePresence>
-            )}
-            {tab === 'tasks' && hidden > 0 && (
-              <li>
-                <button
-                  type="button"
-                  data-strip-more
-                  aria-expanded={expanded}
-                  className="min-h-6 w-full rounded-md px-1 py-1 text-left text-[10px] text-muted-foreground hover:text-foreground"
-                  onClick={() => {
-                    localStorage.setItem(EXPANDED, expanded ? '0' : '1');
-                    setExpanded(!expanded);
-                  }}
-                >
-                  {expanded ? t('Show less') : t('Show {0} more', [hidden])}
-                </button>
-              </li>
             )}
             {tab === 'habits' && (
               <AnimatePresence initial={false}>

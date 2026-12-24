@@ -163,7 +163,7 @@ export function FullBackupControls({
       <h3 className="font-medium">{t('Full backup')}</h3>
       <p className="text-[11px] text-muted-foreground">
         {t(
-          'All workspaces, tabs, folders, notes, icons, rules, snapshots, trash, undo history, tracker history, AI recaps and settings in one file.',
+          'Everything in one file: workspaces, tabs, folders, notes, rules, tasks and habits, snapshots, trash, tracker and work day history, AI recaps and settings.',
         )}
       </p>
       <label className="flex items-center gap-2">
@@ -182,12 +182,18 @@ export function FullBackupControls({
         )}
       </p>
       <div className="grid grid-cols-1 gap-2">
-        <Button size="xs" disabled={busy || restored} onClick={() => void exportAll()}>
+        <Button
+          size="xs"
+          className="h-7"
+          disabled={busy || restored}
+          onClick={() => void exportAll()}
+        >
           {t('Export everything')}
         </Button>
         <Button
           size="xs"
           variant="outline"
+          className="h-7"
           disabled={busy || restored}
           onClick={() => input.current?.click()}
         >
@@ -274,7 +280,7 @@ export function FullBackupControls({
         </p>
       )}
       {error && (
-        <p role="alert" className="text-[11px] text-destructive">
+        <p role="alert" className="text-[11px] text-destructive-text">
           {errorText(error)}
         </p>
       )}
@@ -288,40 +294,59 @@ export function FullBackupControls({
           'Chrome cookies, passwords, page contents and native bookmarks are outside this backup. Chrome permissions must be granted again on a new browser.',
         )}
       </p>
-      <div className="border-t border-border/60 pt-3">
-        <Button
-          variant="outline"
-          size="xs"
-          className="h-7 w-full"
-          disabled={busy}
-          onClick={async () => {
-            setBusy(true);
-            setError('');
-            try {
-              const data = await featureRequest({ type: 'fullBackupDiagnostics' });
-              const url = URL.createObjectURL(
-                new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
-              );
-              const link = document.createElement('a');
-              link.href = url;
-              link.download = 'nested-tabs-diagnostics.json';
-              link.click();
-              setTimeout(() => URL.revokeObjectURL(url), 60000);
-              setProgress(
-                t(
-                  'Diagnostics downloaded. Contains counts only, without credentials or browsing content.',
-                ),
-              );
-            } catch (e) {
-              setError(e instanceof Error ? e.message : String(e));
-            } finally {
-              setBusy(false);
-            }
-          }}
-        >
-          {t('Share diagnostics')}
-        </Button>
-      </div>
     </section>
+  );
+}
+
+/** Downloads counts for a bug report; it sits with the other maintenance tools. */
+export function DiagnosticsButton() {
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState('');
+  const [error, setError] = useState('');
+  return (
+    <>
+      <Button
+        variant="outline"
+        size="xs"
+        className="h-7"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          setError('');
+          try {
+            const data = await featureRequest({ type: 'fullBackupDiagnostics' });
+            const url = URL.createObjectURL(
+              new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
+            );
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'nested-tabs-diagnostics.json';
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(url), 60000);
+            setNote(
+              t(
+                'Diagnostics downloaded. Contains counts only, without credentials or browsing content.',
+              ),
+            );
+          } catch (e) {
+            setError(e instanceof Error ? e.message : String(e));
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        {t('Download diagnostics')}
+      </Button>
+      {note && (
+        <p role="status" className="text-[11px]">
+          {note}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-[11px] text-destructive-text">
+          {errorText(error)}
+        </p>
+      )}
+    </>
   );
 }

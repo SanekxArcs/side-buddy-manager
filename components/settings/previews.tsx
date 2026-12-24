@@ -434,7 +434,11 @@ export const previews = ({ bookmarks = true }: { bookmarks?: boolean } = {}) => 
       </>
     ),
     legend: [
-      { icon: <ListTree />, label: t('Tabs'), text: t('the tree of workspaces, folders and tabs.') },
+      {
+        icon: <ListTree />,
+        label: t('Tabs'),
+        text: t('the tree of workspaces, folders and tabs.'),
+      },
       // The Bookmarks view is in the bar only while bookmark access is on.
       ...(bookmarks
         ? [
@@ -587,7 +591,7 @@ function RowTool({ children }: { children: ReactNode }) {
 /** Save & close while it is held: the red X inside a ring that fills. */
 function HoldRing() {
   return (
-    <span className="relative flex size-4 items-center justify-center text-destructive">
+    <span className="relative flex size-4 items-center justify-center text-destructive-text">
       <svg viewBox="0 0 20 20" className="absolute inset-0 size-4 -rotate-90">
         <circle cx="10" cy="10" r="8" fill="none" stroke="var(--border)" strokeWidth="2" />
         <circle

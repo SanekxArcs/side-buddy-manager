@@ -1,5 +1,17 @@
 # Changelog
 
+- The open tab stands out in every theme, AMOLED included, and rows light up under the pointer there. Small text on coloured rows, badges and error lines passes the AA contrast in all 20 themes.
+
+- Folder menu: **Open all** says how many tabs it opens, and the header how many are in the archive. The tab menu no longer has a separate Close: **Save & close** and the bin cover both outcomes.
+
+- Search: an entry you saved comes first instead of a bare link to its site, the place is one line shorter with a single workspace, and Tab no longer stops at every result. The switch that turned bookmark access off is gone from the search footer; it stays in Settings → Bookmarks.
+
+- Tracker: four views in the strip. **Compact** is a switch inside Timeline, and time grouping rules moved to Options.
+
+- Tasks: urgent and high tasks carry a flag instead of a second line. The card on the main panel scrolls through all tasks instead of stopping at five.
+
+- Settings in a tab list their sections in a column. Snapshots, refresh and diagnostics sit together under **Maintenance**.
+
 - A calmer, clearer panel. The interface now uses its own font, Inter, everywhere (it silently fell back to the system font), and secondary text in the Petrol theme is easier to read. The chosen tab, filter or view looks the same in every place.
 
 - Tabs: pinned tabs stay at the top while the list scrolls under them, and the task card scrolls away. The number on Tasks counts only what is due today or overdue. Suggestions of what to archive moved from a banner to a small button in the status line. Selecting several entries puts the actions at the bottom, and a click anywhere on a row or a pinned tab ticks it.
@@ -273,50 +285,50 @@
 
 ## 0.8.66 — 2026-11-13
 
-- **Task editor and dictation:** the *Notes* and *Heard* boxes now share the other fields' border, fill and focus ring, so they no longer look sunken.
+- **Task editor and dictation:** the _Notes_ and _Heard_ boxes now share the other fields' border, fill and focus ring, so they no longer look sunken.
 - **Tasks in the tabs view:** every row in the card is the same height, so the rhythm stays even where the habits start.
 
 ## 0.8.65 — 2026-11-13
 
 - **Tasks in the tabs view:** below the pinned tabs, the card has the same space above and below it. A deadline with a reminder shows the bell in its chip, as it does in the Tasks list.
-- **Task editor:** the greyed-out *Time* field explains that a deadline comes first.
+- **Task editor:** the greyed-out _Time_ field explains that a deadline comes first.
 
 ## 0.8.64 — 2026-11-13
 
-- **Task list:** inside *Today*, a task's chip shows just the time, because the heading already says Today. Tasks without a time have no chip. The check ring now carries the priority colour on its own, and the word *High* or *Urgent* is plain text, so it no longer blends into the date chip.
-- **Dictate a task:** a reminder reads the same as in the task editor (*1 hour before*, not *1 h before*). In Ukrainian and Polish, the footer wraps instead of pushing *Create* out of the dialog. The missing-project note uses the field corners and a lighter button.
-- **Tasks in the tabs view:** *Show more* has a full 24 px tap target.
+- **Task list:** inside _Today_, a task's chip shows just the time, because the heading already says Today. Tasks without a time have no chip. The check ring now carries the priority colour on its own, and the word _High_ or _Urgent_ is plain text, so it no longer blends into the date chip.
+- **Dictate a task:** a reminder reads the same as in the task editor (_1 hour before_, not _1 h before_). In Ukrainian and Polish, the footer wraps instead of pushing _Create_ out of the dialog. The missing-project note uses the field corners and a lighter button.
+- **Tasks in the tabs view:** _Show more_ has a full 24 px tap target.
 
 ## 0.8.63 — 2026-11-13
 
-- **Dictate a task:** while it listens, the footer spans the full dialog again, with *Done* on the field edge. *High* and *Urgent* show in their colour, like in the task list.
-- **Task list:** only *High* and *Urgent* tasks get a coloured check ring, matching the words shown next to them.
-- **Task editor:** *Deadline* and *Time* split the row in half, like *Reminder* and *Priority* below them. Clearing the deadline is a small × on the *Deadline* label row.
-- **Tasks in the tabs view:** the arrow lines up with the dates below it, and *Show more* is easier to hit.
+- **Dictate a task:** while it listens, the footer spans the full dialog again, with _Done_ on the field edge. _High_ and _Urgent_ show in their colour, like in the task list.
+- **Task list:** only _High_ and _Urgent_ tasks get a coloured check ring, matching the words shown next to them.
+- **Task editor:** _Deadline_ and _Time_ split the row in half, like _Reminder_ and _Priority_ below them. Clearing the deadline is a small × on the _Deadline_ label row.
+- **Tasks in the tabs view:** the arrow lines up with the dates below it, and _Show more_ is easier to hit.
 
 ## 0.8.62 — 2026-11-13
 
-- **Task editor:** typed values (dates, times, notes) are regular weight, so they no longer look like labels, and every field's text starts at the same inset. The *Colour* field is gone from tasks because it had no effect. *Clear* now sits on the *Deadline* label row, so the form no longer jumps when you set a date.
-- **Task list:** the bell for a reminder sits inside the deadline chip. Only *High* and *Urgent* are spelled out, because the check ring already shows the priority. Only today's tasks get an amber chip; later dates are neutral. The *Tasks* tab no longer shows a count, since each group counts itself.
-- **Dictate a task:** what was understood (deadline, reminder, priority) appears right under the task name, styled like a task row. A missing project fits on one line with a *Create project* button. The footer matches the task editor's and has a labelled *Say it again* button.
-- **Tasks in the tabs view:** the card's heading matches *Pinned tabs* and has an arrow that opens the Tasks view. *Show more* sits under the tasks it reveals. Titles share one left edge, and the gaps above and below the card are even.
+- **Task editor:** typed values (dates, times, notes) are regular weight, so they no longer look like labels, and every field's text starts at the same inset. The _Colour_ field is gone from tasks because it had no effect. _Clear_ now sits on the _Deadline_ label row, so the form no longer jumps when you set a date.
+- **Task list:** the bell for a reminder sits inside the deadline chip. Only _High_ and _Urgent_ are spelled out, because the check ring already shows the priority. Only today's tasks get an amber chip; later dates are neutral. The _Tasks_ tab no longer shows a count, since each group counts itself.
+- **Dictate a task:** what was understood (deadline, reminder, priority) appears right under the task name, styled like a task row. A missing project fits on one line with a _Create project_ button. The footer matches the task editor's and has a labelled _Say it again_ button.
+- **Tasks in the tabs view:** the card's heading matches _Pinned tabs_ and has an arrow that opens the Tasks view. _Show more_ sits under the tasks it reveals. Titles share one left edge, and the gaps above and below the card are even.
 
 ## 0.8.61 — 2026-11-13
 
 - **Drop-down menus:** when you move through the options with the arrow keys, the highlighted one now has the same focus outline as other controls. In the AMOLED theme you could barely see it before.
-- **Habit editor:** in a step-by-step goal, the helper text, the step numbers and *Add a step* share one left edge.
+- **Habit editor:** in a step-by-step goal, the helper text, the step numbers and _Add a step_ share one left edge.
 
 ## 0.8.60 — 2026-11-13
 
 - **Category chips:** the keyboard focus ring shows in full. When Tab scrolls the row, the focused chip stops clear of the faded edge.
-- **Habit editor:** *Delete* sits exactly on the field edge, and the weekday buttons are the same size as the other chips.
+- **Habit editor:** _Delete_ sits exactly on the field edge, and the weekday buttons are the same size as the other chips.
 
 ## 0.8.59 — 2026-11-12
 
 - **Keyboard focus you can see:** buttons, switches and drop-down menus now show the same focus ring as every other control when you move with Tab. Before, they showed none.
 - **Tiles:** the numbers beside the grid run to the card's right edge again, in line with the info bar and the tick.
 - **Grid cards:** the day grid is centred in its card.
-- **Habit editor:** *Delete* lines up with the edge of the fields.
+- **Habit editor:** _Delete_ lines up with the edge of the fields.
 - With no habit matching the filters, the list just says “No habits match.”
 
 ## 0.8.58 — 2026-11-12
@@ -325,7 +337,7 @@
 - **Switches you can read:** a switched-on toggle shows a dark knob on the mint track in dark themes, so on and off are easy to tell apart.
 - **View options:** the scrollbar is visible against the popover, so it's clear there is more below.
 - **Grid cards:** titles get more room, so fewer of them wrap. In Tiles the numbers column no longer stretches into wide empty blocks.
-- **Habit editor:** the *Part of the day* buttons are the same height as the other chips.
+- **Habit editor:** the _Part of the day_ buttons are the same height as the other chips.
 
 ## 0.8.57 — 2026-11-12
 
@@ -334,7 +346,7 @@
 - **Even cards:** in Tiles the numbers column runs to the card's right edge. In Grid, a two-line title is the same height as the tick, so every info bar in a row lines up.
 - **One name per number:** the editor's info-bar choices read “% done” and “Best”, the same words the habit shows.
 - **Habit editor:** the colour palette lines up with the edges of the fields, and the close button lines up with the title.
-- **View options:** a taller fade and a thin scrollbar show there is more to scroll, even in a narrow panel. *Order* and *Show* line up with the other rows.
+- **View options:** a taller fade and a thin scrollbar show there is more to scroll, even in a narrow panel. _Order_ and _Show_ line up with the other rows.
 - Screen readers announce the picked day with its date (“Today, Thu 12”), and the welcome text wraps evenly.
 
 ## 0.8.56 — 2026-11-12
@@ -343,30 +355,30 @@
 - **Plainer info bars:** the rate reads “83% done”, Monday to Friday reads “Weekdays” (and Saturday plus Sunday “Weekends”), and “Every day” is no longer repeated on each habit.
 - **Tidier cards:** in Tiles the numbers sit right beside the grid. In Grid, titles wrap evenly and the day grids line up across a row.
 - **One look for “selected”:** the Tasks/Habits tab, category chips, the day row and every segmented control use the same mint outline. Screen readers now hear them as toggle buttons, so they no longer promise arrow keys that don't work.
-- **View options:** *Show the past week to tick earlier days* moved to *Above the habits*, next to the other rows shown there.
-- **Habit editor:** 23 colours in three even rows, with bigger shade buttons. Each part of the day keeps its icon. The *Schedule* value reads as a value, not as a label. Empty dates are muted like the empty time. *Delete* stays quiet until you point at it. *More options* keeps its name when opened.
+- **View options:** _Show the past week to tick earlier days_ moved to _Above the habits_, next to the other rows shown there.
+- **Habit editor:** 23 colours in three even rows, with bigger shade buttons. Each part of the day keeps its icon. The _Schedule_ value reads as a value, not as a label. Empty dates are muted like the empty time. _Delete_ stays quiet until you point at it. _More options_ keeps its name when opened.
 
 ## 0.8.55 — 2026-11-12
 
 - **Even tick buttons:** an amount habit's button shows just the count (“5/8”), and the unit moves to its tooltip. Every row's **⋯** and tick now line up, and grid card titles no longer wrap.
 - **No repeated numbers:** when the streak, best run and share done sit beside a short grid, the info bar leaves them out. The tiles beside the grid stay narrow at any width.
 - **Picked day is outlined:** with the past-week row on, the grid outlines the day the tick buttons will mark, instead of today.
-- **View options, regrouped:** *View* (layout, tick button), then *Day grid*, which now holds *Days shown* (30, 60, 90, 180, 365) and the hint on clicking and skipping squares. *Order* and *Show* appear here only while their controls are hidden from above the habits, so each setting has one place.
+- **View options, regrouped:** _View_ (layout, tick button), then _Day grid_, which now holds _Days shown_ (30, 60, 90, 180, 365) and the hint on clicking and skipping squares. _Order_ and _Show_ appear here only while their controls are hidden from above the habits, so each setting has one place.
 - **Habit editor:** a new habit starts with a colour already chosen. Picking a shade keeps the strip and the chosen swatch where they are. Part of the day is an even 2×2 set of buttons. The palette spans the full width. A missing name is flagged right under the name field.
 - Small text in the day grid is now at least 10px, the tab counts are easier to read, and the **⋯** menu shows a clear keyboard focus.
 
 ## 0.8.54 — 2026-11-12
 
-- **Cleaner habits:** each habit shows its icon, its title (click it to edit), a **⋯** menu (*Skip this day*, *One less*, *Edit*) and the tick button, always last and the same size. The pencil, skip and minus buttons are gone.
+- **Cleaner habits:** each habit shows its icon, its title (click it to edit), a **⋯** menu (_Skip this day_, _One less_, _Edit_) and the tick button, always last and the same size. The pencil, skip and minus buttons are gone.
 - **Info bar never cut mid-word:** items sit in one line separated by dots, and whatever doesn't fit is hidden whole. Weekly and monthly goals read “1 of 3 this week”. The part of the day and the category are hidden when the habits are already grouped by them.
-- **Simpler header:** the layout and the period moved into the view options. The Habits tab shows today's progress as “◔ 2/6”. With no habits, a short welcome with a *New habit* button replaces the empty grid.
+- **Simpler header:** the layout and the period moved into the view options. The Habits tab shows today's progress as “◔ 2/6”. With no habits, a short welcome with a _New habit_ button replaces the empty grid.
 - **View options:** shorter, plainer labels, a clear highlight on the chosen layout, period and tick style, and the panel fits the screen and scrolls.
-- **Habit editor:** one *Icon* button for emoji, a picture or none. *Save* and *Cancel* stay pinned at the bottom. *Project* and *Notes* moved under *More options*. *Any time* is now a part-of-the-day chip, chosen chips show a check, and the countdown is a switch.
+- **Habit editor:** one _Icon_ button for emoji, a picture or none. _Save_ and _Cancel_ stay pinned at the bottom. _Project_ and _Notes_ moved under _More options_. _Any time_ is now a part-of-the-day chip, chosen chips show a check, and the countdown is a switch.
 - The category chips fade at the edge when more are hidden, and the grid shows two columns in a narrow panel.
 
 ## 0.8.53 — 2026-11-12
 
-- **Three habit layouts:** *Tiles* (one habit per row with its full day grid), *Grid* (compact cards side by side, showing as many recent weeks as fit) and *List* (one line per habit, no grid). The button beside *Period* switches between them.
+- **Three habit layouts:** _Tiles_ (one habit per row with its full day grid), _Grid_ (compact cards side by side, showing as many recent weeks as fit) and _List_ (one line per habit, no grid). The button beside _Period_ switches between them.
 - **Habit view options:** the sliders button next to it opens the settings for the Habits view. You can choose:
   - the tick button: circle, square or classic, and on the left for left-handed use;
   - weekday and month labels, faint squares before a habit starts, and the numbers beside a short grid;
@@ -380,14 +392,14 @@
   - **Schedule:** every day, chosen days, times a week, times a month, or every few days, with a preview of the next days it asks for.
   - **Category and part of the day:** picked as chips, and a new category can be added right in the editor.
   - **Reminder:** shows when it next rings.
-  - **Under *More options*:** start and end dates, your own reminder text, and which numbers the info bar shows (streak, success rate, times done, best streak, last done).
+  - **Under _More options_:** start and end dates, your own reminder text, and which numbers the info bar shows (streak, success rate, times done, best streak, last done).
 - **24 colours and a custom one:** tasks and habits can use 15 more colours besides the panel's nine, any colour from the picker, and lighter or darker shades of it.
 - The habit view settings and categories travel with a full backup. Restoring an older file keeps this device's settings.
 
 ## 0.8.52 — 2026-11-12
 
-- **Tasks above the tabs no longer push the tabs away:** the list is at most 40% of the panel's height and scrolls inside itself, so with *Show more* open and many tasks the tabs, *New tab* and *New folder* stay in view. *Show more* / *Show less* is now the last line of the list, below the habits, and always visible.
-- **Whole row highlighted in search:** on tasks and habits the highlight now covers the checkbox as well and follows the pointer onto it, so the highlighted row is always the one a click completes. Titles line up across tasks, tabs and folders, and the *Suggested by AI* heading no longer squeezes the first suggested row.
+- **Tasks above the tabs no longer push the tabs away:** the list is at most 40% of the panel's height and scrolls inside itself, so with _Show more_ open and many tasks the tabs, _New tab_ and _New folder_ stay in view. _Show more_ / _Show less_ is now the last line of the list, below the habits, and always visible.
+- **Whole row highlighted in search:** on tasks and habits the highlight now covers the checkbox as well and follows the pointer onto it, so the highlighted row is always the one a click completes. Titles line up across tasks, tabs and folders, and the _Suggested by AI_ heading no longer squeezes the first suggested row.
 - **Time fields show AM/PM:** in the task editor the deadline time and the one-off reminder time are wide enough for a 12-hour value; before, “11:30 PM” was cut to “11:30 P”.
 - **Readable deadline badges:** the overdue, today and soon badges on tasks use darker text in light themes (contrast up from about 3:1 to about 8:1).
 
@@ -401,44 +413,44 @@
 
 ## 0.8.50 — 2026-11-12
 
-- **Tasks above the tabs, with their dates:** the list above the tabs now shows the open tasks of the workspace, not only the overdue and today's: each with its date, the nearest first, tasks without a date last. Five are listed, never fewer than everything due today; *Show more* opens the rest. Habits waiting for today stay below them.
-- **Tasks and habits in search:** the search opened by the shortcut on any page (and the one in the panel) has **Tasks** and **Habits** lists beside Tabs and Bookmarks, and finds them in *All* too. A task can be completed and a habit ticked right in the list; Enter opens the task in the panel's editor.
-- **Add a task or a habit from any page:** type a name in the search and press **Ctrl+Enter**, pick *Add task “…”* / *Add habit “…”* in the results, or press **+ Task** / **+ Habit** beside the filters. With nothing typed, those buttons open the list to type into.
-- **Search by voice:** the microphone in the search box records a phrase, stops on a pause and searches for what Gemini heard, across tabs, folders, bookmarks, tasks and habits. Site names come back in Latin letters whatever language they were said in; the rest stays in the language spoken, with *Dictation language* as the hint. It needs the Gemini key that AI search uses. On a web page the recording runs in an extension page of its own, so sites are never asked for the microphone (new `offscreen` permission, no warning).
+- **Tasks above the tabs, with their dates:** the list above the tabs now shows the open tasks of the workspace, not only the overdue and today's: each with its date, the nearest first, tasks without a date last. Five are listed, never fewer than everything due today; _Show more_ opens the rest. Habits waiting for today stay below them.
+- **Tasks and habits in search:** the search opened by the shortcut on any page (and the one in the panel) has **Tasks** and **Habits** lists beside Tabs and Bookmarks, and finds them in _All_ too. A task can be completed and a habit ticked right in the list; Enter opens the task in the panel's editor.
+- **Add a task or a habit from any page:** type a name in the search and press **Ctrl+Enter**, pick _Add task “…”_ / _Add habit “…”_ in the results, or press **+ Task** / **+ Habit** beside the filters. With nothing typed, those buttons open the list to type into.
+- **Search by voice:** the microphone in the search box records a phrase, stops on a pause and searches for what Gemini heard, across tabs, folders, bookmarks, tasks and habits. Site names come back in Latin letters whatever language they were said in; the rest stays in the language spoken, with _Dictation language_ as the hint. It needs the Gemini key that AI search uses. On a web page the recording runs in an extension page of its own, so sites are never asked for the microphone (new `offscreen` permission, no warning).
 
 ## 0.8.49 — 2026-11-12
 
-- **Project lists you can search:** wherever a workspace or folder is chosen — a task's project, the Tasks filter, *Create in*, *Move to* and moving a selection — the list now opens with a search box: type the first letters and press Enter. The list is ordered so it can be scanned: workspaces first, then folders of the first level, of the second, and so on, each level by name.
-- **Custom reminders for tasks:** *Reminder → Custom…* sets a reminder of its own, apart from the deadline: once on a chosen day and time, every day, or on chosen weekdays, repeating until the task is done. It works for tasks without a deadline too, and the task shows when it rings.
+- **Project lists you can search:** wherever a workspace or folder is chosen — a task's project, the Tasks filter, _Create in_, _Move to_ and moving a selection — the list now opens with a search box: type the first letters and press Enter. The list is ordered so it can be scanned: workspaces first, then folders of the first level, of the second, and so on, each level by name.
+- **Custom reminders for tasks:** _Reminder → Custom…_ sets a reminder of its own, apart from the deadline: once on a chosen day and time, every day, or on chosen weekdays, repeating until the task is done. It works for tasks without a deadline too, and the task shows when it rings.
 - **Habit cards use their width:** the squares of a short range grow to fill the card, and where 30 or 60 days still leave room, the habit's streak, best run and done days sit beside the grid. Today's ring and a hovered square are no longer cut off at the edge of a scrolling grid.
-- **Dictation language:** *Settings → Behaviour → Dictation language* chooses English, Ukrainian or Polish for dictating tasks, independent of the language of the interface. The listening window says which language it hears.
+- **Dictation language:** _Settings → Behaviour → Dictation language_ chooses English, Ukrainian or Polish for dictating tasks, independent of the language of the interface. The listening window says which language it hears.
 - **Bottom bar:** Auto group is an icon now, so four views and the tools fit in a narrow panel.
 
 ## 0.8.48 — 2026-11-12
 
-- **Tasks and habits (optional):** turn on *Settings → Behaviour → Tasks and habits* and a Tasks view appears next to Tabs, Bookmarks and Tracker. Off by default; turning it off hides everything and keeps your tasks.
-- **Tasks:** type a task and press Enter, or use + for the full form: project (a workspace, a folder or a tab — or none), deadline with a time, reminder, priority, repeat, colour, notes and linked pages. Tasks are grouped into Overdue, Today, Upcoming, No deadline and Completed, and deadlines change colour as they get close. A repeating task moves to its next date when you complete it. Folders show how many open tasks they hold, in red when one is overdue, and *Add task* in a folder's or tab's menu files a task under it (a tab's task keeps a link to the page).
+- **Tasks and habits (optional):** turn on _Settings → Behaviour → Tasks and habits_ and a Tasks view appears next to Tabs, Bookmarks and Tracker. Off by default; turning it off hides everything and keeps your tasks.
+- **Tasks:** type a task and press Enter, or use + for the full form: project (a workspace, a folder or a tab — or none), deadline with a time, reminder, priority, repeat, colour, notes and linked pages. Tasks are grouped into Overdue, Today, Upcoming, No deadline and Completed, and deadlines change colour as they get close. A repeating task moves to its next date when you complete it. Folders show how many open tasks they hold, in red when one is overdue, and _Add task_ in a folder's or tab's menu files a task under it (a tab's task keeps a link to the page).
 - **Reminders:** a reminder is a Chrome notification with **Done** and **Snooze 1 hour** buttons. Chrome asks for the notification permission the first time you set one.
 - **Habits:** something you tick off day by day, every day, on chosen weekdays or a number of times a week, with an optional daily amount (8 glasses) and a time to be reminded. Each habit has a GitHub-style grid, Monday at the top, for the last 30, 60, 90, 180 days or a year; a range wider than the panel scrolls sideways. Click a square to mark a past day, right-click to skip a day without breaking the streak.
-- **Today's tasks in the tabs view:** *Settings → Behaviour → Today's tasks in the tabs view* lists overdue and due-today tasks of the open workspace and habits not yet ticked, before or after the pinned tabs.
+- **Today's tasks in the tabs view:** _Settings → Behaviour → Today's tasks in the tabs view_ lists overdue and due-today tasks of the open workspace and habits not yet ticked, before or after the pinned tabs.
 - **Your own icons:** give a task or habit an emoji or upload a picture.
 - **Dictate a task:** the microphone button in the Tasks view listens, shows your words as you speak and asks Gemini (your key from AI settings) to sort them into project, task, deadline, reminder, priority and repeat. Say the project first, then the task, then the deadline. Gemini sees your workspaces and folders and picks the closest one even when the name is said imprecisely; when nothing fits, the task is left without a project and you can create that project in one click. You check the result before the task is created. The first time, a small window asks for the microphone, because Chrome cannot ask inside the side panel.
 - **Backup:** full backups include tasks, habits, their pictures and the task settings. Older backups restore as before and leave your tasks untouched.
 
 ## 0.8.47 — 2026-11-12
 
-- **Prevent duplicates:** opening a page that is already open — from a link, a bookmark, another app or an address typed in a new tab — switches to that tab and its workspace instead of opening a second copy; the new tab closes. A page saved in the tree reopens as that saved link, in its own folder, so it doesn't land in the Inbox a second time. On by default; turn it off in *Settings → Behaviour → Prevent duplicates* to open pages as new tabs next to the one they came from. Duplicate tab, pinned tabs, archived folders and tabs Chrome restores at startup are left alone.
+- **Prevent duplicates:** opening a page that is already open — from a link, a bookmark, another app or an address typed in a new tab — switches to that tab and its workspace instead of opening a second copy; the new tab closes. A page saved in the tree reopens as that saved link, in its own folder, so it doesn't land in the Inbox a second time. On by default; turn it off in _Settings → Behaviour → Prevent duplicates_ to open pages as new tabs next to the one they came from. Duplicate tab, pinned tabs, archived folders and tabs Chrome restores at startup are left alone.
 
 ## 0.8.46 — 2026-11-12
 
-- **Volume bar snaps to marks:** the volume bar stops at 0, 1 and every 5 %, and arrow keys move one mark at a time. Turn it off in *Settings → Behaviour → Snap volume to marks* to set any whole percent.
-- **0.1 % volume steps:** turn on *Settings → Behaviour → Change volume in 0.1 % steps* and dragging and the arrow keys move the volume by 0.1 %, with one decimal shown. It turns snapping off, and turning snapping on turns it off. YouTube and some other players only take whole percents and round to the nearest one.
-- **Volume bar modes:** *Settings → Behaviour → Volume bar* picks how the bar maps to the page volume. **Linear** spreads 0–100 % evenly. **Custom** gives the left half of the bar to 0–10 % (every 1 %) and the right half to 10–100 % (every 10 % with snapping), so quiet volumes are easy to set precisely. **Perceptual** moves evenly in loudness: the bar runs from −70 dB to 0 dB, the far left is true silence, and the number shows how far along the bar you are instead of the raw volume. Switching modes keeps the current volume.
+- **Volume bar snaps to marks:** the volume bar stops at 0, 1 and every 5 %, and arrow keys move one mark at a time. Turn it off in _Settings → Behaviour → Snap volume to marks_ to set any whole percent.
+- **0.1 % volume steps:** turn on _Settings → Behaviour → Change volume in 0.1 % steps_ and dragging and the arrow keys move the volume by 0.1 %, with one decimal shown. It turns snapping off, and turning snapping on turns it off. YouTube and some other players only take whole percents and round to the nearest one.
+- **Volume bar modes:** _Settings → Behaviour → Volume bar_ picks how the bar maps to the page volume. **Linear** spreads 0–100 % evenly. **Custom** gives the left half of the bar to 0–10 % (every 1 %) and the right half to 10–100 % (every 10 % with snapping), so quiet volumes are easy to set precisely. **Perceptual** moves evenly in loudness: the bar runs from −70 dB to 0 dB, the far left is true silence, and the number shows how far along the bar you are instead of the raw volume. Switching modes keeps the current volume.
 - **Ruler while dragging:** grab the volume thumb and a small ruler slides out under the bar with its marks and numbers, the current mark lit; it slides back up when you let go.
 
 ## 0.8.45 — 2026-11-12
 
-- **Sound panel that stays open:** turn on *Settings → Behaviour → Always show the sound panel* and tabs playing sound appear under the header as soon as one starts, with the same controls as the speaker popup (switch to tab, play/pause, previous/next and volume with Media controls on). The panel hides again when nothing is playing, paused or muted.
+- **Sound panel that stays open:** turn on _Settings → Behaviour → Always show the sound panel_ and tabs playing sound appear under the header as soon as one starts, with the same controls as the speaker popup (switch to tab, play/pause, previous/next and volume with Media controls on). The panel hides again when nothing is playing, paused or muted.
 - **Mute a tab for good:** every player in the sound list has its own mute switch. It uses Chrome's tab mute, so the tab stays silent even if it starts playing again or reloads, until you unmute it. Muted tabs stay in the list so you can unmute them there.
 - **Agents give your tabs back:** when an agent such as Claude in Chrome pulls one of your tabs into its own group, the panel remembers the folder and the spot it came from. An agent group holding such tabs shows a return button in the Agents section: it puts them back in place, closes the agent's own tabs and the group. Closing all agent tabs and closing idle agent groups return them the same way instead of closing them. A Chrome group whose only tab the agent took is no longer taken over and renamed by the agent's group.
 

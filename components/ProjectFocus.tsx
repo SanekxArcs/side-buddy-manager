@@ -78,7 +78,7 @@ export function ProjectFocus({ state }: { state: State }) {
         </p>
       )}
       {error && (
-        <p role="alert" className="text-[11px] text-destructive">
+        <p role="alert" className="text-[11px] text-destructive-text">
           {errorText(error)}
         </p>
       )}

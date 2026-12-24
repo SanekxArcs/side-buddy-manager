@@ -24,7 +24,7 @@ export function Badge({
         tone === 'accent' && 'bg-primary/10 text-primary',
         tone === 'success' && 'bg-success/12 text-success',
         tone === 'warning' && 'bg-warning/12 text-warning',
-        tone === 'danger' && 'bg-destructive/12 text-destructive',
+        tone === 'danger' && 'bg-destructive/12 text-destructive-text',
         className,
       )}
     >
@@ -148,7 +148,7 @@ export function Callout({
           className={cn(
             'mt-0.5 [&_svg]:size-3.5',
             tone === 'danger'
-              ? 'text-destructive'
+              ? 'text-destructive-text'
               : tone === 'warning'
                 ? 'text-warning'
                 : 'text-muted-foreground',
@@ -219,14 +219,10 @@ export function Segmented<T extends string>({
             'inline-flex h-7 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground [&_svg]:size-3.5',
             wrap
               ? cn(
-                  'rounded-full border border-border',
-                  value === o.value && 'border-transparent bg-accent text-foreground',
+                  'rounded-md border border-border',
+                  value === o.value && 'border-transparent active-fill text-foreground',
                 )
-              : cn(
-                  'rounded-md',
-                  value === o.value &&
-                    'bg-background text-foreground shadow-[0_0_0_1px_var(--border),0_1px_2px_rgb(0_0_0/0.06)]',
-                ),
+              : cn('rounded-md', value === o.value && 'active-fill text-foreground'),
           )}
         >
           {o.icon}

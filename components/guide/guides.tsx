@@ -1142,12 +1142,12 @@ function tracker(): GuideStep[] {
       ],
     },
     {
-      title: t('Four ways to read a day'),
-      text: t('The same record, shown four ways. Switch at the top of the view.'),
+      title: t('Three ways to read a day'),
+      text: t('The same record, shown three ways. Switch at the top of the view.'),
       art: (
         <Art>
           <SegBar className="gap-2 self-start rounded-full">
-            {([t('Links'), t('Map'), t('Timeline'), t('Compact')] as const).map((label, i) => (
+            {([t('Links'), t('Map'), t('Timeline')] as const).map((label, i) => (
               <Spot key={i} n={i + 1} className="rounded-full pr-2">
                 <Seg on={i === 0} className="rounded-full">
                   {label}
@@ -1182,8 +1182,9 @@ function tracker(): GuideStep[] {
       points: [
         t('Links: time per site, grouped by your rules, by folder, or link by link.'),
         t('Map: which site led to which, with a replay of the day.'),
-        t('Timeline: every visit in order, with its start and end time.'),
-        t('Compact: the same timeline, denser.'),
+        t(
+          'Timeline: every visit in order, with its start and end time. Compact joins repeated visits.',
+        ),
       ],
     },
     {
@@ -1249,9 +1250,7 @@ function tracker(): GuideStep[] {
           ))}
           <div className="flex items-center gap-1.5 pt-0.5 text-[10px] text-muted-foreground">
             <span className="truncate">
-              {t('Group by')}
-              {': '}
-              <span className="font-medium text-foreground">{t('My rules')}</span>
+              {t('Group by')} <span className="font-medium text-foreground">{t('My rules')}</span>
             </span>
             <Num n={3} className="ml-auto" />
           </div>
@@ -1260,7 +1259,9 @@ function tracker(): GuideStep[] {
       points: [
         t('A rule has a name and a match: a domain, or a piece of text in the address.'),
         t('The first rule that matches wins, so the order matters.'),
-        t('Rules label past days too. See the result in Links → Group by → My rules.'),
+        t(
+          'Rules live in Options and label past days too. See the result in Links → Group by → My rules.',
+        ),
       ],
     },
     {

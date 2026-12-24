@@ -83,7 +83,7 @@ export function ItemFormDialog({
                 autoFocus
                 required
                 maxLength={500}
-                className="dialog-input h-8"
+                className="dialog-input"
                 value={form.title}
                 onChange={(e) => onChange({ ...form, title: e.target.value })}
               />
@@ -121,7 +121,7 @@ export function ItemFormDialog({
                   required
                   type="url"
                   placeholder="https://"
-                  className="dialog-input h-8"
+                  className="dialog-input"
                   value={form.url}
                   onChange={(e) => onChange({ ...form, url: e.target.value })}
                 />
@@ -129,10 +129,16 @@ export function ItemFormDialog({
             )}
             {error}
             <div className="flex justify-end gap-1.5 pt-1">
-              <Button type="button" size="xs" variant="outline" onClick={() => onChange(undefined)}>
+              <Button
+                type="button"
+                size="xs"
+                variant="ghost"
+                className="h-7 px-2"
+                onClick={() => onChange(undefined)}
+              >
                 {t('Cancel')}
               </Button>
-              <Button size="xs" disabled={busy}>
+              <Button size="xs" className="h-7 px-3" disabled={busy}>
                 {form.kind === 'edit' ? t('Save') : t('Create')}
               </Button>
             </div>

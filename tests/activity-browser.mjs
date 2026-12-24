@@ -227,12 +227,12 @@ try {
     await panel.locator('strong').filter({ hasText: 'Total active time' }).innerText(),
     /1h 30m/,
   );
-  await panel.getByRole('button', { name: 'Rules', exact: true }).click();
+  await panel.getByRole('button', { name: 'Options', exact: true }).click();
   await panel.getByLabel('Name', { exact: true }).fill('Client work');
   await panel.getByLabel('Domain', { exact: true }).fill('client.example.com');
   await panel.getByRole('button', { name: 'Add rule', exact: true }).click();
   await panel.getByRole('switch', { name: 'Enable time rule Client work', exact: true }).waitFor();
-  await panel.getByRole('button', { name: 'Rules', exact: true }).click();
+  await panel.getByRole('button', { name: 'Options', exact: true }).click();
   await panel.getByRole('combobox', { name: 'Group by' }).click();
   await panel.getByRole('option', { name: 'My rules', exact: true }).click();
   await panel.locator('summary').filter({ hasText: 'Client work' }).waitFor();

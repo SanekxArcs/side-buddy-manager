@@ -62,7 +62,7 @@ export function BookmarkSettings() {
               : t('Bookmark access is off')}
           </p>
           {bookmarks.error && (
-            <p role="alert" className="text-[11px] text-destructive">
+            <p role="alert" className="text-[11px] text-destructive-text">
               {errorText(bookmarks.error)}
             </p>
           )}
@@ -173,7 +173,7 @@ export function BookmarkSettings() {
         </>
       )}
       {error && (
-        <p role="alert" className="px-1 text-[11px] text-destructive">
+        <p role="alert" className="px-1 text-[11px] text-destructive-text">
           {error}
         </p>
       )}

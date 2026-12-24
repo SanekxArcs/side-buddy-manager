@@ -73,7 +73,7 @@ function Group({
             <div className="flex min-w-0 items-start gap-2">
               <input
                 type="checkbox"
-                className="mt-0.5 shrink-0"
+                className="select-check mt-px size-3.5"
                 aria-label={t('Remove copy {0}', [item.node.title])}
                 disabled={blocked}
                 checked={removing}
@@ -91,7 +91,7 @@ function Group({
             </div>
             <p className="break-words text-[11px] text-muted-foreground">{item.path}</p>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px]">
-              <span className={removing ? 'text-destructive' : 'font-medium text-primary'}>
+              <span className={removing ? 'text-destructive-text' : 'font-medium text-primary'}>
                 {removing ? t('Will be removed') : t('Stays')}
               </span>
               {item.node.id === group.keeperId && !removing && (
@@ -254,7 +254,7 @@ export function DuplicateManager({
         {busy ? t('Working…') : t('Scan duplicates')}
       </Button>
       {error && (
-        <p role="alert" className="break-words text-[11px] text-destructive">
+        <p role="alert" className="break-words text-[11px] text-destructive-text">
           {errorText(error)}
         </p>
       )}
@@ -280,7 +280,7 @@ export function DuplicateManager({
             ])}
           </p>
           {stale && (
-            <p role="alert" className="text-[11px] text-destructive">
+            <p role="alert" className="text-[11px] text-destructive-text">
               {t('Duplicates changed since this review. Scan again before applying.')}
             </p>
           )}

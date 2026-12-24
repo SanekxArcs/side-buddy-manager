@@ -22,7 +22,7 @@ import { Switch } from '../ui/switch';
 import { categoryLabel, dateLabel, taskColor, weekdayLabels } from './format';
 import { PART_ICON, partName, SEGMENT_ON } from './HabitViews';
 
-export const label = 'block space-y-1 text-[11px] font-medium text-muted-foreground';
+export const label = 'flex flex-col gap-1 text-[11px] font-medium text-muted-foreground';
 
 export function Segmented<T extends string>({
   value,
@@ -518,7 +518,7 @@ export function HabitFields({
                   variant="ghost"
                   aria-label={t('Remove step {0}', [i + 1])}
                   disabled={form.steps.length <= 2}
-                  className="text-muted-foreground hover:text-destructive"
+                  className="text-muted-foreground hover:text-destructive-text"
                   onClick={() => set({ steps: form.steps.filter((_, j) => j !== i) })}
                 >
                   <Trash2 />

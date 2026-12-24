@@ -246,7 +246,7 @@ export function StatusSettings({ state, run }: { state: State; run: Run }) {
           )}
         </div>
         {error && (
-          <p role="alert" className="text-[11px] text-destructive">
+          <p role="alert" className="text-[11px] text-destructive-text">
             {errorText(error)}
           </p>
         )}

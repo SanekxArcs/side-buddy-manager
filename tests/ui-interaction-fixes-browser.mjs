@@ -212,9 +212,7 @@ try {
   assert.equal(await query.evaluate((el) => el.selectionStart), 1);
   assert.equal(await page.locator('[data-search-filter=all]').getAttribute('aria-pressed'), 'true');
   const results = await page.locator('#search-results').boundingBox();
-  const toolbar = await page
-    .getByRole('button', { name: /Include bookmarks|Bookmarks on/ })
-    .boundingBox();
+  const toolbar = await page.locator('[data-search-footer]').boundingBox();
   assert.ok(toolbar.y >= results.y + results.height);
   await page.waitForTimeout(400);
   await page.screenshot({ path: path.join(out, 'search.png') });
