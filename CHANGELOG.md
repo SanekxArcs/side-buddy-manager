@@ -1,5 +1,13 @@
 # Changelog
 
+- A task ticked on the main panel shows how long it stays: a ring around its box runs out over five seconds, then the row folds away. Habits work the same way: one that reaches its goal for today leaves the list after the countdown instead of staying crossed out. Another click before that takes the tick back; later you can do it in the full list.
+
+- Settings → Advanced → About: **Support the project** now opens the author's tip page, pay.o-d.dev, in the language of the extension. The button reads **Leave a tip**.
+
+- Settings open in a tab of their own: the button next to × at the top of Settings. The panel stays free, so you see each change there at once and can keep using it. If the tab is already open, the button takes you to it.
+
+- AI agents work undisturbed with Prevent duplicates, Switch to an open copy, Close empty tabs and routing rules turned on. In a tab group an agent opened, pages may repeat, empty tabs stay and rules do not pull tabs out. In turn, a page you open is not swapped for the agent's copy. A group counts as an agent's when its name starts with an emoji or is Claude, with anything in brackets after it; Move to Agents and Move out of Agents in the folder menu correct the guess.
+
 - Pinned tabs fold to one line: click the arrow or the heading above the grid. The panel remembers it, and showing a pinned tab from search opens the grid again.
 
 - Fixed: after closing and starting Chrome, tab groups could come back as new folders at the top of the workspace, beside the folders they belong to, with every tab entered twice. Restored tabs now return to their own entries, also when Chrome reports them closed on its way out, brings them back late, or the workspace removes tabs on close.

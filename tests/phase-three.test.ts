@@ -329,7 +329,7 @@ describe('explicit UI localization', () => {
       'Side Buddy Manager',
       'Side Buddy Manager v',
       'Side Buddy Manager ·',
-      'tunerfest.app/support',
+      'pay.o-d.dev',
       'English',
       'Polski',
       'Aa',

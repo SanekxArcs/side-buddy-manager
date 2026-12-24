@@ -55,6 +55,7 @@ import {
 } from './HabitViews';
 import { HabitPixelImport } from './HabitPixelImport';
 import { TaskEditor, type TaskDraft } from './TaskEditor';
+import { Countdown, type Leaving } from './Countdown';
 import { TaskIcon } from './TaskIcon';
 import { VoiceTask } from './VoiceTask';
 import { alarmLabel, categoryLabel, dueLabel, repeatLabel } from './format';
@@ -132,10 +133,13 @@ export async function openTaskLinks(task: Task) {
 export function TaskCheck({
   task,
   onToggle,
+  leaving,
   className,
 }: {
   task: Task;
   onToggle: () => void;
+  /** Shows how long the ticked task stays in the list. */
+  leaving?: Leaving;
   className?: string;
 }) {
   const color = task.priority && task.priority >= 3 ? PRIORITY_COLOR[task.priority] : undefined;
@@ -148,7 +152,7 @@ export function TaskCheck({
         task.doneAt ? t('Mark {0} not done', [task.title]) : t('Complete {0}', [task.title])
       }
       className={cn(
-        'flex size-4 shrink-0 items-center justify-center rounded-full border-[1.5px] border-muted-foreground/60 transition-colors hover:border-primary hover:bg-primary/15 aria-checked:border-primary aria-checked:bg-primary aria-checked:text-primary-foreground',
+        'relative flex size-4 shrink-0 items-center justify-center rounded-full border-[1.5px] border-muted-foreground/60 transition-colors hover:border-primary hover:bg-primary/15 aria-checked:border-primary aria-checked:bg-primary aria-checked:text-primary-foreground',
         className,
       )}
       style={color && !task.doneAt ? { borderColor: color } : undefined}
@@ -158,6 +162,7 @@ export function TaskCheck({
       }}
     >
       {task.doneAt ? <Check className="size-2.5" strokeWidth={3.5} /> : null}
+      {leaving && <Countdown leaving={leaving} color="var(--primary)" />}
     </button>
   );
 }

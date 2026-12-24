@@ -1,3 +1,4 @@
+import { agentChromeGroups } from '../core/agent-groups';
 import { blankTabsToClose } from '../core/blank-tabs';
 import type { State } from '../core/model';
 import { transientTabs } from '../core/transient-tabs';
@@ -32,6 +33,9 @@ export function createBlankTabSweeper() {
       let tabs = (await chrome.tabs.query({})).filter(
         (t) => t.id != null && !transientTabs.has(t.id) && allowed.has(t.windowId),
       );
+      // An agent opens an empty tab and fills it when it gets to it.
+      const agents = agentChromeGroups(state, await chrome.tabGroups.query({}));
+      tabs = tabs.filter((t) => !agents.has(t.groupId));
       const now = Date.now();
       if (now < (state.recoveryUntil ?? 0)) {
         if (now < bootAt + RESTORE_SETTLE) for (const t of tabs) restored.add(t.id!);
@@ -39,8 +43,7 @@ export function createBlankTabSweeper() {
       } else restored.clear();
       const { close, recheckIn } = blankTabsToClose(tabs, blankSince, now);
       clearTimeout(recheck);
-      if (recheckIn !== undefined)
-        recheck = setTimeout(() => last && void run(last), recheckIn);
+      if (recheckIn !== undefined) recheck = setTimeout(() => last && void run(last), recheckIn);
       for (const id of close) await chrome.tabs.remove(id).catch(() => {});
     } finally {
       running = false;

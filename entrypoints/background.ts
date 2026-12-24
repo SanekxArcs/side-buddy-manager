@@ -183,6 +183,7 @@ export default defineBackground(() => {
     rebuildMenus();
   };
   let scheduled: ReturnType<typeof setTimeout> | undefined;
+  let settling: ReturnType<typeof setTimeout> | undefined;
   const sweepBlankTabs = createBlankTabSweeper();
   const reconcile = () => {
     engine.invalidate();
@@ -193,6 +194,10 @@ export default defineBackground(() => {
         .then((state) => {
           notify(state);
           if (typeof state === 'object') void sweepBlankTabs(state);
+          // A new tab that may still join an agent's group is checked once that is settled.
+          const wait = engine.recheckIn();
+          clearTimeout(settling);
+          if (wait !== undefined) settling = setTimeout(reconcile, wait);
         })
         .catch((e) => {
           console.error('Reconciliation:', e);

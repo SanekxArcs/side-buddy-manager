@@ -274,7 +274,7 @@ export function BehaviourSettings({
           active={preventDuplicates}
           off={t('Every page opens as a new tab next to the one it came from.')}
           on={t(
-            "An open copy is shown and the new tab closes; a saved link becomes the new tab, in its own folder. Pinned tabs, archived folders and tabs restored at startup are left alone. A copy you make on purpose stays: Chrome's Duplicate, a middle click on Reload, or Duplicate in the panel.",
+            "An open copy is shown and the new tab closes; a saved link becomes the new tab, in its own folder. Pinned tabs, archived folders and tabs restored at startup are left alone. A copy you make on purpose stays: Chrome's Duplicate, a middle click on Reload, or Duplicate in the panel. Tabs in an AI agent's group are never checked or closed.",
           )}
           preview={art.preventDuplicates}
           control={toggle(
@@ -290,7 +290,7 @@ export function BehaviourSettings({
           active={closeBlankTabs}
           off={t('Empty tabs stay open until you close them.')}
           on={t(
-            'about:blank tabs in the background close after a few seconds, and each window keeps only one New Tab page. The tab you are viewing, pinned tabs and pages still loading are left alone.',
+            "about:blank tabs in the background close after a few seconds, and each window keeps only one New Tab page. The tab you are viewing, pinned tabs and pages still loading are left alone. Tabs in an AI agent's group are never checked or closed.",
           )}
           preview={art.closeBlankTabs}
           control={toggle(

@@ -42,6 +42,13 @@ export function useFullTab(hash: string) {
     const tab = await chrome.tabs.create({ url: pageUrl(hash) });
     setTabId(tab.id);
   };
+  /** Goes to the tab when it exists, wherever it is, and opens it otherwise. */
+  const show = async () => {
+    const tab = (await findTabs(hash))[0];
+    if (!tab) return open();
+    await chrome.tabs.update(tab.id!, { active: true });
+    await chrome.windows.update(tab.windowId, { focused: true });
+  };
   /** Closes the tab through the tab manager, so it is not kept as a saved link. */
   const close = async () => {
     const ids = (await findTabs(hash)).map((tab) => tab.id!);
@@ -63,5 +70,5 @@ export function useFullTab(hash: string) {
       }
     }
   };
-  return { inside, isOpen: tabId !== undefined, open, close };
+  return { inside, isOpen: tabId !== undefined, open, show, close };
 }

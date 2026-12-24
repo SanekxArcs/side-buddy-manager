@@ -43,7 +43,7 @@ import {
 import { exportBackup, importBackup } from './backup';
 import { parseCommand } from './commands';
 import { leavesHistoryUntouched } from './history-policy';
-import { agentActivityKey, agentGroups, isAgentGroup } from './agent-groups';
+import { agentActivityKey, agentChromeGroups, agentGroups, isAgentGroup } from './agent-groups';
 import { applyPlan, type AIPlan } from './ai';
 import { normalizePattern, ruleDestination, routingFingerprint } from './rules';
 import { duplicateExtras, validateDuplicateCleanup, type DuplicateReport } from './duplicates';
@@ -243,8 +243,14 @@ const QUIT_TIME = 30_000;
 const RESTORED_AGE = 30_000;
 const restoredTab = (t: chrome.tabs.Tab) =>
   t.lastAccessed !== undefined && t.lastAccessed < Date.now() - RESTORED_AGE;
+/** An extension opens a tab first and groups it right after; wait that long to tell. */
+const GROUPING_TIME = 1000;
 interface NewTab {
   until: number;
+  /** Until then the tab may still join a group. */
+  settles: number;
+  /** It shows an address and is checked again once settled. */
+  waiting?: boolean;
   /** The entry the panel made for this tab; another entry means it is the user's. */
   nodeId?: string;
   /** The address already checked, so each is looked up once. */
@@ -307,6 +313,11 @@ export class Engine {
    * already open or saved in the tree goes to that entry instead of a second copy.
    */
   private newTabs = new Map<number, NewTab>();
+  /** Milliseconds until a new tab left undecided should be looked at again, if any. */
+  recheckIn(): number | undefined {
+    const times = [...this.newTabs.values()].filter((x) => x.waiting).map((x) => x.settles);
+    return times.length ? Math.max(50, Math.min(...times) - Date.now() + 50) : undefined;
+  }
   /** Tabs opened now, by the user or a page, as opposed to those Chrome restored. */
   private openedNow = new Set<number>();
   observeNewTab(tabId: number, tab?: chrome.tabs.Tab): void {
@@ -314,7 +325,10 @@ export class Engine {
     if (tab && restoredTab(tab)) return;
     // Chrome restores tabs in the background and without an opener.
     if (!tab || tab.active || tab.openerTabId != null) this.openedNow.add(tabId);
-    this.newTabs.set(tabId, { until: Date.now() + NEW_TAB_WINDOW });
+    this.newTabs.set(tabId, {
+      until: Date.now() + NEW_TAB_WINDOW,
+      settles: Date.now() + GROUPING_TIME,
+    });
     this.invalidate();
   }
   /** Tabs that closed together with their window; those stay as saved links. */
@@ -766,6 +780,7 @@ export class Engine {
     const dropped: Dropped[] = [];
     let archived: Set<string> | undefined;
     const groupTitles = new Map(groups.map((g) => [g.id, g.title]));
+    const agentIds = agentChromeGroups(s, groups);
     for (const t of tabs) {
       let b = byTab.get(t.id!);
       let reuse: TreeNode | undefined;
@@ -783,6 +798,8 @@ export class Engine {
           used,
           dropped,
           () => (archived ??= treeIndex(s).archived),
+          agentIds,
+          groupTitles,
         );
         if (copy === 'dropped') continue;
         if (copy && b) {
@@ -1033,6 +1050,8 @@ export class Engine {
     }
     for (const id of changed) {
       if (inherited.has(id)) continue; // Like duplicates, opener-placed tabs stay put.
+      // A rule would pull the tab out of the group its agent works in.
+      if (agentIds.has(s.bindings.find((b) => b.nodeId === id)?.groupId ?? -1)) continue;
       const n = node(id);
       const target = ruleDestination(s, n);
       // Already in its rule folder: keep its place instead of moving it to the end.
@@ -1137,6 +1156,8 @@ export class Engine {
     used: Set<string>,
     dropped: Dropped[],
     archived: () => Set<string>,
+    agentIds: Set<number>,
+    groupTitles: Map<number, string | undefined>,
   ): 'dropped' | TreeNode | undefined {
     const now = Date.now();
     const forget = () => void this.newTabs.delete(t.id!);
@@ -1144,10 +1165,14 @@ export class Engine {
     // A new tab page or a blank tab: the clock starts when it goes somewhere.
     if (!web) fresh.until = now + NEW_TAB_WINDOW;
     else if (now > fresh.until) return forget();
+    // An agent may open the same page as often as it needs, also from a page of its own.
+    if (agentIds.has(t.groupId)) return forget();
+    const openerId = t.openerTabId ?? this.observedOpeners.get(t.id!);
+    const opener = openerId == null ? undefined : tabs.find((x) => x.id === openerId);
+    if (opener && t.groupId === -1 && agentIds.has(opener.groupId)) return forget();
     // Only the entry made for this tab here; anything else came from the user or a command.
     if (b && b.nodeId !== fresh.nodeId) return forget();
     if (!web || fresh.checked === url) return;
-    fresh.checked = url;
     if (t.pinned) return forget();
     // Chrome's Duplicate puts the copy right after the original, without an opener.
     if (!b && (t.openerTabId ?? this.observedOpeners.get(t.id!)) == null) {
@@ -1155,6 +1180,17 @@ export class Engine {
       if (left && left.groupId === t.groupId && (left.pendingUrl || left.url) === url)
         return forget();
     }
+    // A tab no page opened, in the background or while an agent works, may be about to join
+    // the agent's group. The group gets its name last, and until then may carry the
+    // placeholder the panel gave it.
+    const grouped = t.groupId !== -1;
+    const unnamed = grouped && !groupTitles.get(t.groupId);
+    const byExtension = !opener && (grouped || !t.active || agentIds.size > 0);
+    if (unnamed || byExtension) {
+      fresh.waiting = now < fresh.settles;
+      if (fresh.waiting) return;
+    }
+    fresh.checked = url;
     // The entry made for a blank tab goes with it, unless the user already changed it.
     const own = b ? byId.get(b.nodeId) : undefined;
     if (
@@ -1170,7 +1206,11 @@ export class Engine {
         s.nodes.some((n) => n.parentId === own.id))
     )
       return forget();
-    const live = new Set(tabs.map((x) => x.id));
+    // Nor is the user sent to a page an agent is working on.
+    const live = new Set(tabs.filter((x) => !agentIds.has(x.groupId)).map((x) => x.id));
+    const agentFolders = new Set(
+      s.mappings.filter((m) => agentIds.has(m.groupId)).map((m) => m.folderId),
+    );
     const gone = new Set(dropped.map((d) => d.tabId));
     const open = s.bindings
       .filter(
@@ -1205,6 +1245,7 @@ export class Engine {
           !used.has(n.id) &&
           !n.home?.pinned &&
           !hidden.has(n.id) &&
+          !agentFolders.has(n.parentId!) &&
           (n.url === url || n.home?.url === url),
       )
       .sort(
@@ -1411,13 +1452,18 @@ export class Engine {
     } else {
       if (!url || !reopenable(url)) throw new Error('Chrome cannot reopen this address.');
       // The same address is already open somewhere: go there instead of a second copy.
-      const existing =
-        active && s.switchToExisting !== false && /^https?:/.test(url)
-          ? s.bindings.find((x) => {
-              const other = s.nodes.find((o) => o.id === x.nodeId);
-              return other?.url === url;
-            })
-          : undefined;
+      const looking = active && s.switchToExisting !== false && /^https?:/.test(url);
+      // A page an agent works on is left to it.
+      const agentIds = looking
+        ? agentChromeGroups(s, await this.api.tabGroups.query({}))
+        : new Set<number>();
+      const existing = looking
+        ? s.bindings.find((x) => {
+            if (agentIds.has(x.groupId)) return false;
+            const other = s.nodes.find((o) => o.id === x.nodeId);
+            return other?.url === url;
+          })
+        : undefined;
       if (existing) {
         await this.api.windows.update(existing.windowId, { focused: true });
         await this.api.tabs.update(existing.tabId, { active: true });

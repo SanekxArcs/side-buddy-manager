@@ -104,7 +104,13 @@ function Toggle({
         <label htmlFor={id} className="min-w-0 text-xs leading-tight font-medium">
           {label}
         </label>
-        <Switch id={id} size="sm" checked={checked} disabled={disabled} onCheckedChange={onChange} />
+        <Switch
+          id={id}
+          size="sm"
+          checked={checked}
+          disabled={disabled}
+          onCheckedChange={onChange}
+        />
       </div>
       <p className="text-[11px] leading-snug text-muted-foreground">{summary}</p>
     </div>
@@ -125,8 +131,8 @@ export function WorkspaceSettings({
   state: State;
   run: Run;
   activeWorkspace: string;
-  /** Shows a workspace in the panel and closes settings. */
-  onOpen: (id: string) => void;
+  /** Shows a workspace in the panel and closes settings; absent when settings are a tab. */
+  onOpen?: (id: string) => void;
 }) {
   const workspaces = children(state, null);
   const counts = useCounts(state);
@@ -399,16 +405,18 @@ export function WorkspaceSettings({
                     )}
                   </Button>
                 ))}
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  className="size-5 shrink-0"
-                  title={t('Show in the panel')}
-                  aria-label={t('Show workspace {0} in the panel', [n.title])}
-                  onClick={() => onOpen(n.id)}
-                >
-                  <ArrowRight className="size-3" />
-                </Button>
+                {onOpen && (
+                  <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    className="size-5 shrink-0"
+                    title={t('Show in the panel')}
+                    aria-label={t('Show workspace {0} in the panel', [n.title])}
+                    onClick={() => onOpen(n.id)}
+                  >
+                    <ArrowRight className="size-3" />
+                  </Button>
+                )}
                 <Button
                   variant="ghost"
                   size="icon-xs"
@@ -502,9 +510,7 @@ export function WorkspaceSettings({
                       </Select>
                       <p className="text-[10px] text-muted-foreground">
                         {moveTo !== DELETE
-                          ? t(
-                              'Everything moves over, open tabs stay open. Undo puts it back.',
-                            )
+                          ? t('Everything moves over, open tabs stay open. Undo puts it back.')
                           : t(
                               'Open tabs inside close; saved links go to Recently removed. Undo puts it back.',
                             )}

@@ -93,6 +93,17 @@ export function ListItem({ className, children, ...props }: ComponentProps<typeo
   );
 }
 
+/** `ListItem` for a `<ul>`. Padding belongs on the content: on the row it would not shrink. */
+export function ListRow({ children, ...props }: ComponentProps<typeof m.li>) {
+  const present = useIsPresent();
+  const motion = useGrow();
+  return (
+    <m.li {...motion} inert={!present} data-exiting={present ? undefined : true} {...props}>
+      {children}
+    </m.li>
+  );
+}
+
 /** A changing number eases in from above; the first value shows without motion. */
 export function Ticker({ value, className }: { value: ReactNode; className?: string }) {
   const mounted = useRef(false);

@@ -7,7 +7,7 @@ import { TrackerPreferences } from './ActivityTracker';
 import { BehaviourSettings } from './settings/BehaviourSettings';
 import { useEffect, useRef, useState } from 'react';
 import { SideBuddyLogo } from './SideBuddyLogo';
-import { Settings as SettingsIcon } from 'lucide-react';
+import { Expand, Settings as SettingsIcon } from 'lucide-react';
 import { Button } from './ui/button';
 import { m, Pill } from './motion';
 import {
@@ -28,6 +28,7 @@ import { type State } from '../core/model';
 import type { Command } from '../core/engine';
 import { BUILD_VERSION } from '../shared/protocol';
 import { cn } from '../lib/utils';
+import { useFullTab } from '../lib/full-tab';
 type Props = {
   backupRequest?: number;
   incomingFullFile?: File;
@@ -59,6 +60,10 @@ const groups = [
   { name: 'Advanced', sections: ['AI', 'Data', 'About'] },
 ] as const;
 type Section = (typeof groups)[number]['sections'][number];
+const isSection = (value: string | null): value is Section =>
+  groups.some((g) => (g.sections as readonly string[]).includes(value ?? ''));
+/** The section the settings tab shows; the panel hands over the one it was on. */
+const TAB_SECTION = 'nested-settings-section';
 
 /**
  * One row of a settings card: label left, control right, a short explanation beneath and
@@ -163,8 +168,20 @@ function StorageUsage() {
 
 export function GeneralSettings(props: Props) {
   const [language, changeLanguage] = useLanguage();
-  const [open, setOpen] = useState(false);
-  const [section, setSection] = useState<Section>('Appearance');
+  // In a tab of its own the page is only settings, so the panel stays free to show the effect.
+  const fullTab = useFullTab('settings');
+  const { inside } = fullTab;
+  const [opened, setOpen] = useState(false);
+  const open = inside || opened;
+  const [section, setSection] = useState<Section>(() => {
+    const saved = inside ? localStorage.getItem(TAB_SECTION) : null;
+    return isSection(saved) ? saved : 'Appearance';
+  });
+  useEffect(() => {
+    if (!inside) return;
+    localStorage.setItem(TAB_SECTION, section);
+    document.title = `${t('Settings')} · Side Buddy Manager`;
+  }, [inside, section, language]);
   const tabs = useRef<HTMLElement>(null);
   const tabDrag = useRef<{ x: number; scroll: number; moved: boolean } | null>(null);
   useEffect(() => {
@@ -236,10 +253,16 @@ export function GeneralSettings(props: Props) {
         </Button>
       </DialogTrigger>
       <DialogContent
+        showCloseButton={!inside}
         className="top-0 left-0 flex h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 p-0 shadow-none data-[state=closed]:zoom-out-100 data-[state=closed]:slide-out-to-right-4 data-[state=open]:zoom-in-100 data-[state=open]:slide-in-from-right-4 sm:max-w-none"
         aria-describedby="general-settings-description"
       >
-        <DialogHeader className="shrink-0 gap-0.5 px-3 pt-3 pb-1 text-left">
+        <DialogHeader
+          className={cn(
+            'shrink-0 gap-0.5 px-3 pt-3 pb-1 text-left',
+            inside && 'mx-auto w-full max-w-[37.5rem]',
+          )}
+        >
           <DialogTitle className="text-[13px] leading-tight font-semibold">
             {t('Settings')}
           </DialogTitle>
@@ -247,6 +270,28 @@ export function GeneralSettings(props: Props) {
             {t('Make Side Buddy Manager feel like yours.')}
           </DialogDescription>
         </DialogHeader>
+        {!inside && (
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            data-settings-tab
+            className="absolute top-5 right-12 size-7 text-muted-foreground hover:text-foreground"
+            aria-label={fullTab.isOpen ? t('Go to the settings tab') : t('Open settings in a tab')}
+            title={
+              fullTab.isOpen
+                ? t('Go to the settings tab')
+                : t('Open settings in a tab and see changes here at once')
+            }
+            onClick={() => {
+              // An open settings tab keeps the section it is on.
+              if (!fullTab.isOpen) localStorage.setItem(TAB_SECTION, section);
+              setOpen(false);
+              void fullTab.show();
+            }}
+          >
+            <Expand className="size-4" />
+          </Button>
+        )}
         {props.error && <div className="shrink-0 px-3 pb-1">{props.error}</div>}
         <nav
           ref={tabs}
@@ -283,7 +328,10 @@ export function GeneralSettings(props: Props) {
             tabDrag.current = null;
           }}
           aria-label={t('Settings sections')}
-          className="settings-tabs flex min-w-0 shrink-0 items-center gap-1 overflow-x-auto py-1.5 pr-8 pl-4"
+          className={cn(
+            'settings-tabs flex min-w-0 shrink-0 items-center gap-1 overflow-x-auto py-1.5 pr-8 pl-4',
+            inside && 'mx-auto max-w-full',
+          )}
         >
           {groups.map((group) => (
             <div key={group.name} className="contents">
@@ -322,7 +370,7 @@ export function GeneralSettings(props: Props) {
                 state={props.state}
                 run={props.run}
                 activeWorkspace={props.activeWorkspace}
-                onOpen={(id) => leave(() => props.onSwitchWorkspace(id))}
+                onOpen={inside ? undefined : (id) => leave(() => props.onSwitchWorkspace(id))}
               />
             )}
             {section === 'Statuses' && <StatusSettings state={props.state} run={props.run} />}

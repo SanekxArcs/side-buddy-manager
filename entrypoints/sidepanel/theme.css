@@ -617,6 +617,24 @@ details[open]::details-content {
     transition-duration: 0.01ms !important;
   }
 }
+/* The time a ticked task or habit has left in the list, run out around its box. */
+.countdown-ring {
+  stroke-dasharray: 1;
+  animation: countdown-ring linear both;
+}
+@keyframes countdown-ring {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .countdown-ring {
+    animation: none;
+  }
+}
 /* The site the replay just reached on the activity map. */
 .map-pulse {
   transform-box: fill-box;

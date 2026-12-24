@@ -331,9 +331,20 @@ try {
   };
   await upcoming.getByText('Renew the passport').click();
   await until(true);
+  // The ring around the box runs out while the task waits to leave.
+  const ring = upcoming.locator('.countdown-ring');
+  const spent = () => ring.evaluate((el) => -parseFloat(getComputedStyle(el).strokeDashoffset));
+  await page.waitForTimeout(700);
+  const early = await spent();
+  assert.ok(early > 0.05 && early < 0.7, `the ring has started: ${early}`);
+  // Shown again after a switch of lists, it goes on instead of starting over.
+  await strip.locator('[data-strip-tab="habits"]').click();
+  await strip.locator('[data-strip-tab="tasks"]').click();
+  assert.ok((await spent()) >= early, 'the ring goes on');
   await shot(page, 'tabs-strip-ticked');
   await upcoming.getByText('Renew the passport').click();
   await until(false);
+  await upcoming.locator('[data-countdown]').waitFor({ state: 'detached' });
   // Left alone, a ticked task goes away by itself.
   for (const title of ['Renew the visa', 'Book the hotel'])
     await cmd({ type: 'taskCreate', task: { title, due: dayKey(later) } });
@@ -362,6 +373,28 @@ try {
     (await tick.getAttribute('aria-label')) !== tickName || (await habitRow.innerText()) !== count,
     'the habit row marks the habit',
   );
+  // A habit done for today counts down and leaves like a task; a click before that undoes it.
+  await cmd({ type: 'taskCreate', task: { kind: 'habit', title: 'Drink water' } });
+  const water = strip.locator('[data-strip-habit]', { hasText: 'Drink water' });
+  const waterDone = async () =>
+    ((
+      await worker.evaluate(() => chrome.storage.local.get('sideBuddyTasks'))
+    ).sideBuddyTasks.tasks.find((t) => t.title === 'Drink water').log?.[today] ?? 0) > 0;
+  const untilWater = async (want) => {
+    for (let i = 0; i < 40 && (await waterDone()) !== want; i++) await page.waitForTimeout(50);
+    assert.equal(await waterDone(), want);
+  };
+  await water.click();
+  await water.locator('[data-countdown]').waitFor();
+  await untilWater(true);
+  await page.waitForTimeout(1200);
+  await shot(page, 'tabs-strip-habit-ticked');
+  await water.click();
+  await water.locator('[data-countdown]').waitFor({ state: 'detached' });
+  await untilWater(false);
+  await water.click();
+  await water.waitFor({ state: 'detached', timeout: 8000 });
+  await untilWater(true);
   await strip.getByRole('button', { name: 'Open all habits', exact: true }).click();
   await page
     .locator('[data-tasks-view]')
@@ -498,7 +531,7 @@ try {
   await strip.waitFor({ state: 'detached' });
   assert.equal(await page.getByRole('button', { name: /^Tasks/ }).count(), 0);
   const kept = await worker.evaluate(() => chrome.storage.local.get('sideBuddyTasks'));
-  assert.equal(kept.sideBuddyTasks.tasks.length, 9);
+  assert.equal(kept.sideBuddyTasks.tasks.length, 10);
   console.log('Tasks browser check passed');
 } finally {
   await context.close();

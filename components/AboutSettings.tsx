@@ -1,6 +1,6 @@
 import { SideBuddyLogo } from './SideBuddyLogo';
 import { BookOpen, Bug, ExternalLink, Heart, Puzzle, Wrench } from 'lucide-react';
-import { t } from '../lib/i18n';
+import { currentLanguage, t } from '../lib/i18n';
 import { Button } from './ui/button';
 import { BUILD_VERSION } from '../shared/protocol';
 
@@ -11,7 +11,8 @@ export const ABOUT_LINKS = {
   issues: 'https://github.com/SanekxArcs/side-buddy-manager/issues',
   changelog: 'https://github.com/SanekxArcs/side-buddy-manager/blob/main/CHANGELOG.md',
   author: 'https://github.com/SanekxArcs',
-  support: 'https://tunerfest.app/support',
+  /** The tip page shared by all the author's projects; `project` credits the tip to this one. */
+  tip: 'https://pay.o-d.dev/?project=side-buddy-manager',
 } as const;
 
 /** The author's other Chrome extensions, shown under "More extensions by the author". */
@@ -153,17 +154,19 @@ export function AboutSettings() {
           </h3>
           <p className="text-[11px] leading-relaxed text-muted-foreground">
             {t(
-              'The extension is free and will stay free. If it saves you time, you can support further development with a small contribution. Thank you!',
+              'The extension is free and will stay free. If it saves you time, you can leave a tip. Thank you!',
             )}
           </p>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="truncate text-[11px] text-muted-foreground">
-              tunerfest.app/support
-            </span>
+            <span className="truncate text-[11px] text-muted-foreground">pay.o-d.dev</span>
             <Button asChild size="xs">
-              <a href={ABOUT_LINKS.support} target="_blank" rel="noreferrer">
+              <a
+                href={`${ABOUT_LINKS.tip}&lang=${currentLanguage()}`}
+                target="_blank"
+                rel="noreferrer"
+              >
                 <Heart className="size-3" />
-                {t('Support the author')}
+                {t('Leave a tip')}
               </a>
             </Button>
           </div>

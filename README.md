@@ -164,7 +164,7 @@ Automated checks do not prove live AI quality, native permission prompts, OS sho
 
 Bug reports and focused improvements are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup, validation, and bug-report guidance. Do not attach private backups or credentials to a public issue.
 
-The extension is free. If it saves you time, you can [support the author](https://tunerfest.app/support). **Settings → Advanced → About** inside the extension links to this repository, the issue tracker and the support page.
+The extension is free. If it saves you time, you can [leave a tip](https://pay.o-d.dev/?project=side-buddy-manager). **Settings → Advanced → About** inside the extension links to this repository, the issue tracker and the tip page.
 
 ## License
 
