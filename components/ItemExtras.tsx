@@ -216,7 +216,7 @@ export function RoutingRules({ node: n, state, run }: { node: TreeNode; state: S
     <>
       <p className="menu-note">
         {t(
-          'New tabs and changed URLs, across windows. Saved homes and manually moved tabs stay put.',
+          'New tabs and changed URLs, across windows. Saved addresses and tabs you moved by hand stay put.',
         )}
       </p>
       {suggestions.length > 0 && (
@@ -327,7 +327,7 @@ export function RoutingRules({ node: n, state, run }: { node: TreeNode; state: S
           </p>
           <p className="menu-note">
             {t(
-              'Lower priority number wins, then the longest pattern, then rule ID. Saved homes and manual routing overrides stay put.',
+              'If several rules match, the longest pattern wins. Saved addresses and tabs you moved by hand stay put.',
             )}
           </p>
           <div className="max-h-48 space-y-2 overflow-y-auto">
@@ -349,14 +349,14 @@ export function RoutingRules({ node: n, state, run }: { node: TreeNode; state: S
                 </p>
                 <p className="text-muted-foreground">
                   {t('Winning rule: ')}
-                  {r.winner.pattern} ({r.winner.priority})
+                  {r.winner.pattern}
                 </p>
                 {r.matches.length > 1 && (
                   <p className="text-muted-foreground">
                     {t('Other matches: ')}
                     {r.matches
                       .slice(1)
-                      .map((m) => `${m.pattern} (${m.priority})`)
+                      .map((m) => m.pattern)
                       .join(', ')}
                   </p>
                 )}
@@ -480,7 +480,9 @@ export function Library({
                         size="xs"
                         variant="outline"
                         disabled={busy}
-                        onClick={() => void run({ type: 'restoreSnapshot', id: x.id })}
+                        onClick={() =>
+                          void run({ type: 'restoreSnapshot', id: x.id, label: t('restored') })
+                        }
                       >
                         {t('Restore copy')}
                       </Button>
@@ -540,7 +542,9 @@ export function Library({
                     size="xs"
                     variant="outline"
                     disabled={busy}
-                    onClick={() => void run({ type: 'restoreSnapshot', id: x.id })}
+                    onClick={() =>
+                      void run({ type: 'restoreSnapshot', id: x.id, label: t('restored') })
+                    }
                   >
                     {t('Restore copy')}
                   </Button>

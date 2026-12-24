@@ -327,9 +327,7 @@ function start(): GuideStep[] {
     },
     {
       title: t('One panel, four views'),
-      text: t(
-        'The bottom bar switches between the views and holds the tools that work everywhere.',
-      ),
+      text: t('The menu bar switches between the views and holds the tools that work everywhere.'),
       art: (
         <Art className="min-h-24 px-4">
           <FooterBar on="tabs" pins />
@@ -728,7 +726,7 @@ function tabs(): GuideStep[] {
           'Rules: a folder can claim a site, so new tabs from github.com go straight to Development. Set them in the folder’s menu, under Automatic routing.',
         ),
         t(
-          'Auto group, in the bottom bar, applies all rules at once or asks AI to suggest folders. You review before anything moves.',
+          'Auto group, in the menu bar, applies all rules at once or asks AI to suggest folders. You review before anything moves.',
         ),
         t(
           'Sleep unloads a tab to free memory; it wakes when you open it. Settings can do it for tabs left unused.',
@@ -1131,7 +1129,7 @@ function tracker(): GuideStep[] {
         t('Pick a day with the arrows or the date.'),
         t('The recording status, with a button to pause and resume.'),
         t('The total active time of the day.'),
-        t('The bottom bar shows today’s time while you work.'),
+        t('The menu bar shows today’s time while you work.'),
       ],
       bullets: [
         t(

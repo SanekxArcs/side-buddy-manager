@@ -56,3 +56,68 @@ describe('restoring from Recently removed', () => {
     expect(after.trash?.map((x) => x.id)).toEqual(['item']);
   });
 });
+
+describe('undo keeps Recently removed in step with the tree', () => {
+  const start = async () => {
+    const e = new Engine(harness().api, harness().repo);
+    let s = (await e.execute({ type: 'read' })) as State;
+    s = (await e.execute({
+      type: 'create',
+      kind: 'tab',
+      title: 'Doc',
+      url: 'https://doc.test/',
+    })) as State;
+    const id = s.nodes.find((n) => n.title === 'Doc')!.id;
+    s = (await e.execute({ type: 'closeRemove', id })) as State;
+    return { e, s, id };
+  };
+  const where = (s: State, id: string) => [
+    s.nodes.some((n) => n.id === id),
+    s.trash!.filter((x) => x.node.id === id).length,
+  ];
+  it('moves a removed link back and forth without a second copy', async () => {
+    const { e, s, id } = await start();
+    expect(where(s, id)).toEqual([false, 1]);
+    expect(where((await e.execute({ type: 'undo' })) as State, id)).toEqual([true, 0]);
+    expect(where((await e.execute({ type: 'redo' })) as State, id)).toEqual([false, 1]);
+  });
+  it('puts a restored link back into Recently removed', async () => {
+    const { e, s, id } = await start();
+    const back = (await e.execute({ type: 'restoreTrash', id: s.trash![0]!.id })) as State;
+    expect(where(back, id)).toEqual([true, 0]);
+    expect(where((await e.execute({ type: 'undo' })) as State, id)).toEqual([false, 1]);
+    expect(where((await e.execute({ type: 'redo' })) as State, id)).toEqual([true, 0]);
+    expect(where((await e.execute({ type: 'undo' })) as State, id)).toEqual([false, 1]);
+  });
+});
+
+describe('adding several rules', () => {
+  it('is one step to undo', async () => {
+    const h = harness();
+    h.addTab(1, 'https://a.test/1');
+    h.addTab(2, 'https://b.test/2');
+    const e = new Engine(h.api, h.repo);
+    await e.execute({ type: 'read' });
+    let s = (await e.execute({ type: 'create', kind: 'folder', title: 'A' })) as State;
+    const folderId = s.nodes.find((n) => n.title === 'A')!.id;
+    const steps = s.history!.length;
+    const rule = (id: string, pattern: string) => ({
+      id,
+      folderId,
+      kind: 'domain' as const,
+      pattern,
+      enabled: true,
+      priority: 0,
+    });
+    s = (await e.execute({
+      type: 'rulesAdd',
+      rules: [rule('1', 'a.test'), rule('2', 'b.test')],
+    })) as State;
+    expect(s.rules).toHaveLength(2);
+    expect(s.nodes.filter((n) => n.parentId === folderId)).toHaveLength(2);
+    expect(s.history).toHaveLength(steps + 1);
+    s = (await e.execute({ type: 'undo' })) as State;
+    expect(s.rules).toHaveLength(0);
+    expect(s.nodes.filter((n) => n.parentId === folderId)).toHaveLength(0);
+  });
+});

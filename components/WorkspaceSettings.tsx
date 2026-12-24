@@ -512,7 +512,7 @@ export function WorkspaceSettings({
                         {moveTo !== DELETE
                           ? t('Everything moves over, open tabs stay open. Undo puts it back.')
                           : t(
-                              'Open tabs inside close; saved links go to Recently removed. Undo puts it back.',
+                              'Open tabs inside close; saved links go to Recently removed. Undo restores the tree, but closed Chrome tabs stay closed.',
                             )}
                       </p>
                     </>

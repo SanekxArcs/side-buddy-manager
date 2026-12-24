@@ -156,10 +156,16 @@ function toastFor(command: Command): string | undefined {
     case 'remove':
     case 'forgetPlace':
       return t('Removed.');
+    case 'ruleUpsert':
+      return command.rule.enabled ? t('Rule turned on.') : t('Rule turned off.');
+    case 'rulesAdd':
+      return t('Rules added: {0}', [command.rules.length]);
+    case 'ruleDelete':
+      return t('Removed.');
     case 'sort':
       return t('Sorted.');
     case 'snapshot':
-      return t('Snapshot saved');
+      return t('Snapshot saved.');
     case 'import':
       return t('Workspaces imported.');
     case 'undo':
@@ -169,6 +175,24 @@ function toastFor(command: Command): string | undefined {
     default:
       return undefined;
   }
+}
+
+/** Where a restored item or copy ended up. */
+function restoredTo(command: Command, before: State, after: PanelState): string | undefined {
+  if (command.type === 'restoreTrash') {
+    const id = before.trash?.find((x) => x.id === command.id)?.node.id;
+    const parent = after.nodes.find((n) => n.id === id)?.parentId;
+    const place = after.nodes.find((n) => n.id === parent);
+    return place && t('Restored in “{0}”.', [place.title]);
+  }
+  if (command.type !== 'restoreSnapshot') return undefined;
+  const had = new Set(before.nodes.map((n) => n.id));
+  const added = after.nodes.filter(
+    (n) => !had.has(n.id) && (!n.parentId || had.has(n.parentId)) && n.type !== 'tab',
+  );
+  return added.length === 1
+    ? t('Copy restored as “{0}”.', [added[0]!.title])
+    : t('Copies restored: {0}', [added.length]);
 }
 
 /** What a batch did, with its count. */
@@ -650,7 +674,11 @@ export default function TabPanel() {
           state && typeof value !== 'string'
             ? batchDone(command, state, value as PanelState)
             : undefined;
-        const message = batch ?? toastFor(command);
+        const restored =
+          state && typeof value !== 'string'
+            ? restoredTo(command, state, value as PanelState)
+            : undefined;
+        const message = batch ?? restored ?? toastFor(command);
         if (message)
           setToast({
             id: Date.now(),
@@ -1113,6 +1141,7 @@ export default function TabPanel() {
       setError(String(e));
     }
   };
+  const openAISettings = () => setSectionRequest({ section: 'AI', at: Date.now() });
   /** Today's tasks inside the tabs view, placed before or after the pinned grid. */
   const taskStrip = (afterPins: boolean) => (
     <TaskStrip
@@ -1120,6 +1149,7 @@ export default function TabPanel() {
       state={state}
       workspaceId={current.id}
       onOpen={() => setPanelView('tasks')}
+      onAddKey={openAISettings}
       onError={(message) => setToast({ id: Date.now(), message, undo: false })}
     />
   );
@@ -1616,14 +1646,17 @@ export default function TabPanel() {
             initial={{ opacity: 0, x: 12 }}
             animate={{ opacity: 1, x: 0 }}
           >
-            <div className="flex shrink-0 items-center gap-1 border-b px-2 py-2">
-              <div className="min-w-0 flex-1">
-                <ProjectFocus state={state} />
+            {/* One group, "what I am doing now", with one line under it. */}
+            <div className="shrink-0 space-y-1.5 border-b px-2 py-2">
+              <div className="flex items-center gap-1">
+                <div className="min-w-0 flex-1">
+                  <ProjectFocus state={state} />
+                </div>
+                <GuideButton guide="tracker" />
               </div>
-              <GuideButton guide="tracker" />
+              <WorkdayCard />
             </div>
-            <WorkdayCard className="shrink-0 border-b px-2 py-2" />
-            <ActivityTracker />
+            <ActivityTracker onAddKey={openAISettings} />
           </m.div>
         ) : panelView === 'tasks' ? (
           <m.div
@@ -1632,7 +1665,12 @@ export default function TabPanel() {
             initial={{ opacity: 0, x: 12 }}
             animate={{ opacity: 1, x: 0 }}
           >
-            <TasksView state={state} request={taskRequest} workspaceId={current.id} />
+            <TasksView
+              state={state}
+              request={taskRequest}
+              workspaceId={current.id}
+              onAddKey={openAISettings}
+            />
           </m.div>
         ) : (
           <m.div
@@ -2245,7 +2283,9 @@ export default function TabPanel() {
                             <Folder className="size-7 stroke-1 text-muted-foreground/30" />
                             <h2 className="text-xs font-medium">{t('A fresh workspace')}</h2>
                             <p className="max-w-52 text-[11px] leading-snug text-muted-foreground">
-                              {t('Add a folder or a saved link. Your open tabs are in Inbox.')}
+                              {t('Add a folder to start. Your open tabs are in {0}.', [
+                                getNode(state, INBOX).title,
+                              ])}
                             </p>
                             <p className="max-w-52 text-[11px] leading-snug text-muted-foreground">
                               {t(
@@ -2678,7 +2718,14 @@ export default function TabPanel() {
               {busy ? t('Saving…') : ''}
             </span>
             <div className="ml-auto flex shrink-0 items-center gap-0.5">
-              <AITools state={state} onState={applyState} workspaceId={current.id} run={run} />
+              <AITools
+                state={state}
+                onState={applyState}
+                workspaceId={current.id}
+                run={run}
+                error={errorMessage}
+                toast={toastBar}
+              />
               <IconButton
                 label={t('Search everything · Alt+Shift+K')}
                 className="size-7"
@@ -2766,7 +2813,7 @@ export default function TabPanel() {
           </PopoverContent>
         </Popover>
         <Dialog open={globalSearchOpen} onOpenChange={setGlobalSearchOpen}>
-          <DialogContent className="compact-dialog flex max-h-[min(600px,85vh)] flex-col gap-0 p-0 [&>button]:hidden">
+          <DialogContent className="compact-dialog wide flex max-h-[min(600px,85vh)] flex-col gap-0 p-0 [&>button]:hidden">
             <DialogHeader className="sr-only">
               <DialogTitle>{t('Search everything')}</DialogTitle>
               <DialogDescription>
@@ -2787,6 +2834,12 @@ export default function TabPanel() {
               <DialogDescription>{t('Local history and saved copies.')}</DialogDescription>
             </DialogHeader>
             <Library state={state} run={run} busy={busy} error={errorMessage} />
+            {/* Sticks to the bottom edge: the list behind it can be long. */}
+            {toast && (
+              <div className="sticky -bottom-4 z-10 -mx-2 -mb-4 bg-popover pt-1 pb-2">
+                {toastBar}
+              </div>
+            )}
           </DialogContent>
         </Dialog>
         <input
@@ -2829,6 +2882,7 @@ export default function TabPanel() {
           open={!!deleteId || !!deleteFolderIds}
           folders={!!deleteFolderIds}
           hasContents={deleteHasContents}
+          main={getNode(state, INBOX).title}
           target={state.nodes.find((n) => n.id === deleteId)}
           busy={busy}
           error={errorMessage}

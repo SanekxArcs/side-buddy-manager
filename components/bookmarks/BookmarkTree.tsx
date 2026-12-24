@@ -851,15 +851,13 @@ export function BookmarkTree({
           </PopoverContent>
         </Popover>
       </div>
-      {query ? (
-        <p className="flex shrink-0 items-center gap-2 px-2 pb-1.5 text-[11px] text-muted-foreground">
-          <span>
-            {rows.filter((r) => r.url).length === 1
-              ? t('1 match')
-              : t('{0} matches', [rows.filter((r) => r.url).length])}
-          </span>
-        </p>
-      ) : null}
+      <p className="shrink-0 px-2 pb-1.5 text-[11px] text-muted-foreground tabular-nums">
+        {query
+          ? rows.filter((r) => r.url).length === 1
+            ? t('1 match')
+            : t('{0} matches', [rows.filter((r) => r.url).length])
+          : `${index.bookmarks.length === 1 ? t('1 bookmark') : t('{0} bookmarks', [index.bookmarks.length])} · ${index.folders.length === 1 ? t('1 folder') : t('{0} folders', [index.folders.length])}`}
+      </p>
       {(selectionMode || selectedIds.length > 0) && (
         <div className="flex shrink-0 flex-wrap items-center gap-1 px-2 pb-1.5 text-[11px]">
           <span className="mr-auto text-xs text-muted-foreground">
@@ -1014,9 +1012,11 @@ export function BookmarkTree({
                         : t('Open {0} bookmarks', [menuBookmarks])
                     }
                     tone="primary"
-                    onClick={() => {
+                    onClick={async () => {
+                      const ids = menuIds;
                       setMenu(undefined);
-                      for (const id of menuIds) {
+                      if (!(await openMany.confirm(menuBookmarks))) return;
+                      for (const id of ids) {
                         const b = index.bookmarkById.get(id);
                         if (b) void browser.tabs.create({ url: b.url, active: false });
                       }

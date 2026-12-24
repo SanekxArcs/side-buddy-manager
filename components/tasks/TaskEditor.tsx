@@ -600,7 +600,7 @@ export function TaskEditor({
                 className={cn(
                   '-ml-2.5 h-7 gap-1 text-xs',
                   confirmDelete
-                    ? 'bg-destructive/15 text-destructive-text hover:bg-destructive/25 hover:text-destructive-text'
+                    ? 'bg-destructive/10 text-destructive-text hover:bg-destructive/10 hover:text-destructive-text dark:hover:bg-destructive/10'
                     : 'text-muted-foreground hover:text-destructive-text',
                 )}
                 disabled={busy}

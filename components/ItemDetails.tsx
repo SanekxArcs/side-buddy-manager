@@ -188,7 +188,7 @@ function MenuToggle({
       onClick={() => onChange(!checked)}
     >
       {icon}
-      {label}
+      <span className="truncate">{label}</span>
     </button>
   );
 }
@@ -313,6 +313,10 @@ export function ItemDetails({
   const parent = state.nodes.find((a) => a.id === n.parentId);
   const topLevel = parent?.type === 'workspace' && !n.pinnedFolder;
   const agent = isAgentGroup(state, n, { get: () => parent });
+  /** For actions that finish the visit: the menu goes, and the result says itself in the toast. */
+  const done = async (command: Command) => {
+    if (await run(command)) onClose();
+  };
   const edit = (value: Partial<Extract<Command, { type: 'edit' }>>) =>
     void run({ type: 'edit', id: n.id, ...value });
   const sleep =
@@ -448,7 +452,7 @@ export function ItemDetails({
               icon={<Copy />}
               disabled={busy}
               label={t('Duplicate')}
-              onClick={() => void run({ type: 'duplicate', id: n.id })}
+              onClick={() => void done({ type: 'duplicate', id: n.id })}
             />
             {sleep}
             {!n.home && (
@@ -632,7 +636,7 @@ export function ItemDetails({
           </Row>
         )}
         {tab && (
-          <div className="flex flex-wrap gap-1">
+          <div className="grid grid-cols-2 gap-1.5">
             <MenuToggle
               icon={<Lock />}
               label={t('Keep open')}
@@ -759,17 +763,17 @@ export function ItemDetails({
                   icon={<Camera />}
                   title={t('Save a copy of this folder to restore later.')}
                   label={t('Snapshot')}
-                  onClick={() => void run({ type: 'snapshot', id: n.id })}
+                  onClick={() => void done({ type: 'snapshot', id: n.id })}
                 />
                 <MenuAction
                   icon={<ArrowDownAZ />}
                   label={t('Sort A–Z')}
-                  onClick={() => void run({ type: 'sort', id: n.id, by: 'title' })}
+                  onClick={() => void done({ type: 'sort', id: n.id, by: 'title' })}
                 />
                 <MenuAction
                   icon={<Globe />}
                   label={t('By domain')}
-                  onClick={() => void run({ type: 'sort', id: n.id, by: 'domain' })}
+                  onClick={() => void done({ type: 'sort', id: n.id, by: 'domain' })}
                 />
               </div>
               <div>

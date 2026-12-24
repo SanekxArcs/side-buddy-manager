@@ -457,9 +457,7 @@ try {
     );
   }, quickCloseId);
   await rowAction(
-    page
-      .locator(`[data-node-id="${quickCloseId}"]`)
-      .getByRole('button', { name: /^Remove saved address / }),
+    page.locator(`[data-node-id="${quickCloseId}"]`).getByRole('button', { name: /^Remove / }),
   );
   assert.equal(
     await worker.evaluate(async (id) => {
@@ -541,12 +539,10 @@ try {
   const rapidIds = state.nodes
     .filter((n) => n.title === 'Rapid remove A' || n.title === 'Rapid remove B')
     .map((n) => n.id);
-  await page
-    .getByRole('button', { name: 'Remove saved address Rapid remove B', exact: true })
-    .waitFor();
+  await page.getByRole('button', { name: 'Remove Rapid remove B', exact: true }).waitFor();
   await page.evaluate((ids) => {
     for (const id of ids)
-      document.querySelector(`[data-node-id="${id}"] button[title="Remove saved address"]`).click();
+      document.querySelector(`[data-node-id="${id}"] button[title="Remove"]`).click();
   }, rapidIds);
   await page.waitForFunction(async (ids) => {
     const r = await chrome.runtime.sendMessage({

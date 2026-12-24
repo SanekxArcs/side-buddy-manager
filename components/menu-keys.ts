@@ -38,6 +38,10 @@ export function useMenuFocus() {
     onPointerDownCapture: () => {
       keys.current = false;
     },
+    // A click elsewhere takes the focus with it.
+    onInteractOutside: () => {
+      keys.current = false;
+    },
     onCloseAutoFocus: (event: Event) => {
       event.preventDefault();
       if (keys.current) opener.current?.focus({ preventScroll: true });

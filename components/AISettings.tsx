@@ -179,9 +179,7 @@ export function AISettings() {
             </div>
           </div>
           <p className="text-[11px] leading-snug text-muted-foreground">
-            {t(
-              "The key stays in this extension's local settings and is excluded from project exports. Bookmark Helper remains independent.",
-            )}
+            {t('The key stays in this extension and is left out of JSON exports.')}
           </p>
           {hasKey && granted === false && (
             <div className="flex items-center gap-2 rounded-md bg-warning/10 px-2 py-1.5 text-[11px]">

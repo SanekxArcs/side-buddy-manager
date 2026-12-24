@@ -186,7 +186,11 @@ export type Command =
       withContents?: boolean;
     }
   | { type: 'ruleUpsert'; rule: FolderRule; expectedRouting?: string }
-  | { type: 'ruleDelete' | 'restoreTrash' | 'restoreSnapshot' | 'deleteSnapshot'; id: string }
+  /** Several new rules at once, as one step to undo. */
+  | { type: 'rulesAdd'; rules: FolderRule[] }
+  /** `label` marks the copy's title, in the panel's language. */
+  | { type: 'restoreSnapshot'; id: string; label?: string }
+  | { type: 'ruleDelete' | 'restoreTrash' | 'deleteSnapshot'; id: string }
   | { type: 'applyRules'; expectedRouting?: string }
   /** Merges folders Chrome repeated at the top of a workspace into the ones they copy. */
   | { type: 'mergeCopies'; ids: string[] }
@@ -2105,7 +2109,7 @@ export class Engine {
         await this.openTab(s, getNode(s, c.id));
       } else if (c.type === 'returnHome') {
         const n = getNode(s, c.id);
-        if (!n.home) throw new Error('Save a home address first.');
+        if (!n.home) throw new Error('Save an address first.');
         await this.openTab(s, n, true);
       } else if (c.type === 'savePlace') {
         this.savePlace(s, getNode(s, c.id));
@@ -2273,11 +2277,16 @@ export class Engine {
             }
           }
         }
-      } else if (c.type === 'ruleUpsert') {
-        const r = { ...c.rule, pattern: normalizePattern(c.rule.kind, c.rule.pattern) };
-        if (getNode(s, r.folderId).type !== 'folder') throw new Error('Choose a folder.');
-        s.rules = [...(s.rules ?? []).filter((x) => x.id !== r.id), r];
-        if (r.enabled)
+      } else if (c.type === 'ruleUpsert' || c.type === 'rulesAdd') {
+        const rules = (c.type === 'rulesAdd' ? c.rules : [c.rule]).map((r) => ({
+          ...r,
+          pattern: normalizePattern(r.kind, r.pattern),
+        }));
+        if (rules.some((r) => getNode(s, r.folderId).type !== 'folder'))
+          throw new Error('Choose a folder.');
+        const ids = new Set(rules.map((r) => r.id));
+        s.rules = [...(s.rules ?? []).filter((x) => !ids.has(x.id)), ...rules];
+        if (rules.some((r) => r.enabled))
           for (const n of s.nodes) {
             const target = ruleDestination(s, n);
             if (target && target !== n.parentId) moveNode(s, n.id, target);
@@ -2311,7 +2320,7 @@ export class Engine {
           n.id = map.get(old.id)!;
           n.parentId = map.get(old.parentId ?? '') ?? (n.type === 'workspace' ? null : INBOX);
           if (old.id === root.id || (snap.automatic && old.type === 'workspace'))
-            n.title = n.title.slice(0, 489) + ' · restored';
+            n.title = `${n.title.slice(0, 480)} · ${c.label?.slice(0, 16) ?? 'restored'}`;
           if (n.type === 'tab' && n.url && !n.home)
             n.home = { url: n.url, title: n.title, pinned: false, at: Date.now() };
           s.nodes.push(n);
@@ -2609,13 +2618,25 @@ export class Engine {
         const source = c.type === 'undo' ? s.history : s.redo;
         const snap = source?.pop();
         if (snap) {
-          (c.type === 'undo' ? s.redo! : s.history!).push(before!);
+          // The entry keeps the name of the step it reverses, so the way back is known too.
+          (c.type === 'undo' ? s.redo! : s.history!).push({ ...before!, title: snap.title });
           const liveIds = new Set(s.bindings.map((b) => b.nodeId));
           const nodes = structuredClone(snap.nodes);
           for (const n of s.nodes.filter(
             (n) => liveIds.has(n.id) && !nodes.some((x) => x.id === n.id),
           ))
             nodes.push({ ...n, parentId: INBOX });
+          // Recently removed follows the tree: what came back leaves it, what went away again
+          // returns to it, so nothing is in both places or in neither.
+          const kept = new Set(nodes.map((n) => n.id));
+          const removed =
+            (c.type === 'undo') === (snap.title === 'restoreTrash')
+              ? s.nodes.filter((n) => n.type === 'tab' && n.url && !kept.has(n.id))
+              : [];
+          s.trash = [
+            ...removed.map((n) => ({ id: uid(), at: Date.now(), node: structuredClone(n) })),
+            ...(s.trash ?? []).filter((x) => !kept.has(x.node.id)),
+          ].slice(0, 100);
           s.nodes = nodes;
           s.rules = structuredClone(snap.rules);
         }

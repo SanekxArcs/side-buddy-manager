@@ -112,7 +112,7 @@ export function BookmarkSettings() {
               id="settings-bookmark-autofile"
               label={t('Automatically file new bookmarks')}
               summary={t(
-                'Automatically move newly saved bookmarks. With a Gemini key configured, each eligible bookmark title, URL and folder list is sent to Google without a separate prompt. Off by default.',
+                'New bookmarks move to a fitting folder by themselves. With a Gemini key, each bookmark’s title, URL and your folder list are sent to Google without asking. Off by default.',
               )}
               more={t(
                 'Only bookmarks saved to a default location are eligible; a folder you choose is respected. With a Gemini key, Gemini chooses the destination; without a key, local domain matching is used. Imports and manual moves are skipped. Filing history provides Undo.',

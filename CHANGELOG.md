@@ -1,5 +1,19 @@
 # Changelog
 
+- **Undo** and **Recently removed** agree: undoing a delete takes the link out of Recently removed, and undoing a restore puts it back. Before, a restored link could end up in neither place.
+
+- **Add rules** in Auto group adds all chosen rules as one step, with **Undo**. Rules show the end of the address, where they differ, and long lists are easier to tick.
+
+- Search uses the panel’s width, so titles are cut less often.
+
+- Dictation and the day recap say that they need a Gemini key and lead to it, instead of offering to try again.
+
+- Restoring a link or a snapshot says where it went. The delete dialogs say that Undo does not reopen closed Chrome tabs.
+
+- Closing any dialog returns the focus to where it was, and a click elsewhere keeps the focus there. In the work calendar the month arrows no longer move.
+
+- One word per thing: saved address, automatic routing, merge, move and folder read the same everywhere.
+
 - **Notify when filed** is a setting of its own. Turning it off used to take the notification permission from the whole extension, which also stopped task, habit and work day reminders.
 
 - **Save addresses** for several tabs saves only the ones without an address and can be undone. It used to replace saved addresses silently.

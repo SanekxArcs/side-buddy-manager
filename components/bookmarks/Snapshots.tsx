@@ -45,7 +45,7 @@ export function Snapshots({ page, onClose }: { page: SnapshotPage | null; onClos
     setError('');
     try {
       await captureSnapshot(page, format);
-      toast.success(t('Snapshot saved'));
+      toast.success(t('Snapshot saved.'));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {

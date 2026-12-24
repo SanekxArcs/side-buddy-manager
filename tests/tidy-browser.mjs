@@ -55,7 +55,7 @@ try {
 
   // 11 saved tabs: the first click only asks; Cancel opens nothing.
   const openFolder = () =>
-    b.page.getByRole('button', { name: 'Open group Many', exact: true }).click();
+    b.page.getByRole('button', { name: 'Open folder Many', exact: true }).click();
   await b.page.getByText('Many', { exact: true }).hover();
   await openFolder();
   const ask = b.page.getByRole('dialog', { name: 'Open 11 tabs at once?' });

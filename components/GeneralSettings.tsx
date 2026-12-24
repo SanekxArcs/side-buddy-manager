@@ -392,11 +392,6 @@ export function GeneralSettings(props: Props) {
               )}
               {section === 'AI' && (
                 <section aria-label={t('AI settings')} className="space-y-3">
-                  <p className="text-[11px] leading-snug text-muted-foreground">
-                    {t(
-                      'Choose your model and manage the local API key. AI grouping and AI search run only when you request them.',
-                    )}
-                  </p>
                   <AISettings />
                 </section>
               )}
@@ -504,7 +499,7 @@ export function GeneralSettings(props: Props) {
             </m.div>
           </div>
         </div>
-        {props.toast}
+        <div className="mx-auto w-full max-w-[52rem] shrink-0">{props.toast}</div>
       </DialogContent>
     </Dialog>
   );

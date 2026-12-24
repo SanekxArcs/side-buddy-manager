@@ -428,8 +428,8 @@ export function Row({
                       ? t('Opened from the tab above')
                       : live
                         ? sleeping
-                          ? t('Sleeping · window {0} · reloads when opened', [windowId])
-                          : t('Live · window {0}', [windowId])
+                          ? t('Sleeping · reloads when opened')
+                          : t('Live')
                         : n.pending
                           ? t('Pending closure')
                           : t('Saved')
@@ -687,7 +687,7 @@ export function Row({
                   variant="ghost"
                   size="icon-xs"
                   className="text-muted-foreground hover:text-primary"
-                  aria-label={`${t(closeOnly ? 'Close and remove' : n.type === 'tab' ? 'Save and close' : liveCount > 0 ? 'Save and close group' : 'Open group')} ${n.title}`}
+                  aria-label={`${t(closeOnly ? 'Close and remove' : n.type === 'tab' ? 'Save and close' : liveCount > 0 ? 'Save and close folder' : 'Open folder')} ${n.title}`}
                   title={
                     closeOnly
                       ? t('Close and remove tab')
@@ -698,7 +698,7 @@ export function Row({
                               : 'Save & close · hold 1.5 seconds to close without saving',
                           )
                         : liveCount > 0
-                          ? t('Save & close all {0} open tabs · keep group', [liveCount])
+                          ? t('Save & close all {0} open tabs · keep folder', [liveCount])
                           : t('Open all saved tabs · archived ones stay closed')
                   }
                   onClick={async () => {
@@ -738,14 +738,8 @@ export function Row({
                   variant="ghost"
                   size="icon-xs"
                   className="text-muted-foreground hover:text-destructive-text"
-                  aria-label={`${t(n.home ? (live ? 'Close saved tab' : 'Remove saved address') : live ? 'Close and remove' : 'Remove')} ${n.title}`}
-                  title={
-                    n.home
-                      ? live
-                        ? t('Close · saved address stays')
-                        : t('Remove saved address')
-                      : t('Close and remove tab')
-                  }
+                  aria-label={`${t('Remove')} ${n.title}`}
+                  title={t('Remove')}
                   onClick={onClose}
                   tabIndex={tabIndex}
                 >
@@ -809,6 +803,7 @@ export function Row({
           <PopoverContent
             onKeyDownCapture={() => (keyboardMenu.current = true)}
             onPointerDownCapture={() => (keyboardMenu.current = false)}
+            onInteractOutside={() => (keyboardMenu.current = false)}
             onCloseAutoFocus={(e) => {
               // Closed from the keyboard: back to the row, or the focus would be lost.
               if (keyboardMenu.current) {

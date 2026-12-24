@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { t } from '../lib/i18n';
 import type { PanelState, TreeNode } from '../core/model';
 import type { Command } from '../core/engine';
@@ -138,7 +138,11 @@ export function ItemFormDialog({
               >
                 {t('Cancel')}
               </Button>
-              <Button size="xs" className="h-7 px-3" disabled={busy}>
+              <Button
+                size="xs"
+                className="h-7 px-3"
+                disabled={busy || !form.title.trim() || (form.kind === 'tab' && !form.url.trim())}
+              >
                 {form.kind === 'edit' ? t('Save') : t('Create')}
               </Button>
             </div>
@@ -152,9 +156,10 @@ export function ItemFormDialog({
 /** Confirm deleting one container or the selected folders; their contents are kept. */
 export function DeleteContainersDialog({
   open,
-  folders,
-  hasContents,
-  target,
+  folders: many,
+  hasContents: contents,
+  target: current,
+  main,
   busy,
   error,
   onCancel,
@@ -166,12 +171,18 @@ export function DeleteContainersDialog({
   hasContents: boolean;
   /** The one folder or workspace being deleted. */
   target?: TreeNode;
+  /** The main workspace's name, where contents without a parent go. */
+  main: string;
   busy: boolean;
   error: ReactNode;
   onCancel: () => void;
   /** `withContents` also closes the open tabs inside and removes links, folders and rules. */
   onConfirm: (withContents: boolean) => Promise<void>;
 }) {
+  // Kept while the dialog fades out, when the panel has already forgotten what it was about.
+  const shown = useRef({ target: current, hasContents: contents, folders: many });
+  if (open) shown.current = { target: current, hasContents: contents, folders: many };
+  const { target, hasContents, folders } = shown.current;
   return (
     <Dialog
       open={open}
@@ -187,18 +198,21 @@ export function DeleteContainersDialog({
           <DialogDescription className="text-xs leading-relaxed">
             {folders
               ? t(
-                  'Tabs, links and unselected folders move to the parent or Inbox. Open tabs stay open. Routing rules for deleted folders are removed. You can undo this deletion.',
+                  'Tabs, links and unselected folders move one level up or to {0}. Open tabs stay open. Routing rules of deleted folders are removed. You can undo this.',
+                  [main],
                 )
               : hasContents
                 ? target?.type === 'workspace'
-                  ? t('Its folders and tabs move to Inbox. Open tabs and saved links are kept.')
+                  ? t('Its folders and tabs move to {0}. Open tabs and saved links are kept.', [
+                      main,
+                    ])
                   : t('Its folders and tabs move one level up. Open tabs and saved links are kept.')
                 : t('There is nothing inside.')}
             {(folders || hasContents) && (
               <>
                 {' '}
                 {t(
-                  'Delete with contents also closes the open tabs inside and removes saved links, nested folders and rules. Undo brings everything back.',
+                  'Delete with contents also closes the open tabs inside and removes saved links, nested folders and rules. Undo restores the tree, but closed Chrome tabs stay closed.',
                 )}
               </>
             )}

@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock3,
+  KeyRound,
   Pause,
   Play,
   SlidersHorizontal,
@@ -33,6 +34,8 @@ import {
   UNMATCHED,
 } from '../core/activity';
 import { cn } from '../lib/utils';
+import { useKeyMissing } from '../lib/use-key-missing';
+import { Callout } from './bookmarks/ui/misc';
 import { compactActivity } from '../core/activity-review';
 import { ActivityMap } from './ActivityMap';
 import { activityClipboard } from '../core/activity-clipboard';
@@ -737,7 +740,8 @@ function TrackedURL({ url }: { url: string }) {
 type DataView = 'links' | 'map' | 'timeline' | 'compact';
 type Panel = 'work' | 'options';
 const DATA_VIEWS: DataView[] = ['links', 'map', 'timeline', 'compact'];
-export function ActivityTracker() {
+export function ActivityTracker({ onAddKey }: { onAddKey: () => void }) {
+  const keyMissing = useKeyMissing();
   // A day picked earlier is kept while the panel stays open; a new panel starts on today.
   const [day, setDay] = useState(() => {
     const saved = sessionStorage.getItem('nested-tracker-day');
@@ -1344,7 +1348,7 @@ export function ActivityTracker() {
                   <h3 id="tracker-recap-title" className={HEADING}>
                     {t('Day recap')}
                   </h3>
-                  <div className="flex shrink-0 items-center gap-1">
+                  <div className={cn('flex shrink-0 items-center gap-1', keyMissing && 'hidden')}>
                     <Button
                       id="tracker-recap"
                       variant="outline"
@@ -1370,7 +1374,20 @@ export function ActivityTracker() {
                     </Button>
                   </div>
                 </div>
-                {!data.summary && !recapPreview && (
+                {keyMissing && !data.summary && (
+                  <Callout
+                    icon={<KeyRound />}
+                    actionBelow
+                    action={
+                      <Button size="xs" className="h-7" onClick={onAddKey}>
+                        {t('Add Gemini key')}
+                      </Button>
+                    }
+                  >
+                    {t('The recap is written by Gemini and needs a key.')}
+                  </Callout>
+                )}
+                {!keyMissing && !data.summary && !recapPreview && (
                   <p className="text-[11px] text-muted-foreground">
                     {t('Gemini writes a short recap of this day. You review what is sent first.')}
                   </p>

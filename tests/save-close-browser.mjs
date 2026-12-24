@@ -141,9 +141,9 @@ try {
     .getByRole('button', { name: 'Close item details', exact: true })
     .waitFor({ state: 'hidden' });
   await rowAction(
-    page.getByRole('button', { name: 'Save and close group Daily project', exact: true }),
+    page.getByRole('button', { name: 'Save and close folder Daily project', exact: true }),
   );
-  await page.getByRole('button', { name: 'Open group Daily project', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Open folder Daily project', exact: true }).waitFor();
   s = await cmd({ type: 'read' });
   for (const node of [a, b, p]) {
     assert.ok(s.nodes.find((n) => n.id === node)?.home);
@@ -152,9 +152,9 @@ try {
   assert.equal(s.nodes.find((n) => n.id === a).home.url, 'https://project.test/a');
   assert.equal(s.nodes.find((n) => n.id === child.id).parentId, folder.id);
   await page.reload();
-  await rowAction(page.getByRole('button', { name: 'Open group Daily project', exact: true }));
+  await rowAction(page.getByRole('button', { name: 'Open folder Daily project', exact: true }));
   await page
-    .getByRole('button', { name: 'Save and close group Daily project', exact: true })
+    .getByRole('button', { name: 'Save and close folder Daily project', exact: true })
     .waitFor();
   s = await cmd({ type: 'read' });
   for (const node of [a, b, p]) assert.equal(s.bindings.filter((b) => b.nodeId === node).length, 1);

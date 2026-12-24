@@ -8,12 +8,12 @@ const LOCALE: Record<Language, string> = { en: 'en-US', uk: 'uk-UA', pl: 'pl-PL'
 
 /** The saved Gemini key and model; throws the same messages the other AI features use. */
 export async function voiceSettings(): Promise<AISettings> {
-  if (!(await chrome.permissions.contains({ origins: [AI_ORIGIN + '/*'] })))
-    throw Error('Enable Gemini access in AI settings first.');
   const stored = (await chrome.storage.local.get('nestedAI')).nestedAI as
     | Partial<AISettings>
     | undefined;
   if (!stored?.apiKey?.trim()) throw Error('Add a Gemini API key in AI settings.');
+  if (!(await chrome.permissions.contains({ origins: [AI_ORIGIN + '/*'] })))
+    throw Error('Enable Gemini access in AI settings first.');
   return { apiKey: stored.apiKey, model: stored.model || DEFAULT_AI.model };
 }
 
@@ -49,7 +49,8 @@ export async function askForMic(signal: AbortSignal): Promise<boolean> {
     };
     const removed = (id: number) => {
       // The window closes itself after the answer; give the permission a moment to settle.
-      if (id === win?.id) setTimeout(() => void micAccess().then((s) => finish(s === 'granted')), 150);
+      if (id === win?.id)
+        setTimeout(() => void micAccess().then((s) => finish(s === 'granted')), 150);
     };
     chrome.windows.onRemoved.addListener(removed);
     if (status)
@@ -96,7 +97,11 @@ async function toWav(blob: Blob) {
   const context = new AudioContext();
   try {
     const decoded = await context.decodeAudioData(await blob.arrayBuffer());
-    const offline = new OfflineAudioContext(1, Math.max(1, Math.ceil(decoded.duration * RATE)), RATE);
+    const offline = new OfflineAudioContext(
+      1,
+      Math.max(1, Math.ceil(decoded.duration * RATE)),
+      RATE,
+    );
     const source = offline.createBufferSource();
     source.buffer = decoded;
     source.connect(offline.destination);
@@ -198,7 +203,9 @@ export async function record(options: {
       });
       release();
       if (!chunks.length) return undefined;
-      const bytes = await toWav(new Blob(chunks, { type: recorder.mimeType })).catch(() => undefined);
+      const bytes = await toWav(new Blob(chunks, { type: recorder.mimeType })).catch(
+        () => undefined,
+      );
       // Under a third of a second is a click on the button, not a sentence.
       if (!bytes || bytes.length < 44 + RATE * 2 * 0.3) return undefined;
       return { mimeType: 'audio/wav', data: base64(bytes) };

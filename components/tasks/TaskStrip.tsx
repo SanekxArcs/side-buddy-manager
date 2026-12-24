@@ -108,6 +108,7 @@ export function TaskStrip({
   state,
   workspaceId,
   onOpen,
+  onAddKey,
   onError,
   afterPins,
 }: {
@@ -115,6 +116,8 @@ export function TaskStrip({
   workspaceId: string;
   /** Switches to the Tasks view, on the list chosen here. */
   onOpen: () => void;
+  /** Opens Settings → AI. */
+  onAddKey: () => void;
   onError: (message: string) => void;
   /** Below the pinned tabs, whose section already leaves room above. */
   afterPins?: boolean;
@@ -376,6 +379,7 @@ export function TaskStrip({
         state={state}
         workspaceId={workspaceId}
         onClose={() => setVoice(false)}
+        onAddKey={onAddKey}
         onMore={(next) => {
           setVoice(false);
           setDraft(next);

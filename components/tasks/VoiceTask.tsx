@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bell, FolderPlus, Mic, Repeat, RotateCcw } from 'lucide-react';
+import { Bell, FolderPlus, KeyRound, Mic, Repeat, RotateCcw } from 'lucide-react';
 import { currentLanguage, errorOf, t } from '../../lib/i18n';
 import { request } from '../../lib/panel-request';
 import type { PanelState } from '../../core/model';
@@ -15,6 +15,7 @@ import {
 import { askForMic, micAccess, record, voiceSettings, type Recording } from '../../lib/voice';
 import { containerItems, SearchSelect, type SearchItem } from '../SearchSelect';
 import { cn } from '../../lib/utils';
+import { Callout } from '../bookmarks/ui/misc';
 import { Button } from '../ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../ui/dialog';
 import { Input } from '../ui/input';
@@ -22,7 +23,7 @@ import { dueLabel, remindLabel, repeatLabel } from './format';
 import { dueClass } from './TasksView';
 import type { TaskDraft } from './TaskEditor';
 
-type Phase = 'starting' | 'access' | 'listening' | 'thinking' | 'review' | 'failed';
+type Phase = 'setup' | 'starting' | 'access' | 'listening' | 'thinking' | 'review' | 'failed';
 const NONE = 'none';
 const priorityName = (priority: number) =>
   priority === 4
@@ -43,6 +44,7 @@ export function VoiceTask({
   workspaceId,
   onClose,
   onMore,
+  onAddKey,
 }: {
   open: boolean;
   state: PanelState;
@@ -51,6 +53,8 @@ export function VoiceTask({
   onClose: () => void;
   /** Hands the understood task to the full editor. */
   onMore: (draft: TaskDraft) => void;
+  /** Opens Settings → AI, where the key goes. */
+  onAddKey: () => void;
 }) {
   const now = useNow();
   const [phase, setPhase] = useState<Phase>('starting');
@@ -126,7 +130,13 @@ export function VoiceTask({
     setPhase('starting');
     try {
       // Checked first, so a missing key is said before the microphone is asked for.
-      await voiceSettings();
+      try {
+        await voiceSettings();
+      } catch {
+        // Nothing to retry: there is no key yet, or Chrome may not reach Gemini.
+        if (run === attempt.current) setPhase('setup');
+        return;
+      }
       if ((await micAccess()) !== 'granted') {
         setPhase('access');
         if (!(await askForMic(control.signal))) {
@@ -249,6 +259,26 @@ export function VoiceTask({
               : t('Say it in one go; Gemini sorts out the project, the task and the deadline.')}
           </DialogDescription>
         </DialogHeader>
+        {phase === 'setup' && (
+          <Callout
+            icon={<KeyRound />}
+            actionBelow
+            action={
+              <Button
+                size="xs"
+                className="h-7"
+                onClick={() => {
+                  onClose();
+                  onAddKey();
+                }}
+              >
+                {t('Add Gemini key')}
+              </Button>
+            }
+          >
+            {t('Dictation needs Gemini to turn speech into a task.')}
+          </Callout>
+        )}
         {phase === 'starting' && (
           <p className="py-4 text-center text-xs text-muted-foreground" role="status">
             {t('Loading…')}

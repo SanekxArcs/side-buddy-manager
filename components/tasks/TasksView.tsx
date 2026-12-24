@@ -301,12 +301,15 @@ export function TasksView({
   state,
   request,
   workspaceId,
+  onAddKey,
 }: {
   state: PanelState;
   /** The open workspace: a project created while dictating goes there. */
   workspaceId?: string;
   /** Asks the view to open the editor for a new task, e.g. from a folder's menu. */
   request?: { draft: TaskDraft; at: number };
+  /** Opens Settings → AI. */
+  onAddKey: () => void;
 }) {
   const store = useTaskStore();
   const now = useNow();
@@ -799,6 +802,7 @@ export function TasksView({
         state={state}
         workspaceId={workspaceId}
         onClose={() => setVoice(false)}
+        onAddKey={onAddKey}
         onMore={(next) => {
           setVoice(false);
           setMode(next.kind === 'habit' ? 'habits' : 'tasks');

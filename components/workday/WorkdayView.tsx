@@ -254,13 +254,6 @@ export function WorkdayView() {
           >
             <ChevronLeft />
           </Button>
-          <strong className="min-w-0 flex-1 truncate text-center font-medium">
-            {capital(
-              new Intl.DateTimeFormat(language, { month: 'long', year: 'numeric' }).format(
-                dayDate(month),
-              ),
-            )}
-          </strong>
           <Button
             variant="ghost"
             size="icon-xs"
@@ -269,6 +262,14 @@ export function WorkdayView() {
           >
             <ChevronRight />
           </Button>
+          {/* After both arrows, so neither moves with the length of the month's name. */}
+          <strong className="ml-1 min-w-0 flex-1 truncate font-medium">
+            {capital(
+              new Intl.DateTimeFormat(language, { month: 'long', year: 'numeric' }).format(
+                dayDate(month),
+              ),
+            )}
+          </strong>
           {(month !== monthStart(today) || selected !== today) && (
             <Button
               variant="ghost"
@@ -278,6 +279,10 @@ export function WorkdayView() {
                 setMonth(monthStart(today));
                 setSelected(today);
                 setEditing(false);
+                // The button goes away with its job, so the focus lands on the day.
+                requestAnimationFrame(() =>
+                  document.querySelector<HTMLElement>(`[data-day="${today}"]`)?.focus(),
+                );
               }}
             >
               {t('Today')}

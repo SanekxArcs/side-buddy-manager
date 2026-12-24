@@ -1,7 +1,7 @@
 import { t, errorText } from '../lib/i18n';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { treeIndex } from '../core/tree-index';
-import { KeyRound, Sparkles } from 'lucide-react';
+import { KeyRound, Sparkles, X } from 'lucide-react';
 import { Button } from './ui/button';
 import { Pill } from './motion';
 import { Switch } from './ui/switch';
@@ -13,6 +13,7 @@ import { groupingInput, type AIPlan, type AIRuleSuggestion } from '../core/ai';
 import { duplicateExtras } from '../core/duplicates';
 import { displayPath, uid, type FolderRule, type PanelState, type State } from '../core/model';
 import { featureRequest } from '../shared/features';
+import { useKeyMissing } from '../lib/use-key-missing';
 import { cn } from '../lib/utils';
 import type { Command } from '../core/engine';
 import { DuplicateManager } from './DuplicateManager';
@@ -20,35 +21,45 @@ import { FolderCopies } from './FolderCopies';
 import { LooseTabs } from './LooseTabs';
 import { suggestRules, type RuleSuggestion } from '../core/rule-suggestions';
 
+/** A rule's kind and pattern. The pattern gives way from its start: rules differ at the end. */
+function RulePattern({ rule, dim }: { rule: Pick<FolderRule, 'kind' | 'pattern'>; dim: boolean }) {
+  return (
+    <span
+      className={cn('flex min-w-0 flex-1 gap-1', dim && 'text-muted-foreground')}
+      title={rule.pattern}
+    >
+      <span className="shrink-0 text-muted-foreground">
+        {t(rule.kind === 'domain' ? 'Domain' : 'URL contains')}:
+      </span>
+      <span dir="rtl" className="min-w-0 flex-1 truncate text-left">
+        <bdi>{rule.pattern}</bdi>
+      </span>
+    </span>
+  );
+}
+
 /** Every routing rule in the library, grouped by folder, with its switch and a delete. */
-function ActiveRules({ state, onState }: { state: State; onState: (s: PanelState) => void }) {
+function ActiveRules({ state, run }: { state: State; run: (c: Command) => Promise<boolean> }) {
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState('');
   const rules = (state.rules ?? []).filter((r) => state.nodes.some((n) => n.id === r.folderId));
   const byFolder = new Map<string, FolderRule[]>();
   for (const r of rules) byFolder.set(r.folderId, [...(byFolder.get(r.folderId) ?? []), r]);
-  const send = async (command: Record<string, unknown>) => {
+  const send = async (command: Command) => {
     setBusy(true);
-    setMessage('');
-    try {
-      onState(await featureRequest<PanelState>(command));
-    } catch (e) {
-      setMessage(errorText(e instanceof Error ? e.message : String(e)));
-    } finally {
-      setBusy(false);
-    }
+    await run(command);
+    setBusy(false);
   };
   const active = rules.filter((r) => r.enabled).length;
   return (
     <div className="min-w-0 space-y-3 text-xs">
       <p className="text-[11px] text-muted-foreground">
-        {t('{0} active of {1} rules. Lower priority number wins, then the longest pattern.', [
+        {t('{0} active of {1} rules. If several match, the longest pattern wins.', [
           active,
           rules.length,
         ])}
       </p>
       {[...byFolder].map(([folderId, items]) => (
-        <section key={folderId} aria-label={displayPath(state, folderId)} className="space-y-1">
+        <section key={folderId} aria-label={displayPath(state, folderId)}>
           <p className="truncate font-medium" title={displayPath(state, folderId)}>
             {displayPath(state, folderId)}
           </p>
@@ -63,12 +74,7 @@ function ActiveRules({ state, onState }: { state: State; onState: (s: PanelState
                   void send({ type: 'ruleUpsert', rule: { ...r, enabled } })
                 }
               />
-              <span
-                className={`min-w-0 flex-1 truncate ${r.enabled ? '' : 'text-muted-foreground'}`}
-                title={r.pattern}
-              >
-                {t(r.kind === 'domain' ? 'Domain' : 'URL contains')}: {r.pattern}
-              </span>
+              <RulePattern rule={r} dim={!r.enabled} />
               <Button
                 size="icon-xs"
                 variant="ghost"
@@ -77,7 +83,7 @@ function ActiveRules({ state, onState }: { state: State; onState: (s: PanelState
                 disabled={busy}
                 onClick={() => void send({ type: 'ruleDelete', id: r.id })}
               >
-                ×
+                <X className="size-3.5" />
               </Button>
             </div>
           ))}
@@ -93,35 +99,15 @@ function ActiveRules({ state, onState }: { state: State; onState: (s: PanelState
           {t('Apply rules now')}
         </Button>
       )}
-      {message && (
-        <p role="alert" className="text-[11px] text-destructive-text">
-          {message}
-        </p>
-      )}
     </div>
   );
-}
-
-/** Whether no Gemini key is saved; false until that is known, so nothing flashes. */
-function useKeyMissing() {
-  const [missing, setMissing] = useState(false);
-  useEffect(() => {
-    const read = () =>
-      void chrome.storage.local
-        .get('nestedAI')
-        .then((v) => setMissing(!(v.nestedAI as { apiKey?: string } | undefined)?.apiKey));
-    read();
-    chrome.storage.onChanged.addListener(read);
-    return () => chrome.storage.onChanged.removeListener(read);
-  }, []);
-  return missing;
 }
 
 /**
  * Rules the library implies, across every folder: a domain or address part that two or more
  * tabs of one folder share and no tab elsewhere uses. Local, instant, no key needed.
  */
-function RuleSuggestions({ state, onState }: { state: State; onState: (s: PanelState) => void }) {
+function RuleSuggestions({ state, run }: { state: State; run: (c: Command) => Promise<boolean> }) {
   const [ai, setAI] = useState<AIRuleSuggestion[]>([]);
   const local = useMemo(() => suggestRules(state), [state]);
   const keyMissing = useKeyMissing();
@@ -181,33 +167,24 @@ function RuleSuggestions({ state, onState }: { state: State; onState: (s: PanelS
   const apply = async () => {
     setBusy(true);
     setMessage('');
-    try {
-      let last: PanelState | undefined;
-      for (const x of chosen)
-        last = await featureRequest<PanelState>({
-          type: 'ruleUpsert',
-          rule: {
-            id: uid(),
-            folderId: x.folderId,
-            kind: x.kind,
-            pattern: x.pattern,
-            enabled: true,
-            priority: 0,
-          },
-        });
-      if (last) onState(last);
-      setMessage(t('Added {0} rules.', [chosen.length]));
-    } catch (e) {
-      setMessage(errorText(e instanceof Error ? e.message : String(e)));
-    } finally {
-      setBusy(false);
-    }
+    await run({
+      type: 'rulesAdd',
+      rules: chosen.map((x) => ({
+        id: uid(),
+        folderId: x.folderId,
+        kind: x.kind,
+        pattern: x.pattern,
+        enabled: true,
+        priority: 0,
+      })),
+    });
+    setBusy(false);
   };
   return (
     <div className="min-w-0 space-y-3 text-xs">
       <p className="text-[11px] text-muted-foreground">
         {t(
-          'Taken from tabs you already keep together. Saved addresses and tabs you moved by hand stay put.',
+          'Taken from tabs you already keep together. Adding them moves matching tabs now and later; saved addresses and tabs you moved by hand stay put.',
         )}
       </p>
       {!keyMissing && (
@@ -236,13 +213,13 @@ function RuleSuggestions({ state, onState }: { state: State; onState: (s: PanelS
         </p>
       )}
       {[...byFolder].map(([folderId, items]) => (
-        <section key={folderId} aria-label={displayPath(state, folderId)} className="space-y-1">
+        <section key={folderId} aria-label={displayPath(state, folderId)}>
           <p className="truncate font-medium" title={displayPath(state, folderId)}>
             {displayPath(state, folderId)}
           </p>
           {items.map((x) => (
-            <label key={key(x)} className="block space-y-0.5">
-              <span className="flex items-center gap-2">
+            <label key={key(x)} className="block">
+              <span className="flex min-h-6 items-center gap-2">
                 <input
                   type="checkbox"
                   className="select-check size-3.5"
@@ -258,15 +235,7 @@ function RuleSuggestions({ state, onState }: { state: State; onState: (s: PanelS
                     })
                   }
                 />
-                <span
-                  className={cn(
-                    'min-w-0 flex-1 truncate',
-                    x.status !== 'new' && 'text-muted-foreground',
-                  )}
-                  title={x.pattern}
-                >
-                  {t(x.kind === 'domain' ? 'Domain' : 'URL contains')}: {x.pattern}
-                </span>
+                <RulePattern rule={x} dim={x.status !== 'new'} />
                 <span className="shrink-0 text-[11px] text-muted-foreground">
                   {x.brings
                     ? t('{0} tabs · +{1} loose', [x.covers, x.brings])
@@ -289,8 +258,13 @@ function RuleSuggestions({ state, onState }: { state: State; onState: (s: PanelS
         </section>
       ))}
       {suggestions.length > 0 && (
-        <Button size="xs" disabled={busy || !chosen.length} onClick={() => void apply()}>
-          {t('Add {0} rules and route now', [chosen.length])}
+        <Button
+          size="xs"
+          className="h-7 px-3"
+          disabled={busy || !chosen.length}
+          onClick={() => void apply()}
+        >
+          {t('Add rules ({0})', [chosen.length])}
         </Button>
       )}
       {message && (
@@ -306,11 +280,16 @@ export function AITools({
   onState,
   workspaceId,
   run,
+  error: runError,
+  toast,
 }: {
   state: State;
   onState: (s: PanelState) => void;
   workspaceId?: string;
   run: (c: Command) => Promise<boolean>;
+  /** The panel's own error and confirmation, drawn here because this dialog covers the panel. */
+  error?: ReactNode;
+  toast?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<'group' | 'rules' | 'duplicates' | 'settings'>('group');
@@ -412,21 +391,26 @@ export function AITools({
                 >
                   {tab === id && <Pill id="ai-tools-tab" />}
                   {name}
-                  {id === 'rules' && suggestionCount > 0 && (
-                    <span className="tabular-nums" title={t('Suggested rules')}>
-                      {suggestionCount}
-                    </span>
-                  )}
                 </button>
               ))}
             </div>
             {tab === 'rules' ? (
               <>
-                <RuleSuggestions state={state} onState={onState} />
+                <section aria-label={t('Suggested rules')} className="space-y-1.5">
+                  <h3 className="text-xs font-medium">
+                    {t('Suggested rules')}{' '}
+                    {suggestionCount > 0 && (
+                      <span className="font-normal text-muted-foreground tabular-nums">
+                        {suggestionCount}
+                      </span>
+                    )}
+                  </h3>
+                  <RuleSuggestions state={state} run={run} />
+                </section>
                 {(state.rules?.length ?? 0) > 0 && (
-                  <section aria-label={t('Active rules')} className="space-y-1.5 border-t pt-3">
-                    <h3 className="text-xs font-medium">{t('Active rules')}</h3>
-                    <ActiveRules state={state} onState={onState} />
+                  <section aria-label={t('Your rules')} className="space-y-1.5 border-t pt-3">
+                    <h3 className="text-xs font-medium">{t('Your rules')}</h3>
+                    <ActiveRules state={state} run={run} />
                   </section>
                 )}
                 <LooseTabs state={state} run={run} />
@@ -479,9 +463,9 @@ export function AITools({
                         ...new Set(
                           inputTabs.flatMap((t) => (t.windowId === null ? [] : [t.windowId])),
                         ),
-                      ].map((id) => (
+                      ].map((id, i) => (
                         <SelectItem key={id} value={`window:${id}`}>
-                          {t('Window {0}', [id])}
+                          {t('Window {0}', [i + 1])}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -703,7 +687,7 @@ export function AITools({
                                       title={n ? `${n.title} — ${n.url ?? ''}` : undefined}
                                     >
                                       {n?.home
-                                        ? t('{0} · saved home', [n.title])
+                                        ? t('{0} · saved address', [n.title])
                                         : (n?.title ?? t('Closed tab'))}
                                     </span>
                                   </label>
@@ -851,7 +835,9 @@ export function AITools({
                 {errorText(error)}
               </p>
             )}
+            {runError}
           </div>
+          {toast}
         </DialogContent>
       </Dialog>
     </>

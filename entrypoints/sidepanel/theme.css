@@ -293,7 +293,7 @@ body {
 }
 :root[data-theme='petrol'] {
   --background: #025a6c;
-  --foreground: #e8f7fa;
+  --foreground: #ffffff;
   --card: #04647a;
   --popover: #076c82;
   --primary: #8ff0e4;
@@ -301,7 +301,7 @@ body {
   --secondary: #0a6c81;
   --secondary-foreground: #dff3f7;
   --muted: #08667b;
-  --muted-foreground: #d3edf2;
+  --muted-foreground: #cbe8ee;
   --accent: #11788d;
   --accent-foreground: #f0fcfe;
   --border: #1b7a8d;
@@ -538,6 +538,10 @@ body {
   }
   .compact-dialog {
     @apply w-[calc(100%-24px)]! max-w-80! min-w-0 grid-cols-[minmax(0,1fr)] gap-3 rounded-2xl p-4;
+  }
+  /* Search is the way to hundreds of links: it takes the panel's width. */
+  .compact-dialog.wide {
+    @apply max-w-[32rem]!;
   }
   .compact-dialog > * {
     min-width: 0;

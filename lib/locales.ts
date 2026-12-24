@@ -3,6 +3,14 @@ const rows = `
 Manage workspaces|Керувати просторами|Zarządzaj obszarami
 Add, reorder, merge or delete workspaces in Settings.|Додавайте, впорядковуйте, об’єднуйте чи видаляйте простори в налаштуваннях.|Dodawaj, porządkuj, scalaj lub usuwaj obszary w ustawieniach.
 Delete workspace|Видалити простір|Usuń obszar
+Restored in “{0}”.|Відновлено в «{0}».|Przywrócono w „{0}”.
+Copy restored as “{0}”.|Копію відновлено як «{0}».|Kopię przywrócono jako „{0}”.
+restored|відновлено|przywrócono
+Copies restored: {0}|Відновлено копій: {0}|Przywrócone kopie: {0}
+Rule turned on.|Правило увімкнено.|Reguła włączona.
+Rule turned off.|Правило вимкнено.|Reguła wyłączona.
+Dictation needs Gemini to turn speech into a task.|Диктування потребує Gemini, щоб перетворити мовлення на завдання.|Dyktowanie wymaga Gemini, aby zamienić mowę w zadanie.
+The recap is written by Gemini and needs a key.|Підсумок пише Gemini, для цього потрібен ключ.|Podsumowanie pisze Gemini, do tego potrzebny jest klucz.
 Merged.|Об’єднано.|Scalono.
 Workspace color|Колір простору|Kolor obszaru
 Workspace color {0}|Колір простору: {0}|Kolor obszaru: {0}
@@ -28,17 +36,17 @@ Edit workspace {0}|Редагувати простір {0}|Edytuj obszar {0}
 Delete or merge|Видалити чи об’єднати|Usuń lub scal
 Delete or merge workspace {0}|Видалити чи об’єднати простір {0}|Usuń lub scal obszar {0}
 This workspace is empty.|Цей простір порожній.|Ten obszar jest pusty.
-Where should its folders and tabs go?|Куди перенести його теки й вкладки?|Gdzie przenieść jego foldery i karty?
-Move its folders and tabs to|Перенести його теки й вкладки до|Przenieś jego foldery i karty do
-Merge into {0}|Влити в {0}|Scal do {0}
+Where should its folders and tabs go?|Куди перемістити його теки й вкладки?|Gdzie przenieść jego foldery i karty?
+Move its folders and tabs to|Перемістити його теки й вкладки до|Przenieś jego foldery i karty do
+Merge into {0}|Об’єднати з «{0}»|Scal z „{0}”
 Delete them too|Видалити їх теж|Usuń je również
 Everything moves over, open tabs stay open. Undo puts it back.|Усе переїде, відкриті вкладки лишаться відкритими. Скасування все поверне.|Wszystko zostanie przeniesione, otwarte karty zostaną otwarte. Cofnij przywróci stan.
-Open tabs inside close; saved links go to Recently removed. Undo puts it back.|Відкриті вкладки всередині закриються, збережені посилання підуть у «Нещодавно видалені». Скасування все поверне.|Otwarte karty w środku zostaną zamknięte, zapisane linki trafią do „Ostatnio usuniętych”. Cofnij przywróci stan.
-Merge and delete|Влити й видалити|Scal i usuń
+Open tabs inside close; saved links go to Recently removed. Undo restores the tree, but closed Chrome tabs stay closed.|Відкриті вкладки всередині закриються, збережені посилання підуть у «Нещодавно видалені». Скасування поверне все в дерево, але закритих вкладок Chrome не відкриє.|Otwarte karty w środku zostaną zamknięte, zapisane linki trafią do „Ostatnio usuniętych”. Cofnij przywróci drzewo, ale nie otworzy zamkniętych kart Chrome.
+Merge and delete|Об’єднати й видалити|Scal i usuń
 Keep a single workspace|Лишити один простір|Zostaw jeden obszar
 Merges every other workspace into {0}. Folders, saved links and open tabs move there; nothing is deleted, and Undo puts the workspaces back.|Об’єднує всі інші простори з {0}. Теки, збережені посилання й відкриті вкладки переїдуть туди; нічого не видаляється, а скасування поверне простори.|Scala wszystkie inne obszary z {0}. Foldery, zapisane linki i otwarte karty zostaną tam przeniesione; nic nie jest usuwane, a Cofnij przywróci obszary.
 Merge {0} workspaces|Об’єднати простори ({0})|Scal obszary ({0})
-Merge all into {0}|Влити все в {0}|Scal wszystko do {0}
+Merge all into {0}|Об’єднати все з «{0}»|Scal wszystko z „{0}”
 Could not create the workspace. Try again.|Не вдалося створити простір. Спробуйте ще раз.|Nie udało się utworzyć obszaru. Spróbuj ponownie.
 Choose workspaces to remove.|Оберіть простори для видалення.|Wybierz obszary do usunięcia.
 Choose a workspace that stays.|Оберіть простір, який залишиться.|Wybierz obszar, który zostaje.
@@ -47,7 +55,7 @@ Privacy policy|Політика приватності|Polityka prywatności
 How your data is handled|Як обробляються ваші дані|Jak przetwarzamy Twoje dane
 AI sends titles, URLs, folder metadata and your request to Google Gemini. Search can include up to 2,000 selected-source items. Recaps send reviewed activity data. If automatic bookmark filing is enabled, new bookmarks can trigger AI requests without another prompt. Page bodies, cookies and passwords are not sent to Gemini.|ШІ надсилає назви, URL, метадані тек і ваш запит до Google Gemini. Пошук може включати до 2000 елементів вибраного джерела. Підсумки надсилають переглянуті дані активності. Увімкнене автоматичне впорядкування закладок може запускати ШІ без додаткового запиту. Вміст сторінок, cookies і паролі не надсилаються Gemini.|AI wysyła tytuły, URL, metadane folderów i zapytanie do Google Gemini. Wyszukiwanie może obejmować do 2000 elementów wybranego źródła. Podsumowania wysyłają przejrzane dane aktywności. Włączone automatyczne porządkowanie zakładek może uruchamiać AI bez dodatkowego pytania. Treść stron, pliki cookie i hasła nie trafiają do Gemini.
 Only bookmarks saved to a default location are eligible; a folder you choose is respected. With a Gemini key, Gemini chooses the destination; without a key, local domain matching is used. Imports and manual moves are skipped. Filing history provides Undo.|Обробляються лише закладки, збережені в типовому місці; вибрана вами тека зберігається. З ключем Gemini теку вибирає ШІ, без ключа — локальне зіставлення доменів. Імпорт і ручні переміщення пропускаються. Історія містить скасування.|Dotyczy zakładek zapisanych w domyślnej lokalizacji; wybrany ręcznie folder jest zachowany. Z kluczem Gemini folder wybiera AI, bez klucza działa lokalne dopasowanie domen. Import i ręczne przenoszenie są pomijane. Historia pozwala cofnąć zmianę.
-Automatically move newly saved bookmarks. With a Gemini key configured, each eligible bookmark title, URL and folder list is sent to Google without a separate prompt. Off by default.|Автоматично переміщуйте нові закладки. Якщо налаштовано ключ Gemini, назва, URL і список тек надсилаються Google без окремого запиту. Типово вимкнено.|Automatycznie przenoś nowe zakładki. Przy skonfigurowanym kluczu Gemini tytuł, URL i lista folderów trafiają do Google bez osobnego pytania. Domyślnie wyłączone.
+New bookmarks move to a fitting folder by themselves. With a Gemini key, each bookmark’s title, URL and your folder list are sent to Google without asking. Off by default.|Нові закладки самі переміщуються до відповідної теки. Якщо додано ключ Gemini, назва, адреса й список тек надсилаються Google без окремого запиту. Типово вимкнено.|Nowe zakładki same trafiają do pasującego folderu. Z kluczem Gemini tytuł, adres i lista folderów są wysyłane do Google bez pytania. Domyślnie wyłączone.
 Edit pinned layout|Редагувати розкладку закріплених|Edytuj układ przypiętych
 Done|Готово|Gotowe
 Unpin {0}|Відкріпити {0}|Odepnij {0}
@@ -62,7 +70,7 @@ Back to {0}|Назад до {0}|Wróć do {0}
 Back to pinned tabs|Назад до закріплених вкладок|Wróć do przypiętych kart
 Back|Назад|Wstecz
 Folder path|Шлях до теки|Ścieżka folderu
-This folder is empty. Move tabs here from the list below.|Тека порожня. Перенесіть сюди вкладки зі списку нижче.|Folder jest pusty. Przenieś tu karty z listy poniżej.
+This folder is empty. Move tabs here from the list below.|Тека порожня. Перемістіть сюди вкладки зі списку нижче.|Folder jest pusty. Przenieś tu karty z listy poniżej.
 A pinned folder sits in the pinned grid and opens into its tabs.|Закріплена тека стоїть у сітці закріплених і відкривається у свої вкладки.|Przypięty folder stoi w siatce przypiętych i otwiera się w swoje karty.
 Pin folder|Закріпити теку|Przypnij folder
 Unpin folder|Відкріпити теку|Odepnij folder
@@ -110,7 +118,7 @@ Printable pages with selectable text, using the site’s print layout.|Стор�
 Opens a temporary tab and captures the loaded page. Chrome shows a capture banner. Login walls, unloaded content and video may not be preserved.|Відкриває тимчасову вкладку й зберігає завантажену сторінку. Chrome показує службову смугу захоплення. Вміст за авторизацією, незавантажені елементи та відео можуть не зберегтися.|Otwiera tymczasową kartę i zapisuje załadowaną stronę. Chrome pokazuje pasek przechwytywania. Treści wymagające logowania, niezaładowane elementy i filmy mogą nie zostać zachowane.
 Capturing page…|Зберігаємо сторінку…|Zapisywanie strony…
 Create snapshot|Створити знімок|Utwórz migawkę
-Snapshot saved|Знімок збережено|Migawka zapisana
+Snapshot saved.|Знімок збережено.|Migawka zapisana.
 Stored on this device, separately from bookmarks and regular backups. Download copies to keep them after uninstalling the extension.|Зберігаються на цьому пристрої, окремо від закладок і звичайних резервних копій. Завантажте копії, щоб зберегти їх після видалення розширення.|Przechowywane na tym urządzeniu, oddzielnie od zakładek i zwykłych kopii zapasowych. Pobierz kopie, aby zachować je po odinstalowaniu rozszerzenia.
 Saved snapshots|Збережені знімки|Zapisane migawki
 No snapshots yet.|Знімків поки немає.|Nie ma jeszcze migawek.
@@ -424,7 +432,7 @@ Playing sound · switch to {0}|Відтворює звук · перейти д�
 {0} tabs inside are playing sound|Вкладок зі звуком усередині: {0}|Kart w środku odtwarzających dźwięk: {0}
 Delete with contents|Видалити разом із вмістом|Usuń wraz z zawartością
 Deleted with contents.|Видалено разом із вмістом.|Usunięto wraz z zawartością.
-Delete with contents also closes the open tabs inside and removes saved links, nested folders and rules. Undo brings everything back.|«Видалити разом із вмістом» також закриває відкриті вкладки всередині та прибирає збережені посилання, вкладені теки й правила. Скасування повертає все назад.|„Usuń wraz z zawartością” zamyka też otwarte karty w środku i usuwa zapisane linki, zagnieżdżone foldery i reguły. Cofnij przywraca wszystko.
+Delete with contents also closes the open tabs inside and removes saved links, nested folders and rules. Undo restores the tree, but closed Chrome tabs stay closed.|«Видалити разом із вмістом» також закриває відкриті вкладки всередині та прибирає збережені посилання, вкладені теки й правила. Скасування поверне все в дерево, але закритих вкладок Chrome не відкриє.|„Usuń wraz z zawartością” zamyka też otwarte karty w środku i usuwa zapisane linki, zagnieżdżone foldery i reguły. Cofnij przywróci drzewo, ale nie otworzy zamkniętych kart Chrome.
 Opened from pin {0}|Відкрито із закріпленої вкладки {0}|Otwarte z przypiętej karty {0}
 Tabs opened from the pin {0} · click to switch to it|Вкладки, відкриті із закріпленої вкладки {0} · натисніть, щоб перейти до неї|Karty otwarte z przypiętej karty {0} · kliknij, aby do niej przejść
 Group tabs opened from pins|Групувати вкладки, відкриті із закріплених вкладок|Grupuj karty otwarte z przypiętych kart
@@ -437,8 +445,8 @@ Measuring…|Вимірювання…|Pomiar…
 Bring back {0} tabs from other windows in {1}|Повернути вкладок з інших вікон: {0} у {1}|Przywróć karty z innych okien: {0} w {1}
 {0} tabs inside are open in another window · click to bring them back|Вкладок усередині відкрито в іншому вікні: {0} · натисніть, щоб повернути їх|Kart w środku otwartych w innym oknie: {0} · kliknij, aby je przywrócić
 Bring tabs back to main window|Повернути вкладки в головне вікно|Przywróć karty do głównego okna
-Active rules|Активні правила|Aktywne reguły
-{0} active of {1} rules. Lower priority number wins, then the longest pattern.|Активних правил: {0} з {1}. Перемагає менший номер пріоритету, потім довший шаблон.|Aktywne reguły: {0} z {1}. Wygrywa niższy numer priorytetu, potem dłuższy wzorzec.
+Your rules|Ваші правила|Twoje reguły
+{0} active of {1} rules. If several match, the longest pattern wins.|Активних правил: {0} з {1}. Якщо підходить кілька, діє найдовший шаблон.|Aktywne reguły: {0} z {1}. Gdy pasuje kilka, działa najdłuższy wzorzec.
 No rules yet. Add them from the Rules tab or from a folder menu.|Правил ще немає. Додайте їх на вкладці «Правила» або з меню теки.|Nie ma jeszcze reguł. Dodaj je na karcie „Reguły” lub z menu folderu.
 New tab in {0}|Нова вкладка в {0}|Nowa karta w {0}
 New tab in this folder|Нова вкладка в цій теці|Nowa karta w tym folderze
@@ -446,11 +454,11 @@ Auto group|Автогрупування|Autogrupowanie
 Auto grouping|Автоматичне групування|Automatyczne grupowanie
 Organize tabs with rules from your folders or with AI, and clear out duplicates.|Упорядковуйте вкладки за правилами з ваших тек або за допомогою ШІ й прибирайте дублікати.|Porządkuj karty regułami z Twoich folderów albo z pomocą AI i usuwaj duplikaty.
 Rules|Правила|Reguły
-Taken from tabs you already keep together. Saved addresses and tabs you moved by hand stay put.|На основі вкладок, які вже лежать разом. Збережені адреси та вкладки, переміщені вручну, лишаються на місці.|Na podstawie kart, które już są razem. Zapisane adresy i karty przeniesione ręcznie zostają na miejscu.
+Taken from tabs you already keep together. Adding them moves matching tabs now and later; saved addresses and tabs you moved by hand stay put.|На основі вкладок, які вже лежать разом. Додані правила переміщують відповідні вкладки зараз і надалі; збережені адреси та вкладки, переміщені вручну, лишаються на місці.|Na podstawie kart, które już są razem. Dodane reguły przenoszą pasujące karty teraz i później; zapisane adresy i karty przeniesione ręcznie zostają na miejscu.
 No suggestions right now. They appear when two or more tabs in one folder share a domain or address part no other folder uses.|Наразі пропозицій немає. Вони з’являються, коли дві чи більше вкладок однієї теки мають спільний домен або частину адреси, яких не використовує жодна інша тека.|Brak sugestii. Pojawiają się, gdy co najmniej dwie karty jednego folderu mają wspólną domenę lub część adresu, której nie używa żaden inny folder.
-Add {0} rules and route now|Додати правил: {0} і спрямувати зараз|Dodaj reguły: {0} i skieruj teraz
-Added {0} rules.|Додано правил: {0}.|Dodano reguły: {0}.
-Suggested rules|Запропоновані правила|Sugerowane reguły
+Add rules ({0})|Додати правила ({0})|Dodaj reguły ({0})
+Rules added: {0}|Додано правил: {0}|Dodane reguły: {0}
+Suggested rules|Запропоновані правила|Proponowane reguły
 Shared by tabs in this folder and by no tab elsewhere. Adding opens a preview.|Спільні для вкладок цієї теки й відсутні в інших. Додавання відкриває попередній перегляд.|Wspólne dla kart w tym folderze i nieużywane nigdzie indziej. Dodanie otwiera podgląd.
 Add|Додати|Dodaj
 {0} suggested|Запропоновано: {0}|Sugerowane: {0}
@@ -493,7 +501,7 @@ Open windows|Відкриті вікна|Otwarte okna
 Main window|Головне вікно|Okno główne
 focused|у фокусі|aktywne
 {0} tabs|Вкладок: {0}|Kart: {0}
-Dismiss|Закрити|Zamknij
+Dismiss|Сховати|Ukryj
 Behaviour settings|Налаштування поведінки|Ustawienia zachowania
 Menu for {0}|Меню: {0}|Menu: {0}
 Right-click any item, or press its ⋯ button, for pin, notes, rules and more.|Клацніть правою кнопкою на будь-якому елементі або натисніть його ⋯, щоб закріпити, додати нотатки, правила тощо.|Kliknij prawym przyciskiem dowolny element lub naciśnij jego ⋯, aby przypiąć, dodać notatki, reguły i więcej.
@@ -578,9 +586,9 @@ Export full history for Claude (JSON)|Експортувати всю істор
 Downloads all retained days, recorded URLs and titles, time rules, tracker settings and saved AI recaps. Nothing is sent automatically. Deleted or expired history is not available. Review this private file before uploading it to Claude.|Завантажує всі збережені дні, записані URL і заголовки, правила часу, налаштування обліку та збережені ШІ-підсумки. Нічого не надсилається автоматично. Видалена або прострочена історія недоступна. Перевірте цей приватний файл перед завантаженням у Claude.|Pobiera wszystkie zachowane dni, zapisane adresy URL i tytuły, reguły czasu, ustawienia rejestru i zapisane podsumowania AI. Nic nie jest wysyłane automatycznie. Usunięta lub wygasła historia jest niedostępna. Sprawdź ten prywatny plik przed przesłaniem go do Claude.
 Delete selected folders; keep their tabs and links.|Видалити вибрані теки, зберігши вкладки та посилання.|Usuń zaznaczone foldery, zachowując karty i linki.
 Delete selected folders?|Видалити вибрані теки?|Usunąć zaznaczone foldery?
-Tabs, links and unselected folders move to the parent or Inbox. Open tabs stay open. Routing rules for deleted folders are removed. You can undo this deletion.|Вкладки, посилання та невибрані теки перемістяться до батьківської теки або Вхідних. Відкриті вкладки залишаться відкритими. Правила маршрутизації видалених тек буде видалено. Видалення можна скасувати.|Karty, linki i niezaznaczone foldery zostaną przeniesione do folderu nadrzędnego lub Skrzynki. Otwarte karty pozostaną otwarte. Reguły kierowania usuniętych folderów zostaną usunięte. Możesz cofnąć to usunięcie.
+Tabs, links and unselected folders move one level up or to {0}. Open tabs stay open. Routing rules of deleted folders are removed. You can undo this.|Вкладки, посилання та невибрані теки перемістяться на рівень вище або в «{0}». Відкриті вкладки залишаться відкритими. Правила автосортування видалених тек буде видалено. Це можна скасувати.|Karty, linki i niezaznaczone foldery przejdą poziom wyżej lub do „{0}”. Otwarte karty pozostaną otwarte. Reguły przenoszenia usuniętych folderów zostaną usunięte. Możesz to cofnąć.
 Delete selected|Видалити вибрані|Usuń zaznaczone
-Select only empty folders without routing rules.|Виберіть лише порожні теки без правил сортування.|Wybierz tylko puste foldery bez reguł kierowania.
+Select only empty folders without routing rules.|Виберіть лише порожні теки без правил автосортування.|Wybierz tylko puste foldery bez reguł przenoszenia.
 There is nothing inside.|Усередині нічого немає.|W środku nic nie ma.
 Move to workspace root|Перемістити в корінь простору|Przenieś do katalogu głównego obszaru
 Tracked today|Відстежено сьогодні|Śledzono dzisiaj
@@ -657,7 +665,7 @@ Activity day|День активності|Dzień aktywności
 Activity has a separate backup from your tab workspaces.|Активність має окрему резервну копію від робочих просторів.|Aktywność ma osobną kopię zapasową niż obszary robocze.
 Activity retention|Зберігання активності|Przechowywanie aktywności
 Activity tracker|Облік активності|Rejestr aktywności
-Add a folder or a saved link. Your open tabs are in Inbox.|Додайте теку або посилання. Відкриті вкладки містяться в Inbox.|Dodaj folder lub zapisany link. Otwarte karty są w Inbox.
+Add a folder to start. Your open tabs are in {0}.|Почніть із нової теки. Відкриті вкладки містяться в «{0}».|Zacznij od nowego folderu. Otwarte karty są w „{0}”.
 Add rule|Додати правило|Dodaj regułę
 Add status|Додати статус|Dodaj status
 Add time rule|Додати правило часу|Dodaj regułę czasu
@@ -689,7 +697,7 @@ Archived folders|Архівовані теки|Zarchiwizowane foldery
 Ask|Запитувати|Pytaj
 Ask AI|Запитати ШІ|Zapytaj AI
 Ask keeps closed links in Pending until you decide.|Закриті посилання очікуватимуть на ваше рішення.|Zamknięte linki czekają na Twoją decyzję.
-Ask keeps closures pending for your decision. Save keeps a link to reopen; Remove clears unsaved entries. Saved home tabs remain available.|«Запитувати» залишає закриті вкладки на розгляд. «Зберігати» лишає посилання, «Видаляти» прибирає незбережені записи. Вкладки зі збереженою домашньою адресою залишаються доступними.|„Pytaj” pozostawia zamknięte karty do decyzji. „Zapisuj” zachowuje link, „Usuwaj” usuwa niezapisane wpisy. Karty z adresem domowym pozostają dostępne.
+Ask keeps closures pending for your decision. Save keeps a link to reopen; Remove clears unsaved entries. Tabs with a saved address stay.|«Запитувати» залишає закриті вкладки на розгляд. «Зберігати» лишає посилання, «Видаляти» прибирає незбережені записи. Вкладки зі збереженою адресою залишаються.|„Pytaj” pozostawia zamknięte karty do decyzji. „Zapisuj” zachowuje link, „Usuwaj” usuwa niezapisane wpisy. Karty z zapisanym adresem zostają.
 At saved address|На збереженій адресі|Pod zapisanym adresem
 Auto-routing rules|Правила автосортування|Reguły automatycznego przenoszenia
 Automatic routing|Автосортування|Automatyczne przenoszenie
@@ -708,9 +716,8 @@ Cancel|Скасувати|Anuluj
 Cancel edit|Скасувати редагування|Anuluj edycję
 Change status for {0}|Змінити статус для {0}|Zmień status dla {0}
 Choose what to record. New installations start paused. Existing recording choices are preserved until you change them.|Виберіть, що записувати. Нове встановлення починає з паузи. Попередні налаштування зберігаються, доки ви їх не зміните.|Wybierz, co rejestrować. Nowa instalacja zaczyna od pauzy. Dotychczasowe ustawienia pozostają do czasu ich zmiany.
-Choose your model and manage the local API key. AI grouping and AI search run only when you request them.|Виберіть модель і налаштуйте локальний API-ключ. ШІ-групування та пошук працюють лише за вашим запитом.|Wybierz model i zarządzaj lokalnym kluczem API. Grupowanie i wyszukiwanie AI działają tylko na żądanie.
 Chrome groups|Групи Chrome|Grupy Chrome
-Chrome groups are created separately per window. Pinned tabs are left out and stay in the pin bar. Tabs are never put into a folder named after their workspace. Saved home addresses stay intact.|Групи Chrome створюються окремо для кожного вікна. Закріплені вкладки не беруть участі й лишаються в панелі закріплених. Вкладки ніколи не складаються в теку з назвою їхнього простору. Домашні адреси не змінюються.|Grupy Chrome są tworzone osobno dla każdego okna. Przypięte karty są pomijane i zostają na pasku przypiętych. Karty nigdy nie trafiają do folderu nazwanego jak ich obszar. Adresy domowe pozostają bez zmian.
+Chrome groups are created separately per window. Pinned tabs are left out and stay in the pin bar. Tabs are never put into a folder named after their workspace. Saved addresses stay intact.|Групи Chrome створюються окремо для кожного вікна. Закріплені вкладки не беруть участі й лишаються в панелі закріплених. Вкладки ніколи не складаються в теку з назвою їхнього простору. Збережені адреси не змінюються.|Grupy Chrome są tworzone osobno dla każdego okna. Przypięte karty są pomijane i zostają na pasku przypiętych. Karty nigdy nie trafiają do folderu nazwanego jak ich obszar. Zapisane adresy pozostają bez zmian.
 Suggest rules with AI|Запропонувати правила за допомогою ШІ|Zaproponuj reguły z pomocą AI
 Gemini reads folder names and the titles and addresses of their tabs, and proposes rules for each folder. A rule is shown only if it matches tabs of its folder and none in another folder.|Gemini читає назви тек і заголовки та адреси їхніх вкладок і пропонує правила для кожної теки. Правило показується, лише якщо воно підходить вкладкам своєї теки й жодній вкладці в іншій теці.|Gemini czyta nazwy folderów oraz tytuły i adresy ich kart i proponuje reguły dla każdego folderu. Reguła jest pokazywana tylko wtedy, gdy pasuje do kart swojego folderu i do żadnej karty w innym folderze.
 Gemini suggested {0} new rules and repeated {1} you already have.|Gemini запропонував нових правил: {0}, а ще {1} повторюють наявні.|Gemini zaproponował nowych reguł: {0}, a {1} powtarza istniejące.
@@ -750,7 +757,7 @@ Create|Створити|Utwórz
 Create AI Chrome groups|Створювати групи Chrome за допомогою ШІ|Twórz grupy Chrome z AI
 Create AI routing rules|Створювати правила за допомогою ШІ|Twórz reguły z AI
 Create Chrome tab groups|Створювати групи вкладок Chrome|Twórz grupy kart Chrome
-Create routing rules|Створювати правила сортування|Twórz reguły przenoszenia
+Create routing rules|Створювати правила автосортування|Twórz reguły przenoszenia
 Custom icon|Власна піктограма|Własna ikona
 Custom name|Власна назва|Własna nazwa
 Data settings|Налаштування даних|Ustawienia danych
@@ -764,7 +771,7 @@ Delete day|Видалити день|Usuń dzień
 Delete rule {0}|Видалити правило {0}|Usuń regułę {0}
 Delete snapshot {0}|Видалити знімок {0}|Usuń migawkę {0}
 Delete status|Видалити статус|Usuń status
-Its folders and tabs move to Inbox. Open tabs and saved links are kept.|Його теки й вкладки перейдуть до Inbox. Відкриті вкладки та збережені посилання залишаться.|Foldery i karty trafią do Inbox. Otwarte karty i zapisane linki zostaną.
+Its folders and tabs move to {0}. Open tabs and saved links are kept.|Його теки й вкладки перемістяться в «{0}». Відкриті вкладки та збережені посилання залишаться.|Foldery i karty trafią do „{0}”. Otwarte karty i zapisane linki zostaną.
 Destination no longer exists|Місце призначення вже видалено|Miejsce docelowe już nie istnieje
 The open tabs of this folder become a Chrome group, one per window.|Відкриті вкладки цієї теки стають групою Chrome, окремою в кожному вікні.|Otwarte karty tego folderu tworzą grupę Chrome, osobną w każdym oknie.
 Dismiss error|Приховати помилку|Zamknij błąd
@@ -823,7 +830,6 @@ Kept when this tab or Chrome group closes.|Зберігається після �
 Link|Посилання|Link
 Links|Посилання|Linki
 Live|Відкрита|Otwarta
-Live · window {0}|Відкрита · вікно {0}|Otwarta · okno {0}
 Load models|Завантажити моделі|Wczytaj modele
 Loading day history…|Завантаження історії днів…|Wczytywanie historii dni…
 Loading tracker…|Завантаження обліку…|Wczytywanie rejestru…
@@ -831,7 +837,7 @@ Loading…|Завантаження…|Wczytywanie…
 Local|Локально|Lokalnie
 Local history and saved copies.|Локальна історія та збережені копії.|Lokalna historia i zapisane kopie.
 Locate active|Знайти активну|Znajdź aktywną
-Lower priority number wins, then the longest pattern, then rule ID. Saved homes and manual routing overrides stay put.|Перемагає менше число пріоритету, далі довший шаблон, потім ID правила. Домашні адреси та ручні винятки не переміщуються.|Wygrywa niższy numer priorytetu, potem dłuższy wzorzec, następnie ID reguły. Adresy domowe i ręczne wyjątki nie są przenoszone.
+If several rules match, the longest pattern wins. Saved addresses and tabs you moved by hand stay put.|Якщо підходить кілька правил, діє найдовший шаблон. Збережені адреси та вкладки, переміщені вручну, лишаються на місці.|Gdy pasuje kilka reguł, działa najdłuższy wzorzec. Zapisane adresy i karty przeniesione ręcznie zostają na miejscu.
 Make Side Buddy Manager feel like yours.|Налаштуйте Side Buddy Manager під себе.|Dostosuj Side Buddy Manager do siebie.
 Manage statuses|Керувати статусами|Zarządzaj statusami
 Mapped Chrome group|Пов’язана група Chrome|Powiązana grupa Chrome
@@ -847,7 +853,7 @@ Name|Назва|Nazwa
 New|Нова|Nowy
 New status|Новий статус|Nowy status
 New tab|Нова вкладка|Nowa karta
-New tabs and changed URLs, across windows. Saved homes and manually moved tabs stay put.|Нові вкладки й змінені адреси в усіх вікнах. Домашні адреси та вручну переміщені вкладки залишаються на місці.|Nowe karty i zmienione adresy we wszystkich oknach. Adresy domowe i ręcznie przeniesione karty pozostają na miejscu.
+New tabs and changed URLs, across windows. Saved addresses and tabs you moved by hand stay put.|Нові вкладки й змінені адреси в усіх вікнах. Збережені адреси та вкладки, переміщені вручну, лишаються на місці.|Nowe karty i zmienione adresy we wszystkich oknach. Zapisane adresy i karty przeniesione ręcznie zostają na miejscu.
 New workspace|Новий простір|Nowy obszar
 New {0}|Створення: {0}|Utwórz: {0}
 Next activity day|Наступний день активності|Następny dzień aktywności
@@ -908,8 +914,8 @@ Resume activity tracking|Відновити облік активності|Wzn�
 Return to saved address {0}|Повернутися до збереженої адреси: {0}|Wróć do zapisanego adresu: {0}
 Review exactly what will be sent to Google Gemini. This preview expires after 5 minutes. Excluded domains and address privacy are already applied.|Перегляньте точні дані для Google Gemini. Перегляд дійсний 5 хвилин. Виключення доменів і приватність адрес уже враховано.|Sprawdź dokładne dane dla Google Gemini. Podgląd wygasa po 5 minutach. Wykluczenia domen i prywatność adresów są już uwzględnione.
 Routing changed. Preview again before applying.|Сортування змінилося. Оновіть перегляд перед застосуванням.|Reguły lub karty się zmieniły. Odśwież podgląd przed zastosowaniem.
-Routing pattern|Шаблон сортування|Wzorzec przenoszenia
-Routing preview|Перегляд сортування|Podgląd przenoszenia
+Routing pattern|Шаблон автосортування|Wzorzec przenoszenia
+Routing preview|Перегляд автосортування|Podgląd przenoszenia
 Rows|Рядки|Wiersze
 Rule match type|Тип збігу правила|Typ dopasowania reguły
 Rules label your time reports, including past days. They do not move tabs. The first enabled match wins; domain matches include subdomains.|Правила позначають звіти часу, зокрема за минулі дні. Вкладки не переміщуються. Перемагає перше ввімкнене правило; домени включають піддомени.|Reguły opisują raporty czasu, także z poprzednich dni. Nie przenoszą kart. Wygrywa pierwsze włączone dopasowanie; domeny obejmują subdomeny.
@@ -917,7 +923,7 @@ Running panel version|Версія відкритої панелі|Wersja otwart
 Save|Зберегти|Zapisz
 Save & close|Зберегти й закрити|Zapisz i zamknij
 Save & close all|Зберегти й закрити все|Zapisz i zamknij wszystko
-Save & close all {0} open tabs · keep group|Зберегти й закрити вкладки: {0} · зберегти групу|Zapisz i zamknij otwarte karty: {0} · zachowaj grupę
+Save & close all {0} open tabs · keep folder|Зберегти й закрити вкладки: {0} · тека залишиться|Zapisz i zamknij otwarte karty: {0} · folder zostaje
 Save & close · keep in extension|Зберегти й закрити · лишити в розширенні|Zapisz i zamknij · zachowaj w rozszerzeniu
 Hold to save & close|Утримуйте, щоб зберегти й закрити|Przytrzymaj, aby zapisać i zamknąć
 Press and hold an open tile for a second to save & close its tab.|Натисніть і утримуйте відкриту плитку секунду, щоб зберегти й закрити її вкладку.|Naciśnij i przytrzymaj otwarty kafelek przez sekundę, aby zapisać i zamknąć jego kartę.
@@ -981,7 +987,7 @@ Switch to light theme|Увімкнути світлу тему|Włącz jasny mot
 Tab|Вкладка|Karta
 Tabs|Вкладки|Karty
 Tabs to send to Gemini|Вкладки для надсилання Gemini|Karty do wysłania do Gemini
-The key stays in this extension's local settings and is excluded from project exports. Bookmark Helper remains independent.|Ключ зберігається локально в налаштуваннях розширення й не експортується з проєктами. Bookmark Helper залишається незалежним.|Klucz pozostaje w lokalnych ustawieniach rozszerzenia i nie jest eksportowany z projektami. Bookmark Helper pozostaje niezależny.
+The key stays in this extension and is left out of JSON exports.|Ключ зберігається лише в розширенні й не потрапляє в експорт JSON.|Klucz zostaje w rozszerzeniu i nie trafia do eksportu JSON.
 Theme|Тема|Motyw
 Theme {0}|Тема: {0}|Motyw: {0}
 Tile columns|Стовпці плитки|Kolumny kafelka
@@ -1014,7 +1020,7 @@ Upload custom icon|Завантажити власну піктограму|Prze
 Upload icon|Завантажити піктограму|Prześlij ikonę
 View all data to send|Переглянути всі дані для надсилання|Zobacz wszystkie wysyłane dane
 Folders on top|Теки зверху|Foldery na górze
-In every workspace, folders stay above tabs and keep your order. New and moved-in tabs go below them; a tab stays between folders only when you drag it there.|У кожному робочому просторі теки залишаються над вкладками у вашому порядку. Нові та перенесені вкладки потрапляють під них; вкладка лишається між теками, лише якщо ви перетягнете її туди.|W każdym obszarze roboczym foldery pozostają nad kartami w Twojej kolejności. Nowe i przeniesione karty trafiają pod nie; karta zostaje między folderami tylko wtedy, gdy przeciągniesz ją tam.
+In every workspace, folders stay above tabs and keep your order. New and moved-in tabs go below them; a tab stays between folders only when you drag it there.|У кожному робочому просторі теки залишаються над вкладками у вашому порядку. Нові та переміщені вкладки потрапляють під них; вкладка лишається між теками, лише якщо ви перетягнете її туди.|W każdym obszarze roboczym foldery pozostają nad kartami w Twojej kolejności. Nowe i przeniesione karty trafiają pod nie; karta zostaje między folderami tylko wtedy, gdy przeciągniesz ją tam.
 Move back to main window|Повернути в головне вікно|Przenieś z powrotem do głównego okna
 Move back to main window {0}|Повернути в головне вікно: {0}|Przenieś z powrotem do głównego okna: {0}
 Open in another window · click to move back to the main window|Відкрито в іншому вікні · натисніть, щоб повернути в головне вікно|Otwarta w innym oknie · kliknij, aby przenieść z powrotem do głównego okna
@@ -1124,7 +1130,7 @@ Choose an emoji or small image.|Виберіть емодзі або невел�
 Choose an emoji or small PNG/JPEG/WebP image.|Виберіть емодзі або невелике зображення PNG/JPEG/WebP.|Wybierz emoji lub mały obraz PNG/JPEG/WebP.
 Choose an image smaller than 5 MB.|Виберіть зображення менше 5 МБ.|Wybierz obraz mniejszy niż 5 MB.
 Only folders support native groups.|Лише теки підтримують групи Chrome.|Tylko foldery obsługują grupy Chrome.
-Save a home address first.|Спочатку збережіть домашню адресу.|Najpierw zapisz adres główny.
+Save an address first.|Спочатку збережіть адресу.|Najpierw zapisz adres.
 Chrome did not duplicate this tab.|Chrome не продублював вкладку.|Chrome nie zduplikował tej karty.
 Choose a folder.|Виберіть теку.|Wybierz folder.
 Snapshot not found.|Знімок не знайдено.|Nie znaleziono migawki.
@@ -1158,8 +1164,8 @@ Bookmark access was not granted.|Доступ до закладок не над�
 This preview expired or activity changed. Review the day again before sending.|Перегляд застарів або активність змінилася. Перегляньте день ще раз перед надсиланням.|Podgląd wygasł lub aktywność się zmieniła. Sprawdź dzień ponownie przed wysłaniem.
 Archived ·|Архів ·|Archiwum ·
 Save and close|Зберегти й закрити|Zapisz i zamknij
-Save and close group|Зберегти й закрити групу|Zapisz i zamknij grupę
-Open group|Відкрити групу|Otwórz grupę
+Save and close folder|Зберегти й закрити теку|Zapisz i zamknij folder
+Open folder|Відкрити теку|Otwórz folder
 Close saved tab|Закрити збережену вкладку|Zamknij zapisaną kartę
 Close and remove|Закрити й видалити|Zamknij i usuń
 Switch to pinned|Перейти до закріпленої|Przejdź do przypiętej
@@ -1275,7 +1281,7 @@ Review titles and URLs before sending ({0})|Переглянути назви й
 {0} analyzed · {1} proposed groups · {2} left unchanged. Closed, navigated or manually moved tabs are skipped when applying.|{0} проаналізовано · {1} запропонованих груп · {2} без змін. Закриті, переміщені вручну вкладки та вкладки зі зміненою адресою пропускаються.|{0} przeanalizowano · {1} proponowanych grup · {2} bez zmian. Zamknięte, ręcznie przeniesione karty i karty ze zmienionym adresem są pomijane.
 {0} analyzed · {1} proposed groups. Closed, navigated or manually moved tabs are skipped when applying.|{0} проаналізовано · {1} запропонованих груп. Закриті, переміщені вручну вкладки та вкладки зі зміненою адресою пропускаються.|{0} przeanalizowano · {1} proponowanych grup. Zamknięte, ręcznie przeniesione karty i karty ze zmienionym adresem są pomijane.
 {0} / {1} tabs|{0} / {1} вкладок|{0} / {1} kart
-{0} · saved home|{0} · домашня адреса|{0} · adres główny
+{0} · saved address|{0} · збережена адреса|{0} · zapisany adres
 Rules: {0}|Правила: {0}|Reguły: {0}
 Reopen the extension to recover the previous data.|Відкрийте розширення знову, щоб відновити попередні дані.|Otwórz rozszerzenie ponownie, aby odzyskać poprzednie dane.
 Time rule IDs must be unique.|Ідентифікатори правил часу мають бути унікальними.|Identyfikatory reguł czasu muszą być unikatowe.
@@ -1311,7 +1317,7 @@ Tree contains a cycle or missing parent.|Дерево містить цикл а
 Sleep|Приспати|Uśpij
 Sleep all tabs|Приспати всі вкладки|Uśpij wszystkie karty
 Sleep all tabs ({0})|Приспати всі вкладки ({0})|Uśpij wszystkie karty ({0})
-Sleeping · window {0} · reloads when opened|Спить · вікно {0} · перезавантажиться під час відкриття|Uśpiona · okno {0} · przeładuje się po otwarciu
+Sleeping · reloads when opened|Спить · перезавантажиться під час відкриття|Uśpiona · przeładuje się po otwarciu
 Sleep · free memory, keep the tab open|Приспати · звільнити пам'ять, вкладка лишається відкритою|Uśpij · zwolnij pamięć, karta pozostaje otwarta
 Sleep all open tabs · free memory, keep them open|Приспати всі відкриті вкладки · звільнити пам'ять, вони лишаються відкритими|Uśpij wszystkie otwarte karty · zwolnij pamięć, pozostaną otwarte
 Chrome unloads the page to free memory. The tab stays open and reloads when you switch to it.|Chrome вивантажує сторінку, щоб звільнити пам'ять. Вкладка лишається відкритою й перезавантажується, коли ви на неї переходите.|Chrome zwalnia stronę z pamięci. Karta pozostaje otwarta i przeładuje się, gdy do niej przejdziesz.
@@ -1465,8 +1471,8 @@ Create “{0}” in {1}|Створити «{0}» у {1}|Utwórz „{0}” w {1}
 Create “{0}”|Створити «{0}»|Utwórz „{0}”
 Choose a folder|Виберіть теку|Wybierz folder
 Choose a folder…|Виберіть теку…|Wybierz folder…
-Merge into|Влити в|Scal do
-Merge this folder into|Влити цю теку в|Scal ten folder do
+Merge into|Об’єднати з|Scal z
+Merge this folder into|Об’єднати цю теку з|Scal ten folder z
 Choose two folders to merge.|Виберіть дві теки для об’єднання.|Wybierz dwa foldery do scalenia.
 Choose a different folder to merge into.|Виберіть іншу теку для об’єднання.|Wybierz inny folder do scalenia.
 A folder cannot be merged into a folder inside it.|Теку не можна об’єднати з текою всередині неї.|Folderu nie można scalić z folderem w jego wnętrzu.
@@ -2041,7 +2047,7 @@ Bright row with a dot: the tab is open. Click it to switch to that tab.|Яскр
 Dimmed row: a saved link, closed in Chrome. Click it to open the page again.|Приглушений рядок: збережене посилання, закрите в Chrome. Клацніть, щоб знову відкрити сторінку.|Przygaszony wiersz: zapisany link, zamknięty w Chrome. Kliknij, aby ponownie otworzyć stronę.
 Save & close turns an open tab into a saved link. In a new workspace, a tab you close in Chrome stays here as a saved link too.|«Зберегти й закрити» перетворює відкриту вкладку на збережене посилання. У новому просторі вкладка, яку ви закрили в Chrome, теж лишається тут як збережене посилання.|„Zapisz i zamknij” zamienia otwartą kartę w zapisany link. W nowym obszarze karta zamknięta w Chrome też zostaje tutaj jako zapisany link.
 One panel, four views|Одна панель, чотири вкладки|Jeden panel, cztery widoki
-The bottom bar switches between the views and holds the tools that work everywhere.|Нижня панель перемикає вкладки розширення й містить інструменти, які працюють усюди.|Dolny pasek przełącza widoki i zawiera narzędzia, które działają wszędzie.
+The menu bar switches between the views and holds the tools that work everywhere.|Панель меню перемикає вкладки розширення й містить інструменти, які працюють усюди.|Pasek menu przełącza widoki i zawiera narzędzia, które działają wszędzie.
 Tabs: your tree of folders, open tabs and saved links.|Вкладки: ваше дерево тек, відкритих вкладок і збережених посилань.|Karty: Twoje drzewo folderów, otwartych kart i zapisanych linków.
 Bookmarks: your Chrome bookmarks, with tools to clean them up.|Закладки: ваші закладки Chrome з інструментами для наведення ладу.|Zakładki: Twoje zakładki Chrome z narzędziami do porządków.
 Tracker: where your time in the browser went. Off until you turn it on.|Облік: куди пішов ваш час у браузері. Вимкнено, доки ви його не ввімкнете.|Rejestr: na co poszedł Twój czas w przeglądarce. Wyłączony, dopóki go nie włączysz.
@@ -2095,7 +2101,7 @@ Ask AI searches by meaning and needs a Gemini key.|«Запитати ШІ» ш�
 Let it tidy up for you|Нехай порядок наводиться сам|Niech porządkuje się samo
 A few helpers keep the tree in order without daily work.|Кілька помічників тримають дерево в порядку без щоденної ручної роботи.|Kilku pomocników utrzymuje porządek w drzewie bez codziennej pracy.
 Rules: a folder can claim a site, so new tabs from github.com go straight to Development. Set them in the folder’s menu, under Automatic routing.|Правила: тека може «забрати» сайт, і нові вкладки з github.com одразу потраплятимуть у «Розробку». Налаштовуються в меню теки, розділ «Автосортування».|Reguły: folder może „przejąć” witrynę, więc nowe karty z github.com trafiają prosto do „Programowania”. Ustawisz je w menu folderu, w sekcji „Automatyczne przenoszenie”.
-Auto group, in the bottom bar, applies all rules at once or asks AI to suggest folders. You review before anything moves.|«Автогрупування» в нижній панелі застосовує всі правила разом або просить ШІ запропонувати теки. Ви все переглядаєте, перш ніж щось переміститься.|„Autogrupowanie” na dolnym pasku stosuje wszystkie reguły naraz albo prosi AI o propozycję folderów. Przeglądasz wszystko, zanim cokolwiek się przeniesie.
+Auto group, in the menu bar, applies all rules at once or asks AI to suggest folders. You review before anything moves.|«Автогрупування» на панелі меню застосовує всі правила разом або просить ШІ запропонувати теки. Ви все переглядаєте, перш ніж щось переміститься.|„Autogrupowanie” na pasku menu stosuje wszystkie reguły naraz albo prosi AI o propozycję folderów. Przeglądasz wszystko, zanim cokolwiek się przeniesie.
 Sleep unloads a tab to free memory; it wakes when you open it. Settings can do it for tabs left unused.|«Приспати» вивантажує вкладку, щоб звільнити пам’ять; вона прокидається, коли ви її відкриваєте. У налаштуваннях це можна ввімкнути для вкладок, якими давно не користувалися.|„Uśpij” zwalnia pamięć zajmowaną przez kartę; karta budzi się, gdy ją otworzysz. W ustawieniach można to włączyć dla nieużywanych kart.
 Archive puts a finished folder away at the bottom of the tree, without deleting it.|Архів прибирає завершену теку вниз дерева, не видаляючи її.|Archiwum odkłada ukończony folder na dół drzewa, bez usuwania go.
 Nothing gets lost|Нічого не губиться|Nic nie ginie
@@ -2146,7 +2152,7 @@ The tracker measures how long each site was in front of you. It is off until you
 Pick a day with the arrows or the date.|Виберіть день стрілками або датою.|Wybierz dzień strzałkami lub datą.
 The recording status, with a button to pause and resume.|Стан запису з кнопкою паузи й відновлення.|Stan nagrywania z przyciskiem wstrzymania i wznowienia.
 The total active time of the day.|Загальний активний час за день.|Łączny aktywny czas w ciągu dnia.
-The bottom bar shows today’s time while you work.|Нижня панель показує час за сьогодні, поки ви працюєте.|Dolny pasek pokazuje dzisiejszy czas w trakcie pracy.
+The menu bar shows today’s time while you work.|Панель меню показує час за сьогодні, поки ви працюєте.|Pasek menu pokazuje dzisiejszy czas w trakcie pracy.
 Only the active tab of the focused window counts. Idle time, incognito windows and other apps are left out.|Рахується тільки активна вкладка вікна у фокусі. Простій, вікна інкогніто й інші програми не враховуються.|Liczy się tylko aktywna karta w oknie, które ma fokus. Bezczynność, okna incognito i inne aplikacje są pomijane.
 Three ways to read a day|Три способи переглянути день|Trzy sposoby przeglądania dnia
 The same record, shown three ways. Switch at the top of the view.|Той самий запис, показаний трьома способами. Перемикайте вгорі розділу.|Ten sam zapis pokazany na trzy sposoby. Przełączaj u góry widoku.
@@ -2232,11 +2238,11 @@ Views and search above the tree, like a browser toolbar.|Вкладки й по�
 Views and search under the tree, close to the thumb on a touch screen.|Вкладки й пошук під деревом, ближче до пальця на сенсорному екрані.|Widoki i wyszukiwanie pod drzewem, bliżej kciuka na ekranie dotykowym.
 Workspaces as a JSON file|Простори у файлі JSON|Obszary w pliku JSON
 A file with your workspaces, folders and saved links only, to move them to another browser or share one workspace. Settings, activity and tasks are not in it; Full backup above keeps everything.|Файл лише з вашими просторами, теками й збереженими посиланнями, щоб перенести їх в інший браузер або поділитися одним простором. Налаштувань, активності й завдань у ньому немає; повна резервна копія вище зберігає все.|Plik tylko z Twoimi obszarami, folderami i zapisanymi linkami, aby przenieść je do innej przeglądarki lub udostępnić jeden obszar. Nie ma w nim ustawień, aktywności ani zadań; pełna kopia zapasowa powyżej zachowuje wszystko.
-Importing adds the saved links to what you have, without deleting anything. Routing rules from the file arrive turned off.|Імпорт додає збережені посилання до наявних і нічого не видаляє. Правила сортування з файлу надходять вимкненими.|Import dodaje zapisane linki do istniejących i niczego nie usuwa. Reguły kierowania z pliku trafiają wyłączone.
+Importing adds the saved links to what you have, without deleting anything. Routing rules from the file arrive turned off.|Імпорт додає збережені посилання до наявних і нічого не видаляє. Правила автосортування з файлу надходять вимкненими.|Import dodaje zapisane linki do istniejących i niczego nie usuwa. Reguły przenoszenia z pliku trafiają wyłączone.
 Tree and folders|Дерево й теки|Drzewo i foldery
 How folders and tabs are ordered and grouped.|Як упорядковуються та групуються теки й вкладки.|Jak foldery i karty są ułożone i grupowane.
 Folders and tabs keep the order they were added in, so a tab can sit between folders.|Теки й вкладки йдуть у порядку додавання, тож вкладка може опинитися між теками.|Foldery i karty zachowują kolejność dodania, więc karta może stać między folderami.
-New and moved-in tabs go below the folders. A tab stays between folders only when you drag it there.|Нові та перенесені вкладки стають під теками. Вкладка опиниться між теками, лише якщо ви перетягнете її туди.|Nowe i przeniesione karty trafiają pod foldery. Karta stoi między folderami tylko wtedy, gdy ją tam przeciągniesz.
+New and moved-in tabs go below the folders. A tab stays between folders only when you drag it there.|Нові та переміщені вкладки стають під теками. Вкладка опиниться між теками, лише якщо ви перетягнете її туди.|Nowe i przeniesione karty trafiają pod foldery. Karta stoi między folderami tylko wtedy, gdy ją tam przeciągniesz.
 A tab opened from another one is placed right after it, at the same level.|Вкладка, відкрита з іншої, стає одразу після неї, на тому ж рівні.|Karta otwarta z innej staje zaraz po niej, na tym samym poziomie.
 It is also indented under that tab with a small arrow. Both stay in the same folder.|Вона ще й зсувається під ту вкладку з маленькою стрілкою. Обидві лишаються в тій самій теці.|Dodatkowo jest wcięta pod tą kartą z małą strzałką. Obie zostają w tym samym folderze.
 A tab opened from a pin lands in the open folder, like any other new tab.|Вкладка, відкрита із закріпленої, потрапляє у відкриту теку, як будь-яка нова вкладка.|Karta otwarta z przypiętej trafia do otwartego folderu, jak każda nowa karta.

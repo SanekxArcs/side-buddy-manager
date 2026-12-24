@@ -48,7 +48,7 @@
 
   /* An on/off setting as one button: lit in the accent colour when on, grey when off. */
   .menu-toggle {
-    @apply inline-flex h-6 shrink-0 items-center gap-1 rounded-md border border-border px-2 text-[11px] font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground disabled:pointer-events-none disabled:opacity-50;
+    @apply flex h-6 min-w-0 items-center gap-1 rounded-md border border-border px-2 text-[11px] font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground disabled:pointer-events-none disabled:opacity-50;
   }
   .menu-toggle > svg {
     @apply size-3 shrink-0;
@@ -79,7 +79,7 @@
   /* Settings scrolling under the footer fade out instead of being cut mid-line. */
   .item-menu-footer::before {
     content: '';
-    @apply pointer-events-none absolute inset-x-0 h-3 bg-linear-to-t from-popover to-transparent opacity-0;
+    @apply pointer-events-none absolute inset-x-0 h-5 bg-linear-to-t from-popover from-40% to-transparent opacity-0;
     /* Above the footer's own hairline, not over it. */
     bottom: calc(100% + 1px);
     animation: menu-footer-fade linear both;

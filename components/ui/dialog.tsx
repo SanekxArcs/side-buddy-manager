@@ -44,10 +44,14 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  onOpenAutoFocus,
+  onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean;
 }) {
+  // Most dialogs open from state, without a trigger, so the way back is remembered here.
+  const opener = React.useRef<HTMLElement | null>(null);
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
@@ -58,6 +62,18 @@ function DialogContent({
           className,
         )}
         {...props}
+        onOpenAutoFocus={(event) => {
+          opener.current = document.activeElement as HTMLElement | null;
+          onOpenAutoFocus?.(event);
+        }}
+        onCloseAutoFocus={(event) => {
+          onCloseAutoFocus?.(event);
+          if (event.defaultPrevented) return;
+          const lost = !document.activeElement || document.activeElement === document.body;
+          if (!lost || !opener.current?.isConnected || opener.current === document.body) return;
+          event.preventDefault();
+          opener.current.focus({ preventScroll: true });
+        }}
       >
         {children}
         {showCloseButton && (
