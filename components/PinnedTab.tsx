@@ -205,11 +205,8 @@ export function PinnedTab({
                 <Volume2 className={cn('sound-wave', big ? 'size-3.5' : 'size-2.5')} />
               </span>
             )}
-            {!live && !selection && (
-              <span
-                className="absolute top-1.5 right-1.5 size-1 rounded-full bg-muted-foreground"
-                aria-label={t(dragDisabled ? 'Saved tab' : 'Saved pinned tab')}
-              />
+            {!live && (
+              <span className="sr-only">{t(dragDisabled ? 'Saved tab' : 'Saved pinned tab')}</span>
             )}
             {/* Shows only once a press outlasts a click, then fills until the tab closes. */}
             {hold.progress !== undefined && (

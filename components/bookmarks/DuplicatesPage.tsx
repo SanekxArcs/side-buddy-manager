@@ -11,6 +11,7 @@ import {
   displayUrl,
   readable,
   openUrl,
+  PATH_SEPARATOR,
   type Bookmark,
   type BookmarkIndex,
 } from '../../lib/bookmarks/bookmarks';
@@ -44,6 +45,13 @@ const KIND_INFO: Record<DuplicateKind, { label: () => string; description: () =>
 };
 
 const COLLAPSED_ITEMS = 6;
+/** The folder a copy is in; the whole path only when another copy's folder has the same name. */
+const placeOf = (b: Bookmark, all: Bookmark[]) => {
+  const leaf = (path: string) => path.split(PATH_SEPARATOR).at(-1)!;
+  return all.some((x) => x.path !== b.path && leaf(x.path) === leaf(b.path))
+    ? b.path
+    : leaf(b.path);
+};
 
 export function DuplicatesPage({
   index,
@@ -271,11 +279,12 @@ function GroupCard({
                     <Badge>{t('Remove')}</Badge>
                   ) : null}
                 </div>
-                <p className="truncate text-xs text-muted-foreground">
+                <p className="truncate text-xs text-muted-foreground" title={`${b.path}\n${b.url}`}>
                   {exact && !decision && b.id === group.items[0]!.id ? (
                     <span className="text-foreground">{t('Oldest')} · </span>
                   ) : null}
-                  {b.path}
+                  {/* The full path is in the tooltip. */}
+                  {placeOf(b, group.items)}
                   {group.kind !== 'exact' ? <> · {displayUrl(b.url)}</> : null}
                 </p>
               </div>

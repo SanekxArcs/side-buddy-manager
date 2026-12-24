@@ -22,6 +22,7 @@ import {
   type StatusDefinition,
 } from '../core/model';
 import type { Command } from '../core/engine';
+import { menuKeys } from './menu-keys';
 import { cn } from '../lib/utils';
 type Run = (command: Command) => Promise<boolean>;
 /** The status pill's own menu: one click on a status sets it. */
@@ -67,7 +68,7 @@ export function FolderStatusMenu({
     </button>
   );
   return (
-    <div role="menu" aria-label={t('Folder status')}>
+    <div role="menu" aria-label={t('Folder status')} onKeyDown={menuKeys}>
       {(state.statuses ?? []).map((status) =>
         item(status.id, status.name, status.name === node.status, COLOR_HEX[status.color]),
       )}

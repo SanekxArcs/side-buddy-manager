@@ -369,11 +369,11 @@ export function HabitInfo({
       data-habit-info={tinted ? 'bar' : 'line'}
       className={cn(
         'flex min-w-0 flex-wrap items-center gap-x-1.5 overflow-hidden text-[10px] leading-4 whitespace-nowrap',
-        tinted ? 'h-5 rounded-md px-1.5 py-0.5 text-foreground/85' : 'h-4 text-muted-foreground',
+        tinted ? 'h-5 rounded-md px-1.5 py-0.5 text-foreground' : 'h-4 text-muted-foreground',
         className,
       )}
       style={
-        tinted ? { backgroundColor: `color-mix(in oklab, ${color} 20%, transparent)` } : undefined
+        tinted ? { backgroundColor: `color-mix(in oklab, ${color} 8%, transparent)` } : undefined
       }
     >
       {items.map((item, i) => (
@@ -550,7 +550,7 @@ export function HabitCard({ task, range, today, day, now, view, icons, act, onEd
       data-task-id={task.id}
       data-habit-layout={view.layout}
       data-habit-tint={view.tintCards || undefined}
-      className="panel-card flex min-w-0 flex-col gap-1.5 p-2"
+      className={cn('panel-card flex min-w-0 flex-col gap-1.5 p-2', view.tintCards && 'on-tint')}
       style={cardTint(task, view.tintCards)}
     >
       <div className={cn('flex items-center gap-1.5', view.checkLeft && 'flex-row-reverse')}>
@@ -610,6 +610,7 @@ export function HabitRow({ task, range, today, day, now, view, icons, act, onEdi
       style={cardTint(task, view.tintCards)}
       className={cn(
         'panel-card flex items-center gap-1.5 px-2 py-1.5',
+        view.tintCards && 'on-tint',
         view.checkLeft && 'flex-row-reverse',
       )}
     >

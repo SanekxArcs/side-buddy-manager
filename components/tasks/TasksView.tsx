@@ -129,7 +129,7 @@ export function TaskCheck({
         task.doneAt ? t('Mark {0} not done', [task.title]) : t('Complete {0}', [task.title])
       }
       className={cn(
-        'relative flex size-4 shrink-0 items-center justify-center rounded-full border-[1.5px] border-muted-foreground/60 transition-colors group-hover/tick:border-primary group-hover/tick:bg-primary/15 hover:border-primary hover:bg-primary/15 aria-checked:border-primary aria-checked:bg-primary aria-checked:text-primary-foreground',
+        'relative flex size-4 shrink-0 items-center justify-center rounded-full border-[1.5px] border-muted-foreground/80 transition-colors group-hover/tick:border-primary group-hover/tick:bg-primary/15 hover:border-primary hover:bg-primary/15 aria-checked:border-primary aria-checked:bg-primary aria-checked:text-primary-foreground',
         className,
       )}
       style={color && !task.doneAt ? { borderColor: color } : undefined}
@@ -595,10 +595,12 @@ export function TasksView({
                     {group === 'done' && !isClosed && (
                       <Button
                         size="xs"
-                        variant={clearing ? 'destructive' : 'ghost'}
+                        variant="ghost"
                         className={cn(
                           'h-6 px-1.5 text-2xs',
-                          !clearing && 'text-muted-foreground hover:text-destructive-text',
+                          clearing
+                            ? 'bg-destructive/15 text-destructive-text hover:bg-destructive/25 hover:text-destructive-text'
+                            : 'text-muted-foreground hover:text-destructive-text',
                         )}
                         onBlur={() => setClearing(false)}
                         onClick={() => {

@@ -21,7 +21,7 @@ import {
   Star,
   Download,
   ExternalLink,
-  FolderOpen,
+  FolderUp,
   FolderPlus,
   Globe,
   Lock,
@@ -517,7 +517,7 @@ export function ItemDetails({
             )}
             {openable > 0 && (
               <MenuAction
-                icon={<FolderOpen />}
+                icon={<FolderUp />}
                 disabled={busy}
                 label={t('Open all ({0})', [openable])}
                 onClick={() => void run({ type: 'openTree', id: n.id })}

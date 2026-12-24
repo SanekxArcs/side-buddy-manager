@@ -25,6 +25,7 @@ import {
   type SearchFilter,
 } from '../core/search';
 import type { State } from '../core/model';
+import { readable } from '../lib/bookmarks/bookmarks';
 import { useBookmarks } from '../lib/use-bookmarks';
 import { featureRequest } from '../shared/features';
 import { AISettings } from './AISettings';
@@ -64,7 +65,14 @@ export function Mark({ text, query }: { text: string; query: string }) {
     </>
   );
 }
-/** The folders an item is in; its address too when only that matches, or when nothing else says. */
+/** The part of an address around what was typed, so a match past the row's end still shows. */
+function addressPart(url: string, typed: string) {
+  const bare = url.replace(/^https?:\/\/(www\.)?/i, '');
+  const plain = readable(bare);
+  const text = plain.toLowerCase().includes(typed) ? plain : bare;
+  const at = typed ? text.toLowerCase().indexOf(typed) : -1;
+  return at > 24 ? '…' + text.slice(at - 12) : text;
+}
 /** Where a result sits. A lone workspace is named nowhere: it would repeat on every row. */
 function whereText(n: SearchItem, query: string, lone?: string) {
   let parent = n.path.endsWith(n.title)
@@ -76,7 +84,9 @@ function whereText(n: SearchItem, query: string, lone?: string) {
   const typed = query.trim().toLowerCase();
   const byUrl =
     !!typed && url.toLowerCase().includes(typed) && !n.title.toLowerCase().includes(typed);
-  return [parent, (byUrl || (!parent && !inLone)) && url].filter(Boolean).join(' · ');
+  // Matched by address: that comes first, or a long folder path would hide the reason.
+  if (byUrl) return [addressPart(url, typed), parent].filter(Boolean).join(' · ');
+  return [parent, !parent && !inLone && url && addressPart(url, '')].filter(Boolean).join(' · ');
 }
 const sameAddress = (a: string, b: string) => a.replace(/\/$/, '') === b.replace(/\/$/, '');
 const key = (n: Row) => (n.go ? `go:${n.id}` : `${n.kind}:${n.id}`);
@@ -713,7 +723,8 @@ export function UnifiedSearch({
                               ? t('Bookmark')
                               : n.kind === 'tab'
                                 ? n.live
-                                  ? t('Live')
+                                  ? // Recent is mostly open tabs; the word on every row says nothing there.
+                                    query.trim() && t('Live')
                                   : n.homeUrl
                                     ? t('Saved')
                                     : t('Tab')

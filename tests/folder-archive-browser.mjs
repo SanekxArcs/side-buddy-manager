@@ -140,10 +140,8 @@ try {
     animations: 'disabled',
   });
   const savedRow = row(link.id);
-  const home = savedRow.getByRole('button', {
-    name: 'Return to saved address Archived project brief',
-    exact: true,
-  });
+  // On its saved address the row has no house button; opening it takes a click on the title.
+  assert.equal(await savedRow.getByRole('button', { name: /^Return to saved address/ }).count(), 0);
   const menu = savedRow.getByRole('button', {
     name: 'Menu for Archived project brief',
     exact: true,
@@ -156,16 +154,15 @@ try {
         .opacity === '1',
     link.id,
   );
-  const hb = await home.boundingBox(),
-    mb = await menu.boundingBox(),
+  const mb = await menu.boundingBox(),
     title = await savedRow.locator('.row-title').boundingBox();
-  assert.ok(mb.x > hb.x && hb.x > title.x, 'The menu button is the last control on the right');
+  assert.ok(mb.x > title.x, 'The menu button is the last control on the right');
   await menu.click();
   await page.getByRole('button', { name: 'Close item details', exact: true }).click();
   assert.equal(await row(folder.id).locator('[data-guide-elbow]').count(), 1);
   assert.equal(await row(nested.id, global).locator('[data-guide-elbow]').count(), 1);
   assert.ok((await page.locator('[data-local-archive] [data-tree-guides]').count()) > 0);
-  await home.click();
+  await savedRow.getByRole('button', { name: 'Archived project brief', exact: true }).click();
   await page.waitForFunction(async (id) => {
     const r = await chrome.runtime.sendMessage({
       channel: 'nested-tabs',

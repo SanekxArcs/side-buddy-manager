@@ -236,7 +236,7 @@ Searched|Пошук|Wyszukiwanie
 From a bookmark|Із закладки|Z zakładki
 Went back|Назад|Wstecz
 Your Chrome bookmarks, here|Ваші закладки Chrome — тут|Twoje zakładki Chrome — tutaj
-Browse and reorganize bookmarks as a tree, file new ones automatically and find dead or duplicate links. Changes sync with Chrome.|Переглядайте й упорядковуйте закладки деревом, автоматично розкладайте нові та знаходьте мертві чи дубльовані посилання. Зміни синхронізуються з Chrome.|Przeglądaj i porządkuj zakładki jako drzewo, automatycznie układaj nowe i znajduj martwe lub zdublowane linki. Zmiany synchronizują się z Chrome.
+Browse and reorganize bookmarks as a tree, file new ones automatically and find dead or duplicate links. Changes sync with Chrome.|Переглядайте й упорядковуйте закладки деревом, автоматично впорядковуйте нові та знаходьте мертві чи дубльовані посилання. Зміни синхронізуються з Chrome.|Przeglądaj i porządkuj zakładki jako drzewo, automatycznie układaj nowe i znajduj martwe lub zdublowane linki. Zmiany synchronizują się z Chrome.
 Bookmark tools|Інструменти закладок|Narzędzia zakładek
 {0} bookmarks · {1} folders|Закладок: {0} · тек: {1}|Zakładki: {0} · foldery: {1}
 Bookmark access|Доступ до закладок|Dostęp do zakładek
@@ -248,7 +248,7 @@ As in Chrome|Як у Chrome|Jak w Chrome
 A–Z|А–Я|A–Z
 When you press the star, the new bookmark moves into the folder where it belongs. For example, a new github.com page goes to the folder that already holds your other GitHub links.|Коли ви натискаєте зірочку, нова закладка переміщується в потрібну теку. Наприклад, нова сторінка github.com потрапить у теку, де вже лежать інші ваші посилання на GitHub.|Gdy klikniesz gwiazdkę, nowa zakładka trafia do właściwego folderu. Na przykład nowa strona github.com trafi do folderu z innymi linkami do GitHub.
 Only bookmarks saved to the default spot (Bookmarks bar, Other bookmarks or the last-used folder) are moved; a folder you picked yourself is respected. Matching sites are used first, then Gemini if an API key is set in AI. Imports and moves are left alone. Every move is listed in Filing history with Undo.|Переміщуються лише закладки, збережені в типове місце (панель закладок, «Інші закладки» або остання використана тека); теку, яку ви вибрали самі, не чіпаємо. Спершу шукаються збіги за сайтом, потім Gemini, якщо в розділі ШІ задано ключ. Імпорт і переміщення не зачіпаються. Кожне переміщення є в історії впорядкування з кнопкою «Скасувати».|Przenoszone są tylko zakładki zapisane w domyślnym miejscu (pasek zakładek, Inne zakładki lub ostatnio użyty folder); folder wybrany przez Ciebie jest zachowany. Najpierw szukamy pasującej witryny, potem Gemini, jeśli w AI jest klucz. Importy i przeniesienia są pomijane. Każde przeniesienie jest w historii z opcją Cofnij.
-Notify when filed|Сповіщати про впорядкування|Powiadamiaj o przeniesieniu
+Notify when filed|Сповіщати про впорядкування|Powiadamiaj o uporządkowaniu
 A small system notification says where the bookmark went.|Невелике системне сповіщення покаже, куди потрапила закладка.|Małe powiadomienie systemowe pokaże, gdzie trafiła zakładka.
 Where folders created by AI sorting or filing are placed.|Де створюються теки, які додає ШІ-сортування або впорядкування.|Gdzie trafiają foldery tworzone przez sortowanie AI lub porządkowanie.
 AI sorting and folder suggestions use the Gemini key from the AI section. Titles, links and folder names are sent only when an AI feature runs.|ШІ-сортування й підказки тек використовують ключ Gemini з розділу ШІ. Назви, посилання й назви тек надсилаються лише під час роботи ШІ-функції.|Sortowanie AI i podpowiedzi folderów używają klucza Gemini z sekcji AI. Tytuły, linki i nazwy folderów są wysyłane tylko podczas działania funkcji AI.
@@ -353,7 +353,7 @@ AI sort|ШІ-сортування|Sortowanie AI
 Already well organized|Уже добре впорядковано|Już dobrze uporządkowane
 Automatic AI search|Автоматичний ШІ-пошук|Automatyczne wyszukiwanie AI
 Automatic filing and context-menu saves appear here.|Тут з’являються автоматичне впорядкування й збереження з контекстного меню.|Tu pojawia się automatyczne porządkowanie i zapisy z menu kontekstowego.
-Automatically file new bookmarks|Автоматично розкладати нові закладки|Automatycznie porządkuj nowe zakładki
+Automatically file new bookmarks|Автоматично впорядковувати нові закладки|Automatycznie porządkuj nowe zakładki
 Bookmark removed|Закладку видалено|Zakładka usunięta
 Bookmark settings|Налаштування закладок|Ustawienia zakładek
 Bookmarks bar|Панель закладок|Pasek zakładek
@@ -940,7 +940,7 @@ Search settings|Налаштування пошуку|Ustawienia wyszukiwania
 Searching…|Пошук…|Wyszukiwanie…
 Select|Вибрати|Wybierz
 Select pinned {0}|Вибрати закріплену: {0}|Wybierz przypiętą: {0}
-Select visible|Вибрати видимі|Wybierz widoczne
+Select all in the list|Вибрати все у списку|Wybierz wszystko na liście
 Select {0}|Вибрати {0}|Wybierz {0}
 Selected item|Вибраний елемент|Wybrany element
 Send recap to Gemini|Надіслати підсумок Gemini|Wyślij podsumowanie do Gemini
@@ -1903,10 +1903,13 @@ Addresses at your privacy level, page titles, times, folder labels and time rule
 {0} left out|{0} пропущено|Pominięto {0}
 New activity since this recap|Нова активність після цього підсумку|Nowa aktywność od tego podsumowania
 Through {0}|До {0}|Do {0}
-Bookmark filed|Закладку розкладено|Zakładka przeniesiona
-Bookmark not filed|Закладку не розкладено|Nie przeniesiono zakładki
+Bookmark filed|Закладку впорядковано|Zakładka uporządkowana
+Bookmark not filed|Закладку не впорядковано|Nie uporządkowano zakładki
 Turn on automatic filing in Filing settings to see moves here.|Увімкніть автоматичне впорядкування в налаштуваннях, щоб бачити тут переміщення.|Włącz automatyczne porządkowanie w Ustawieniach porządkowania, aby widzieć tu przeniesienia.
 Check this link again|Перевірити це посилання ще раз|Sprawdź ten link ponownie
+Tabs opened: {0}|Відкрито вкладок: {0}|Otwarte karty: {0}
+Tabs saved and closed: {0}|Збережено й закрито вкладок: {0}|Zapisane i zamknięte karty: {0}
+Addresses saved: {0}|Збережено адрес: {0}|Zapisane adresy: {0}
 Opened 1 tab|Відкрито 1 вкладку|Otwarto 1 kartę
 Open 1 bookmark|Відкрити 1 закладку|Otwórz 1 zakładkę
 Open {0} bookmarks|Відкрити закладки ({0})|Otwórz zakładki ({0})
@@ -2310,7 +2313,7 @@ In a new window|У новому вікні|W nowym oknie
 No matching items. Try another term.|Нічого не знайдено. Змініть запит.|Brak wyników. Zmień zapytanie.
 Joins repeated visits to one site|Об’єднує повторні відвідування одного сайту|Łączy powtórne wizyty na jednej stronie
 When|Коли|Kiedy
-After work|Після роботи|Po pracy
+After|Після|Po
 min of work|хв роботи|min pracy
 Maintenance|Обслуговування|Konserwacja
 Download diagnostics|Завантажити діагностику|Pobierz diagnostykę

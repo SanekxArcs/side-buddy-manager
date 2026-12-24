@@ -403,7 +403,7 @@ export function WorkdayChip({ side }: { side: 'top' | 'bottom' }) {
           className={cn(
             'h-7 gap-1 px-1.5 text-[10px] tabular-nums',
             rest && left === 0 && 'text-amber-600 dark:text-amber-400',
-            rest && left > 0 && 'text-sky-600 dark:text-sky-400',
+            rest && left > 0 && 'text-primary',
             !rest && !open && 'text-muted-foreground',
           )}
           aria-label={text ? `${label}: ${text}` : label}

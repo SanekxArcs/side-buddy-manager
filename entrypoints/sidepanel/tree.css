@@ -48,7 +48,6 @@
     margin-left: -0.25rem;
     overflow: hidden;
     pointer-events: none;
-    background-color: var(--muted);
     @apply h-6 rounded-md opacity-0;
     transition:
       width 160ms ease-out,
@@ -72,7 +71,6 @@
     margin-left: 0;
   }
   .row-control {
-    background-color: var(--muted);
     @apply rounded-md;
   }
   @media (hover: none) {

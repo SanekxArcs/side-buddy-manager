@@ -79,7 +79,9 @@
   /* Settings scrolling under the footer fade out instead of being cut mid-line. */
   .item-menu-footer::before {
     content: '';
-    @apply pointer-events-none absolute inset-x-0 bottom-full h-3 bg-linear-to-t from-popover to-transparent opacity-0;
+    @apply pointer-events-none absolute inset-x-0 h-3 bg-linear-to-t from-popover to-transparent opacity-0;
+    /* Above the footer's own hairline, not over it. */
+    bottom: calc(100% + 1px);
     animation: menu-footer-fade linear both;
     animation-timeline: scroll(nearest);
   }

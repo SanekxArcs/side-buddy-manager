@@ -298,7 +298,7 @@ export function WorkdaySettings() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="worked">{t('After work')}</SelectItem>
+                    <SelectItem value="worked">{t('After')}</SelectItem>
                     <SelectItem value="clock">{t('At a time')}</SelectItem>
                   </SelectContent>
                 </Select>
@@ -312,6 +312,7 @@ export function WorkdaySettings() {
                   <Minutes
                     id="workday-lunch-after"
                     value={s.lunch.afterMinutes}
+                    unit={t('min of work')}
                     onChange={(afterMinutes) => void save({ lunch: { afterMinutes } })}
                   />
                 )}

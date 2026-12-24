@@ -412,11 +412,10 @@ try {
   await page.getByRole('button', { name: 'AI', exact: true }).click();
   await page.getByRole('button', { name: 'Forget key', exact: true }).click();
   await page.getByRole('button', { name: 'Group tabs', exact: true }).click();
-  await page.getByRole('combobox', { name: 'AI grouping scope', exact: true }).click();
-  await page.getByRole('option', { name: 'All workspaces and windows', exact: true }).click();
-  // Without a key the screen offers to add one instead of a button that can only fail.
+  // Without a key the screen only offers to add one: no settings and no button that can only fail.
   await page.getByRole('button', { name: 'Add Gemini key', exact: true }).waitFor();
   assert.equal(await page.getByRole('button', { name: 'Analyze tabs', exact: true }).count(), 0);
+  assert.equal(await page.getByRole('combobox', { name: 'AI grouping scope' }).count(), 0);
   assert.deepEqual(errors, []);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
   console.log('PASS missing-key feedback and compact 320px UI without runtime errors');

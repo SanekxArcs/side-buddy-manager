@@ -371,7 +371,7 @@ export function AITools({
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         {/* Fills the whole panel, like Settings, so lists and previews get every pixel. */}
-        <DialogContent className="top-0 left-0 flex h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 p-0 shadow-none data-[state=closed]:zoom-out-100 data-[state=closed]:slide-out-to-right-4 data-[state=open]:zoom-in-100 data-[state=open]:slide-in-from-right-4 sm:max-w-none">
+        <DialogContent className="top-0 left-0 flex h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 p-0 shadow-none *:data-[slot=dialog-close]:top-2 *:data-[slot=dialog-close]:right-2 data-[state=closed]:zoom-out-100 data-[state=closed]:slide-out-to-right-4 data-[state=open]:zoom-in-100 data-[state=open]:slide-in-from-right-4 sm:max-w-none">
           <DialogHeader className="shrink-0 gap-0.5 border-b px-3 py-2.5 text-left">
             <DialogTitle className="text-sm">{t('Auto grouping')}</DialogTitle>
             <DialogDescription className="text-[11px]">
@@ -425,6 +425,22 @@ export function AITools({
               </>
             ) : tab === 'settings' ? (
               <AISettings />
+            ) : keyMissing ? (
+              // Nothing to set up before there is a key: one sentence and the way to add it.
+              <Callout
+                icon={<KeyRound />}
+                actionBelow
+                action={
+                  <Button size="xs" className="h-7" onClick={() => setTab('settings')}>
+                    {t('Add Gemini key')}
+                  </Button>
+                }
+              >
+                {t('Grouping with AI needs a Gemini key.')}{' '}
+                {t(
+                  'Gemini reads titles, addresses and folder names, never page contents. Nothing moves until you apply the result.',
+                )}
+              </Callout>
             ) : (
               <div className="min-w-0 space-y-3 text-xs">
                 <div className="dialog-label">
@@ -531,54 +547,40 @@ export function AITools({
                     'Groups are made per window. Pinned tabs and saved addresses stay as they are.',
                   )}
                 </p>
-                {keyMissing ? (
-                  <Callout
-                    icon={<KeyRound />}
-                    actionBelow
-                    action={
-                      <Button size="xs" className="h-7" onClick={() => setTab('settings')}>
-                        {t('Add Gemini key')}
-                      </Button>
+                <Button
+                  size="xs"
+                  className="h-7"
+                  disabled={busy || count === 0}
+                  onClick={async () => {
+                    setBusy(true);
+                    setError('');
+                    setReport('');
+                    try {
+                      const result = await featureRequest<AIPlan>({
+                        type: 'aiPropose',
+                        createRules: rules,
+                        tabIds: sentTabs.map((t) => t.id),
+                        workspaceIds:
+                          scope === 'all'
+                            ? state.nodes.filter((n) => n.type === 'workspace').map((n) => n.id)
+                            : scope.startsWith('window:')
+                              ? [...new Set(sentTabs.map((tab) => index!.workspace.get(tab.id)!))]
+                              : [scope],
+                      });
+                      setPlan(result);
+                      setChosen(new Set(result.groups.map((g) => g.id)));
+                      setExcluded(new Set());
+                      setKeptDuplicates(new Set());
+                    } catch (e) {
+                      setError(String(e));
+                    } finally {
+                      setBusy(false);
                     }
-                  >
-                    {t('Grouping with AI needs a Gemini key.')}
-                  </Callout>
-                ) : (
-                  <Button
-                    size="xs"
-                    className="h-7"
-                    disabled={busy || count === 0}
-                    onClick={async () => {
-                      setBusy(true);
-                      setError('');
-                      setReport('');
-                      try {
-                        const result = await featureRequest<AIPlan>({
-                          type: 'aiPropose',
-                          createRules: rules,
-                          tabIds: sentTabs.map((t) => t.id),
-                          workspaceIds:
-                            scope === 'all'
-                              ? state.nodes.filter((n) => n.type === 'workspace').map((n) => n.id)
-                              : scope.startsWith('window:')
-                                ? [...new Set(sentTabs.map((tab) => index!.workspace.get(tab.id)!))]
-                                : [scope],
-                        });
-                        setPlan(result);
-                        setChosen(new Set(result.groups.map((g) => g.id)));
-                        setExcluded(new Set());
-                        setKeptDuplicates(new Set());
-                      } catch (e) {
-                        setError(String(e));
-                      } finally {
-                        setBusy(false);
-                      }
-                    }}
-                  >
-                    <Sparkles className="size-3" />
-                    {busy ? t('Working…') : plan ? t('Analyze again') : t('Analyze tabs')}
-                  </Button>
-                )}
+                  }}
+                >
+                  <Sparkles className="size-3" />
+                  {busy ? t('Working…') : plan ? t('Analyze again') : t('Analyze tabs')}
+                </Button>
                 {plan && (
                   <div className="min-w-0 space-y-2">
                     <p className="text-[11px] text-muted-foreground">

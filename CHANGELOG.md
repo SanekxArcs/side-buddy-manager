@@ -1,5 +1,15 @@
 # Changelog
 
+- Tree rows hold still: a folder's status pill no longer slides away when its buttons appear, so a click on it never lands on **Open group**. The house button shows only when a tab has moved away from its saved address.
+
+- Saving, opening or closing several tabs says how many it was. **Select all in the list** takes the rows below and leaves the pinned tabs alone.
+
+- Work calendar: the next months are open, so a holiday can be marked in advance.
+
+- Arrow keys, Home and End work in the status and menu position menus. Search shows the part of the address that matched, and duplicate bookmarks show the folder that differs.
+
+- Calmer details: no dots on closed pins, single dividers in tracker lists, wide habit cards that stay as low as narrow ones, and dates that show the year only when it is far away.
+
 - Keyboard focus is visible everywhere: tree rows, item menus, tabs and the habit grid had lost their ring.
 
 - **Clear completed** in Tasks asks a second time, says how many tasks go, and deletes only the ones on screen. A task ticked in the Tasks view stays five seconds with **Undo**, as on the main panel. Merging folders offers **Undo** too.

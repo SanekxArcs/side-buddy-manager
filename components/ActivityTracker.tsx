@@ -1211,7 +1211,8 @@ export function ActivityTracker() {
                     ))}
                 </ul>
               ) : (
-                <ul className="divide-y overflow-hidden rounded-lg border">
+                // The share bar already parts the rows, so there are no hairlines between them.
+                <ul className="overflow-hidden rounded-lg border">
                   {groups.slice(0, limit).map((g) => (
                     <li key={`${day}:${mode}:${g.name}`}>
                       <details className="group/row min-w-0">

@@ -20,6 +20,8 @@ const GAP = 2;
 const MAX = 20;
 /** Room around the squares, so today's ring and a hovered square are not cut off. */
 const PAD = 4;
+/** Beside the numbers squares stop here, so a wide panel does not make the cards taller. */
+const SIDE_MAX = 14;
 /** Width kept for the numbers shown beside a grid too short to fill the card. */
 const SIDE = 96;
 
@@ -92,7 +94,7 @@ function cellStyle(
  */
 function withMark(style: React.CSSProperties, marked: boolean): React.CSSProperties {
   if (!marked) return style;
-  const ring = '0 0 0 1.5px var(--card), 0 0 0 3px var(--foreground)';
+  const ring = '0 0 0 1px var(--card), 0 0 0 2px var(--foreground)';
   return { ...style, boxShadow: style.boxShadow ? `${style.boxShadow}, ${ring}` : ring };
 }
 
@@ -187,7 +189,7 @@ export function HabitGrid({
   const size = !width
     ? base
     : side
-      ? Math.max(base, Math.min(MAX, fill(width - SIDE - 8)))
+      ? Math.max(base, Math.min(SIDE_MAX, fill(width - SIDE - 8)))
       : Math.max(base, Math.min(fit ? MAX : Infinity, fill(width)));
   useEffect(() => onSide?.(side), [side, onSide]);
   const outlined = marked ?? today;
@@ -333,7 +335,12 @@ export function HabitGrid({
         {side && (
           <dl
             data-habit-side
-            className={cn('grid min-w-24 flex-1 auto-rows-fr', monthLabels && 'pt-4')}
+            className={cn(
+              'grid min-w-24 flex-1',
+              // Stacked beside a narrow grid, in one line where there is room for three.
+              width - weeks.length * step > 220 ? 'grid-cols-3 items-center' : 'auto-rows-fr',
+              monthLabels && 'pt-4',
+            )}
             style={{ paddingBottom: PAD }}
           >
             {(

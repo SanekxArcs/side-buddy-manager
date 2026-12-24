@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { Check, PanelBottom, PanelTop } from 'lucide-react';
 import { t } from '../lib/i18n';
+import { focusChecked, menuKeys } from './menu-keys';
 import { cn } from '../lib/utils';
 import { useMenuPosition, type MenuPosition } from '../lib/menu-position';
 import { Popover, PopoverAnchor, PopoverContent } from './ui/popover';
@@ -56,11 +57,12 @@ export function MenuBar({ children }: { children: ReactNode }) {
           collisionPadding={8}
           className="w-auto min-w-44 p-1 text-xs"
           aria-label={t('Menu position')}
+          onOpenAutoFocus={focusChecked}
         >
           <p className="px-2 pt-1 pb-1.5 text-2xs font-medium text-muted-foreground">
             {t('Menu position')}
           </p>
-          <div role="menu" aria-label={t('Menu position')}>
+          <div role="menu" aria-label={t('Menu position')} onKeyDown={menuKeys}>
             {(['top', 'bottom'] as MenuPosition[]).map((option) => {
               const Icon = option === 'top' ? PanelTop : PanelBottom;
               return (
@@ -69,14 +71,12 @@ export function MenuBar({ children }: { children: ReactNode }) {
                   type="button"
                   role="menuitemradio"
                   aria-checked={position === option}
-                  className="flex h-7 w-full items-center gap-2 rounded-md px-2 text-left outline-none hover:bg-muted focus-visible:bg-muted"
+                  className="menu-action"
                   onClick={() => choose(option)}
                 >
-                  <Icon className="size-3.5 text-muted-foreground" />
-                  <span className="flex-1">
-                    {t(option === 'top' ? 'Menu at the top' : 'Menu at the bottom')}
-                  </span>
-                  {position === option && <Check className="size-3.5 text-primary" />}
+                  <Icon />
+                  <span>{t(option === 'top' ? 'Menu at the top' : 'Menu at the bottom')}</span>
+                  {position === option && <Check aria-hidden="true" className="size-3.5!" />}
                 </button>
               );
             })}

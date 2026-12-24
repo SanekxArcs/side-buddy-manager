@@ -12,6 +12,7 @@ import {
   ChevronsUpDown,
   ClipboardCopy,
   ExternalLink,
+  Layers2,
   FolderInput,
   FolderPlus,
   MoreHorizontal,
@@ -22,6 +23,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { menuKeys } from '../menu-keys';
 import type { BookmarkIndex } from '../../lib/bookmarks/bookmarks';
 import {
   activeBookmarkableTab,
@@ -723,7 +725,7 @@ export function BookmarkTree({
                   title={t('Open in a background tab')}
                   onClick={() => void open(row.url!, 'background')}
                 >
-                  <ArrowUpRight className="size-3.5" />
+                  <Layers2 className="size-3.5" />
                 </Button>
               )}
               <Button
@@ -982,26 +984,7 @@ export function BookmarkTree({
               e.preventDefault();
               menuRef.current?.querySelector<HTMLElement>('.menu-action:not([disabled])')?.focus();
             }}
-            onKeyDown={(e) => {
-              if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
-              const items = [
-                ...(menuRef.current?.querySelectorAll<HTMLElement>(
-                  '.menu-action:not([disabled])',
-                ) ?? []),
-              ];
-              if (!items.length) return;
-              e.preventDefault();
-              const at = items.indexOf(document.activeElement as HTMLElement);
-              const next =
-                e.key === 'Home'
-                  ? items[0]
-                  : e.key === 'End'
-                    ? items[items.length - 1]
-                    : e.key === 'ArrowDown'
-                      ? items[(at + 1) % items.length]
-                      : items[(at - 1 + items.length) % items.length];
-              next?.focus();
-            }}
+            onKeyDown={menuKeys}
             onCloseAutoFocus={(e) => {
               e.preventDefault();
               focusRow(menuRow.id);
@@ -1074,7 +1057,7 @@ export function BookmarkTree({
             ) : menuRow.url ? (
               <>
                 <MenuAction
-                  icon={<ExternalLink />}
+                  icon={openTabs.has(menuRow.url) ? <ArrowUpRight /> : <ExternalLink />}
                   label={openTabs.has(menuRow.url) ? t('Switch to tab') : t('Open')}
                   tone="primary"
                   onClick={() => {
@@ -1083,7 +1066,7 @@ export function BookmarkTree({
                   }}
                 />
                 <MenuAction
-                  icon={<ArrowUpRight />}
+                  icon={<Layers2 />}
                   label={t('Open in a background tab')}
                   onClick={() => {
                     setMenu(undefined);

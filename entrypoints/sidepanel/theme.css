@@ -100,11 +100,9 @@ body {
   --ring: oklch(0.69 0.09 157);
   --warning: oklch(0.82 0.14 82);
   --success: oklch(0.78 0.14 155);
-  /* Dark surfaces lift with a 1px inner highlight; the drop shadow only softens the edge. */
+  /* Dark surfaces lift with their border; the drop shadow only softens the edge. */
   --shadow-popover: 0 8px 24px -8px color-mix(in oklch, var(--background) 30%, black);
-  --shadow-dialog:
-    inset 0 0 0 1px color-mix(in oklch, var(--foreground) 10%, transparent),
-    0 24px 56px -16px color-mix(in oklch, var(--background) 20%, black);
+  --shadow-dialog: 0 24px 56px -16px color-mix(in oklch, var(--background) 20%, black);
 }
 :root[data-theme='amoled'] {
   --background: #000000;
@@ -503,7 +501,7 @@ body {
   /* Selection checkbox drawn from tokens, so it is not a white native square on dark themes. */
   .select-check {
     appearance: none;
-    @apply grid shrink-0 cursor-pointer place-content-center rounded-[4px] border border-muted-foreground/70 bg-background transition-colors;
+    @apply grid shrink-0 cursor-pointer place-content-center rounded-[4px] border border-muted-foreground/80 bg-background transition-colors;
   }
   .select-check:checked {
     @apply border-primary bg-primary;

@@ -298,7 +298,7 @@ export function GeneralSettings(props: Props) {
             className={cn(
               'settings-tabs mx-3 mt-1 mb-2 flex shrink-0 flex-wrap gap-0.5 rounded-lg bg-muted p-0.5',
               inside &&
-                'sm:mr-0 sm:w-48 sm:flex-col sm:flex-nowrap sm:gap-1.5 sm:self-start sm:p-1.5',
+                'sm:mt-2 sm:mr-0 sm:w-48 sm:flex-col sm:flex-nowrap sm:gap-1.5 sm:self-start sm:bg-card sm:p-1.5',
             )}
           >
             {groups.map((group) => (
@@ -358,7 +358,8 @@ export function GeneralSettings(props: Props) {
               {section === 'Work day' && <WorkdaySettings />}
               {section === 'Appearance' && (
                 <section aria-label={t('Appearance settings')} className="space-y-3">
-                  <div className="settings-card">
+                  {/* An open row: its edges line up with the headings below. */}
+                  <div className="-mx-3">
                     <Setting
                       id="settings-language"
                       label={t('Language')}

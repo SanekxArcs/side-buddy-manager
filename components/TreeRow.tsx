@@ -34,6 +34,7 @@ import { HoldToCloseButton } from './HoldToCloseButton';
 import { FolderDownFilled, TabDown } from './icons';
 import { MediaButtons, SoundButton } from './MediaControls';
 import { Popover, PopoverContent, PopoverTrigger, PopoverAnchor } from './ui/popover';
+import { focusChecked } from './menu-keys';
 import { cn } from '../lib/utils';
 import { m, useIsPresent } from './motion';
 import { COLOR_HEX as colors, throwaway, type TreeNode } from '../core/model';
@@ -531,36 +532,6 @@ export function Row({
                   {audible > 1 && audible}
                 </span>
               ))}
-            {n.status && (
-              <Popover open={statusOpen} onOpenChange={setStatusOpen}>
-                <PopoverTrigger asChild>
-                  <button
-                    className="flex h-4 max-w-[45%] shrink-0 items-center gap-1 rounded-full bg-muted px-1.5 text-[10px] leading-4 font-medium text-foreground transition-colors duration-150 hover:bg-accent"
-                    style={{
-                      backgroundColor: statusTint ? `${statusTint}26` : undefined,
-                    }}
-                    title={n.status}
-                    aria-label={`${n.status}: ${t('Change status for {0}', [n.title])}`}
-                    onClick={onSelect}
-                    tabIndex={tabIndex}
-                  >
-                    <span
-                      className="size-1.5 shrink-0 rounded-full"
-                      style={{ backgroundColor: statusTint }}
-                    />
-                    <span className="truncate">{n.status}</span>
-                  </button>
-                </PopoverTrigger>
-                <PopoverContent
-                  align="end"
-                  collisionPadding={8}
-                  className="w-52 p-1.5"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  {statusOpen && statusMenu?.(() => setStatusOpen(false))}
-                </PopoverContent>
-              </Popover>
-            )}
             {onMoveBack && (
               <button
                 className="row-control flex h-6 min-w-6 shrink-0 items-center justify-center gap-0.5 rounded-md text-warning-text transition-colors duration-150 hover:bg-accent hover:text-primary"
@@ -667,20 +638,11 @@ export function Row({
                   'row-actions-open',
               )}
             >
-              {n.home && (
+              {n.home && live && n.url !== n.home.url && (
                 <button
                   aria-label={t('Return to saved address {0}', [n.title])}
-                  title={
-                    live && n.url !== n.home.url
-                      ? t('Moved away · return to saved address')
-                      : t('Saved address')
-                  }
-                  className={cn(
-                    'flex size-6 shrink-0 items-center justify-center rounded-md transition-[background-color,color] duration-150 hover:bg-accent',
-                    live && n.url !== n.home.url
-                      ? 'text-warning'
-                      : 'text-muted-foreground hover:text-primary',
-                  )}
+                  title={t('Moved away · return to saved address')}
+                  className="flex size-6 shrink-0 items-center justify-center rounded-md text-warning-text transition-[background-color,color] duration-150 hover:bg-accent"
                   onClick={onHome}
                   tabIndex={tabIndex}
                 >
@@ -805,6 +767,39 @@ export function Row({
                 <MoreHorizontal className="size-3.5" />
               </Button>
             </span>
+            {/* Last, so the pill stays put when the actions slide in beside it. */}
+            {n.status && (
+              <Popover open={statusOpen} onOpenChange={setStatusOpen}>
+                <PopoverTrigger asChild>
+                  <button
+                    className="flex h-4 max-w-[45%] shrink-0 items-center gap-1 rounded-full bg-muted px-1.5 text-[10px] leading-4 font-medium text-foreground transition-colors duration-150 hover:bg-accent"
+                    style={{
+                      backgroundColor: statusTint ? `${statusTint}26` : undefined,
+                    }}
+                    title={n.status}
+                    aria-label={`${n.status}: ${t('Change status for {0}', [n.title])}`}
+                    onClick={onSelect}
+                    tabIndex={tabIndex}
+                  >
+                    <span
+                      className="size-1.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: statusTint }}
+                    />
+                    <span className="truncate">{n.status}</span>
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent
+                  align="end"
+                  collisionPadding={8}
+                  className="w-52 p-1.5"
+                  aria-label={t('Folder status')}
+                  onOpenAutoFocus={focusChecked}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {statusOpen && statusMenu?.(() => setStatusOpen(false))}
+                </PopoverContent>
+              </Popover>
+            )}
           </div>
         </PopoverAnchor>
         {present && (

@@ -12,13 +12,13 @@ export const categoryLabel = (name: string) =>
 
 export const capital = (text: string) =>
   text.charAt(0).toLocaleUpperCase(currentLanguage()) + text.slice(1);
-/** "12 Nov", with the year when it is not this year. */
+/** "12 Nov", with the year only when the date is more than half a year away. */
 export function dateLabel(day: string, now: number) {
   const date = dayDate(day);
   return new Intl.DateTimeFormat(currentLanguage(), {
     day: 'numeric',
     month: 'short',
-    ...(date.getFullYear() === new Date(now).getFullYear() ? {} : { year: 'numeric' }),
+    ...(Math.abs(dayDiff(dayKey(now), day)) <= 183 ? {} : { year: 'numeric' }),
   }).format(date);
 }
 /** "Tomorrow", "In 3 days", "2 days ago" within a week; a date beyond that. */

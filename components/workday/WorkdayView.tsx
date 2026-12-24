@@ -85,7 +85,7 @@ function Totals({ days, title }: { days: DaySummary[]; title: string }) {
         {hoursText(worked)}
       </strong>
       {projects.length > 0 && (
-        <ul className="mt-2 divide-y overflow-hidden rounded-lg border" data-workday-projects>
+        <ul className="mt-2 overflow-hidden rounded-lg border" data-workday-projects>
           {projects.slice(0, 12).map((p) => (
             <li key={p.name} className="px-2.5 pt-1.5 pb-2">
               <div className="flex items-baseline justify-between gap-2">
@@ -265,7 +265,6 @@ export function WorkdayView() {
             variant="ghost"
             size="icon-xs"
             aria-label={t('Next month')}
-            disabled={month >= monthStart(today)}
             onClick={() => setMonth(shiftMonth(month, 1))}
           >
             <ChevronRight />
@@ -320,7 +319,6 @@ export function WorkdayView() {
                     aria-label={title}
                     style={inMonth && d.mark ? markTint(d.mark) : undefined}
                     title={title}
-                    disabled={d.day > today && !d.mark && d.day.slice(0, 7) !== month.slice(0, 7)}
                     className={cn(
                       'relative flex h-7 items-center justify-center rounded-md text-[11px] tabular-nums transition-colors hover:ring-1 hover:ring-border focus-visible:outline-offset-1',
                       inMonth
@@ -331,7 +329,7 @@ export function WorkdayView() {
                         'shadow-[0_0_0_1.5px_var(--color-amber-400),0_0_8px_var(--color-amber-400)]',
                       d.day === today && 'font-semibold underline underline-offset-2',
                       d.day === selected &&
-                        'ring-2 ring-foreground/70 ring-inset hover:ring-2 hover:ring-foreground/70',
+                        'ring-2 ring-primary ring-inset hover:ring-2 hover:ring-primary',
                     )}
                     onClick={() => {
                       setSelected(d.day);
@@ -516,7 +514,9 @@ function DayDetails({
           )}
         </dl>
       ) : (
-        !editing && <p className="text-[11px] text-muted-foreground">{t('No work recorded.')}</p>
+        // A day still to come has no work to miss; it only takes a day type.
+        !editing &&
+        past && <p className="text-[11px] text-muted-foreground">{t('No work recorded.')}</p>
       )}
       {editing && (
         <form

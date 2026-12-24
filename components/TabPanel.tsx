@@ -98,6 +98,7 @@ import {
   INBOX,
   mainWindowId,
   type PanelState,
+  type State,
   type TreeNode,
 } from '../core/model';
 import type { Command } from '../core/engine';
@@ -164,6 +165,36 @@ function toastFor(command: Command): string | undefined {
     default:
       return undefined;
   }
+}
+
+/** What a batch did, with its count. No Undo there: it cannot reopen or close Chrome tabs. */
+function batchDone(command: Command, before: State, after: PanelState): string | undefined {
+  const action =
+    command.type === 'openTree'
+      ? 'open'
+      : command.type === 'saveCloseTree'
+        ? 'close'
+        : command.type === 'bulk'
+          ? command.action
+          : undefined;
+  const live = (s: State) => new Set(s.bindings.map((b) => b.nodeId));
+  const homes = (s: State) => new Set(s.nodes.filter((n) => n.home).map((n) => n.id));
+  const added = (from: Set<string>, to: Set<string>) =>
+    [...to].filter((id) => !from.has(id)).length;
+  const count =
+    action === 'open'
+      ? added(live(before), live(after))
+      : action === 'close'
+        ? added(live(after), live(before))
+        : action === 'save'
+          ? added(homes(before), homes(after))
+          : 0;
+  if (!count) return undefined;
+  return action === 'open'
+    ? t('Tabs opened: {0}', [count])
+    : action === 'close'
+      ? t('Tabs saved and closed: {0}', [count])
+      : t('Addresses saved: {0}', [count]);
 }
 
 export default function TabPanel() {
@@ -478,6 +509,9 @@ export default function TabPanel() {
     [...checked].filter((id) => state?.nodes.some((n) => n.id === id && n.type === type));
   const selectedTabs = selectedOf('tab');
   const selectedFolders = selectedOf('folder');
+  // With everything ticked already open there is nothing to open.
+  const closedInSelection =
+    !!state && tabsOpenedBy(state, { type: 'bulk', action: 'open', ids: [...checked] }) > 0;
   // Removing closes open tabs, so it asks for a second click.
   const [confirmRemove, setConfirmRemove] = useState(false);
   useEffect(() => setConfirmRemove(false), [checked]);
@@ -597,12 +631,17 @@ export default function TabPanel() {
           setAnnouncement(
             `${t('Action completed.')} ${new Date().toLocaleTimeString(readLanguage())}`,
           );
-        const message = toastFor(command);
+        const batch =
+          state && typeof value !== 'string'
+            ? batchDone(command, state, value as PanelState)
+            : undefined;
+        const message = batch ?? toastFor(command);
         if (message)
           setToast({
             id: Date.now(),
             message,
             undo:
+              !batch &&
               command.type !== 'undo' &&
               command.type !== 'redo' &&
               typeof value !== 'string' &&
@@ -680,9 +719,11 @@ export default function TabPanel() {
         <p role="status" className="text-center text-xs text-muted-foreground">
           {errorText(error) || t('Finding your tabs…')}
         </p>
-        <Button variant="outline" size="xs" onClick={() => void refresh()}>
-          {t('Try again')}
-        </Button>
+        {error && (
+          <Button variant="outline" size="xs" onClick={() => void refresh()}>
+            {t('Try again')}
+          </Button>
+        )}
       </main>
     );
   const current =
@@ -1559,7 +1600,7 @@ export default function TabPanel() {
                   <CompactSelect
                     label={t('Workspace')}
                     value={current.id}
-                    className="h-8! min-w-0 flex-1 border-transparent bg-transparent pl-2 text-sm! font-medium hover:bg-card"
+                    className="h-8! min-w-0 flex-1 border-border bg-transparent pl-2 text-sm! font-medium hover:bg-card"
                     prefix={
                       <span
                         aria-hidden="true"
@@ -2001,7 +2042,7 @@ export default function TabPanel() {
                                     type="button"
                                     data-pins-fold
                                     aria-expanded={!pinsFolded}
-                                    className="-ml-1 flex h-6 items-center gap-1 rounded px-1 hover:text-foreground"
+                                    className="flex h-6 items-center gap-1 rounded pr-1 hover:text-foreground"
                                     onClick={() => foldPins(!pinsFolded)}
                                   >
                                     <ChevronRight
@@ -2181,7 +2222,7 @@ export default function TabPanel() {
                           onClick={() =>
                             setArchiveExpanded((old) => ({ ...old, [agentsKey]: !old[agentsKey] }))
                           }
-                          className="flex h-8 min-w-0 flex-1 items-center gap-1.5 rounded px-2 text-left"
+                          className="flex h-8 min-w-0 flex-1 items-center gap-1.5 rounded pr-2 pl-1 text-left"
                         >
                           <ChevronRight
                             className={cn(
@@ -2234,7 +2275,7 @@ export default function TabPanel() {
                         onClick={() =>
                           setArchiveExpanded((old) => ({ ...old, [current.id]: !old[current.id] }))
                         }
-                        className="flex h-8 w-full min-w-0 items-center gap-1.5 rounded px-2 text-left text-[11px] text-muted-foreground hover:bg-muted/50"
+                        className="flex h-8 w-full min-w-0 items-center gap-1.5 rounded pr-2 pl-1 text-left text-[11px] text-muted-foreground hover:bg-muted/50"
                       >
                         <ChevronRight
                           className={cn(
@@ -2301,13 +2342,9 @@ export default function TabPanel() {
                           size="xs"
                           variant="ghost"
                           className="h-6 px-1.5 text-[11px] text-muted-foreground hover:text-foreground"
-                          onClick={() =>
-                            setChecked(
-                              new Set([...rows.map((r) => r.n.id), ...pinned.map((n) => n.id)]),
-                            )
-                          }
+                          onClick={() => setChecked(new Set(rows.map((r) => r.n.id)))}
                         >
-                          {t('Select visible')}
+                          {t('Select all in the list')}
                         </Button>
                         <Button
                           size="icon-xs"
@@ -2335,28 +2372,30 @@ export default function TabPanel() {
                         onChange={(parentId) => void runBulk({ action: 'move', parentId })}
                       />
                       <div className="grid grid-cols-2 gap-1">
-                        {(['save', 'open', 'close'] as const).map((action) => (
-                          <Button
-                            key={action}
-                            size="xs"
-                            variant="ghost"
-                            className="h-7 justify-start gap-1.5 px-2.5 font-normal has-[>svg]:px-2.5"
-                            onClick={() => void runBulk({ action })}
-                          >
-                            {action === 'close' ? (
-                              <TabDown className="size-3.5 text-muted-foreground" />
-                            ) : action === 'save' ? (
-                              <HousePlus className="size-3.5 text-muted-foreground" />
-                            ) : (
-                              <FolderUp className="size-3.5 text-muted-foreground" />
-                            )}
-                            {action === 'close'
-                              ? t('Save & close all')
-                              : action === 'save'
-                                ? t('Save addresses')
-                                : t('Open all')}
-                          </Button>
-                        ))}
+                        {(['save', 'open', 'close'] as const)
+                          .filter((action) => action !== 'open' || closedInSelection)
+                          .map((action) => (
+                            <Button
+                              key={action}
+                              size="xs"
+                              variant="ghost"
+                              className="h-7 justify-start gap-1.5 px-2.5 font-normal has-[>svg]:px-2.5"
+                              onClick={() => void runBulk({ action })}
+                            >
+                              {action === 'close' ? (
+                                <TabDown className="size-3.5 text-muted-foreground" />
+                              ) : action === 'save' ? (
+                                <HousePlus className="size-3.5 text-muted-foreground" />
+                              ) : (
+                                <FolderUp className="size-3.5 text-muted-foreground" />
+                              )}
+                              {action === 'close'
+                                ? t('Save & close all')
+                                : action === 'save'
+                                  ? t('Save addresses')
+                                  : t('Open all')}
+                            </Button>
+                          ))}
                         {selectedTabs.length > 0 && (
                           <Button
                             size="xs"
@@ -2605,17 +2644,10 @@ export default function TabPanel() {
             {panelView !== 'tracker' && (
               <WorkdayChip side={menuPosition === 'top' ? 'bottom' : 'top'} />
             )}
-            {busy && (
-              <m.span
-                key="saving"
-                role="status"
-                className="ml-1 text-[10px] text-muted-foreground/70"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-              >
-                {t('Saving…')}
-              </m.span>
-            )}
+            {/* Said, not shown: text coming and going here would push the buttons around. */}
+            <span role="status" className="sr-only">
+              {busy ? t('Saving…') : ''}
+            </span>
             <div className="ml-auto flex shrink-0 items-center gap-0.5">
               <AITools state={state} onState={applyState} workspaceId={current.id} run={run} />
               <IconButton
