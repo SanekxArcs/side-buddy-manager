@@ -234,13 +234,18 @@ export function SiteCheckPage({ index }: { index: BookmarkIndex }) {
     <div className="overflow-y-auto h-full">
       <Page
         title={t('Site check')}
-        description={t(
-          'Opens every bookmark quietly in the background and tells you which links are dead, so you can clean them up.',
-        )}
+        // The first screen explains itself in the card.
+        description={
+          hasResults || checker.running
+            ? t(
+                'Opens every bookmark quietly in the background and tells you which links are dead, so you can clean them up.',
+              )
+            : undefined
+        }
       >
         {!checker.loaded ? null : !hasResults && !checker.running ? (
           <div className="rounded-xl border border-border">
-            <EmptyState className="py-16" icon={<Activity />} title={t('Check your links')}>
+            <EmptyState className="py-12" icon={<Activity />} title={t('Check your links')}>
               <p>
                 {t(
                   'Each bookmark is opened twice in the background: the exact saved link and its bare domain. That tells a page that moved apart from a site that’s gone.',
@@ -416,7 +421,7 @@ export function SiteCheckPage({ index }: { index: BookmarkIndex }) {
             ) : (
               <div className="rounded-xl border border-border">
                 <EmptyState
-                  className="py-16"
+                  className="py-12"
                   icon={<CheckCircle2 />}
                   title={t('No bookmarks in “{0}”', [filterText(filter).label])}
                 >

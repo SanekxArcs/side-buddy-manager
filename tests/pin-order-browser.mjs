@@ -193,7 +193,9 @@ try {
     });
     return !r.value.bindings.some((b) => b.nodeId === id);
   }, target);
-  await dismiss();
+  await page
+    .getByRole('button', { name: 'Close item details', exact: true })
+    .waitFor({ state: 'hidden' });
   await dragTo(target, 4, 2);
   await waitTile(target, { x: 4, y: 2, w: 2, h: 2 });
   s = await cmd({ type: 'read' });

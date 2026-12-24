@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { t } from '../lib/i18n';
-import type { PanelState } from '../core/model';
+import type { PanelState, TreeNode } from '../core/model';
 import type { Command } from '../core/engine';
 import { containerItems, SearchSelect } from './SearchSelect';
 import { Button } from './ui/button';
@@ -154,6 +154,7 @@ export function DeleteContainersDialog({
   open,
   folders,
   hasContents,
+  target,
   busy,
   error,
   onCancel,
@@ -163,6 +164,8 @@ export function DeleteContainersDialog({
   /** Deleting the multi-selected folders rather than one container. */
   folders: boolean;
   hasContents: boolean;
+  /** The one folder or workspace being deleted. */
+  target?: TreeNode;
   busy: boolean;
   error: ReactNode;
   onCancel: () => void;
@@ -179,7 +182,7 @@ export function DeleteContainersDialog({
       <DialogContent className="compact-dialog">
         <DialogHeader className="text-left">
           <DialogTitle className="text-sm">
-            {folders ? t('Delete selected folders?') : t('Delete this container?')}
+            {folders ? t('Delete selected folders?') : t('Delete “{0}”?', [target?.title ?? ''])}
           </DialogTitle>
           <DialogDescription className="text-xs leading-relaxed">
             {folders
@@ -187,10 +190,10 @@ export function DeleteContainersDialog({
                   'Tabs, links and unselected folders move to the parent or Inbox. Open tabs stay open. Routing rules for deleted folders are removed. You can undo this deletion.',
                 )
               : hasContents
-                ? t(
-                    'Its folders and tabs move to its parent, or Inbox for a workspace. Open tabs and saved links are kept.',
-                  )
-                : t('This container is empty.')}
+                ? target?.type === 'workspace'
+                  ? t('Its folders and tabs move to Inbox. Open tabs and saved links are kept.')
+                  : t('Its folders and tabs move one level up. Open tabs and saved links are kept.')
+                : t('There is nothing inside.')}
             {(folders || hasContents) && (
               <>
                 {' '}

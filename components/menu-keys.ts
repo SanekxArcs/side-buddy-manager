@@ -1,4 +1,4 @@
-import type { KeyboardEvent } from 'react';
+import { useRef, type KeyboardEvent } from 'react';
 
 /** Arrow keys, Home and End walk the enabled `.menu-action` items of the menu they are pressed in. */
 export function menuKeys(event: KeyboardEvent<HTMLElement>) {
@@ -18,6 +18,31 @@ export function menuKeys(event: KeyboardEvent<HTMLElement>) {
           ? (at + 1) % items.length
           : (Math.max(at, 0) - 1 + items.length) % items.length;
   items[next]?.focus();
+}
+
+/**
+ * Popovers opened by a right click have no trigger, so closing one from the keyboard would drop
+ * the focus. Spread on the content: it goes back to what had the focus before.
+ */
+export function useMenuFocus() {
+  const opener = useRef<HTMLElement | null>(null);
+  const keys = useRef(false);
+  return {
+    onOpenAutoFocus: () => {
+      opener.current = document.activeElement as HTMLElement | null;
+      keys.current = false;
+    },
+    onKeyDownCapture: () => {
+      keys.current = true;
+    },
+    onPointerDownCapture: () => {
+      keys.current = false;
+    },
+    onCloseAutoFocus: (event: Event) => {
+      event.preventDefault();
+      if (keys.current) opener.current?.focus({ preventScroll: true });
+    },
+  };
 }
 
 /** A menu of choices opens on the one in force. */

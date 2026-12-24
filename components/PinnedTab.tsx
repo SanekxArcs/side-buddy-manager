@@ -12,6 +12,7 @@ import { m, settle, useIsPresent } from './motion';
 import { useGridTile } from './PinGrid';
 import { TabDown } from './icons';
 import { useHoldAction } from './useHoldAction';
+import { useMenuFocus } from './menu-keys';
 
 export function PinnedTab({
   node,
@@ -68,6 +69,7 @@ export function PinnedTab({
   const iconSize = big ? 'size-16 max-h-full max-w-full' : 'size-5 max-h-full max-w-full';
   // A tile on its way out (unpinned, moved) hands its menu over to wherever the item went.
   const present = useIsPresent();
+  const menuFocus = useMenuFocus();
   // Press and hold an open tile to save & close it without opening the menu.
   const canHold = live && !editing && !!onSaveClose;
   const hold = useHoldAction(canHold ? onSaveClose : undefined);
@@ -205,9 +207,6 @@ export function PinnedTab({
                 <Volume2 className={cn('sound-wave', big ? 'size-3.5' : 'size-2.5')} />
               </span>
             )}
-            {!live && (
-              <span className="sr-only">{t(dragDisabled ? 'Saved tab' : 'Saved pinned tab')}</span>
-            )}
             {/* Shows only once a press outlasts a click, then fills until the tab closes. */}
             {hold.progress !== undefined && (
               <span
@@ -246,6 +245,7 @@ export function PinnedTab({
       </m.div>
       {present && (
         <PopoverContent
+          {...menuFocus}
           align="start"
           collisionPadding={8}
           className="w-80 max-w-[calc(100vw-16px)] overflow-y-auto px-3 py-0"

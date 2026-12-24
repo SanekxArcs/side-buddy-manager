@@ -7,12 +7,17 @@ export interface Settings {
   apiKey: string;
   geminiModel: string;
   autoSort: boolean;
+  /** Say where a filed bookmark went. Chrome's permission is shared with every other reminder. */
+  notifyFiled: boolean;
   autoAISearch: boolean;
   newFolderRoot: NewFolderRoot;
   foldersFirst: boolean;
   order: BookmarkOrder;
 }
-type Stored = Pick<Settings, 'autoSort' | 'autoAISearch' | 'newFolderRoot' | 'foldersFirst' | 'order'>;
+type Stored = Pick<
+  Settings,
+  'autoSort' | 'notifyFiled' | 'autoAISearch' | 'newFolderRoot' | 'foldersFirst' | 'order'
+>;
 export const SETTINGS_KEY = 'nestedBookmarkSettings';
 export async function getSettings(): Promise<Settings> {
   const raw = await chrome.storage.local.get([SETTINGS_KEY, 'nestedAI']);
@@ -22,6 +27,7 @@ export async function getSettings(): Promise<Settings> {
     apiKey: ai.apiKey ?? '',
     geminiModel: ai.model ?? DEFAULT_AI.model,
     autoSort: stored.autoSort === true,
+    notifyFiled: stored.notifyFiled !== false,
     autoAISearch: stored.autoAISearch === true,
     newFolderRoot: stored.newFolderRoot === 'other' ? 'other' : 'bar',
     foldersFirst: stored.foldersFirst !== false,
@@ -30,7 +36,9 @@ export async function getSettings(): Promise<Settings> {
 }
 export async function saveSettings(patch: Partial<Stored>) {
   const raw = await chrome.storage.local.get(SETTINGS_KEY);
-  await chrome.storage.local.set({ [SETTINGS_KEY]: { ...(raw[SETTINGS_KEY] as object | undefined), ...patch } });
+  await chrome.storage.local.set({
+    [SETTINGS_KEY]: { ...(raw[SETTINGS_KEY] as object | undefined), ...patch },
+  });
 }
 export function useSettings() {
   const [settings, setSettings] = useState<Settings>();

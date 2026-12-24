@@ -30,15 +30,15 @@ Delete or merge workspace {0}|Видалити чи об’єднати прос
 This workspace is empty.|Цей простір порожній.|Ten obszar jest pusty.
 Where should its folders and tabs go?|Куди перенести його теки й вкладки?|Gdzie przenieść jego foldery i karty?
 Move its folders and tabs to|Перенести його теки й вкладки до|Przenieś jego foldery i karty do
-Merge into {0}|Об’єднати з {0}|Scal z {0}
+Merge into {0}|Влити в {0}|Scal do {0}
 Delete them too|Видалити їх теж|Usuń je również
 Everything moves over, open tabs stay open. Undo puts it back.|Усе переїде, відкриті вкладки лишаться відкритими. Скасування все поверне.|Wszystko zostanie przeniesione, otwarte karty zostaną otwarte. Cofnij przywróci stan.
 Open tabs inside close; saved links go to Recently removed. Undo puts it back.|Відкриті вкладки всередині закриються, збережені посилання підуть у «Нещодавно видалені». Скасування все поверне.|Otwarte karty w środku zostaną zamknięte, zapisane linki trafią do „Ostatnio usuniętych”. Cofnij przywróci stan.
-Merge and delete|Об’єднати й видалити|Scal i usuń
+Merge and delete|Влити й видалити|Scal i usuń
 Keep a single workspace|Лишити один простір|Zostaw jeden obszar
 Merges every other workspace into {0}. Folders, saved links and open tabs move there; nothing is deleted, and Undo puts the workspaces back.|Об’єднує всі інші простори з {0}. Теки, збережені посилання й відкриті вкладки переїдуть туди; нічого не видаляється, а скасування поверне простори.|Scala wszystkie inne obszary z {0}. Foldery, zapisane linki i otwarte karty zostaną tam przeniesione; nic nie jest usuwane, a Cofnij przywróci obszary.
 Merge {0} workspaces|Об’єднати простори ({0})|Scal obszary ({0})
-Merge all into {0}|Об’єднати все з {0}|Scal wszystko z {0}
+Merge all into {0}|Влити все в {0}|Scal wszystko do {0}
 Could not create the workspace. Try again.|Не вдалося створити простір. Спробуйте ще раз.|Nie udało się utworzyć obszaru. Spróbuj ponownie.
 Choose workspaces to remove.|Оберіть простори для видалення.|Wybierz obszary do usunięcia.
 Choose a workspace that stays.|Оберіть простір, який залишиться.|Wybierz obszar, który zostaje.
@@ -446,7 +446,7 @@ Auto group|Автогрупування|Autogrupowanie
 Auto grouping|Автоматичне групування|Automatyczne grupowanie
 Organize tabs with rules from your folders or with AI, and clear out duplicates.|Упорядковуйте вкладки за правилами з ваших тек або за допомогою ШІ й прибирайте дублікати.|Porządkuj karty regułami z Twoich folderów albo z pomocą AI i usuwaj duplikaty.
 Rules|Правила|Reguły
-Patterns that two or more tabs of one folder share and no tab elsewhere uses. Adding a rule routes matching tabs now and in the future; saved addresses and manually moved tabs stay put.|Шаблони, спільні для двох чи більше вкладок однієї теки й відсутні деінде. Додане правило спрямовує відповідні вкладки зараз і надалі; збережені адреси та вручну переміщені вкладки лишаються на місці.|Wzorce wspólne dla co najmniej dwóch kart jednego folderu i nieużywane nigdzie indziej. Dodana reguła kieruje pasujące karty teraz i w przyszłości; zapisane adresy i ręcznie przeniesione karty zostają na miejscu.
+Taken from tabs you already keep together. Saved addresses and tabs you moved by hand stay put.|На основі вкладок, які вже лежать разом. Збережені адреси та вкладки, переміщені вручну, лишаються на місці.|Na podstawie kart, które już są razem. Zapisane adresy i karty przeniesione ręcznie zostają na miejscu.
 No suggestions right now. They appear when two or more tabs in one folder share a domain or address part no other folder uses.|Наразі пропозицій немає. Вони з’являються, коли дві чи більше вкладок однієї теки мають спільний домен або частину адреси, яких не використовує жодна інша тека.|Brak sugestii. Pojawiają się, gdy co najmniej dwie karty jednego folderu mają wspólną domenę lub część adresu, której nie używa żaden inny folder.
 Add {0} rules and route now|Додати правил: {0} і спрямувати зараз|Dodaj reguły: {0} i skieruj teraz
 Added {0} rules.|Додано правил: {0}.|Dodano reguły: {0}.
@@ -581,7 +581,7 @@ Delete selected folders?|Видалити вибрані теки?|Usunąć zazn
 Tabs, links and unselected folders move to the parent or Inbox. Open tabs stay open. Routing rules for deleted folders are removed. You can undo this deletion.|Вкладки, посилання та невибрані теки перемістяться до батьківської теки або Вхідних. Відкриті вкладки залишаться відкритими. Правила маршрутизації видалених тек буде видалено. Видалення можна скасувати.|Karty, linki i niezaznaczone foldery zostaną przeniesione do folderu nadrzędnego lub Skrzynki. Otwarte karty pozostaną otwarte. Reguły kierowania usuniętych folderów zostaną usunięte. Możesz cofnąć to usunięcie.
 Delete selected|Видалити вибрані|Usuń zaznaczone
 Select only empty folders without routing rules.|Виберіть лише порожні теки без правил сортування.|Wybierz tylko puste foldery bez reguł kierowania.
-This container is empty.|Цей контейнер порожній.|Ten kontener jest pusty.
+There is nothing inside.|Усередині нічого немає.|W środku nic nie ma.
 Move to workspace root|Перемістити в корінь простору|Przenieś do katalogu głównego obszaru
 Tracked today|Відстежено сьогодні|Śledzono dzisiaj
 Selection controls|Дії з вибраним|Działania zaznaczenia
@@ -764,7 +764,7 @@ Delete day|Видалити день|Usuń dzień
 Delete rule {0}|Видалити правило {0}|Usuń regułę {0}
 Delete snapshot {0}|Видалити знімок {0}|Usuń migawkę {0}
 Delete status|Видалити статус|Usuń status
-Delete this container?|Видалити цей контейнер?|Usunąć ten kontener?
+Its folders and tabs move to Inbox. Open tabs and saved links are kept.|Його теки й вкладки перейдуть до Inbox. Відкриті вкладки та збережені посилання залишаться.|Foldery i karty trafią do Inbox. Otwarte karty i zapisane linki zostaną.
 Destination no longer exists|Місце призначення вже видалено|Miejsce docelowe już nie istnieje
 The open tabs of this folder become a Chrome group, one per window.|Відкриті вкладки цієї теки стають групою Chrome, окремою в кожному вікні.|Otwarte karty tego folderu tworzą grupę Chrome, osobną w każdym oknie.
 Dismiss error|Приховати помилку|Zamknij błąd
@@ -814,7 +814,7 @@ Import JSON|Імпорт JSON|Import JSON
 Include AI tab {0}|Включити вкладку ШІ {0}|Uwzględnij kartę AI {0}
 Include bookmarks|Додати закладки|Uwzględnij zakładki
 Include bookmarks alongside tabs, folders and workspaces. Access is optional; your bookmarks are never edited.|Показувати закладки разом із вкладками, теками й просторами. Доступ необов’язковий; закладки ніколи не змінюються.|Pokazuj zakładki obok kart, folderów i obszarów. Dostęp jest opcjonalny; zakładki nigdy nie są zmieniane.
-Its folders and tabs move to its parent, or Inbox for a workspace. Open tabs and saved links are kept.|Вміст переміститься до батьківської теки, або до Inbox для простору. Відкриті вкладки й посилання збережуться.|Zawartość trafi do folderu nadrzędnego lub Inbox w przypadku obszaru. Otwarte karty i zapisane linki zostaną zachowane.
+Its folders and tabs move one level up. Open tabs and saved links are kept.|Її теки й вкладки перейдуть на рівень вище. Відкриті вкладки та збережені посилання залишаться.|Foldery i karty przejdą poziom wyżej. Otwarte karty i zapisane linki zostaną.
 Keep activity for|Зберігати активність|Przechowuj aktywność przez
 This workspace asks on every close. Keep each link, or remove it.|Цей простір запитує при кожному закритті. Збережіть кожне посилання або видаліть його.|Ten obszar pyta przy każdym zamknięciu. Zachowaj każdy link lub go usuń.
 Keep these privacy settings|Зберегти ці налаштування приватності|Zachowaj te ustawienia prywatności
@@ -841,7 +841,7 @@ Move|Перемістити|Przenieś
 Move down|Нижче|W dół
 Move selected item to|Перемістити вибраний елемент до|Przenieś wybrany element do
 Move selected items to|Перемістити вибрані елементи до|Przenieś wybrane elementy do
-Move to|Перемістити до|Przenieś do
+Move to|Перемістити в|Przenieś do
 Move up|Вище|W górę
 Name|Назва|Nazwa
 New|Нова|Nowy
@@ -1226,7 +1226,7 @@ Checking full backup…|Перевірка повної копії…|Sprawdzani
 Restoring full backup…|Відновлення повної копії…|Przywracanie pełnej kopii…
 Full backup restored. Reload the panel to continue.|Повну копію відновлено. Перезавантажте панель, щоб продовжити.|Pełna kopia przywrócona. Załaduj panel ponownie, aby kontynuować.
 All workspaces, tabs, folders, notes, icons, rules, snapshots, trash, undo history, tracker history, AI recaps and settings in one file.|Усі простори, вкладки, теки, нотатки, іконки, правила, знімки, кошик, історія скасувань, історія обліку, ШІ-підсумки й налаштування в одному файлі.|Wszystkie obszary, karty, foldery, notatki, ikony, reguły, migawki, kosz, historia cofania, historia rejestru, podsumowania AI i ustawienia w jednym pliku.
-Include Gemini API key|Включити API-ключ Gemini|Dołącz klucz API Gemini
+Include Gemini API key|Додати до файлу API-ключ Gemini|Dołącz klucz API Gemini
 The file is not encrypted. It may contain private URLs, notes and your API key. Keep it private.|Файл не зашифровано. Він може містити приватні адреси, нотатки та ваш API-ключ. Зберігайте його приватно.|Plik nie jest zaszyfrowany. Może zawierać prywatne adresy, notatki i klucz API. Przechowuj go prywatnie.
 Export everything|Експортувати все|Eksportuj wszystko
 Restore full backup|Відновити повну копію|Przywróć pełną kopię
@@ -1244,8 +1244,8 @@ Reload panel|Перезавантажити панель|Załaduj panel ponownie
 Chrome cookies, passwords, page contents and native bookmarks are outside this backup. Chrome permissions must be granted again on a new browser.|Копія не містить cookies, паролів, вмісту сторінок і власних закладок Chrome. У новому браузері дозволи Chrome потрібно надати повторно.|Kopia nie obejmuje plików cookie, haseł, treści stron ani zakładek Chrome. W nowej przeglądarce trzeba ponownie przyznać uprawnienia Chrome.
 Workspace exports below contain only the library. Importing them merges saved links and disables imported routing rules.|Експорти просторів нижче містять лише бібліотеку. Їхній імпорт додає збережені посилання та вимикає імпортовані правила.|Poniższe eksporty obszarów zawierają tylko bibliotekę. Import dodaje zapisane linki i wyłącza importowane reguły.
 Full backup exceeds 256 MB.|Повна копія перевищує 256 МБ.|Pełna kopia przekracza 256 MB.
-{0} live|{0} відкритих|{0} otwartych
-{0} saved|{0} збережених|{0} zapisanych
+{0} live|Відкрито: {0}|Otwarte: {0}
+{0} saved|збережено: {0}|zapisane: {0}
 {0} selected|{0} вибрано|{0} wybrano
 Panel header|Заголовок панелі|Nagłówek panelu
 Tracking|Відстеження|Śledzenie
@@ -1320,7 +1320,7 @@ This tab is playing sound, so it stays awake.|Ця вкладка відтвор
 Tabs Chrome could not put to sleep: {0}. They stay loaded.|Вкладок, які Chrome не зміг приспати: {0}. Вони лишаються завантаженими.|Karty, których Chrome nie uśpił: {0}. Pozostają załadowane.
 Bring back {0} tabs from other windows|Повернути вкладки з інших вікон: {0}|Przywróć karty z innych okien: {0}
 Open in new window ({0})|Відкрити в новому вікні ({0})|Otwórz w nowym oknie ({0})
-Move to new window|Перенести в нове вікно|Przenieś do nowego okna
+Move to new window|Перемістити в нове вікно|Przenieś do nowego okna
 Open tabs move into a new window; saved links open there.|Відкриті вкладки переїдуть у нове вікно, а збережені посилання відкриються там.|Otwarte karty przeniosą się do nowego okna, a zapisane linki otworzą się w nim.
 This folder has no tabs to open in a window.|У цій теці немає вкладок, які можна відкрити у вікні.|W tym folderze nie ma kart do otwarcia w oknie.
 All open tabs are already in the main window.|Усі відкриті вкладки вже в головному вікні.|Wszystkie otwarte karty są już w oknie głównym.
@@ -1465,8 +1465,8 @@ Create “{0}” in {1}|Створити «{0}» у {1}|Utwórz „{0}” w {1}
 Create “{0}”|Створити «{0}»|Utwórz „{0}”
 Choose a folder|Виберіть теку|Wybierz folder
 Choose a folder…|Виберіть теку…|Wybierz folder…
-Merge into|Об’єднати з|Scal z
-Merge this folder into|Об’єднати цю теку з|Scal ten folder z
+Merge into|Влити в|Scal do
+Merge this folder into|Влити цю теку в|Scal ten folder do
 Choose two folders to merge.|Виберіть дві теки для об’єднання.|Wybierz dwa foldery do scalenia.
 Choose a different folder to merge into.|Виберіть іншу теку для об’єднання.|Wybierz inny folder do scalenia.
 A folder cannot be merged into a folder inside it.|Теку не можна об’єднати з текою всередині неї.|Folderu nie można scalić z folderem w jego wnętrzu.
@@ -1907,6 +1907,7 @@ Bookmark filed|Закладку впорядковано|Zakładka uporządkowan
 Bookmark not filed|Закладку не впорядковано|Nie uporządkowano zakładki
 Turn on automatic filing in Filing settings to see moves here.|Увімкніть автоматичне впорядкування в налаштуваннях, щоб бачити тут переміщення.|Włącz automatyczne porządkowanie w Ustawieniach porządkowania, aby widzieć tu przeniesienia.
 Check this link again|Перевірити це посилання ще раз|Sprawdź ten link ponownie
+Workspaces imported.|Простори імпортовано.|Zaimportowano obszary.
 Tabs opened: {0}|Відкрито вкладок: {0}|Otwarte karty: {0}
 Tabs saved and closed: {0}|Збережено й закрито вкладок: {0}|Zapisane i zamknięte karty: {0}
 Addresses saved: {0}|Збережено адрес: {0}|Zapisane adresy: {0}

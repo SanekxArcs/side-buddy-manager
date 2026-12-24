@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { Check, PanelBottom, PanelTop } from 'lucide-react';
 import { t } from '../lib/i18n';
-import { focusChecked, menuKeys } from './menu-keys';
+import { focusChecked, menuKeys, useMenuFocus } from './menu-keys';
 import { cn } from '../lib/utils';
 import { useMenuPosition, type MenuPosition } from '../lib/menu-position';
 import { Popover, PopoverAnchor, PopoverContent } from './ui/popover';
@@ -13,6 +13,7 @@ import { Popover, PopoverAnchor, PopoverContent } from './ui/popover';
 export function MenuBar({ children }: { children: ReactNode }) {
   const [position, setPosition] = useMenuPosition();
   const bar = useRef<HTMLElement>(null);
+  const menuFocus = useMenuFocus();
   /** Where the menu opened, relative to the bar; undefined while closed. */
   const [menuAt, setMenuAt] = useState<{ x: number; y: number }>();
   const choose = (next: MenuPosition) => {
@@ -57,7 +58,11 @@ export function MenuBar({ children }: { children: ReactNode }) {
           collisionPadding={8}
           className="w-auto min-w-44 p-1 text-xs"
           aria-label={t('Menu position')}
-          onOpenAutoFocus={focusChecked}
+          {...menuFocus}
+          onOpenAutoFocus={(event) => {
+            menuFocus.onOpenAutoFocus();
+            focusChecked(event);
+          }}
         >
           <p className="px-2 pt-1 pb-1.5 text-2xs font-medium text-muted-foreground">
             {t('Menu position')}

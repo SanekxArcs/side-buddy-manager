@@ -6,7 +6,10 @@ import { Switch } from '../ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { errorOf, errorText, t } from '../../lib/i18n';
 
-/** Notifications are an optional permission; the switch mirrors whether Chrome granted it. */
+/**
+ * Whether Chrome lets the extension notify. It is only ever asked for here, never given back:
+ * task, habit and work-day reminders need the same permission.
+ */
 function useNotifications() {
   const [granted, setGranted] = useState(false);
   useEffect(() => {
@@ -20,20 +23,15 @@ function useNotifications() {
       chrome.permissions.onRemoved.removeListener(read);
     };
   }, []);
-  const toggle = async (on: boolean) => {
-    const ok = on
-      ? await chrome.permissions.request({ permissions: ['notifications'] })
-      : await chrome.permissions.remove({ permissions: ['notifications'] });
-    if (ok) setGranted(on);
-  };
-  return [granted, toggle] as const;
+  const ask = () => chrome.permissions.request({ permissions: ['notifications'] });
+  return [granted, ask] as const;
 }
 
 /** Everything bookmark-related, in one section of General settings. */
 export function BookmarkSettings() {
   const bookmarks = useBookmarks();
   const [settings, update] = useSettings();
-  const [notify, setNotify] = useNotifications();
+  const [granted, askNotifications] = useNotifications();
   const [error, setError] = useState('');
   const save = (patch: Parameters<typeof update>[0]) =>
     void update(patch).catch((e) =>
@@ -134,9 +132,13 @@ export function BookmarkSettings() {
               control={
                 <Switch
                   id="settings-bookmark-notify"
-                  checked={notify}
+                  // Nothing to report while bookmarks are not filed.
+                  disabled={!settings.autoSort}
+                  checked={settings.autoSort && settings.notifyFiled && granted}
                   onCheckedChange={(value) =>
-                    void setNotify(value).catch((e) => setError(errorOf(e)))
+                    void (value ? askNotifications() : Promise.resolve(true))
+                      .then((ok) => ok && save({ notifyFiled: value }))
+                      .catch((e) => setError(errorOf(e)))
                   }
                 />
               }

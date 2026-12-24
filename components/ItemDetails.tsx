@@ -433,7 +433,7 @@ export function ItemDetails({
               wide
               disabled={busy}
               label={live ? t('Switch to tab') : t('Open link')}
-              onClick={() => void run({ type: 'open', id: n.id })}
+              onClick={() => void run({ type: 'open', id: n.id }).then((ok) => ok && onClose())}
             />
             <MenuAction
               icon={pinned ? <PinOff /> : <Pin />}
@@ -520,7 +520,9 @@ export function ItemDetails({
                 icon={<FolderUp />}
                 disabled={busy}
                 label={t('Open all ({0})', [openable])}
-                onClick={() => void run({ type: 'openTree', id: n.id })}
+                onClick={() =>
+                  void run({ type: 'openTree', id: n.id }).then((ok) => ok && onClose())
+                }
               />
             )}
             {liveInside.length > 0 && (
@@ -528,7 +530,9 @@ export function ItemDetails({
                 icon={<TabDown />}
                 disabled={busy}
                 label={t('Save & close all')}
-                onClick={() => void run({ type: 'saveCloseTree', id: n.id })}
+                onClick={() =>
+                  void run({ type: 'saveCloseTree', id: n.id }).then((ok) => ok && onClose())
+                }
               />
             )}
             {sleep}
@@ -796,7 +800,9 @@ export function ItemDetails({
                 className="w-auto"
                 disabled={busy || !live || kept}
                 label={t('Save & close')}
-                onClick={() => void run({ type: 'saveClose', id: n.id })}
+                onClick={() =>
+                  void run({ type: 'saveClose', id: n.id }).then((ok) => ok && onClose())
+                }
               />
               {/* Always here, so an open tab is removed in one step instead of close, reopen
                   the menu, remove. */}

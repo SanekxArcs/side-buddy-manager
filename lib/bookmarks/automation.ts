@@ -43,7 +43,10 @@ export async function recordFiling(event: Omit<FilingEvent, 'id' | 'at'>) {
       ...((data[BOOKMARK_ACTIVITY] as FilingEvent[] | undefined) ?? []),
     ].slice(0, 30),
   });
-  if (await chrome.permissions.contains({ permissions: ['notifications'] })) {
+  if (
+    (await getSettings()).notifyFiled &&
+    (await chrome.permissions.contains({ permissions: ['notifications'] }))
+  ) {
     // History keeps the English keys (the panel translates them); the notification is shown now.
     await languageReady();
     await chrome.notifications.create(`bookmark:${item.id}`, {

@@ -139,6 +139,12 @@ try {
       !r.value.bindings.some((b) => b.nodeId === id)
     );
   }, nodeId);
+  await page
+    .getByRole('button', { name: 'Close item details', exact: true })
+    .waitFor({ state: 'hidden' });
+  await page
+    .locator(`[data-pinned-node-id="${nodeId}"] button[data-drag-surface]`)
+    .click({ button: 'right' });
   await page.getByRole('button', { name: 'Remove', exact: true }).click();
   await page.waitForFunction(async (id) => {
     const r = await chrome.runtime.sendMessage({

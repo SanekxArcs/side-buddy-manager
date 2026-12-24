@@ -43,6 +43,25 @@ describe('serialized browser reconciliation', () => {
     },
   );
 
+  it('saves addresses only for tabs that have none', async () => {
+    const seed = initialState();
+    const saved = {
+      ...makeNode('tab', 'Saved', INBOX),
+      url: 'https://saved.test/deep',
+      home: { url: 'https://saved.test/', title: 'Saved', pinned: false, at: 1 },
+    };
+    const loose = { ...makeNode('tab', 'Loose', INBOX), url: 'https://loose.test/' };
+    seed.nodes.push(saved, loose);
+    const h = harness(seed);
+    const s = (await new Engine(h.api, h.repo).execute({
+      type: 'bulk',
+      ids: [saved.id, loose.id],
+      action: 'save',
+    })) as State;
+    expect(getNode(s, saved.id).home).toEqual(saved.home);
+    expect(getNode(s, loose.id).home?.url).toBe('https://loose.test/');
+  });
+
   it('deletes selected native folders without closing their live tabs', async () => {
     const h = harness();
     h.addTab(1, 'https://live.test', 1, 10);

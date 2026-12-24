@@ -2253,8 +2253,9 @@ export class Engine {
             );
           if (action === 'save' || action === 'close') {
             const trial = structuredClone(s);
+            // An address already saved stays; changing it is "Update saved address" in the menu.
             for (const n of tabs)
-              if (action === 'save' || !n.home) {
+              if (!n.home) {
                 // Closing skips open new tabs and blank pages; they are removed below. Other
                 // unsavable pages still stop the batch, so nothing is lost without asking.
                 if (action === 'close' && isLive(n) && blankPage(n)) continue;

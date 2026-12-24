@@ -20,6 +20,7 @@ const NO_HISTORY: readonly string[] = [
   'returnSeparated',
   'dismissArchiveHint',
   'autoSleep',
+  'snapshot',
   'autoSnapshot',
   'autoCloseAgents',
   'sleepWindow',

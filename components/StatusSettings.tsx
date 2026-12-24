@@ -229,7 +229,7 @@ export function StatusSettings({ state, run }: { state: State; run: Run }) {
   };
   return (
     <section aria-label={t('Status management')} className="space-y-3 text-xs">
-      <p className="text-[11px] leading-relaxed text-muted-foreground">
+      <p className="text-[11px] leading-snug text-muted-foreground">
         {t(
           'Shared across all folders and workspaces. Drag a status by its handle, or use ↑ / ↓, to set the order shown in folder selectors. Choose a status in a folder’s menu. Colors match Chrome’s group palette; enable Color follows status to also color its folder icon and mapped Chrome groups.',
         )}

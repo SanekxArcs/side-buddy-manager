@@ -124,6 +124,7 @@ function useKeyMissing() {
 function RuleSuggestions({ state, onState }: { state: State; onState: (s: PanelState) => void }) {
   const [ai, setAI] = useState<AIRuleSuggestion[]>([]);
   const local = useMemo(() => suggestRules(state), [state]);
+  const keyMissing = useKeyMissing();
   type Suggestion = RuleSuggestion & {
     reason?: string;
     brings?: number;
@@ -206,18 +207,27 @@ function RuleSuggestions({ state, onState }: { state: State; onState: (s: PanelS
     <div className="min-w-0 space-y-3 text-xs">
       <p className="text-[11px] text-muted-foreground">
         {t(
-          'Patterns that two or more tabs of one folder share and no tab elsewhere uses. Adding a rule routes matching tabs now and in the future; saved addresses and manually moved tabs stay put.',
+          'Taken from tabs you already keep together. Saved addresses and tabs you moved by hand stay put.',
         )}
       </p>
-      <Button size="xs" variant="outline" disabled={busy || thinking} onClick={() => void askAI()}>
-        <Sparkles className="size-3" />
-        {thinking ? t('Working…') : t('Suggest rules with AI')}
-      </Button>
-      <p className="text-[11px] text-muted-foreground">
-        {t(
-          'Gemini reads folder names and the titles and addresses of their tabs, and proposes rules for each folder. A rule is shown only if it matches tabs of its folder and none in another folder.',
-        )}
-      </p>
+      {!keyMissing && (
+        <>
+          <Button
+            size="xs"
+            variant="outline"
+            disabled={busy || thinking}
+            onClick={() => void askAI()}
+          >
+            <Sparkles className="size-3" />
+            {thinking ? t('Working…') : t('Suggest rules with AI')}
+          </Button>
+          <p className="text-[11px] text-muted-foreground">
+            {t(
+              'Gemini reads folder names and the titles and addresses of their tabs, and proposes rules for each folder. A rule is shown only if it matches tabs of its folder and none in another folder.',
+            )}
+          </p>
+        </>
+      )}
       {!suggestions.length && (
         <p className="text-muted-foreground">
           {t(
@@ -263,18 +273,17 @@ function RuleSuggestions({ state, onState }: { state: State; onState: (s: PanelS
                     : t('{0} tabs', [x.covers])}
                 </span>
               </span>
-              <span className="block pl-5 text-[10px] leading-snug text-muted-foreground">
-                <span
-                  className={cn(
-                    'mr-1 rounded px-1',
-                    x.status === 'new' ? 'bg-primary/15 text-primary' : 'bg-muted',
-                  )}
-                >
-                  {x.reason !== undefined ? `${t('AI')} · ` : ''}
-                  {statusLabel(x)}
+              {/* A plain new rule needs no label: every row here is one. */}
+              {(x.reason !== undefined || x.status !== 'new') && (
+                <span className="block pl-5 text-[11px] leading-snug text-muted-foreground">
+                  <span className="mr-1 rounded bg-muted px-1">
+                    {x.status === 'new'
+                      ? t('AI')
+                      : `${x.reason !== undefined ? `${t('AI')} · ` : ''}${statusLabel(x)}`}
+                  </span>
+                  {x.reason}
                 </span>
-                {x.reason}
-              </span>
+              )}
             </label>
           ))}
         </section>
@@ -363,7 +372,11 @@ export function AITools({
         variant="ghost"
         className="size-7 p-0 text-muted-foreground hover:text-foreground"
         title={t('Auto group')}
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          // Rules and duplicates work without a key; grouping with AI does not.
+          if (keyMissing && tab === 'group') setTab('rules');
+          setOpen(true);
+        }}
       >
         {/* An icon only: the bottom bar has no room for the words next to four views. */}
         <Sparkles className="size-4" />

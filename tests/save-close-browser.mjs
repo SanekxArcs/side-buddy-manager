@@ -137,7 +137,9 @@ try {
       r.value.nodes.find((n) => n.id === node)?.home?.pinned
     );
   }, p);
-  await page.getByRole('button', { name: 'Close item details', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Close item details', exact: true })
+    .waitFor({ state: 'hidden' });
   await rowAction(
     page.getByRole('button', { name: 'Save and close group Daily project', exact: true }),
   );

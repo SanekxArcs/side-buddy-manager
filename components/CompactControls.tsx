@@ -66,6 +66,7 @@ export function CompactSelect({
       <SelectContent
         position="popper"
         align="end"
+        collisionPadding={8}
         className="max-h-60 min-w-36 min-w-(--radix-select-trigger-width)"
       >
         <div className="max-w-[max(16rem,var(--radix-select-trigger-width))]">

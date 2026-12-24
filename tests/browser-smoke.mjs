@@ -153,7 +153,10 @@ try {
   state = await read();
   assert.ok(state.bindings.some((b) => b.nodeId === saved.id));
   await page.getByRole('button', { name: 'Save & close', exact: true }).click();
-  await page.getByRole('button', { name: 'Open link', exact: true }).waitFor();
+  // The menu closes with the tab.
+  await page
+    .getByRole('button', { name: 'Close item details', exact: true })
+    .waitFor({ state: 'hidden' });
   state = await read();
   assert.ok(!state.bindings.some((b) => b.nodeId === saved.id));
   assert.equal(state.nodes.find((n) => n.id === saved.id).pending, false);
@@ -484,6 +487,12 @@ try {
       !r.value.bindings.some((b) => b.nodeId === id)
     );
   }, pinNodes[0]);
+  await page
+    .getByRole('button', { name: 'Close item details', exact: true })
+    .waitFor({ state: 'hidden' });
+  await page
+    .locator(`[data-pinned-node-id="${pinNodes[0]}"] button[data-drag-surface]`)
+    .click({ button: 'right' });
   await page.getByRole('button', { name: 'Remove', exact: true }).click();
   assert.equal(
     await worker.evaluate(async (id) => {

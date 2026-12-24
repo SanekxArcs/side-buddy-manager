@@ -10,6 +10,7 @@ import { TabFavicon } from './TreeRow';
 import { cn } from '../lib/utils';
 import { m, settle, useIsPresent } from './motion';
 import { useGridTile } from './PinGrid';
+import { useMenuFocus } from './menu-keys';
 
 /** Shared by a folder tile and its opened view, so opening morphs the tile into the panel. */
 export const folderSurfaceId = (id: string) => `pin-folder:${id}`;
@@ -85,6 +86,7 @@ export function PinnedFolder({
   const { tile, editing, handles } = useGridTile(node.id, savedTile, label, dragDisabled);
   const big = tile.w > 1 && tile.h > 1;
   const present = useIsPresent();
+  const menuFocus = useMenuFocus();
   return (
     <Popover open={open} onOpenChange={onDetails}>
       <m.div
@@ -199,6 +201,7 @@ export function PinnedFolder({
       </m.div>
       {present && (
         <PopoverContent
+          {...menuFocus}
           align="start"
           collisionPadding={8}
           className="w-80 max-w-[calc(100vw-16px)] overflow-y-auto px-3 py-0"

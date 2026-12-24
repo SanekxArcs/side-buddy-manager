@@ -48,7 +48,7 @@
 
   /* An on/off setting as one button: lit in the accent colour when on, grey when off. */
   .menu-toggle {
-    @apply inline-flex h-6 shrink-0 items-center gap-1 rounded-full border border-border px-2 text-[11px] font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground disabled:pointer-events-none disabled:opacity-50;
+    @apply inline-flex h-6 shrink-0 items-center gap-1 rounded-md border border-border px-2 text-[11px] font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground disabled:pointer-events-none disabled:opacity-50;
   }
   .menu-toggle > svg {
     @apply size-3 shrink-0;
@@ -106,7 +106,7 @@
     @apply text-[11px] font-medium text-muted-foreground;
   }
   .menu-note {
-    @apply text-[11px] leading-relaxed text-muted-foreground;
+    @apply text-[11px] leading-snug text-muted-foreground;
   }
   .menu-section {
     @apply border-t border-border/60;
@@ -155,7 +155,7 @@
     @apply text-[13px] leading-tight font-semibold;
   }
   .dialog-description {
-    @apply text-[11px] leading-relaxed text-muted-foreground;
+    @apply text-[11px] leading-snug text-muted-foreground;
   }
   .dialog-label {
     @apply flex flex-col gap-1.5 text-xs font-medium text-foreground;

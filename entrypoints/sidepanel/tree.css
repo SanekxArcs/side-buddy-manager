@@ -24,6 +24,13 @@
   .on-tint {
     --muted-foreground: var(--foreground);
   }
+  /* The letters that matched a search; on the highlighted row the accent is too close to the fill. */
+  .search-mark {
+    @apply font-semibold text-primary;
+  }
+  .on-tint .search-mark {
+    @apply text-foreground underline decoration-primary underline-offset-2;
+  }
   /* The active Chrome tab carries a 2px primary bar on the left edge; it steps aside while dragging. */
   .tree-row.active-tab:not(.dragging)::before {
     content: '';
@@ -121,7 +128,9 @@
   background-color: color-mix(in srgb, var(--primary) 15%, transparent);
 }
 /* While several items are selected, the row strips step aside for the checkboxes and the bulk card. */
-[data-selecting] .row-actions {
+[data-selecting] .row-actions,
+/* The guides belong to the chevrons, which the checkboxes push aside. */
+[data-selecting] [data-tree-guides] {
   display: none;
 }
 /* Narrow grid cells: each tile's edit handles show only while it is pointed at or focused. */

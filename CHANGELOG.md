@@ -1,5 +1,17 @@
 # Changelog
 
+- **Notify when filed** is a setting of its own. Turning it off used to take the notification permission from the whole extension, which also stopped task, habit and work day reminders.
+
+- **Save addresses** for several tabs saves only the ones without an address and can be undone. It used to replace saved addresses silently.
+
+- The menu of a tab or folder closes after **Switch to tab**, **Open all** and **Save & close**. Closing a menu from the keyboard returns the focus to where it was.
+
+- A snapshot and a JSON import confirm that they are done, and **Undo** after merging workspaces shows inside Settings. The delete dialog names the folder.
+
+- Auto group opens on Rules while there is no Gemini key. **Recent** in search lists pages, not folders. The work calendar has a **Today** button.
+
+- Easier to read: stronger secondary text in Petrol, clearer habit boxes and status pills on selected rows, and fades instead of cut lines in search.
+
 - Tree rows hold still: a folder's status pill no longer slides away when its buttons appear, so a click on it never lands on **Open group**. The house button shows only when a tab has moved away from its saved address.
 
 - Saving, opening or closing several tabs says how many it was. **Select all in the list** takes the rows below and leaves the pinned tabs alone.

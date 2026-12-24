@@ -293,7 +293,9 @@ describe('explicit UI localization', () => {
     const keyOf = (arg: ts.Expression) => {
       if (ts.isStringLiteral(arg) || ts.isNoSubstitutionTemplateLiteral(arg)) return arg.text;
       if (ts.isTemplateExpression(arg))
-        return arg.head.text + arg.templateSpans.map((s, i) => '{' + i + '}' + s.literal.text).join('');
+        return (
+          arg.head.text + arg.templateSpans.map((s, i) => '{' + i + '}' + s.literal.text).join('')
+        );
       return undefined;
     };
     const missing: string[] = [];
@@ -315,7 +317,10 @@ describe('explicit UI localization', () => {
         if (key !== undefined && /[A-Za-z]{2}/.test(key) && !allowed.has(key)) {
           if (!messages[key]) missing.push(`${file}: ${key}`);
           // errorText skips templates with fewer than 12 letters outside placeholders.
-          else if (/\{\d+\}/.test(key) && key.replace(/\{\d+\}/g, '').replace(/[^A-Za-z]/g, '').length < 12)
+          else if (
+            /\{\d+\}/.test(key) &&
+            key.replace(/\{\d+\}/g, '').replace(/[^A-Za-z]/g, '').length < 12
+          )
             missing.push(`${file}: ${key} (too short for errorText to match)`);
         }
         ts.forEachChild(n, visit);
@@ -377,7 +382,7 @@ describe('explicit UI localization', () => {
     expect(t('__proto__')).toBe('__proto__');
     expect(errorText('constructor')).toBe('constructor');
     expect(t('Select {0}', ['Folder <script>'])).toBe('Вибрати Folder <script>');
-    expect(t('{0} saved', [3])).toBe('3 збережених');
+    expect(t('{0} saved', [3])).toBe('збережено: 3');
     expect(errorText('Error: Gemini request failed (429). No changes were made.')).toBe(
       'Запит Gemini завершився помилкою (429). Змін не внесено.',
     );
@@ -388,9 +393,9 @@ describe('explicit UI localization', () => {
       'Cannot read properties of undefined',
     );
     expect(errorText('Close tab failed')).toBe('Close tab failed');
-    expect(
-      errorText('Error: Gemini request failed (400). No changes were made.'),
-    ).toBe('Запит Gemini завершився помилкою (400). Змін не внесено.');
+    expect(errorText('Error: Gemini request failed (400). No changes were made.')).toBe(
+      'Запит Gemini завершився помилкою (400). Змін не внесено.',
+    );
     setLanguage('pl');
     expect(t('Settings')).toBe('Ustawienia');
     storage.set('nested-language', 'unknown');

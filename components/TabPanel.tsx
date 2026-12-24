@@ -158,6 +158,10 @@ function toastFor(command: Command): string | undefined {
       return t('Removed.');
     case 'sort':
       return t('Sorted.');
+    case 'snapshot':
+      return t('Snapshot saved');
+    case 'import':
+      return t('Workspaces imported.');
     case 'undo':
       return t('Undone.');
     case 'redo':
@@ -167,7 +171,7 @@ function toastFor(command: Command): string | undefined {
   }
 }
 
-/** What a batch did, with its count. No Undo there: it cannot reopen or close Chrome tabs. */
+/** What a batch did, with its count. */
 function batchDone(command: Command, before: State, after: PanelState): string | undefined {
   const action =
     command.type === 'openTree'
@@ -509,9 +513,20 @@ export default function TabPanel() {
     [...checked].filter((id) => state?.nodes.some((n) => n.id === id && n.type === type));
   const selectedTabs = selectedOf('tab');
   const selectedFolders = selectedOf('folder');
-  // With everything ticked already open there is nothing to open.
-  const closedInSelection =
-    !!state && tabsOpenedBy(state, { type: 'bulk', action: 'open', ids: [...checked] }) > 0;
+  // Only the batch actions that would change something are offered.
+  const [canOpen, canSave, canClose] = useMemo(() => {
+    if (!state || !checked.size) return [false, false, false];
+    const index = treeIndex(state);
+    const tabs = [...checked]
+      .filter((id) => index.byId.has(id))
+      .flatMap((id) => index.descendants(id))
+      .filter((n) => n.type === 'tab');
+    return [
+      tabs.some((n) => !index.bindings.has(n.id)),
+      tabs.some((n) => !n.home),
+      tabs.some((n) => index.bindings.has(n.id) && !n.keepOpen),
+    ];
+  }, [state, checked]);
   // Removing closes open tabs, so it asks for a second click.
   const [confirmRemove, setConfirmRemove] = useState(false);
   useEffect(() => setConfirmRemove(false), [checked]);
@@ -641,7 +656,9 @@ export default function TabPanel() {
             id: Date.now(),
             message,
             undo:
-              !batch &&
+              // Undo cannot reopen or close Chrome tabs, and a snapshot changes nothing.
+              (!batch || (command.type === 'bulk' && command.action === 'save')) &&
+              command.type !== 'snapshot' &&
               command.type !== 'undo' &&
               command.type !== 'redo' &&
               typeof value !== 'string' &&
@@ -729,6 +746,36 @@ export default function TabPanel() {
   const current =
     state.nodes.find((n) => n.id === active && n.type === 'workspace') ?? getNode(state, INBOX);
   const chosen = state.nodes.find((n) => n.id === selected);
+  // Also handed to Settings, whose full-screen dialog covers the panel.
+  const toastBar = (
+    <Collapse open={!!toast} className="shrink-0">
+      <div
+        role="status"
+        className="panel-card mx-2 mb-1.5 flex items-center gap-2 px-2.5 py-1.5 text-2xs"
+      >
+        <span className="min-w-0 flex-1 truncate">{toast?.message}</span>
+        {toast?.undo && state.historyCount === toast.historyCount && (
+          <Button
+            size="xs"
+            variant="outline"
+            className="h-6"
+            disabled={busy}
+            onClick={() => void run({ type: 'undo' })}
+          >
+            <Undo2 className="size-3" />
+            {t('Undo')}
+          </Button>
+        )}
+        <button
+          className="grid size-6 shrink-0 place-items-center rounded text-muted-foreground hover:text-foreground"
+          aria-label={t('Dismiss')}
+          onClick={() => setToast(undefined)}
+        >
+          <X className="size-3.5" />
+        </button>
+      </div>
+    </Collapse>
+  );
   const destination =
     chosen && chosen.type !== 'tab' ? chosen.id : (chosen?.parentId ?? current.id);
   const scope = layoutCache!.scope;
@@ -1664,7 +1711,8 @@ export default function TabPanel() {
                 >
                   <span className="size-1.5 shrink-0 rounded-full bg-primary" />
                   <span className="truncate">
-                    {t('{0} live', [liveCount])}, {t('{0} saved', [savedCount])}
+                    {t('{0} live', [liveCount])}
+                    {savedCount > 0 && `, ${t('{0} saved', [savedCount])}`}
                   </span>
                 </span>
                 {state.showWorkspacePicker === false && (
@@ -1772,7 +1820,8 @@ export default function TabPanel() {
                           >
                             <span className="truncate">{folder.title}</span>
                             <span className="shrink-0 text-[10px] font-normal text-muted-foreground">
-                              {t('{0} live', [live])} / {t('{0} saved', [nodes.length - live])}
+                              {t('{0} live', [live])}
+                              {nodes.length > live && `, ${t('{0} saved', [nodes.length - live])}`}
                             </span>
                           </Button>
                         );
@@ -2037,7 +2086,7 @@ export default function TabPanel() {
                               </PinPane>
                             ) : (
                               <PinPane key="pinned-grid">
-                                <div className="flex h-6 items-center gap-1 px-1 text-2xs font-medium text-muted-foreground">
+                                <div className="flex h-6 items-center gap-1 pr-1 pl-[7px] text-2xs font-medium text-muted-foreground">
                                   <button
                                     type="button"
                                     data-pins-fold
@@ -2195,10 +2244,10 @@ export default function TabPanel() {
                           >
                             <Folder className="size-7 stroke-1 text-muted-foreground/30" />
                             <h2 className="text-xs font-medium">{t('A fresh workspace')}</h2>
-                            <p className="max-w-52 text-[11px] leading-relaxed text-muted-foreground">
+                            <p className="max-w-52 text-[11px] leading-snug text-muted-foreground">
                               {t('Add a folder or a saved link. Your open tabs are in Inbox.')}
                             </p>
-                            <p className="max-w-52 text-[11px] leading-relaxed text-muted-foreground">
+                            <p className="max-w-52 text-[11px] leading-snug text-muted-foreground">
                               {t(
                                 'Right-click any item, or press its ⋯ button, for pin, notes, rules and more.',
                               )}
@@ -2222,7 +2271,7 @@ export default function TabPanel() {
                           onClick={() =>
                             setArchiveExpanded((old) => ({ ...old, [agentsKey]: !old[agentsKey] }))
                           }
-                          className="flex h-8 min-w-0 flex-1 items-center gap-1.5 rounded pr-2 pl-1 text-left"
+                          className="flex h-8 min-w-0 flex-1 items-center gap-1.5 rounded pr-2 pl-[7px] text-left"
                         >
                           <ChevronRight
                             className={cn(
@@ -2275,7 +2324,7 @@ export default function TabPanel() {
                         onClick={() =>
                           setArchiveExpanded((old) => ({ ...old, [current.id]: !old[current.id] }))
                         }
-                        className="flex h-8 w-full min-w-0 items-center gap-1.5 rounded pr-2 pl-1 text-left text-[11px] text-muted-foreground hover:bg-muted/50"
+                        className="flex h-8 w-full min-w-0 items-center gap-1.5 rounded pr-2 pl-[7px] text-left text-[11px] text-muted-foreground hover:bg-muted/50"
                       >
                         <ChevronRight
                           className={cn(
@@ -2373,13 +2422,15 @@ export default function TabPanel() {
                       />
                       <div className="grid grid-cols-2 gap-1">
                         {(['save', 'open', 'close'] as const)
-                          .filter((action) => action !== 'open' || closedInSelection)
+                          .filter(
+                            (action) => ({ save: canSave, open: canOpen, close: canClose })[action],
+                          )
                           .map((action) => (
                             <Button
                               key={action}
                               size="xs"
                               variant="ghost"
-                              className="h-7 justify-start gap-1.5 px-2.5 font-normal has-[>svg]:px-2.5"
+                              className="h-7 min-w-0 justify-start gap-1.5 px-2.5 font-normal has-[>svg]:px-2.5"
                               onClick={() => void runBulk({ action })}
                             >
                               {action === 'close' ? (
@@ -2389,21 +2440,25 @@ export default function TabPanel() {
                               ) : (
                                 <FolderUp className="size-3.5 text-muted-foreground" />
                               )}
-                              {action === 'close'
-                                ? t('Save & close all')
-                                : action === 'save'
-                                  ? t('Save addresses')
-                                  : t('Open all')}
+                              <span className="truncate">
+                                {action === 'close'
+                                  ? t('Save & close')
+                                  : action === 'save'
+                                    ? t('Save addresses')
+                                    : t('Open all')}
+                              </span>
                             </Button>
                           ))}
                         {selectedTabs.length > 0 && (
                           <Button
                             size="xs"
-                            variant={confirmRemove ? 'destructive' : 'ghost'}
+                            variant="ghost"
+                            onBlur={() => setConfirmRemove(false)}
                             className={cn(
                               'h-7 justify-start gap-1.5 px-2.5 font-normal has-[>svg]:px-2.5',
-                              !confirmRemove &&
-                                'hover:bg-destructive/10 hover:text-destructive-text',
+                              confirmRemove
+                                ? 'bg-destructive/15 text-destructive-text hover:bg-destructive/25 hover:text-destructive-text'
+                                : 'hover:bg-destructive/10 hover:text-destructive-text',
                             )}
                             disabled={busy}
                             title={t(
@@ -2519,33 +2574,7 @@ export default function TabPanel() {
           </m.div>
         )}
 
-        <Collapse open={!!toast} className="shrink-0">
-          <div
-            role="status"
-            className="panel-card mx-2 mb-1.5 flex items-center gap-2 px-2.5 py-1.5 text-2xs"
-          >
-            <span className="min-w-0 flex-1 truncate">{toast?.message}</span>
-            {toast?.undo && state.historyCount === toast.historyCount && (
-              <Button
-                size="xs"
-                variant="outline"
-                className="h-6"
-                disabled={busy}
-                onClick={() => void run({ type: 'undo' })}
-              >
-                <Undo2 className="size-3" />
-                {t('Undo')}
-              </Button>
-            )}
-            <button
-              className="grid size-6 shrink-0 place-items-center rounded text-muted-foreground hover:text-foreground"
-              aria-label={t('Dismiss')}
-              onClick={() => setToast(undefined)}
-            >
-              <X className="size-3.5" />
-            </button>
-          </div>
-        </Collapse>
+        {toastBar}
         <MenuBar>
           <nav aria-label={t('Panel views')} className="flex h-10 shrink-0 items-center gap-1 px-2">
             <div className="flex items-center gap-0.5 rounded-lg bg-muted p-0.5">
@@ -2693,6 +2722,7 @@ export default function TabPanel() {
                 onRecovery={() => setLibraryOpen(true)}
                 error={errorMessage}
                 onError={setError}
+                toast={toastBar}
               />
             </div>
           </nav>
@@ -2799,6 +2829,7 @@ export default function TabPanel() {
           open={!!deleteId || !!deleteFolderIds}
           folders={!!deleteFolderIds}
           hasContents={deleteHasContents}
+          target={state.nodes.find((n) => n.id === deleteId)}
           busy={busy}
           error={errorMessage}
           onCancel={() => {

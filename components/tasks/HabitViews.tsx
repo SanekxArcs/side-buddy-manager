@@ -177,7 +177,8 @@ export function HabitCheck({
         offDay && !done && 'border-dashed',
       )}
       style={{
-        borderColor: color,
+        // Half way to the text colour until it is done, so the empty box stays visible on a tint.
+        borderColor: done ? color : `color-mix(in srgb, ${color} 50%, var(--foreground))`,
         ...(done ? { backgroundColor: color, color: readableOn(color) } : {}),
       }}
       onClick={(event) => {

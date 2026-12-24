@@ -48,6 +48,8 @@ type Props = {
   onRecovery: () => void;
   /** The panel's error banner, shown here because the full-screen dialog covers it. */
   error?: React.ReactNode;
+  /** The panel's message with Undo, for the same reason. */
+  toast?: React.ReactNode;
   /** Shows a message in the panel's error banner (the `error` above). */
   onError?: (message: string) => void;
 };
@@ -97,7 +99,7 @@ export function Setting({
       {more && (
         <details className="settings-more text-[11px] text-muted-foreground">
           <summary className="transition-colors hover:text-foreground">{t('Learn more')}</summary>
-          <p className="pt-1 leading-relaxed">{more}</p>
+          <p className="pt-1 leading-snug">{more}</p>
         </details>
       )}
     </div>
@@ -296,9 +298,9 @@ export function GeneralSettings(props: Props) {
           <nav
             aria-label={t('Settings sections')}
             className={cn(
-              'settings-tabs mx-3 mt-1 mb-2 flex shrink-0 flex-wrap gap-0.5 rounded-lg bg-muted p-0.5',
+              'settings-tabs mx-3 mt-1 mb-2 flex shrink-0 flex-wrap gap-0.5 rounded-lg bg-card p-0.5',
               inside &&
-                'sm:mt-2 sm:mr-0 sm:w-48 sm:flex-col sm:flex-nowrap sm:gap-1.5 sm:self-start sm:bg-card sm:p-1.5',
+                'sm:mt-2 sm:mr-0 sm:w-48 sm:flex-col sm:flex-nowrap sm:gap-1.5 sm:self-start sm:p-1.5',
             )}
           >
             {groups.map((group) => (
@@ -502,6 +504,7 @@ export function GeneralSettings(props: Props) {
             </m.div>
           </div>
         </div>
+        {props.toast}
       </DialogContent>
     </Dialog>
   );

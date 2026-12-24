@@ -772,9 +772,12 @@ export function Row({
               <Popover open={statusOpen} onOpenChange={setStatusOpen}>
                 <PopoverTrigger asChild>
                   <button
-                    className="flex h-4 max-w-[45%] shrink-0 items-center gap-1 rounded-full bg-muted px-1.5 text-[10px] leading-4 font-medium text-foreground transition-colors duration-150 hover:bg-accent"
+                    className="relative flex h-4 max-w-[45%] shrink-0 items-center gap-1 rounded-full bg-muted px-1.5 text-[10px] leading-4 font-medium text-foreground before:absolute before:inset-x-0 before:-inset-y-1 hover:ring-1 hover:ring-muted-foreground/60"
                     style={{
-                      backgroundColor: statusTint ? `${statusTint}26` : undefined,
+                      // Opaque, so the text keeps its contrast on a selected row too.
+                      backgroundColor: statusTint
+                        ? `color-mix(in srgb, ${statusTint} 15%, var(--background))`
+                        : undefined,
                     }}
                     title={n.status}
                     aria-label={`${n.status}: ${t('Change status for {0}', [n.title])}`}
@@ -804,7 +807,10 @@ export function Row({
         </PopoverAnchor>
         {present && (
           <PopoverContent
+            onKeyDownCapture={() => (keyboardMenu.current = true)}
+            onPointerDownCapture={() => (keyboardMenu.current = false)}
             onCloseAutoFocus={(e) => {
+              // Closed from the keyboard: back to the row, or the focus would be lost.
               if (keyboardMenu.current) {
                 e.preventDefault();
                 rowElement.current?.focus({ preventScroll: true });

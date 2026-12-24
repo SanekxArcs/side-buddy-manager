@@ -269,6 +269,20 @@ export function WorkdayView() {
           >
             <ChevronRight />
           </Button>
+          {(month !== monthStart(today) || selected !== today) && (
+            <Button
+              variant="ghost"
+              size="xs"
+              className="-mr-2 font-normal text-muted-foreground hover:text-foreground"
+              onClick={() => {
+                setMonth(monthStart(today));
+                setSelected(today);
+                setEditing(false);
+              }}
+            >
+              {t('Today')}
+            </Button>
+          )}
         </div>
         <div
           className="grid grid-cols-7 gap-0.5 text-center"
@@ -285,7 +299,7 @@ export function WorkdayView() {
           }}
         >
           {weekdays.map((name, i) => (
-            <span key={i} aria-hidden className="pb-0.5 text-[10px] text-muted-foreground">
+            <span key={i} aria-hidden className="pb-0.5 text-[11px] text-muted-foreground">
               {name}
             </span>
           ))}
@@ -322,8 +336,8 @@ export function WorkdayView() {
                     className={cn(
                       'relative flex h-7 items-center justify-center rounded-md text-[11px] tabular-nums transition-colors hover:ring-1 hover:ring-border focus-visible:outline-offset-1',
                       inMonth
-                        ? !d.mark && d.workedMs > 0 && 'bg-primary/12'
-                        : 'text-[10px] text-muted-foreground',
+                        ? cn('font-medium', !d.mark && d.workedMs > 0 && 'bg-primary/12')
+                        : 'text-muted-foreground',
                       // Overtime not taken back yet glows until it is.
                       d.overtimeLeftMs > 0 &&
                         'shadow-[0_0_0_1.5px_var(--color-amber-400),0_0_8px_var(--color-amber-400)]',

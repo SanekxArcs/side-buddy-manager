@@ -58,7 +58,7 @@ export function Mark({ text, query }: { text: string; query: string }) {
   return (
     <>
       {highlight(text, query).map((part, i) => (
-        <span key={i} className={part.match ? 'font-semibold text-primary' : ''}>
+        <span key={i} className={part.match ? 'search-mark' : ''}>
           {part.text}
         </span>
       ))}
@@ -150,7 +150,6 @@ export function UnifiedSearch({
     return () => chrome.storage.onChanged.removeListener(listener);
   }, []);
   const input = useRef<HTMLInputElement>(null);
-  const resultsRef = useRef<HTMLDivElement>(null);
   const [filtersRef, filtersFade] = useEdgeFade<HTMLDivElement>([tasksOn, language]);
   useEffect(() => {
     filtersRef.current
@@ -243,7 +242,10 @@ export function UnifiedSearch({
     if (blank && filter === 'habits') return entries.habits.slice(0, 80);
     return rankSearch(
       query,
-      blank && filter === 'all' ? all : [...all, ...entries.tasks, ...entries.habits],
+      // Recent is for going back to a page; a folder is one typed letter away.
+      blank && filter === 'all'
+        ? all.filter((n) => n.kind !== 'folder' && n.kind !== 'workspace')
+        : [...all, ...entries.tasks, ...entries.habits],
       filter,
       80,
     );
@@ -337,6 +339,7 @@ export function UnifiedSearch({
     },
     (message) => setError(message),
   );
+  const [resultsRef, resultsFade] = useEdgeFade<HTMLDivElement>([results.length, query], true);
   useEffect(() => {
     resultsRef.current
       ?.querySelector(`[data-result="${index}"]`)
@@ -533,7 +536,7 @@ export function UnifiedSearch({
         ref={filtersRef}
         data-search-filters
         style={fadeMask(filtersFade)}
-        className="scrollbar-none flex shrink-0 scroll-px-8 items-center gap-0.5 overflow-x-auto border-b px-2 py-1"
+        className="scrollbar-none flex shrink-0 scroll-px-8 items-center gap-0.5 overflow-x-auto px-2 py-1"
       >
         {filters.map((id) => (
           <Button
@@ -550,6 +553,8 @@ export function UnifiedSearch({
           </Button>
         ))}
       </div>
+      {/* Its own line, so the strip's fade does not wash it out. */}
+      <div aria-hidden="true" className="shrink-0 border-b" />
       {note && !error && !bm.error && (
         <p role="status" data-search-note className="shrink-0 px-3 pt-2 text-[11px] text-primary">
           {note}
@@ -568,6 +573,7 @@ export function UnifiedSearch({
         ref={resultsRef}
         id="search-results"
         role="listbox"
+        style={fadeMask(resultsFade, 'bottom')}
         className="min-h-0 flex-1 overflow-y-auto p-1.5"
       >
         {!results.length && filter === 'bookmarks' && !bm.enabled && (

@@ -595,10 +595,13 @@ export function TaskEditor({
               <Button
                 type="button"
                 size="sm"
-                variant={confirmDelete ? 'destructive' : 'ghost'}
+                variant="ghost"
+                onBlur={() => setConfirmDelete(false)}
                 className={cn(
                   '-ml-2.5 h-7 gap-1 text-xs',
-                  !confirmDelete && 'text-muted-foreground hover:text-destructive-text',
+                  confirmDelete
+                    ? 'bg-destructive/15 text-destructive-text hover:bg-destructive/25 hover:text-destructive-text'
+                    : 'text-muted-foreground hover:text-destructive-text',
                 )}
                 disabled={busy}
                 onClick={() => {

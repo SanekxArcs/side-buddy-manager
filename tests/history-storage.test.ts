@@ -77,10 +77,12 @@ describe('undo history storage', () => {
     const h = harness(seed());
     const e = new Engine(h.api, h.repo);
     await e.execute({ type: 'create', kind: 'folder', title: 'F', parentId: INBOX });
+    await e.execute({ type: 'create', kind: 'folder', title: 'G', parentId: INBOX });
     await e.execute({ type: 'snapshot', id: INBOX, title: 'Before cleanup' });
     const view = (await e.executeForPanel({ type: 'read' })) as PanelState;
     expect(view).not.toHaveProperty('history');
     expect(view).not.toHaveProperty('snapshots');
+    // A snapshot copies the tree without changing it, so there is nothing to undo.
     expect(view.historyCount).toBe(2);
     expect(view.redoCount).toBe(0);
     expect(view.savedCopies).toEqual([
