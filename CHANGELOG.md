@@ -1,5 +1,7 @@
 # Changelog
 
+- Pinned tabs fold to one line: click the arrow or the heading above the grid. The panel remembers it, and showing a pinned tab from search opens the grid again.
+
 - Fixed: after closing and starting Chrome, tab groups could come back as new folders at the top of the workspace, beside the folders they belong to, with every tab entered twice. Restored tabs now return to their own entries, also when Chrome reports them closed on its way out, brings them back late, or the workspace removes tabs on close.
 
 - Auto group → Duplicates lists folders repeated at the top by that bug and puts their tabs back into the original folders in one click. No tab closes, links are not doubled, and Undo reverts it. The duplicate cleaner now also prefers the copy in your own folder over one in a top folder Chrome made.

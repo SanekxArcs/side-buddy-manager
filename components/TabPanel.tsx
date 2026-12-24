@@ -370,6 +370,15 @@ export default function TabPanel() {
   }, []);
   /** The pinned folder opened in place of the grid, then any folders opened inside it. */
   const [pinPath, setPinPath] = useState<string[]>([]);
+  /** The pinned grid folded to its heading; remembered between openings. */
+  const [pinsFolded, setPinsFolded] = useState(
+    () => localStorage.getItem('nested-pins-folded') === '1',
+  );
+  const foldPins = (value: boolean) => {
+    localStorage.setItem('nested-pins-folded', value ? '1' : '0');
+    setPinsFolded(value);
+    if (value) setEditPins(false);
+  };
   useEffect(() => {
     const f = state?.focusRequest;
     if (!state || !f || focusToken.current === f.token || !state.nodes.some((n) => n.id === f.id))
@@ -397,7 +406,11 @@ export default function TabPanel() {
       if (target.type === 'folder') chain.push(target);
       const root = chain.findIndex((n) => n.pinnedFolder);
       // A pinned folder itself is already its tile; only what is inside opens the folder.
-      if (root >= 0) setPinPath(chain[root] === target ? [] : chain.slice(root).map((n) => n.id));
+      // Following Chrome's active tab leaves a folded grid folded; asking to see an item opens it.
+      const pinned = root >= 0 || (target.type === 'tab' && gridLayout.tiles.has(target.id));
+      if (pinned && pinsFolded && !f.follow) foldPins(false);
+      if (root >= 0 && !(pinsFolded && f.follow))
+        setPinPath(chain[root] === target ? [] : chain.slice(root).map((n) => n.id));
     }
     if (isArchived(state, f.id))
       setArchiveExpanded((old) => ({
@@ -2090,10 +2103,25 @@ export default function TabPanel() {
                         ) : (
                           <PinPane key="pinned-grid">
                             <div className="flex h-6 items-center gap-1 px-1 text-2xs font-medium text-muted-foreground">
-                              {t('Pinned tabs')}
-                              <span className="ml-0.5 font-normal tabular-nums text-muted-foreground/70">
-                                <Ticker value={pinned.length} />
-                              </span>
+                              <button
+                                type="button"
+                                data-pins-fold
+                                aria-expanded={!pinsFolded}
+                                className="-ml-1 flex h-6 items-center gap-1 rounded px-1 hover:text-foreground"
+                                onClick={() => foldPins(!pinsFolded)}
+                              >
+                                <ChevronRight
+                                  aria-hidden="true"
+                                  className={cn(
+                                    'size-3 shrink-0 transition-transform duration-200',
+                                    !pinsFolded && 'rotate-90',
+                                  )}
+                                />
+                                {t('Pinned tabs')}
+                                <span className="ml-0.5 font-normal tabular-nums text-muted-foreground/70">
+                                  <Ticker value={pinned.length} />
+                                </span>
+                              </button>
                               <span
                                 className={cn(
                                   'ml-auto flex items-center gap-0.5 transition-opacity duration-150 group-focus-within/pinned:opacity-100 group-hover/pinned:opacity-100 has-[[data-state=open]]:opacity-100',
@@ -2111,15 +2139,17 @@ export default function TabPanel() {
                                     {t('Done')}
                                   </Button>
                                 ) : (
-                                  <IconButton
-                                    label={t('Edit pinned layout')}
-                                    onClick={() => {
-                                      setDetailsId(undefined);
-                                      setEditPins(true);
-                                    }}
-                                  >
-                                    <PenLine className="size-3.5" />
-                                  </IconButton>
+                                  !pinsFolded && (
+                                    <IconButton
+                                      label={t('Edit pinned layout')}
+                                      onClick={() => {
+                                        setDetailsId(undefined);
+                                        setEditPins(true);
+                                      }}
+                                    >
+                                      <PenLine className="size-3.5" />
+                                    </IconButton>
+                                  )
                                 )}
                                 {!editPins &&
                                   pinnedTabs.some((n) => (indexed!.awake.get(n.id) ?? 0) > 0) && (
@@ -2153,7 +2183,7 @@ export default function TabPanel() {
                                       <TabDown className="size-3.5" />
                                     </IconButton>
                                   )}
-                                {!editPins && (
+                                {!editPins && !pinsFolded && (
                                   <PinGridSettings key={current.id} node={current} run={run} />
                                 )}
                               </span>
@@ -2162,26 +2192,28 @@ export default function TabPanel() {
                               <PinGridToolbar node={current} run={run} busy={busy} />
                             </Collapse>
                             {/* Keyed by workspace: switching swaps the grid instead of popping every tile. */}
-                            <PinGrid
-                              key={current.id}
-                              state={state}
-                              workspaceId={current.id}
-                              dragging={!!dragPin || !!dragRow}
-                              draggedId={dragPin ?? dragRow}
-                              nativeTarget={nativePinTarget}
-                              editing={editPins}
-                              pending={pendingPins}
-                              onPlace={placePin}
-                              onUnpin={(id) => void run({ type: 'pin', id, pinned: false })}
-                            >
-                              <AnimatePresence initial={false}>
-                                {pinned.map((n) =>
-                                  n.type === 'folder'
-                                    ? folderTile(n, gridLayout.tiles.get(n.id)!)
-                                    : pinTabTile(n, gridLayout.tiles.get(n.id)!),
-                                )}
-                              </AnimatePresence>
-                            </PinGrid>
+                            <Collapse open={!pinsFolded}>
+                              <PinGrid
+                                key={current.id}
+                                state={state}
+                                workspaceId={current.id}
+                                dragging={!!dragPin || !!dragRow}
+                                draggedId={dragPin ?? dragRow}
+                                nativeTarget={nativePinTarget}
+                                editing={editPins}
+                                pending={pendingPins}
+                                onPlace={placePin}
+                                onUnpin={(id) => void run({ type: 'pin', id, pinned: false })}
+                              >
+                                <AnimatePresence initial={false}>
+                                  {pinned.map((n) =>
+                                    n.type === 'folder'
+                                      ? folderTile(n, gridLayout.tiles.get(n.id)!)
+                                      : pinTabTile(n, gridLayout.tiles.get(n.id)!),
+                                  )}
+                                </AnimatePresence>
+                              </PinGrid>
+                            </Collapse>
                           </PinPane>
                         )}
                       </AnimatePresence>
