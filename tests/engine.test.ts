@@ -656,6 +656,30 @@ describe('serialized browser reconciliation', () => {
     expect(s.bindings[0]!.nodeId).toBe(old.id);
     expect(getNode(s, old.id).pinTile).toEqual({ x: 2, y: 0, w: 1, h: 1 });
   });
+  it('keeps an open pinned tab with notes beside the closed pin at its address', async () => {
+    const h = harness();
+    h.addTab(1, 'https://pin.test/a', 1, -1, true);
+    const e = new Engine(h.api, h.repo);
+    let s = (await e.execute({ type: 'read' })) as State;
+    const live = s.bindings[0]!.nodeId;
+    const seed = structuredClone(h.persisted());
+    getNode(seed, live).notes = 'Keep me';
+    const old = {
+      ...makeNode('tab', 'Pin', INBOX, 5),
+      url: 'https://pin.test/a',
+      home: { url: 'https://pin.test/a', title: 'Pin', pinned: true, at: 1 },
+      pinOrder: 0,
+    };
+    seed.nodes.push(old);
+    const h2 = harness(seed);
+    h2.addTab(1, 'https://pin.test/a', 1, -1, true);
+    Object.assign(h2.session, h.session);
+    const e2 = new Engine(h2.api, h2.repo);
+    s = (await e2.execute({ type: 'read' })) as State;
+    expect(getNode(s, live).notes).toBe('Keep me');
+    expect(s.nodes.some((n) => n.id === old.id)).toBe(true);
+    expect(s.bindings[0]!.nodeId).toBe(live);
+  });
   it('keeps a new pin saved where a closed pin had wandered', async () => {
     const h = harness();
     const e = new Engine(h.api, h.repo);

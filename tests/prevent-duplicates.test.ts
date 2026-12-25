@@ -84,6 +84,22 @@ describe('prevent duplicates', () => {
     expect(s.nodes.filter((n) => n.type === 'tab')).toHaveLength(1);
   });
 
+  it('keeps a blank new tab the user marked before typing an address', async () => {
+    const h = setup();
+    h.addTab(1, 'https://docs.test/page');
+    const e = new Engine(h.api, h.repo);
+    await e.execute({ type: 'read' });
+    let s = await open(h, e, 4, 'chrome://newtab/', { active: true });
+    const own = s.bindings.find((b) => b.tabId === 4)!.nodeId;
+    await e.execute({ type: 'edit', id: own, notes: 'Keep me' });
+    const blank = h.tabs.find((t) => t.id === 4)!;
+    blank.url = 'https://docs.test/page';
+    e.observeTabUrl(4, blank.url);
+    s = (await e.execute({ type: 'reconcile' })) as State;
+    expect(h.mocks.tabs.remove).not.toHaveBeenCalled();
+    expect(s.bindings.find((b) => b.tabId === 4)?.nodeId).toBe(own);
+  });
+
   describe('with an agent at work', () => {
     const page = 'https://docs.test/page';
     function group(h: ReturnType<typeof harness>, id: number, title: string) {

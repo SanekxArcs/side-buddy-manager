@@ -647,13 +647,7 @@ export class Engine {
     const own = byId.get(b.nodeId);
     if (!own || own.url === url || Date.now() >= (s.recoveryUntil ?? 0)) return;
     if (
-      own.notes ||
-      own.customTitle ||
-      own.status ||
-      own.icon ||
-      own.favorite ||
-      own.essential ||
-      own.keepOpen ||
+      userKept(own) ||
       // Pinned tabs get a home on their own, so only an unpinned one shows the user saved it.
       (own.home && !own.home.pinned) ||
       s.nodes.some((n) => n.parentId === own.id || n.openedFrom === own.id)
@@ -704,18 +698,7 @@ export class Engine {
       if (!b.pinned) continue;
       const live = s.nodes.find((n) => n.id === b.nodeId);
       const place = live?.home?.url;
-      if (
-        !live ||
-        !place ||
-        live.notes ||
-        live.customTitle ||
-        live.status ||
-        live.icon ||
-        live.favorite ||
-        live.essential ||
-        live.keepOpen ||
-        s.nodes.some((n) => n.parentId === live.id)
-      )
+      if (!live || !place || userKept(live) || s.nodes.some((n) => n.parentId === live.id))
         continue;
       const i = closed.findIndex((p) => p.parentId === live.parentId && p.home!.url === place);
       if (i < 0) continue;
@@ -1200,18 +1183,7 @@ export class Engine {
     fresh.checked = url;
     // The entry made for a blank tab goes with it, unless the user already changed it.
     const own = b ? byId.get(b.nodeId) : undefined;
-    if (
-      own &&
-      (own.home ||
-        own.notes ||
-        own.customTitle ||
-        own.status ||
-        own.icon ||
-        own.favorite ||
-        own.essential ||
-        own.keepOpen ||
-        s.nodes.some((n) => n.parentId === own.id))
-    )
+    if (own && (own.home || userKept(own) || s.nodes.some((n) => n.parentId === own.id)))
       return forget();
     // Nor is the user sent to a page an agent is working on.
     const live = new Set(tabs.filter((x) => !agentIds.has(x.groupId)).map((x) => x.id));

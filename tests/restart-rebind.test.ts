@@ -75,6 +75,14 @@ describe('rebinding open tabs after an extension update', () => {
     expect(s.bindings.find((b) => b.tabId === 20)!.nodeId).toBe(own);
   });
 
+  it('keeps an entry given notes after the restart when its tab goes to a former address', async () => {
+    const { e, own, go } = await restoredBlank(false);
+    await e.execute({ type: 'edit', id: own, notes: 'Keep me' });
+    const s = await go('https://mail.test/');
+    expect(s.nodes.find((n) => n.id === own)?.notes).toBe('Keep me');
+    expect(s.bindings.find((b) => b.tabId === 20)!.nodeId).toBe(own);
+  });
+
   it('returns a pinned tab restored without an address to its former entry', async () => {
     const { former, own, go } = await restoredBlank(true);
     const s = await go('https://mail.test/');
