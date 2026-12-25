@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { orderItems, treeRows } from '../lib/bookmarks/tree';
+import { dropMode, dropTarget, orderItems, survivorRow, treeRows } from '../lib/bookmarks/tree';
 import type { BookmarkIndex } from '../lib/bookmarks/bookmarks';
 
 const folder = (id: string, parentId: string | null, index: number, title = id) => ({
@@ -42,5 +42,56 @@ describe('bookmarks tree rows', () => {
   it('orders numbers naturally', () => {
     const items = ['Item 10', 'Item 2', 'Item 1'].map((title, index) => ({ kind: 'bookmark', title, index }));
     expect(orderItems(items, { foldersFirst: true, order: 'alpha' }).map((i) => i.title)).toEqual(['Item 1', 'Item 2', 'Item 10']);
+  });
+});
+
+describe('focus after a delete', () => {
+  const idx = build();
+  // bar, zeta, z1, alpha, empty, empty:empty, b2, b1
+  const rows = treeRows(idx, { expanded: new Set(['bar', 'zeta', 'empty']), foldersFirst: true, order: 'manual' });
+
+  it('goes to the next row, or to the previous one when the last is deleted', () => {
+    expect(survivorRow(rows, idx, ['b2'])).toBe('b1');
+    expect(survivorRow(rows, idx, ['b1'])).toBe('b2');
+  });
+  it('skips the rows inside a deleted folder', () => {
+    expect(survivorRow(rows, idx, ['zeta'])).toBe('alpha');
+  });
+  it('never lands on an empty-folder row', () => {
+    expect(rows.some((r) => r.id === 'empty:empty')).toBe(true);
+    expect(survivorRow(rows, idx, ['alpha', 'empty'])).toBe('b2');
+    expect(survivorRow(rows, idx, ['b2', 'b1'])).toBe('empty');
+  });
+  it('is undefined when nothing deleted is listed', () => {
+    expect(survivorRow(rows, idx, ['a1'])).toBeUndefined();
+  });
+});
+
+describe('bookmark drops', () => {
+  const folderRow = { id: 'zeta', kind: 'folder', parentId: 'bar', index: 1 } as const;
+  const markRow = { id: 'b1', kind: 'bookmark', parentId: 'bar', index: 2 } as const;
+  const rootRow = { id: 'bar', kind: 'folder', parentId: null, index: 0 } as const;
+
+  it('reads the pointer height as before, inside or after', () => {
+    expect([0, 0.5, 1].map((y) => dropMode(false, true, y))).toEqual(['inside', 'inside', 'inside']);
+    expect([0.25, 0.5, 0.75].map((y) => dropMode(true, true, y))).toEqual(['before', 'inside', 'after']);
+    expect([0.49, 0.5].map((y) => dropMode(true, false, y))).toEqual(['before', 'after']);
+  });
+  it('accepts only drops into folders in A–Z view', () => {
+    expect(dropTarget(markRow, 'inside', false)).toBeUndefined();
+    expect(dropTarget(folderRow, 'before', false)).toBeUndefined();
+    expect(dropTarget(folderRow, 'inside', false)).toEqual({ parent: 'zeta', position: undefined });
+  });
+  it('places a drop before or after a row in Chrome order', () => {
+    expect(dropTarget(markRow, 'before', true)).toEqual({ parent: 'bar', position: 2 });
+    expect(dropTarget(markRow, 'after', true)).toEqual({ parent: 'bar', position: 3 });
+  });
+  it('rejects a drop next to a root folder', () => {
+    expect(dropTarget(rootRow, 'before', true)).toBeUndefined();
+  });
+  it('files a drop onto a bookmark into its folder, without a position', () => {
+    const target = dropTarget(markRow, 'inside', true);
+    expect(target?.parent).toBe('bar');
+    expect(target?.position).toBeUndefined();
   });
 });
