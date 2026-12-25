@@ -41,4 +41,51 @@ describe('rebinding open tabs after an extension update', () => {
     const after = (await e.execute({ type: 'read' })) as State;
     expect(after.bindings[0]!.nodeId).not.toBe(before.bindings[0]!.nodeId);
   });
+
+  // Tab 20 comes back without an address, so it gets an entry of its own.
+  const restoredBlank = async (pinned: boolean, first = '') => {
+    const h = harness();
+    h.addTab(10, 'https://mail.test/', 1, -1, pinned);
+    h.addTab(12, 'https://other.test/');
+    let e = new Engine(h.api, h.repo);
+    let s = (await e.execute({ type: 'reconcile' })) as State;
+    const former = s.bindings.find((b) => b.tabId === 10)!.nodeId;
+    for (const key of Object.keys(h.session)) delete h.session[key];
+    h.tabs.length = 0;
+    h.addTab(22, 'https://other.test/');
+    const tab = h.addTab(20, first, 1, -1, pinned);
+    e = new Engine(h.api, h.repo);
+    s = (await e.execute({ type: 'reconcile' })) as State;
+    const own = s.bindings.find((b) => b.tabId === 20)!.nodeId;
+    expect(own).not.toBe(former);
+    const go = async (url: string) => {
+      tab.url = url;
+      e.observeTabUrl(20, url);
+      return (await e.execute({ type: 'reconcile' })) as State;
+    };
+    return { e, former, own, go };
+  };
+
+  it('keeps an entry saved after the restart when its tab goes to a former address', async () => {
+    const { e, own, go } = await restoredBlank(false);
+    await go('https://saved.test/c');
+    await e.execute({ type: 'savePlace', id: own });
+    const s = await go('https://mail.test/');
+    expect(s.nodes.find((n) => n.id === own)?.home?.url).toBe('https://saved.test/c');
+    expect(s.bindings.find((b) => b.tabId === 20)!.nodeId).toBe(own);
+  });
+
+  it('returns a pinned tab restored without an address to its former entry', async () => {
+    const { former, own, go } = await restoredBlank(true);
+    const s = await go('https://mail.test/');
+    expect(s.nodes.some((n) => n.id === own)).toBe(false);
+    expect(s.bindings.find((b) => b.tabId === 20)!.nodeId).toBe(former);
+  });
+
+  it('returns a pinned tab to its former entry after a stop at a login page', async () => {
+    const { former, own, go } = await restoredBlank(true, 'https://login.test/');
+    const s = await go('https://mail.test/');
+    expect(s.nodes.some((n) => n.id === own)).toBe(false);
+    expect(s.bindings.find((b) => b.tabId === 20)!.nodeId).toBe(former);
+  });
 });
