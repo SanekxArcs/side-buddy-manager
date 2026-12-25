@@ -225,6 +225,10 @@ export const MAX_URL_CHARS = 2 * 1024 * 1024;
 export const MANUAL_SNAPSHOT_LIMIT = 30;
 /** How many timer snapshots are kept; older ones roll off. */
 export const AUTO_SNAPSHOT_LIMIT = 8;
+/** How many steps can be undone; older ones roll off. */
+export const HISTORY_LIMIT = 30;
+/** How many links Recently removed keeps; older ones roll off. */
+export const TRASH_LIMIT = 100;
 /** A saved copy as panels list it; the copied nodes stay in the background. */
 export interface SnapshotSummary {
   id: string;
@@ -410,6 +414,13 @@ export function arrangeFoldersFirst(s: State): void {
 /** The user marked this entry in some way, so automatic cleanup leaves it alone. */
 export const userKept = (n: TreeNode) =>
   !!(n.notes || n.customTitle || n.status || n.icon || n.favorite || n.essential || n.keepOpen);
+/** Puts copies of `nodes` at the top of Recently removed; the oldest entries roll off. */
+export function addToTrash(s: State, nodes: TreeNode[]): void {
+  s.trash = [
+    ...nodes.map((n) => ({ id: uid(), at: Date.now(), node: structuredClone(n) })),
+    ...(s.trash ?? []),
+  ].slice(0, TRASH_LIMIT);
+}
 export function closeNode(
   s: State,
   id: string,
@@ -433,10 +444,7 @@ export function closeNode(
     n.pending = false;
     n.updatedAt = Date.now();
   } else if (policy === 'remove') {
-    s.trash = [{ id: uid(), at: Date.now(), node: structuredClone(n) }, ...(s.trash ?? [])].slice(
-      0,
-      100,
-    );
+    addToTrash(s, [n]);
     s.nodes = s.nodes.filter((a) => a.id !== id);
   } else {
     n.pending = policy === 'ask';

@@ -3,6 +3,7 @@ import { temporaryHome } from './home';
 import { transientTabs } from './transient-tabs';
 import {
   initializePinOrder,
+  addToTrash,
   pinEntries,
   setFolderPinned,
   mainWindowId,
@@ -42,6 +43,7 @@ import {
 } from './model';
 import { exportBackup, importBackup } from './backup';
 import { parseCommand } from './commands';
+import { recordStep, stepHistory } from './history';
 import { leavesHistoryUntouched } from './history-policy';
 import { agentActivityKey, agentChromeGroups, agentGroups, isAgentGroup } from './agent-groups';
 import { applyPlan, type AIPlan } from './ai';
@@ -1510,11 +1512,6 @@ export class Engine {
       liveNodeIds: s.bindings.filter((b) => ids.has(b.nodeId)).map((b) => b.nodeId),
     };
   }
-  /** The undo/redo entry for a step that turned `before` into `after`. */
-  private withDropIds(before: TreeSnapshot, after: TreeNode[]): TreeSnapshot {
-    const had = new Set(before.nodes.map((n) => n.id));
-    return { ...before, dropIds: after.filter((n) => !had.has(n.id)).map((n) => n.id) };
-  }
   private async project(s: State): Promise<void> {
     const byId = new Map(s.nodes.map((n) => [n.id, n]));
     const node = (id: string) => {
@@ -1600,12 +1597,10 @@ export class Engine {
         for (const tabId of tabIds) await this.api.tabs.remove(tabId).catch(() => {});
       }
       s.bindings = s.bindings.filter((b) => !ids.has(b.nodeId));
-      s.trash = [
-        ...inside
-          .filter((x) => x.type === 'tab')
-          .map((x) => ({ id: uid(), at: Date.now(), node: structuredClone(x) })),
-        ...(s.trash ?? []),
-      ].slice(0, 100);
+      addToTrash(
+        s,
+        inside.filter((x) => x.type === 'tab'),
+      );
       ids.add(id);
       s.nodes = s.nodes.filter((x) => !ids.has(x.id));
       s.rules = s.rules?.filter((r) => !ids.has(r.folderId));
@@ -1787,10 +1782,8 @@ export class Engine {
           cleanup!.filter(({ item }) => !item.binding).map((x) => x.item.node.id),
         );
         if (savedIds.size) {
-          const removed = s.nodes
-            .filter((n) => savedIds.has(n.id))
-            .map((n) => ({ id: uid(), at: Date.now(), node: structuredClone(n) }));
-          s.trash = [...removed, ...(s.trash ?? [])].slice(0, 100);
+          const removed = s.nodes.filter((n) => savedIds.has(n.id));
+          addToTrash(s, removed);
           s.nodes = s.nodes.filter((n) => !savedIds.has(n.id));
           report.removed = removed.length;
         }
@@ -1889,10 +1882,7 @@ export class Engine {
             if (live) await this.api.tabs.remove(live.tabId);
             // Open or saved, each copy stays restorable from Recently removed.
             s.bindings = s.bindings.filter((b) => b.nodeId !== id);
-            s.trash = [
-              { id: uid(), at: Date.now(), node: structuredClone(getNode(s, id)) },
-              ...(s.trash ?? []),
-            ].slice(0, 100);
+            addToTrash(s, [getNode(s, id)]);
             s.nodes = s.nodes.filter((n) => n.id !== id);
           }
         }
@@ -2619,67 +2609,7 @@ export class Engine {
           s.snapshots = [copy, ...automatic.slice(0, AUTO_SNAPSHOT_LIMIT - 1), ...manual];
         }
       } else if (c.type === 'undo' || c.type === 'redo') {
-        const source = c.type === 'undo' ? s.history : s.redo;
-        const snap = source?.pop();
-        if (snap) {
-          const liveIds = new Set(s.bindings.map((b) => b.nodeId));
-          const nodes = structuredClone(snap.nodes);
-          // What appeared after the step is not part of it and stays where it is. Entries
-          // written before `dropIds` existed cannot tell the two apart.
-          const inSnap = new Set(nodes.map((n) => n.id));
-          const drop = snap.dropIds && new Set(snap.dropIds);
-          // Whether links this takes out of the tree go (back) to Recently removed.
-          const wentAway = (c.type === 'undo') === (snap.title === 'restoreTrash');
-          // A page visited in a tab the step opened is the user's, not the step's; a mere copy
-          // of a link that stays (Duplicate) is not.
-          const urls = new Set(nodes.map((n) => n.url));
-          const visited = (n: TreeNode) =>
-            !wentAway && !!n.home?.auto && n.home.at >= snap.at && !urls.has(n.url);
-          const later = s.nodes.filter(
-            (n) => drop && !inSnap.has(n.id) && (!drop.has(n.id) || visited(n)),
-          );
-          const stays = new Set([...inSnap, ...later.map((n) => n.id)]);
-          for (const n of later)
-            nodes.push({
-              ...n,
-              parentId: n.parentId === null || stays.has(n.parentId) ? n.parentId : INBOX,
-            });
-          for (const n of s.nodes)
-            if (liveIds.has(n.id) && !stays.has(n.id)) nodes.push({ ...n, parentId: INBOX });
-          // What this only brings back from Recently removed is not the step's own, and the way
-          // back would not return it there: leave it out of `dropIds`, so it stays. One entry
-          // per address is enough, and none if the way back has that address anyway.
-          const trashed = new Set(wentAway ? s.trash?.map((x) => x.node.id) : []);
-          const revived = (n: TreeNode) =>
-            trashed.has(n.id) &&
-            !before!.nodes.some((x) => x.url === n.url) &&
-            nodes.find((x) => trashed.has(x.id) && x.url === n.url) === n;
-          // The entry keeps the name of the step it reverses, so the way back is known too.
-          (c.type === 'undo' ? s.redo! : s.history!).push({
-            ...this.withDropIds(
-              before!,
-              nodes.filter((n) => !revived(n)),
-            ),
-            title: snap.title,
-          });
-          // Recently removed follows the tree: what came back leaves it, what went away again
-          // returns to it, so nothing is in both places or in neither.
-          const kept = new Set(nodes.map((n) => n.id));
-          const removed = s.nodes.filter(
-            (n) =>
-              n.type === 'tab' &&
-              n.url &&
-              !kept.has(n.id) &&
-              // Without `dropIds`, a link Chrome's close left behind may be newer than the step.
-              (wentAway || (!drop && n.home?.auto)),
-          );
-          s.trash = [
-            ...removed.map((n) => ({ id: uid(), at: Date.now(), node: structuredClone(n) })),
-            ...(s.trash ?? []).filter((x) => !kept.has(x.node.id)),
-          ].slice(0, 100);
-          s.nodes = nodes;
-          s.rules = structuredClone(snap.rules);
-        }
+        stepHistory(s, c.type, before!);
       } else if (
         c.type === 'close' ||
         c.type === 'saveClose' ||
@@ -2733,10 +2663,7 @@ export class Engine {
         if (s.activeWorkspace === c.id) skip = true;
         else s.activeWorkspace = c.id;
       } else if (c.type === 'import') importBackup(s, c.text);
-      if (recordHistory && !skip) {
-        s.history = [...(s.history ?? []), this.withDropIds(before!, s.nodes)].slice(-30);
-        s.redo = [];
-      }
+      if (recordHistory && !skip) recordStep(s, before!);
       // Removing a saved link raises no Chrome event, so its emptied group goes right here.
       if (!skip && !['undo', 'redo', 'import'].includes(c.type)) this.pruneFolders(s);
       arrangeFoldersFirst(s);
@@ -2752,10 +2679,8 @@ export class Engine {
       s.error = e instanceof Error ? e.message : String(e);
       // A command that failed part-way (bulk close at tab 10 of 50) still changed the tree;
       // keep its undo entry so the partial result can be reverted.
-      if (recordHistory && before && this.signature(s) !== this.savedSignature) {
-        s.history = [...(s.history ?? []), this.withDropIds(before, s.nodes)].slice(-30);
-        s.redo = [];
-      }
+      if (recordHistory && before && this.signature(s) !== this.savedSignature)
+        recordStep(s, before);
       this.invalidate();
       try {
         await this.persist(s, true);
