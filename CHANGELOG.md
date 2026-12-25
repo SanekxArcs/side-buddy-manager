@@ -1,5 +1,7 @@
 # Changelog
 
+- A monthly task due on the 29th, 30th or 31st returns to that day after a shorter month. It used to stay on the 28th.
+
 - Removing saved links keeps their saved address in **Recently removed**. Restoring one used to save the last visited page instead, or fail.
 
 - Adding or turning on a rule says how many tabs it moved, and grouping tabs with AI offers **Undo**. Rule addresses are shortened in the middle, and **Untick all** helps when you want only one.

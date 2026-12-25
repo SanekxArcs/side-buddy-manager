@@ -137,6 +137,79 @@ describe('tasks', () => {
     expect(nextDue('2026-01-31', { unit: 'month', every: 1 }, '2026-01-31')).toBe('2026-02-28');
     expect(nextDue(undefined, { unit: 'day', every: 3 }, TODAY)).toBe('2026-11-15');
   });
+  /** Completes the task on its deadline, `times` in a row, and lists the deadlines. */
+  const complete = (store: TaskStore, times: number) =>
+    Array.from({ length: times }, () => {
+      const at = timeOn(store.tasks[0]!.due!, '10:00');
+      store = run([{ type: 'taskDone', id: 't1', done: true }], store, at);
+      return store.tasks[0]!.due;
+    });
+  const monthly = (due: string, every = 1) =>
+    run([{ type: 'taskCreate', task: { title: 'Rent', due, repeat: { unit: 'month', every } } }]);
+  it('returns a monthly task to its day after a shorter month', () => {
+    expect(complete(monthly('2026-01-31'), 5)).toEqual([
+      '2026-02-28',
+      '2026-03-31',
+      '2026-04-30',
+      '2026-05-31',
+      '2026-06-30',
+    ]);
+    expect(complete(monthly('2026-01-30'), 3)).toEqual(['2026-02-28', '2026-03-30', '2026-04-30']);
+    expect(complete(monthly('2026-01-29'), 3)).toEqual(['2026-02-28', '2026-03-29', '2026-04-29']);
+    // The last day of a short month is not taken for the end of every month.
+    expect(complete(monthly('2026-02-28'), 2)).toEqual(['2026-03-28', '2026-04-28']);
+    expect(complete(monthly('2028-02-29', 12), 4)).toEqual([
+      '2029-02-28',
+      '2030-02-28',
+      '2031-02-28',
+      '2032-02-29',
+    ]);
+    // Completed late, past several deadlines.
+    const late = run(
+      [{ type: 'taskDone', id: 't1', done: true }],
+      monthly('2026-01-31'),
+      timeOn('2026-04-02', '10:00'),
+    );
+    expect(late.tasks[0]).toMatchObject({ due: '2026-04-30', dueDay: 31 });
+    expect(complete(late, 1)).toEqual(['2026-05-31']);
+  });
+  it('forgets the day of a monthly task only when its deadline or repeat changes', () => {
+    const store = run(
+      [{ type: 'taskDone', id: 't1', done: true }],
+      monthly('2026-01-31'),
+      timeOn('2026-01-31', '10:00'),
+    );
+    expect(store.tasks[0]).toMatchObject({ due: '2026-02-28', dueDay: 31 });
+    const month = { unit: 'month', every: 1 } as const;
+    const edit = (patch: Extract<TaskCommand, { type: 'taskEdit' }>['patch']) =>
+      run([{ type: 'taskEdit', id: 't1', patch }], store);
+    // The editor always sends the deadline and the repeat, changed or not.
+    const renamed = edit({ title: 'New rent', due: '2026-02-28', repeat: month });
+    expect(renamed.tasks[0]).toMatchObject({ title: 'New rent', dueDay: 31 });
+    expect(complete(renamed, 1)).toEqual(['2026-03-31']);
+    const moved = edit({ due: '2026-04-30', repeat: month });
+    expect(moved.tasks[0]).not.toHaveProperty('dueDay');
+    expect(complete(moved, 1)).toEqual(['2026-05-30']);
+    expect(edit({ repeat: { unit: 'month', every: 2 } }).tasks[0]).not.toHaveProperty('dueDay');
+    expect(edit({ repeat: null }).tasks[0]).not.toHaveProperty('dueDay');
+  });
+  it('undoes a completion together with the day of a monthly task', () => {
+    const first = monthly('2026-01-31');
+    const done = (store: TaskStore) =>
+      run(
+        [{ type: 'taskDone', id: 't1', done: true }],
+        store,
+        timeOn(store.tasks[0]!.due!, '10:00'),
+      );
+    const february = done(first);
+    const march = done(february);
+    expect(march.tasks[0]).not.toHaveProperty('dueDay');
+    const undo = (to: TaskStore, from: TaskStore) =>
+      run([{ type: 'taskPut', task: to.tasks[0]! }], from);
+    expect(undo(first, february)).toEqual(first);
+    expect(undo(february, march).tasks[0]).toMatchObject({ due: '2026-02-28', dueDay: 31 });
+    expect(complete(undo(february, march), 1)).toEqual(['2026-03-31']);
+  });
 });
 
 describe('habits', () => {

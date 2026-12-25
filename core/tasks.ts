@@ -164,6 +164,8 @@ export const taskSchema = taskInputSchema.extend({
   doneAt: z.number().optional(),
   /** Repeating tasks: how many times it was completed. */
   doneCount: z.number().int().min(0).optional(),
+  /** Monthly tasks: the day of the month to return to, while `due` sits in a shorter month. */
+  dueDay: z.number().int().min(29).max(31).optional(),
   /** Habits: day → amount done, or SKIPPED. */
   log: z.record(day, z.number().int().min(-1).max(100000)).optional(),
   /** When the reminder settings last changed; a reminder time before it never fires. */
@@ -317,18 +319,27 @@ export function groupTasks(tasks: Task[], now: number): Record<TaskGroup, Task[]
   for (const list of Object.values(groups)) list.sort(compareTasks);
   return groups;
 }
-/** The next deadline of a repeating task: stepped from the old one until it lies after today. */
+/** The day of the month a monthly task aims for; `dueDay` counts only while `due` is cut short. */
+function wantedDay(task: Task, today: string) {
+  const d = dayDate(task.due ?? today);
+  const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  return d.getDate() === last ? Math.max(last, task.dueDay ?? 0) : d.getDate();
+}
+/**
+ * The next deadline of a repeating task: stepped from the old one until it lies after today.
+ * Months aim for day `wanted`, by default the day of the old deadline.
+ */
 export function nextDue(
   due: string | undefined,
   repeat: NonNullable<Task['repeat']>,
   today: string,
+  wanted = dayDate(due ?? today).getDate(),
 ) {
   let next = due ?? today;
   const step = () => {
     if (repeat.unit === 'month') {
       const d = dayDate(next);
       const target = d.getMonth() + repeat.every;
-      const wanted = dayDate(due ?? today).getDate();
       // The 31st repeats on the last day of shorter months, not on the 1st–3rd of the next.
       const last = new Date(d.getFullYear(), target + 1, 0).getDate();
       next = dayKey(new Date(d.getFullYear(), target, Math.min(wanted, last)));
@@ -755,11 +766,10 @@ export function applyTaskCommand(
       let reminderChanged = false;
       for (const [key, value] of Object.entries(command.patch)) {
         if (value === undefined) continue;
-        if (
-          (REMINDER_FIELDS as readonly string[]).includes(key) &&
-          JSON.stringify(task[key] ?? null) !== JSON.stringify(value)
-        )
-          reminderChanged = true;
+        const changed = JSON.stringify(task[key] ?? null) !== JSON.stringify(value);
+        if (changed && (REMINDER_FIELDS as readonly string[]).includes(key)) reminderChanged = true;
+        // A new deadline or repeat sets its own day of the month.
+        if (changed && (key === 'due' || key === 'repeat')) delete task.dueDay;
         if (value === null) delete task[key];
         else task[key] = value;
       }
@@ -788,7 +798,11 @@ export function applyTaskCommand(
       delete task.snoozeUntil;
       if (command.done && task.repeat) {
         // A repeating task moves to its next deadline instead of closing.
-        task.due = nextDue(task.due, task.repeat, today);
+        const wanted = wantedDay(task, today);
+        task.due = nextDue(task.due, task.repeat, today, wanted);
+        if (task.repeat.unit === 'month' && dayDate(task.due).getDate() < wanted)
+          task.dueDay = wanted;
+        else delete task.dueDay;
         task.doneCount = (task.doneCount ?? 0) + 1;
         task.remindSetAt = now;
         delete task.notified;

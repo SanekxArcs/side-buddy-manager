@@ -179,6 +179,19 @@ export class TaskService {
           return this.report({
             error: 'Some tasks from Habit Wall could not be read, so nothing was changed.',
           });
+        // Habit Wall drops the day a monthly task returns to; it holds while the schedule does.
+        const local = new Map(store.tasks.map((task) => [task.id, task]));
+        for (const task of next.data.tasks) {
+          const mine = local.get(task.id);
+          if (
+            mine?.dueDay &&
+            !task.dueDay &&
+            mine.due === task.due &&
+            mine.repeat?.unit === task.repeat?.unit &&
+            mine.repeat?.every === task.repeat?.every
+          )
+            task.dueDay = mine.dueDay;
+        }
         await this.api.storage.local.set({ [TASKS_KEY]: next.data });
         await this.schedule(next.data);
       }

@@ -59,6 +59,47 @@ describe('Habit Wall sync', () => {
     expect(x.stored[HABIT_WALL_LAST]).toBe('new');
   });
 
+  it('keeps the day a monthly task returns to unless Habit Wall moved the task', async () => {
+    const month = { unit: 'month', every: 1 } as const;
+    const local = (id: string): Task => ({
+      ...task(id, 'Rent'),
+      due: '2026-11-30',
+      repeat: month,
+      dueDay: 31,
+    });
+    // Habit Wall answers without the field it does not know.
+    const answer = (id: string, extra: Partial<Task> = {}) => ({
+      ...task(id, 'Renamed'),
+      due: '2026-11-30',
+      repeat: month,
+      ...extra,
+    });
+    const x = setup(
+      { ...on, [TASKS_KEY]: { version: 1, tasks: ['same', 'due', 'repeat', 'none'].map(local) } },
+      () =>
+        json(200, {
+          id: 'new',
+          changed: true,
+          tasks: [
+            answer('same'),
+            answer('due', { due: '2026-12-30' }),
+            answer('repeat', { repeat: { unit: 'month', every: 2 } }),
+            answer('none', { repeat: undefined }),
+            answer('new'),
+          ],
+        }),
+    );
+    await x.service.syncHabitWall();
+    const { tasks } = x.stored[TASKS_KEY] as TaskStore;
+    expect(tasks.map((t) => [t.id, t.title, t.dueDay])).toEqual([
+      ['same', 'Renamed', 31],
+      ['due', 'Renamed', undefined],
+      ['repeat', 'Renamed', undefined],
+      ['none', 'Renamed', undefined],
+      ['new', 'Renamed', undefined],
+    ]);
+  });
+
   it('changes nothing when a task from Habit Wall can not be read', async () => {
     const x = setup(
       { ...on, [TASKS_KEY]: { version: 1, tasks: [task('a', 'Mine')] }, [HABIT_WALL_LAST]: 'old' },
