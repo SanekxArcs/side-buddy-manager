@@ -1,5 +1,7 @@
 # Changelog
 
+- **Undo** also keeps a page you visited in a new tab, and a link that **Redo** brought back from **Recently removed**.
+
 - Folder and rule suggestions take the port into account, so localhost:3000 and localhost:8080 count as different sites and suggested address rules match them.
 
 - Work day: one day the tracker cannot read no longer stops hours per project for the other days.

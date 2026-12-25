@@ -250,6 +250,114 @@ describe('undo and links left by tabs closed after the step', () => {
     expect(s.nodes).toHaveLength(count + 1);
   });
 
+  it('keeps a link that redo brought back from Recently removed when undone again', async () => {
+    const { h, run, close, at, rename } = await start();
+    await run({ type: 'preferences', closedInChrome: 'all' });
+    h.addTab(5, 'https://z.test');
+    await run({ type: 'reconcile' });
+    await rename('Renamed');
+    await run({ type: 'undo' });
+    let s = await close(5);
+    expect(at(s, 'https://z.test')).toBeUndefined();
+    expect(s.trash!.map((x) => x.node.url)).toEqual(['https://z.test']);
+    for (const type of ['redo', 'undo', 'redo', 'undo']) {
+      s = await run({ type });
+      expect(s.nodes.filter((n) => n.url === 'https://z.test')).toHaveLength(1);
+      expect(s.trash).toHaveLength(0);
+    }
+    expect(at(s, 'https://mine.test')!.customTitle).not.toBe('Renamed');
+  });
+
+  it('keeps the page visited in a new tab when opening that tab is undone', async () => {
+    const { h, run, close, at, idOf } = await start();
+    await run({ type: 'newTab', parentId: INBOX });
+    const tab = h.tabs.find((t) => t.id !== 9)!;
+    tab.url = 'https://nav.test';
+    let s = await run({ type: 'reconcile' });
+    const id = idOf(s, tab.id!);
+    s = await close(tab.id!);
+    expect(at(s, 'https://nav.test')!.home).toMatchObject({ auto: true });
+    for (const type of ['undo', 'redo', 'undo']) {
+      s = await run({ type });
+      expect(s.nodes.filter((n) => n.id === id).map((n) => n.url)).toEqual(['https://nav.test']);
+      expect(s.trash).toHaveLength(0);
+    }
+  });
+
+  it('takes imported copies away without filling Recently removed', async () => {
+    const { run, visit, at } = await start();
+    await visit('https://a.test');
+    const file = JSON.parse((await run({ type: 'export' })) as unknown as string);
+    const link = file.nodes.find((n: { url?: string }) => n.url === 'https://a.test');
+    link.url = link.home.url = 'https://imported.test';
+    link.home.at = 1;
+    const count = (await run({ type: 'read' })).nodes.length;
+    let s = await run({ type: 'import', text: JSON.stringify(file) });
+    expect(at(s, 'https://imported.test')!.home!.auto).toBe(true);
+    s = await run({ type: 'undo' });
+    expect(s.nodes).toHaveLength(count);
+    expect(s.trash).toHaveLength(0);
+    s = await run({ type: 'redo' });
+    expect(at(s, 'https://imported.test')).toBeDefined();
+    s = await run({ type: 'undo' });
+    expect(s.nodes).toHaveLength(count);
+    expect(s.trash).toHaveLength(0);
+  });
+
+  it('takes a closed duplicate away without filling Recently removed', async () => {
+    const { h, run, close, at } = await start();
+    const before = await run({ type: 'read' });
+    await run({ type: 'duplicate', id: at(before, 'https://mine.test')!.id });
+    let s = await close(h.tabs.find((t) => t.id !== 9)!.id!);
+    expect(s.nodes.filter((n) => n.url === 'https://mine.test')).toHaveLength(2);
+    s = await run({ type: 'undo' });
+    expect(s.nodes.map((n) => n.id)).toEqual(before.nodes.map((n) => n.id));
+    expect(s.trash).toHaveLength(0);
+  });
+
+  it('takes a duplicate away again after redo brought it back from Recently removed', async () => {
+    const { h, run, close, at } = await start();
+    await run({ type: 'preferences', closedInChrome: 'all' });
+    const before = await run({ type: 'read' });
+    await run({ type: 'duplicate', id: at(before, 'https://mine.test')!.id });
+    await run({ type: 'undo' });
+    let s = await close(h.tabs.find((t) => t.id !== 9)!.id!);
+    expect(s.trash).toHaveLength(1);
+    await run({ type: 'redo' });
+    s = await run({ type: 'undo' });
+    expect(s.nodes.map((n) => n.id)).toEqual(before.nodes.map((n) => n.id));
+  });
+
+  it('does not leave a duplicate beside its original when both were closed in turn', async () => {
+    const { h, run, close, at } = await start();
+    await run({ type: 'preferences', closedInChrome: 'all' });
+    h.addTab(5, 'https://o.test');
+    let s = await run({ type: 'reconcile' });
+    await run({ type: 'duplicate', id: at(s, 'https://o.test')!.id });
+    const copy = h.tabs.find((t) => t.id !== 9 && t.id !== 5)!.id!;
+    await close(5);
+    await run({ type: 'undo' });
+    await close(copy);
+    await run({ type: 'redo' });
+    s = await run({ type: 'undo' });
+    expect(s.nodes.filter((n) => n.url === 'https://o.test')).toHaveLength(1);
+  });
+
+  it('keeps one of two equal links that redo brought back from Recently removed', async () => {
+    const { h, run, close, rename } = await start();
+    await run({ type: 'preferences', closedInChrome: 'all' });
+    h.addTab(5, 'https://z.test');
+    h.addTab(6, 'https://z.test');
+    await run({ type: 'reconcile' });
+    await rename('Renamed');
+    await run({ type: 'undo' });
+    await close(5);
+    await close(6);
+    await run({ type: 'redo' });
+    const s = await run({ type: 'undo' });
+    expect(s.nodes.filter((n) => n.url === 'https://z.test')).toHaveLength(1);
+  });
+
   it('sends the link to Recently removed for entries written by earlier versions', async () => {
     const { h, visit, has, rename } = await start();
     await rename('Renamed');

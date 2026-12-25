@@ -2628,7 +2628,16 @@ export class Engine {
           // written before `dropIds` existed cannot tell the two apart.
           const inSnap = new Set(nodes.map((n) => n.id));
           const drop = snap.dropIds && new Set(snap.dropIds);
-          const later = s.nodes.filter((n) => drop && !drop.has(n.id) && !inSnap.has(n.id));
+          // Whether links this takes out of the tree go (back) to Recently removed.
+          const wentAway = (c.type === 'undo') === (snap.title === 'restoreTrash');
+          // A page visited in a tab the step opened is the user's, not the step's; a mere copy
+          // of a link that stays (Duplicate) is not.
+          const urls = new Set(nodes.map((n) => n.url));
+          const visited = (n: TreeNode) =>
+            !wentAway && !!n.home?.auto && n.home.at >= snap.at && !urls.has(n.url);
+          const later = s.nodes.filter(
+            (n) => drop && !inSnap.has(n.id) && (!drop.has(n.id) || visited(n)),
+          );
           const stays = new Set([...inSnap, ...later.map((n) => n.id)]);
           for (const n of later)
             nodes.push({
@@ -2637,15 +2646,25 @@ export class Engine {
             });
           for (const n of s.nodes)
             if (liveIds.has(n.id) && !stays.has(n.id)) nodes.push({ ...n, parentId: INBOX });
+          // What this only brings back from Recently removed is not the step's own, and the way
+          // back would not return it there: leave it out of `dropIds`, so it stays. One entry
+          // per address is enough, and none if the way back has that address anyway.
+          const trashed = new Set(wentAway ? s.trash?.map((x) => x.node.id) : []);
+          const revived = (n: TreeNode) =>
+            trashed.has(n.id) &&
+            !before!.nodes.some((x) => x.url === n.url) &&
+            nodes.find((x) => trashed.has(x.id) && x.url === n.url) === n;
           // The entry keeps the name of the step it reverses, so the way back is known too.
           (c.type === 'undo' ? s.redo! : s.history!).push({
-            ...this.withDropIds(before!, nodes),
+            ...this.withDropIds(
+              before!,
+              nodes.filter((n) => !revived(n)),
+            ),
             title: snap.title,
           });
           // Recently removed follows the tree: what came back leaves it, what went away again
           // returns to it, so nothing is in both places or in neither.
           const kept = new Set(nodes.map((n) => n.id));
-          const wentAway = (c.type === 'undo') === (snap.title === 'restoreTrash');
           const removed = s.nodes.filter(
             (n) =>
               n.type === 'tab' &&
