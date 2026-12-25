@@ -1,5 +1,7 @@
 # Changelog
 
+- Selecting several items: the count and **Remove tabs** are always shown in full, and **Remove tabs** is the last button, so the second click cannot land on another one.
+
 - Easier to read: small badges such as **Current** in every theme, and secondary text in Slate, Solarized and Petrol.
 
 - A long value in a drop-down ends with … instead of a cut letter; point at it to read it in full.

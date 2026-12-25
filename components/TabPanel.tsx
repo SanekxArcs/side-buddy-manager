@@ -2295,16 +2295,17 @@ export default function TabPanel() {
                       className="panel-card mx-2 mt-1 space-y-1.5 p-2"
                     >
                       <div className="flex h-6 items-center gap-1">
-                        <span className="min-w-0 flex-1 truncate px-2.5 text-xs font-medium">
+                        <span className="shrink-0 px-2.5 text-xs font-medium">
                           {t('{0} selected', [checked.size])}
                         </span>
                         <Button
                           size="xs"
                           variant="ghost"
-                          className="h-6 px-1.5 text-2xs text-muted-foreground hover:text-foreground"
+                          className="ml-auto h-6 min-w-0 shrink px-1.5 text-2xs text-muted-foreground hover:text-foreground"
+                          title={t('Select all in the list')}
                           onClick={() => setChecked(new Set(rows.map((r) => r.n.id)))}
                         >
-                          {t('Select all in the list')}
+                          <span className="truncate">{t('Select all in the list')}</span>
                         </Button>
                         <Button
                           size="icon-xs"
@@ -2331,7 +2332,8 @@ export default function TabPanel() {
                         )}
                         onChange={(parentId) => void runBulk({ action: 'move', parentId })}
                       />
-                      <div className="grid grid-cols-2 gap-1">
+                      {/* Two columns; the red ones take a whole row when their text needs it. */}
+                      <div className="flex flex-wrap gap-1">
                         {(['save', 'open', 'close'] as const)
                           .filter(
                             (action) => ({ save: canSave, open: canOpen, close: canClose })[action],
@@ -2341,7 +2343,7 @@ export default function TabPanel() {
                               key={action}
                               size="xs"
                               variant="ghost"
-                              className="h-7 min-w-0 justify-start gap-1.5 px-2.5 font-normal has-[>svg]:px-2.5"
+                              className="h-7 min-w-0 basis-[calc(50%-2px)] justify-start gap-1.5 px-2.5 font-normal has-[>svg]:px-2.5"
                               onClick={() => void runBulk({ action })}
                             >
                               {action === 'close' ? (
@@ -2360,47 +2362,11 @@ export default function TabPanel() {
                               </span>
                             </Button>
                           ))}
-                        {selectedTabs.length > 0 && (
-                          <Button
-                            size="xs"
-                            variant="ghost"
-                            onBlur={() => setConfirmRemove(false)}
-                            className={cn(
-                              'h-7 justify-start gap-1.5 px-2.5 font-normal has-[>svg]:px-2.5',
-                              confirmRemove
-                                ? 'bg-destructive/15 text-destructive-text hover:bg-destructive/25 hover:text-destructive-text'
-                                : 'hover:bg-destructive/10 hover:text-destructive-text',
-                            )}
-                            disabled={busy}
-                            title={t(
-                              'Open tabs close; tabs and saved links go to Recently removed. Kept-open tabs stay.',
-                            )}
-                            onClick={async () => {
-                              if (!confirmRemove) return setConfirmRemove(true);
-                              if (
-                                await run({ type: 'bulk', ids: selectedTabs, action: 'removeTabs' })
-                              ) {
-                                setChecked(
-                                  (old) =>
-                                    new Set([...old].filter((id) => !selectedTabs.includes(id))),
-                                );
-                                setSelected(undefined);
-                              }
-                            }}
-                          >
-                            <Trash2
-                              className={cn('size-3.5', !confirmRemove && 'text-muted-foreground')}
-                            />
-                            {confirmRemove
-                              ? t('Remove {0}? Click again', [selectedTabs.length])
-                              : t('Remove tabs ({0})', [selectedTabs.length])}
-                          </Button>
-                        )}
                         {selectedFolders.length > 0 && (
                           <Button
                             size="xs"
                             variant="ghost"
-                            className="h-7 justify-start gap-1.5 px-2.5 font-normal has-[>svg]:px-2.5 hover:bg-destructive/10 hover:text-destructive-text"
+                            className="h-7 min-w-fit grow basis-[calc(50%-2px)] justify-start gap-1.5 px-2.5 font-normal has-[>svg]:px-2.5 hover:bg-destructive/10 hover:text-destructive-text"
                             disabled={busy}
                             title={t('Delete selected folders; keep their tabs and links.')}
                             onClick={async () => {
@@ -2427,7 +2393,51 @@ export default function TabPanel() {
                             }}
                           >
                             <Trash2 className="size-3.5 text-muted-foreground" />
-                            {t('Delete folders ({0})', [selectedFolders.length])}
+                            <span className="truncate">
+                              {t('Delete folders ({0})', [selectedFolders.length])}
+                            </span>
+                          </Button>
+                        )}
+                        {/* Last, so it stays under the pointer when the longer second-click text takes a row. */}
+                        {selectedTabs.length > 0 && (
+                          <Button
+                            size="xs"
+                            variant="ghost"
+                            onBlur={() => setConfirmRemove(false)}
+                            className={cn(
+                              'h-7 min-w-fit grow basis-[calc(50%-2px)] justify-start gap-1.5 px-2.5 font-normal has-[>svg]:px-2.5',
+                              confirmRemove
+                                ? 'bg-destructive/15 text-destructive-text hover:bg-destructive/25 hover:text-destructive-text'
+                                : 'hover:bg-destructive/10 hover:text-destructive-text',
+                            )}
+                            disabled={busy}
+                            title={t(
+                              'Open tabs close; tabs and saved links go to Recently removed. Kept-open tabs stay.',
+                            )}
+                            onClick={async () => {
+                              if (!confirmRemove) return setConfirmRemove(true);
+                              if (
+                                await run({ type: 'bulk', ids: selectedTabs, action: 'removeTabs' })
+                              ) {
+                                setChecked(
+                                  (old) =>
+                                    new Set([...old].filter((id) => !selectedTabs.includes(id))),
+                                );
+                                setSelected(undefined);
+                              }
+                            }}
+                          >
+                            <Trash2
+                              className={cn(
+                                'size-3.5',
+                                confirmRemove ? 'max-[280px]:hidden' : 'text-muted-foreground',
+                              )}
+                            />
+                            <span className="truncate">
+                              {confirmRemove
+                                ? t('Remove {0}? Click again', [selectedTabs.length])
+                                : t('Remove tabs ({0})', [selectedTabs.length])}
+                            </span>
                           </Button>
                         )}
                       </div>
