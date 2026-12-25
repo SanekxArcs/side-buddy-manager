@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Engine } from '../core/engine';
+import { parseFullBackup, portableLibrary, type FullBackup } from '../core/full-backup-format';
+import { DEFAULT_TRACKER } from '../core/activity';
 import { INBOX, type State } from '../core/model';
 import { harness } from './helpers';
 
@@ -153,5 +155,155 @@ describe('clearing the Agents list', () => {
     await close(1);
     s = await run({ type: 'closeRemove', id });
     expect(s.nodes.some((n) => n.type === 'folder')).toBe(false);
+  });
+});
+
+describe('undo and links left by tabs closed after the step', () => {
+  const start = async () => {
+    const x = setup();
+    x.h.addTab(9, 'https://mine.test');
+    const s = await x.run({ type: 'read' });
+    let next = 20;
+    /** A tab opened and closed in Chrome; its link stays in the tree. */
+    const visit = async (url: string, groupId = -1) => {
+      const id = next++;
+      x.h.addTab(id, url, 1, groupId);
+      await x.run({ type: 'reconcile' });
+      return x.close(id);
+    };
+    const at = (s: State, url: string) => s.nodes.find((n) => n.url === url);
+    const rename = (title: string) =>
+      x.run({ type: 'edit', id: at(s, 'https://mine.test')!.id, title });
+    const folder = () => x.run({ type: 'create', kind: 'folder', title: 'F', parentId: INBOX });
+    const folders = (s: State) => s.nodes.filter((n) => n.title === 'F').length;
+    return { ...x, visit, at, rename, folder, folders };
+  };
+
+  it('keeps the link in its place when an earlier rename is undone', async () => {
+    const { run, visit, at, rename } = await start();
+    await rename('Renamed');
+    const link = at(await visit('https://a.test'), 'https://a.test')!;
+    const s = await run({ type: 'undo' });
+    expect(at(s, 'https://mine.test')!.customTitle).not.toBe('Renamed');
+    expect(at(s, 'https://a.test')).toEqual(link);
+    expect(s.trash).toHaveLength(0);
+  });
+
+  it('keeps links that appeared between steps through two undos and two redos', async () => {
+    const { run, visit, has, rename, folder, folders } = await start();
+    await rename('Renamed');
+    await visit('https://a.test');
+    await folder();
+    await visit('https://b.test');
+    let s = await run({ type: 'undo' });
+    expect([has(s, 'https://a.test'), has(s, 'https://b.test'), folders(s)]).toEqual([
+      true,
+      true,
+      0,
+    ]);
+    s = await run({ type: 'undo' });
+    expect([has(s, 'https://a.test'), has(s, 'https://b.test')]).toEqual([true, true]);
+    await visit('https://c.test');
+    await run({ type: 'redo' });
+    s = await run({ type: 'redo' });
+    for (const url of ['https://a.test', 'https://b.test', 'https://c.test'])
+      expect(s.nodes.filter((n) => n.url === url)).toHaveLength(1);
+    expect(folders(s)).toBe(1);
+    expect(folders(await run({ type: 'undo' }))).toBe(0);
+  });
+
+  it('keeps the later Chrome group a link belongs to', async () => {
+    const { run, group, visit, at, rename } = await start();
+    await rename('Renamed');
+    group(7, 'Research');
+    let s = await visit('https://a.test', 7);
+    const parent = at(s, 'https://a.test')!.parentId;
+    expect(parent).not.toBe(INBOX);
+    s = await run({ type: 'undo' });
+    expect(at(s, 'https://a.test')!.parentId).toBe(parent);
+    expect(s.nodes.find((n) => n.id === parent)!.title).toBe('Research');
+  });
+
+  it('moves a later link to the Inbox when the undone step created its folder', async () => {
+    const { h, visit, at, folder, folders } = await start();
+    let s = await folder();
+    const id = s.nodes.find((n) => n.title === 'F')!.id;
+    await visit('https://a.test');
+    // The link got into the folder without a step of its own.
+    const saved = h.persisted();
+    saved.nodes.find((n) => n.url === 'https://a.test')!.parentId = id;
+    await h.repo.save(saved);
+    s = (await new Engine(h.api, h.repo).execute({ type: 'undo' })) as State;
+    expect(folders(s)).toBe(0);
+    expect(at(s, 'https://a.test')!.parentId).toBe(INBOX);
+  });
+
+  it('still takes away what an undone import added', async () => {
+    const { run, visit, has, folder } = await start();
+    await folder();
+    const text = (await run({ type: 'export' })) as unknown as string;
+    const count = (await run({ type: 'read' })).nodes.length;
+    expect((await run({ type: 'import', text })).nodes.length).toBeGreaterThan(count);
+    await visit('https://a.test');
+    const s = await run({ type: 'undo' });
+    expect(has(s, 'https://a.test')).toBe(true);
+    expect(s.nodes).toHaveLength(count + 1);
+  });
+
+  it('sends the link to Recently removed for entries written by earlier versions', async () => {
+    const { h, visit, has, rename } = await start();
+    await rename('Renamed');
+    await visit('https://a.test');
+    const saved = h.persisted();
+    for (const entry of saved.history!) delete entry.dropIds;
+    await h.repo.save(saved);
+    const e = new Engine(h.api, h.repo);
+    let s = (await e.execute({ type: 'undo' })) as State;
+    expect(has(s, 'https://a.test')).toBe(false);
+    expect(s.trash!.map((x) => x.node.url)).toEqual(['https://a.test']);
+    s = (await e.execute({ type: 'redo' })) as State;
+    expect(has(s, 'https://a.test')).toBe(true);
+    expect(s.trash).toHaveLength(0);
+  });
+
+  it('fits in a full backup, for undo and for redo', async () => {
+    const { run, visit, rename, folder } = await start();
+    await rename('Renamed');
+    await folder();
+    await visit('https://a.test');
+    await run({ type: 'undo' });
+    let s = await run({ type: 'redo' });
+    expect(s.history!.at(-1)!.dropIds).toHaveLength(1);
+    s = await run({ type: 'undo' });
+    const library = portableLibrary(s);
+    const file: FullBackup = {
+      kind: 'nested-tabs-full-backup',
+      formatVersion: 3,
+      appVersion: '1.8.7',
+      createdAt: 1,
+      includesApiKey: false,
+      preferences: {
+        theme: 'beige',
+        language: 'en',
+        workspace: null,
+        trackerDay: null,
+        archiveExpanded: {},
+      },
+      settings: { ai: null, models: null },
+      access: { bookmarks: false, gemini: false },
+      library,
+      activity: {
+        settings: DEFAULT_TRACKER,
+        rules: [],
+        intervals: [],
+        hops: [],
+        ambient: [],
+        summaries: [],
+      },
+    };
+    const read = parseFullBackup(JSON.stringify(file)).library;
+    expect(read.history).toEqual(library.history);
+    expect(read.redo).toEqual(library.redo);
+    expect(read.history[0]!.dropIds).toEqual([]);
   });
 });

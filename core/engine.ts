@@ -1509,6 +1509,11 @@ export class Engine {
       liveNodeIds: s.bindings.filter((b) => ids.has(b.nodeId)).map((b) => b.nodeId),
     };
   }
+  /** The undo/redo entry for a step that turned `before` into `after`. */
+  private withDropIds(before: TreeSnapshot, after: TreeNode[]): TreeSnapshot {
+    const had = new Set(before.nodes.map((n) => n.id));
+    return { ...before, dropIds: after.filter((n) => !had.has(n.id)).map((n) => n.id) };
+  }
   private async project(s: State): Promise<void> {
     const byId = new Map(s.nodes.map((n) => [n.id, n]));
     const node = (id: string) => {
@@ -2616,21 +2621,38 @@ export class Engine {
         const source = c.type === 'undo' ? s.history : s.redo;
         const snap = source?.pop();
         if (snap) {
-          // The entry keeps the name of the step it reverses, so the way back is known too.
-          (c.type === 'undo' ? s.redo! : s.history!).push({ ...before!, title: snap.title });
           const liveIds = new Set(s.bindings.map((b) => b.nodeId));
           const nodes = structuredClone(snap.nodes);
-          for (const n of s.nodes.filter(
-            (n) => liveIds.has(n.id) && !nodes.some((x) => x.id === n.id),
-          ))
-            nodes.push({ ...n, parentId: INBOX });
+          // What appeared after the step is not part of it and stays where it is. Entries
+          // written before `dropIds` existed cannot tell the two apart.
+          const inSnap = new Set(nodes.map((n) => n.id));
+          const drop = snap.dropIds && new Set(snap.dropIds);
+          const later = s.nodes.filter((n) => drop && !drop.has(n.id) && !inSnap.has(n.id));
+          const stays = new Set([...inSnap, ...later.map((n) => n.id)]);
+          for (const n of later)
+            nodes.push({
+              ...n,
+              parentId: n.parentId === null || stays.has(n.parentId) ? n.parentId : INBOX,
+            });
+          for (const n of s.nodes)
+            if (liveIds.has(n.id) && !stays.has(n.id)) nodes.push({ ...n, parentId: INBOX });
+          // The entry keeps the name of the step it reverses, so the way back is known too.
+          (c.type === 'undo' ? s.redo! : s.history!).push({
+            ...this.withDropIds(before!, nodes),
+            title: snap.title,
+          });
           // Recently removed follows the tree: what came back leaves it, what went away again
           // returns to it, so nothing is in both places or in neither.
           const kept = new Set(nodes.map((n) => n.id));
-          const removed =
-            (c.type === 'undo') === (snap.title === 'restoreTrash')
-              ? s.nodes.filter((n) => n.type === 'tab' && n.url && !kept.has(n.id))
-              : [];
+          const wentAway = (c.type === 'undo') === (snap.title === 'restoreTrash');
+          const removed = s.nodes.filter(
+            (n) =>
+              n.type === 'tab' &&
+              n.url &&
+              !kept.has(n.id) &&
+              // Without `dropIds`, a link Chrome's close left behind may be newer than the step.
+              (wentAway || (!drop && n.home?.auto)),
+          );
           s.trash = [
             ...removed.map((n) => ({ id: uid(), at: Date.now(), node: structuredClone(n) })),
             ...(s.trash ?? []).filter((x) => !kept.has(x.node.id)),
@@ -2692,7 +2714,7 @@ export class Engine {
         else s.activeWorkspace = c.id;
       } else if (c.type === 'import') importBackup(s, c.text);
       if (recordHistory && !skip) {
-        s.history = [...(s.history ?? []), before!].slice(-30);
+        s.history = [...(s.history ?? []), this.withDropIds(before!, s.nodes)].slice(-30);
         s.redo = [];
       }
       // Removing a saved link raises no Chrome event, so its emptied group goes right here.
@@ -2711,7 +2733,7 @@ export class Engine {
       // A command that failed part-way (bulk close at tab 10 of 50) still changed the tree;
       // keep its undo entry so the partial result can be reverted.
       if (recordHistory && before && this.signature(s) !== this.savedSignature) {
-        s.history = [...(s.history ?? []), before].slice(-30);
+        s.history = [...(s.history ?? []), this.withDropIds(before, s.nodes)].slice(-30);
         s.redo = [];
       }
       this.invalidate();

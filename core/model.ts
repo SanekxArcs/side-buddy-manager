@@ -97,6 +97,8 @@ export interface TreeSnapshot {
   nodes: TreeNode[];
   rules: FolderRule[];
   liveNodeIds?: string[];
+  /** Undo/redo entries only: nodes that going back to this copy takes away. */
+  dropIds?: string[];
   /** Taken by the timer, not the user; kept as a short ring buffer for crash recovery. */
   automatic?: boolean;
 }

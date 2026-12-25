@@ -1,5 +1,7 @@
 # Changelog
 
+- **Undo** keeps links that appeared after the step you undo, in their place. They used to disappear, also from **Recently removed**.
+
 - Work day: hours per project are counted again after you edit a finished day, and after a day left open is closed at midnight.
 
 - A monthly task due on the 29th, 30th or 31st returns to that day after a shorter month. It used to stay on the 28th.
