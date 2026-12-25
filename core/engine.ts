@@ -2128,8 +2128,9 @@ export class Engine {
         n.pending = false;
       } else if (c.type === 'forgetPlace') {
         const n = getNode(s, c.id);
-        delete n.home;
-        if (!s.bindings.some((b) => b.nodeId === n.id)) closeNode(s, n.id, 'remove');
+        // A closed tab keeps its saved address in Recently removed, so restoring brings it back.
+        if (s.bindings.some((b) => b.nodeId === n.id)) delete n.home;
+        else closeNode(s, n.id, 'removeSaved');
       } else if (c.type === 'duplicate') {
         const n = getNode(s, c.id);
         const b = s.bindings.find((b) => b.nodeId === n.id);
@@ -2189,10 +2190,7 @@ export class Engine {
           await this.api.tabs.remove(b.tabId).catch(() => {
             // Already closed in Chrome; the entry is removed either way.
           });
-        for (const n of removing) {
-          delete n.home;
-          closeNode(s, n.id, 'remove');
-        }
+        for (const n of removing) closeNode(s, n.id, 'removeSaved');
       } else if (c.type === 'bulk' && c.action === 'deleteFolders') {
         const ids = [...new Set(c.ids)];
         for (const id of ids)

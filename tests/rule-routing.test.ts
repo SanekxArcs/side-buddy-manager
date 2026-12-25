@@ -55,6 +55,36 @@ describe('restoring from Recently removed', () => {
     expect(after.nodes.some((n) => n.id === 'data-tab')).toBe(false);
     expect(after.trash?.map((x) => x.id)).toEqual(['item']);
   });
+  it.each([
+    ['removeTabs', 'https://a.test/other'],
+    ['removeTabs', 'chrome-error://x/'],
+    ['forgetPlace', 'https://a.test/other'],
+    ['forgetPlace', 'chrome-error://x/'],
+  ] as const)('keeps the saved address and pin after %s with last page %s', async (type, last) => {
+    const h = harness();
+    h.addTab(1, 'https://a.test/docs', 1, -1, true);
+    h.addTab(2, 'https://b.test/');
+    const e = new Engine(h.api, h.repo);
+    let s = (await e.execute({ type: 'read' })) as State;
+    const id = s.bindings.find((b) => b.tabId === 1)!.nodeId;
+    s = (await e.execute({ type: 'savePlace', id })) as State;
+    const home = s.nodes.find((n) => n.id === id)!.home;
+    expect(home).toMatchObject({ url: 'https://a.test/docs', pinned: true });
+    h.tabs[0]!.url = last;
+    await e.execute({ type: 'reconcile' });
+    if (type === 'forgetPlace') {
+      h.tabs.splice(0, 1);
+      await e.execute({ type: 'reconcile' });
+    }
+    s = (await e.execute(
+      type === 'removeTabs' ? { type: 'bulk', action: type, ids: [id] } : { type, id },
+    )) as State;
+    expect(s.nodes.some((n) => n.id === id)).toBe(false);
+    const item = s.trash!.find((x) => x.node.id === id)!;
+    expect(item.node.url).toBe(last);
+    s = (await e.execute({ type: 'restoreTrash', id: item.id })) as State;
+    expect(s.nodes.find((n) => n.id === id)?.home).toEqual(home);
+  });
 });
 
 describe('undo keeps Recently removed in step with the tree', () => {

@@ -1,5 +1,7 @@
 # Changelog
 
+- Removing saved links keeps their saved address in **Recently removed**. Restoring one used to save the last visited page instead, or fail.
+
 - Adding or turning on a rule says how many tabs it moved, and grouping tabs with AI offers **Undo**. Rule addresses are shortened in the middle, and **Untick all** helps when you want only one.
 
 - **Add task** in the menu of a tab or folder writes the task over the tree instead of leaving it for the Tasks view.
