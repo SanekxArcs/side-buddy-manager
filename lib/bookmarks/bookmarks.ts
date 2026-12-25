@@ -300,7 +300,7 @@ export function displayUrl(url: string) {
     const u = new URL(url);
     if (!/^https?:$/.test(u.protocol)) return url;
     const path = u.pathname === '/' ? '' : u.pathname.replace(/\/$/, '');
-    return u.hostname.replace(/^www\./, '') + readable(path);
+    return u.host.replace(/^www\./, '') + readable(path);
   } catch {
     return url;
   }

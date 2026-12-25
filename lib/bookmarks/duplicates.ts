@@ -26,7 +26,7 @@ function parse(url: string): Parsed | null {
   }
   if (!/^https?:$/.test(u.protocol)) return { exact: url, similar: url, host: '' };
 
-  const host = u.hostname.toLowerCase().replace(/^www\./, '');
+  const host = u.host.toLowerCase().replace(/^www\./, '');
   const path = u.pathname.replace(/\/+$/, '') || '';
   const params = [...u.searchParams.entries()]
     .filter(([k]) => !TRACKING_PARAMS.test(k))

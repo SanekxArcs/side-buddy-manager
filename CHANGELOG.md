@@ -1,5 +1,7 @@
 # Changelog
 
+- The bookmark duplicate finder treats different ports as different pages, so links to local services such as localhost:3000 and localhost:8080 are no longer offered for removal.
+
 - **Undo** keeps links that appeared after the step you undo, in their place. They used to disappear, also from **Recently removed**.
 
 - Work day: hours per project are counted again after you edit a finished day, and after a day left open is closed at midnight.

@@ -30,4 +30,25 @@ describe('bookmark duplicates', () => {
     expect(exact).toHaveLength(1);
     expect(exact[0]!.items.map((b) => b.id).sort()).toEqual(['b1', 'b2', 'b3']);
   });
+  it('keeps the same page on different ports apart', () => {
+    const groups = findDuplicates([bookmark('b1', 'http://localhost:3000/'), bookmark('b2', 'http://localhost:8080/')]);
+    expect(groups.filter((g) => g.kind === 'exact' || g.kind === 'similar')).toHaveLength(0);
+  });
+  it('still ignores protocol, www and trailing slashes on the same port', () => {
+    const groups = findDuplicates([
+      bookmark('b1', 'http://x.test:3000/page'),
+      bookmark('b2', 'https://www.x.test:3000/page/'),
+    ]);
+    expect(groups.filter((g) => g.kind === 'exact')).toHaveLength(1);
+    expect(redundantCount(groups)).toBe(1);
+  });
+  it('treats default ports like no port', () => {
+    const groups = findDuplicates([
+      bookmark('b1', 'https://x.test/page'),
+      bookmark('b2', 'http://x.test:80/page'),
+      bookmark('b3', 'https://x.test:443/page'),
+    ]);
+    expect(groups.filter((g) => g.kind === 'exact')).toHaveLength(1);
+    expect(redundantCount(groups)).toBe(2);
+  });
 });
