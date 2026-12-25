@@ -4,6 +4,7 @@ import {
   dueReminders,
   isOpen,
   normalizeWorkday,
+  OUTSIDE,
   projectHours,
   parseWorkdayStore,
   readWorkdaySettings,
@@ -69,6 +70,7 @@ export class WorkdayService {
   /**
    * Keeps each day's hours per project in the work day's own store, so they outlive the
    * tracker's retention: today's while the day runs, and the last week's finished days once.
+   * A finished day whose times changed since is counted again, however old it is.
    */
   rollup(force = false): Promise<void> {
     return this.serial(async () => {
@@ -79,13 +81,22 @@ export class WorkdayService {
       let store = await this.read();
       const today = dayKey(now);
       const days = Object.values(store.days).filter(
-        (d) => d.day === today || (d.day >= addDays(today, -7) && !d.projects),
+        (d) =>
+          d.day === today || d.projectsStale || (d.day >= addDays(today, -7) && !d.projects),
       );
       for (const d of days) {
         const rows = await this.tracked(d.day);
         if (!rows) continue;
-        const projects = projectHours(d, rows, now);
-        if (JSON.stringify(projects) === JSON.stringify(d.projects ?? null)) continue;
+        // Nothing recorded on a past day that has named projects: the tracker has forgotten it
+        // or it was imported, so the split it has is the only one there is.
+        const forgotten =
+          d.projectsStale &&
+          d.day !== today &&
+          !rows.length &&
+          Object.keys(d.projects ?? {}).some((name) => name !== OUTSIDE);
+        const projects = forgotten ? d.projects! : projectHours(d, rows, now);
+        if (!d.projectsStale && JSON.stringify(projects) === JSON.stringify(d.projects ?? null))
+          continue;
         store = applyWorkdayCommand(
           store,
           await this.settings(),
@@ -128,8 +139,8 @@ export class WorkdayService {
       }
       return next;
     }).then((next) => {
-      // The finished day gets its final hours per project.
-      if (raw.type === 'workdayEnd')
+      // The finished or edited day gets its final hours per project.
+      if (raw.type === 'workdayEnd' || raw.type === 'workdaySetDay')
         void this.rollup(true).catch((e) => console.error('Work day:', e));
       return next;
     });

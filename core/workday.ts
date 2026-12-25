@@ -105,6 +105,8 @@ const daySchema = z.object({
   redeemed: z.number().min(0).optional(),
   /** Hours per project name for the day, kept after the tracker forgets its intervals. */
   projects: z.record(z.string().max(500), z.number().min(0)).optional(),
+  /** The day's times changed after `projects` was counted: the next rollup counts it again. */
+  projectsStale: z.boolean().optional(),
 });
 export type WorkDay = z.infer<typeof daySchema>;
 export const DAY_MARKS = ['vacation', 'sick', 'holiday', 'off'] as const;
@@ -354,7 +356,11 @@ export function normalizeWorkday(store: WorkdayStore, now: number): WorkdayStore
   const stale = Object.values(store.days).filter((d) => d.day < today && isOpen(d));
   if (!stale.length) return store;
   const days = { ...store.days };
-  for (const d of stale) days[d.day] = finishDay(d, dayEnd(d.day));
+  for (const d of stale)
+    days[d.day] = {
+      ...finishDay(d, dayEnd(d.day)),
+      ...(d.projects ? { projectsStale: true } : {}),
+    };
   return { ...store, days };
 }
 
@@ -454,6 +460,7 @@ export function applyWorkdayCommand(
         },
         redeemed: old?.redeemed,
         projects: old?.projects,
+        projectsStale: old?.projects ? true : undefined,
       });
     }
     case 'workdayDeleteDay':
@@ -588,7 +595,9 @@ export function applyWorkdayCommand(
     }
     case 'workdayProjects': {
       const target = store.days[command.day];
-      return target ? putDay(store, { ...target, projects: command.projects }) : store;
+      return target
+        ? putDay(store, { ...target, projects: command.projects, projectsStale: undefined })
+        : store;
     }
   }
 }

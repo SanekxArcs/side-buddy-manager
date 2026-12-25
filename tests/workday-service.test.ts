@@ -2,9 +2,11 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   activeRest,
   isOpen,
+  OUTSIDE,
   WORKDAY_KEY,
   WORKDAY_SETTINGS_KEY,
   workedMs,
+  type TrackedSpan,
   type WorkdayStore,
 } from '../core/workday';
 import {
@@ -19,7 +21,11 @@ const MINUTE = 60000;
 const at = (hours: number, minutes = 0) => new Date(2026, 7, 26, hours, minutes).getTime();
 const DAY = '2026-08-26';
 
-function setup(settings: Record<string, unknown> = {}, allowed = true) {
+function setup(
+  settings: Record<string, unknown> = {},
+  allowed = true,
+  tracked?: (day: string) => Promise<TrackedSpan[] | undefined>,
+) {
   let now = at(8);
   const stored: Record<string, unknown> = {
     [WORKDAY_SETTINGS_KEY]: { enabled: true, startTime: '08:00', endTime: '16:00', ...settings },
@@ -44,7 +50,7 @@ function setup(settings: Record<string, unknown> = {}, allowed = true) {
     permissions: { contains: async () => allowed },
     notifications,
   };
-  const service = new WorkdayService(api as never, () => now, play);
+  const service = new WorkdayService(api as never, () => now, play, tracked);
   const day = () => (stored[WORKDAY_KEY] as WorkdayStore).days[DAY]!;
   const shown = () => notifications.create.mock.calls.map((call) => (call as unknown[])[0]);
   return { service, stored, set, notifications, play, day, shown, at: (value: number) => (now = value) };
@@ -143,5 +149,122 @@ describe('WorkdayService', () => {
     go(new Date(2026, 7, 27, 7, 0).getTime());
     await service.tick();
     expect(day().sessions[0]!.end).toBe(new Date(2026, 7, 27).getTime());
+  });
+});
+
+describe('hours per project of a day whose times changed', () => {
+  const HOUR = 60 * MINUTE;
+  const nextMorning = new Date(2026, 7, 27, 7, 0).getTime();
+  const sum = (projects: Record<string, number> = {}) =>
+    Object.values(projects).reduce((total, ms) => total + ms, 0);
+  const alpha = (start: number, end: number): TrackedSpan[] => [
+    { start, end, name: 'Alpha', chosen: false },
+  ];
+  /** `rows` is what the tracker answers for the day; tests change it as they go. */
+  const tracking = (rows: TrackedSpan[] | undefined) => {
+    const tracker = { rows };
+    const tracked = vi.fn(async (day: string) => (day === DAY ? tracker.rows : []));
+    return { tracker, tracked, ...setup({}, true, tracked) };
+  };
+  /** A finished past day, as stored. */
+  const past = (projects: Record<string, number>): WorkdayStore => ({
+    version: 1,
+    days: {
+      [DAY]: {
+        day: DAY,
+        sessions: [{ start: at(8), end: at(16) }],
+        rests: [],
+        plan: { work: 480, lunch: 30, breaks: 45 },
+        projects,
+      },
+    },
+    marks: {},
+  });
+  const edit = { type: 'workdaySetDay', day: DAY, start: at(9), end: at(17), lunch: 30 } as const;
+
+  it('follow a past day that is edited', async () => {
+    const { service, day, at: go } = tracking(alpha(at(9), at(12)));
+    await service.command({ type: 'workdayStart' });
+    go(new Date(2026, 7, 26, 23, 55).getTime());
+    await service.rollup(true);
+    go(nextMorning);
+    await service.tick();
+    await service.command(edit);
+    await vi.waitFor(() => expect(day().projectsStale).toBeUndefined());
+    expect(sum(day().projects)).toBe(7.5 * HOUR);
+    expect(day().projects!.Alpha).toBe(3 * HOUR);
+  });
+  it('follow a day closed at midnight', async () => {
+    const { service, day, at: go } = tracking(alpha(at(9), at(12)));
+    await service.command({ type: 'workdayStart' });
+    go(at(17));
+    await service.rollup(true);
+    expect(sum(day().projects)).toBe(9 * HOUR);
+    go(nextMorning);
+    await service.tick();
+    await service.rollup();
+    expect(workedMs(day(), nextMorning)).toBe(16 * HOUR);
+    expect(day().projects).toEqual({ Alpha: 3 * HOUR, [OUTSIDE]: 13 * HOUR });
+  });
+  it('follow today at once when it is edited after its end', async () => {
+    const { service, day, at: go } = tracking(alpha(at(9), at(12)));
+    await service.command({ type: 'workdayStart' });
+    go(at(18));
+    await service.command({ type: 'workdayEnd' });
+    await vi.waitFor(() => expect(sum(day().projects)).toBe(10 * HOUR));
+    await service.command(edit);
+    await vi.waitFor(() => expect(sum(day().projects)).toBe(7.5 * HOUR));
+  });
+  it('stay as they were when the tracker has forgotten the day', async () => {
+    const { service, stored, day, tracked, at: go } = tracking([]);
+    // Far older than the week the rollup looks back at.
+    go(new Date(2026, 10, 1, 9).getTime());
+    stored[WORKDAY_KEY] = past({ Alpha: 6 * HOUR, [OUTSIDE]: 2 * HOUR });
+    await service.command(edit);
+    await vi.waitFor(() => expect(day().projectsStale).toBeUndefined());
+    expect(tracked).toHaveBeenCalledWith(DAY);
+    expect(day().projects).toEqual({ Alpha: 6 * HOUR, [OUTSIDE]: 2 * HOUR });
+  });
+  it('are counted again without records when all of it was outside the browser', async () => {
+    const { service, stored, day, at: go } = tracking([]);
+    go(nextMorning);
+    stored[WORKDAY_KEY] = past({ [OUTSIDE]: 8 * HOUR });
+    await service.command(edit);
+    await vi.waitFor(() => expect(day().projectsStale).toBeUndefined());
+    expect(day().projects).toEqual({ [OUTSIDE]: 7.5 * HOUR });
+  });
+  it('wait for a tracker that cannot answer yet', async () => {
+    const { service, stored, day, tracker, tracked, at: go } = tracking(undefined);
+    go(nextMorning);
+    stored[WORKDAY_KEY] = past({ Alpha: 8 * HOUR });
+    await service.command(edit);
+    await service.rollup(true);
+    expect(tracked).toHaveBeenCalledWith(DAY);
+    expect(day().projectsStale).toBe(true);
+    expect(day().projects).toEqual({ Alpha: 8 * HOUR });
+    tracker.rows = alpha(at(9), at(17));
+    await service.rollup(true);
+    expect(day().projectsStale).toBeUndefined();
+    expect(day().projects).toEqual({ Alpha: 7.5 * HOUR });
+  });
+  it('are not asked for again once they match', async () => {
+    const { service, stored, day, tracked, at: go } = tracking(alpha(at(9), at(17)));
+    go(nextMorning);
+    stored[WORKDAY_KEY] = past({ Alpha: 7.5 * HOUR });
+    await service.command(edit);
+    await vi.waitFor(() => expect(day().projectsStale).toBeUndefined());
+    tracked.mockClear();
+    await service.rollup(true);
+    expect(tracked).not.toHaveBeenCalled();
+  });
+  it('of an imported day nobody edited are left alone', async () => {
+    const { service, stored, tracked, at: go } = tracking(alpha(at(9), at(10)));
+    go(nextMorning);
+    // Imported projects may overlap or leave gaps, so they need not add up to the time worked.
+    stored[WORKDAY_KEY] = past({ Alpha: 5 * HOUR });
+    await service.tick();
+    await service.rollup(true);
+    expect(tracked).not.toHaveBeenCalled();
+    expect((stored[WORKDAY_KEY] as WorkdayStore).days).toEqual(past({ Alpha: 5 * HOUR }).days);
   });
 });
