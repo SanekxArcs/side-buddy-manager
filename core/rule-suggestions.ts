@@ -27,10 +27,12 @@ export function candidatePatterns(
   const out: Array<{ kind: FolderRule['kind']; pattern: string }> = [
     { kind: 'domain', pattern: host },
   ];
+  // A url rule is looked up in the whole address, so it needs the port a domain rule ignores.
+  const site = u.port ? `${host}:${u.port}` : host;
   // Path prefixes: host/a, host/a/b, … so ids inside the path (/projects/849226) become patterns.
   const segments = u.pathname.split('/').filter(Boolean);
   for (let i = 1; i <= segments.length; i++) {
-    const prefix = `${host}/${segments.slice(0, i).join('/')}`;
+    const prefix = `${site}/${segments.slice(0, i).join('/')}`;
     // A trailing file-like segment (edit, index.html) rarely identifies a project on its own.
     if (i === segments.length && /^[a-z_-]+(\.\w+)?$/i.test(segments[i - 1]!) && i > 1) continue;
     out.push({ kind: 'url', pattern: prefix });

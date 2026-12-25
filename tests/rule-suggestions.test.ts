@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { initialState, makeNode, type State, type TreeNode } from '../core/model';
 import { candidatePatterns, suggestRules } from '../core/rule-suggestions';
+import { matchesRule } from '../core/rules';
 
 function build(folders: Record<string, string[]>, loose: string[] = []) {
   const s: State = initialState();
@@ -35,6 +36,20 @@ describe('candidate patterns', () => {
       pattern: 'app.luigisbox.com/admin/projects/849226/sites/1279520',
     });
     expect(candidatePatterns('chrome://extensions')).toEqual([]);
+  });
+  it('keeps a port in address parts but not in the domain', () => {
+    expect(candidatePatterns('http://www.dev.test:3000/admin/7')).toEqual([
+      { kind: 'domain', pattern: 'dev.test' },
+      { kind: 'url', pattern: 'dev.test:3000/admin' },
+      { kind: 'url', pattern: 'dev.test:3000/admin/7' },
+    ]);
+    const plain = [
+      { kind: 'domain', pattern: 'dev.test' },
+      { kind: 'url', pattern: 'dev.test/admin' },
+      { kind: 'url', pattern: 'dev.test/admin/7' },
+    ];
+    expect(candidatePatterns('http://www.dev.test/admin/7')).toEqual(plain);
+    expect(candidatePatterns('http://www.dev.test:80/admin/7')).toEqual(plain);
   });
 });
 
@@ -72,6 +87,19 @@ describe('rule suggestions', () => {
     expect(a.every((x) => x.kind === 'url')).toBe(true);
     const b = suggestRules(s, byName['Client B']!.id);
     expect(b).toEqual([]); // one tab per pattern: nothing shared by two tabs
+  });
+  it('suggests address rules that match pages on another port', () => {
+    const urls = ['http://localhost:3000/admin/1', 'http://localhost:3000/admin/2'];
+    const { s, byName } = build({ App: urls }, ['http://localhost:8080/']);
+    const suggested = suggestRules(s);
+    expect(suggested).toEqual([
+      { folderId: byName.App!.id, kind: 'url', pattern: 'localhost:3000/admin', covers: 2 },
+    ]);
+    const { folderId, kind, pattern } = suggested[0]!;
+    const rule = { id: 'r1', folderId, kind, pattern, enabled: true, priority: 0 };
+    expect(urls.every((url) => matchesRule(rule, url))).toBe(true);
+    s.rules = [rule];
+    expect(suggestRules(s)).toEqual([]);
   });
   it('skips patterns an existing rule already covers and archived folders', () => {
     const { s, byName } = build({

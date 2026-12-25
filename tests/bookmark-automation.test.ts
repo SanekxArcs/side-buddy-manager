@@ -72,6 +72,18 @@ describe('bookmark auto-filing', () => {
       ),
     ).toBeUndefined();
   });
+  it('takes another port of the same host for another site', () => {
+    const idx = index([
+      mark('a', 'dev', 'http://localhost:3000/a', 1),
+      mark('b', 'news', 'http://localhost:8080/b', 2),
+      mark('c', 'news', 'http://localhost:8080/c', 3),
+      mark('d', 'dev', 'https://www.x.test:443/d', 4),
+    ]);
+    const dev = { type: 'existing', folderId: 'dev' };
+    expect(localDestination(idx, 'http://localhost:3000/z')).toEqual(dev);
+    expect(localDestination(idx, 'http://localhost:5173/z')).toBeUndefined();
+    expect(localDestination(idx, 'https://x.test/z')).toEqual(dev);
+  });
 });
 
 describe('filing notifications', () => {

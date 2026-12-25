@@ -1,5 +1,7 @@
 # Changelog
 
+- Folder and rule suggestions take the port into account, so localhost:3000 and localhost:8080 count as different sites and suggested address rules match them.
+
 - Work day: one day the tracker cannot read no longer stops hours per project for the other days.
 
 - A pin saved at an address where another closed pin had wandered no longer disappears, and neither does a link saved right after a restart.

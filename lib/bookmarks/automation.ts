@@ -3,7 +3,6 @@ import {
   consumeSelfCreated,
   createBookmark,
   ensureFolder,
-  hostname,
   isBookmarkable,
   loadIndex,
   targetLabel,
@@ -99,19 +98,27 @@ export function isUnfiled(index: BookmarkIndex, id: string, parentId: string) {
     if (b.id !== id && (!last || b.dateAdded > last.dateAdded)) last = b;
   return last?.parentId === parentId;
 }
-/** Local fallback only files when this domain already has a unique destination. */
+/** Host with its port: localhost:3000 and localhost:8080 are different sites. */
+const siteHost = (url: string) => {
+  try {
+    return new URL(url).host.replace(/^www\./, '');
+  } catch {
+    return '';
+  }
+};
+/** Local fallback only files when this site already has a unique destination. */
 export function localDestination(
   index: BookmarkIndex,
   url: string,
   except?: string,
 ): Target | undefined {
-  const host = hostname(url);
+  const host = siteHost(url);
   if (!host) return;
   const counts = new Map<string, number>();
   for (const b of index.bookmarks)
     if (
       b.id !== except &&
-      hostname(b.url) === host &&
+      siteHost(b.url) === host &&
       !index.folderById.get(b.parentId)?.locked &&
       !index.folderById.get(b.parentId)?.isRoot
     )
