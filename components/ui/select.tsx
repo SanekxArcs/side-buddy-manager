@@ -21,6 +21,7 @@ function SelectTrigger({
   className,
   size = 'default',
   children,
+  onPointerEnter,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Trigger> & {
   size?: 'sm' | 'default';
@@ -30,10 +31,20 @@ function SelectTrigger({
       data-slot="select-trigger"
       data-size={size}
       className={cn(
-        "flex w-fit items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 py-2 text-sm whitespace-nowrap transition-[color,box-shadow,background-color] duration-150 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 data-[placeholder]:text-muted-foreground data-[size=default]:h-9 data-[size=sm]:h-8 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 hover:bg-card dark:bg-input/15 dark:hover:bg-input/30 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground",
+        "flex w-fit items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 py-2 text-sm whitespace-nowrap transition-[color,box-shadow,background-color] duration-150 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 data-[placeholder]:text-muted-foreground data-[size=default]:h-9 data-[size=sm]:h-8 *:data-[slot=select-value]:block *:data-[slot=select-value]:min-w-0 *:data-[slot=select-value]:truncate *:data-[slot=select-value]:text-left hover:bg-card dark:bg-input/15 dark:hover:bg-input/30 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground",
         className,
       )}
       {...props}
+      onPointerEnter={(e) => {
+        onPointerEnter?.(e);
+        if (props.title) return;
+        // A value cut with an ellipsis is readable in full on hover.
+        const value = e.currentTarget.querySelector('[data-slot=select-value]');
+        const cut = (el: Element) => el.scrollWidth > el.clientWidth;
+        if (value && (cut(value) || [...value.querySelectorAll('.truncate')].some(cut)))
+          e.currentTarget.title = value.textContent;
+        else e.currentTarget.removeAttribute('title');
+      }}
     >
       {children}
       <SelectPrimitive.Icon asChild>

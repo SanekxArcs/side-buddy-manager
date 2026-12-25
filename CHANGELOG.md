@@ -1,5 +1,7 @@
 # Changelog
 
+- A long value in a drop-down ends with … instead of a cut letter; point at it to read it in full.
+
 - Settings in a narrow panel: a control that does not fit beside its label moves below it, so words no longer break in the middle, and the **Work day** page is no longer cut off on the right.
 
 - **Undo** also keeps a page you visited in a new tab, and a link that **Redo** brought back from **Recently removed**.
