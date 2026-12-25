@@ -85,7 +85,13 @@ export class WorkdayService {
           d.day === today || d.projectsStale || (d.day >= addDays(today, -7) && !d.projects),
       );
       for (const d of days) {
-        const rows = await this.tracked(d.day);
+        let rows: TrackedSpan[] | undefined;
+        try {
+          rows = await this.tracked(d.day);
+        } catch (e) {
+          // One unreadable day must not hold up the others; it is tried again next time.
+          console.error('Work day:', e);
+        }
         if (!rows) continue;
         // Nothing recorded on a past day that has named projects: the tracker has forgotten it
         // or it was imported, so the split it has is the only one there is.

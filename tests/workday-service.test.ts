@@ -247,6 +247,44 @@ describe('hours per project of a day whose times changed', () => {
     expect(day().projectsStale).toBeUndefined();
     expect(day().projects).toEqual({ Alpha: 7.5 * HOUR });
   });
+  it('are counted for the other days when one cannot be read', async () => {
+    const { service, stored, day, tracked, at: go } = tracking([]);
+    const now = new Date(2026, 7, 27, 12).getTime();
+    const TODAY = '2026-08-27';
+    go(now);
+    const store = past({ Alpha: 8 * HOUR });
+    store.days[DAY]!.projectsStale = true;
+    store.days[TODAY] = {
+      ...store.days[DAY]!,
+      day: TODAY,
+      sessions: [{ start: now - 3 * HOUR }],
+      projects: undefined,
+      projectsStale: undefined,
+    };
+    stored[WORKDAY_KEY] = store;
+    const broken = new Error('unreadable');
+    tracked.mockImplementation(async (d) => {
+      if (d === DAY) throw broken;
+      return alpha(now - 2 * HOUR, now);
+    });
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await service.rollup(true);
+      expect(error).toHaveBeenCalledWith('Work day:', broken);
+    } finally {
+      error.mockRestore();
+    }
+    expect((stored[WORKDAY_KEY] as WorkdayStore).days[TODAY]!.projects).toEqual({
+      Alpha: 2 * HOUR,
+      [OUTSIDE]: HOUR,
+    });
+    expect(day().projectsStale).toBe(true);
+    expect(day().projects).toEqual({ Alpha: 8 * HOUR });
+    tracked.mockImplementation(async () => alpha(at(8), at(12)));
+    await service.rollup(true);
+    expect(day().projectsStale).toBeUndefined();
+    expect(day().projects).toEqual({ Alpha: 4 * HOUR, [OUTSIDE]: 4 * HOUR });
+  });
   it('are not asked for again once they match', async () => {
     const { service, stored, day, tracked, at: go } = tracking(alpha(at(9), at(17)));
     go(nextMorning);

@@ -1,5 +1,7 @@
 # Changelog
 
+- Work day: one day the tracker cannot read no longer stops hours per project for the other days.
+
 - A pin saved at an address where another closed pin had wandered no longer disappears, and neither does a link saved right after a restart.
 
 - The bookmark duplicate finder treats different ports as different pages, so links to local services such as localhost:3000 and localhost:8080 are no longer offered for removal.
