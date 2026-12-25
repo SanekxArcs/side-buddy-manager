@@ -107,8 +107,8 @@ function Row({
 }) {
   const noteId = useId();
   return (
-    <div className="flex items-center justify-between gap-3 px-2.5 py-2">
-      <div className="min-w-0 space-y-0.5">
+    <div className="setting-line px-2.5 py-2">
+      <div className="space-y-0.5">
         {htmlFor ? (
           <label htmlFor={htmlFor} className="block">
             {label}

@@ -239,7 +239,7 @@ export function AISettings() {
               ))}
             </SelectContent>
           </Select>
-          <div className="flex items-start justify-between gap-2">
+          <div className="setting-line items-start gap-x-2">
             <p className="text-2xs leading-snug text-muted-foreground">
               {t(
                 'Default: Gemini 3.5 Flash-Lite. Load models to see every model your key can use.',

@@ -100,8 +100,8 @@ function Toggle({
 }) {
   return (
     <div className="settings-row space-y-1">
-      <div className="flex items-center justify-between gap-3">
-        <label htmlFor={id} className="min-w-0 text-xs leading-tight font-medium">
+      <div className="setting-line">
+        <label htmlFor={id} className="text-xs leading-tight font-medium">
           {label}
         </label>
         <Switch
@@ -198,7 +198,7 @@ export function WorkspaceSettings({
 
       <div className="settings-card">
         <div className="settings-row space-y-1">
-          <div className="flex items-center justify-between gap-3">
+          <div className="setting-line">
             <label htmlFor="settings-start-workspace" className="text-xs font-medium">
               {t('Open the panel in')}
             </label>
@@ -215,7 +215,7 @@ export function WorkspaceSettings({
               <SelectTrigger
                 id="settings-start-workspace"
                 aria-label={t('Open the panel in')}
-                className="compact-select w-40 min-w-0"
+                className="compact-select w-40 max-w-full min-w-0"
               >
                 <SelectValue />
               </SelectTrigger>
@@ -592,6 +592,7 @@ export function WorkspaceSettings({
               <Button
                 size="xs"
                 variant="outline"
+                className="h-auto min-h-6 max-w-full py-0.5 whitespace-normal"
                 disabled={busy}
                 onClick={() => {
                   setRemoving(undefined);

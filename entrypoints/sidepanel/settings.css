@@ -13,6 +13,33 @@
   .settings-row {
     padding: 0.5rem 0.75rem;
   }
+  /* A label and its control. A control that does not fit beside the label drops below it, on
+     the right, so the label is never squeezed until its words break. */
+  .setting-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 0.75rem;
+  }
+  .setting-line > :first-child {
+    flex: 1 1 6rem;
+    min-width: min-content;
+    /* A short label takes only its own width, so its control can stay beside it. */
+    max-width: max-content;
+    /* The inherited `anywhere` would make one letter the narrowest label. */
+    overflow-wrap: break-word;
+  }
+  .setting-line > :last-child {
+    max-width: 100%;
+    margin-left: auto;
+  }
+  .setting-control {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+  }
   /* Settings inside an open Behaviour section are separated like rows of a card. */
   .settings-section-body > * + * {
     border-top: 1px solid color-mix(in oklab, var(--border) 70%, transparent);

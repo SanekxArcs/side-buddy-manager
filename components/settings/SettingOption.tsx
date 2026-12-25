@@ -40,11 +40,11 @@ export function SettingOption({
   return (
     <div className="settings-row space-y-2" data-setting={id}>
       <div className="space-y-1">
-        <div className="flex items-center justify-between gap-3">
-          <label htmlFor={id} className="min-w-0 text-xs leading-tight font-medium">
+        <div className="setting-line">
+          <label htmlFor={id} className="text-xs leading-tight font-medium">
             {label}
           </label>
-          <div className="flex shrink-0 items-center">{control}</div>
+          <div className="setting-control">{control}</div>
         </div>
         {summary && <p className="text-2xs leading-snug text-muted-foreground">{summary}</p>}
       </div>
@@ -75,11 +75,16 @@ export function SettingOption({
                       state ? 'bg-primary' : 'bg-muted-foreground/50',
                     )}
                   />
-                  <span className={current ? 'text-foreground' : 'text-muted-foreground'}>
+                  <span
+                    className={cn(
+                      'min-w-min [overflow-wrap:break-word]',
+                      current ? 'text-foreground' : 'text-muted-foreground',
+                    )}
+                  >
                     {title}
                   </span>
                   {current && (
-                    <span className="ml-auto text-[9px] font-medium tracking-normal text-primary normal-case">
+                    <span className="ml-auto shrink-0 text-[9px] font-medium tracking-normal text-primary normal-case">
                       {t('Now')}
                     </span>
                   )}
@@ -178,7 +183,7 @@ export function SettingsSection({
           aria-expanded={open}
           aria-controls={body}
           onClick={toggle}
-          className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left transition-colors duration-150 hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
+          className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left max-[260px]:gap-1.5 transition-colors duration-150 hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
         >
           <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary [&_svg]:size-3.5">
             {icon}

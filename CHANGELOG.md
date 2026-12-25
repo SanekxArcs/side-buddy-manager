@@ -1,5 +1,7 @@
 # Changelog
 
+- Settings in a narrow panel: a control that does not fit beside its label moves below it, so words no longer break in the middle, and the **Work day** page is no longer cut off on the right.
+
 - **Undo** also keeps a page you visited in a new tab, and a link that **Redo** brought back from **Recently removed**.
 
 - Folder and rule suggestions take the port into account, so localhost:3000 and localhost:8080 count as different sites and suggested address rules match them.

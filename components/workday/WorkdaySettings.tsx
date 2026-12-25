@@ -28,11 +28,11 @@ function Row({
 }) {
   return (
     <div className="settings-row space-y-1" data-setting={id}>
-      <div className="flex items-center justify-between gap-3">
-        <label htmlFor={id} className="min-w-0 text-xs leading-tight font-medium">
+      <div className="setting-line">
+        <label htmlFor={id} className="text-xs leading-tight font-medium">
           {label}
         </label>
-        <div className="flex shrink-0 items-center gap-1">{control}</div>
+        <div className="setting-control gap-1">{control}</div>
       </div>
       {summary && <p className="text-2xs leading-snug text-muted-foreground">{summary}</p>}
       {children}
@@ -56,7 +56,8 @@ function Minutes({
   onChange: (value: number) => void;
 }) {
   return (
-    <>
+    // One group, so a wrapped row never parts the number from its unit.
+    <span className="flex items-center gap-1">
       <Input
         id={id}
         key={value}
@@ -77,7 +78,7 @@ function Minutes({
       >
         {unit}
       </span>
-    </>
+    </span>
   );
 }
 const Time = ({
@@ -196,7 +197,10 @@ export function WorkdaySettings() {
           }
         />
       </div>
-      <fieldset disabled={!s.enabled} className={cn('space-y-3', !s.enabled && 'opacity-60')}>
+      <fieldset
+        disabled={!s.enabled}
+        className={cn('min-w-0 space-y-3', !s.enabled && 'opacity-60')}
+      >
         <div className="settings-card">
           <Row
             id="workday-start"

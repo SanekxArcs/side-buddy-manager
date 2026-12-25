@@ -88,11 +88,11 @@ export function Setting({
 }) {
   return (
     <div className="settings-row space-y-1">
-      <div className="flex items-center justify-between gap-3">
-        <label htmlFor={id} className="min-w-0 text-xs leading-tight font-medium">
+      <div className="setting-line">
+        <label htmlFor={id} className="text-xs leading-tight font-medium">
           {label}
         </label>
-        <div className="flex shrink-0 items-center">{control}</div>
+        <div className="setting-control">{control}</div>
       </div>
       {summary && <p className="text-2xs leading-snug text-muted-foreground">{summary}</p>}
       {children}
@@ -459,7 +459,7 @@ export function GeneralSettings(props: Props) {
                     aria-label={t('Maintenance')}
                   >
                     <h3 className="text-xs font-medium">{t('Maintenance')}</h3>
-                    <div className="grid gap-2">
+                    <div className="grid grid-cols-[minmax(0,1fr)] gap-2 [&>button]:h-auto [&>button]:min-h-7 [&>button]:py-1 [&>button]:whitespace-normal">
                       <Button
                         variant="outline"
                         size="xs"
