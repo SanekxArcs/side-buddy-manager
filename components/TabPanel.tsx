@@ -14,6 +14,7 @@ import BookmarkManager from './bookmarks/BookmarkManager';
 import { ProjectFocus } from './ProjectFocus';
 import { WorkdayCard, WorkdayChip } from './workday/WorkdayControl';
 import { useMenuPosition } from '../lib/menu-position';
+import { fadeMask, useEdgeFade } from './edge-fade';
 import { useActivity } from '../lib/use-activity';
 import { FolderStatusMenu } from './StatusSettings';
 import { TasksView } from './tasks/TasksView';
@@ -216,6 +217,29 @@ export default function TabPanel() {
   const multi = checked.size > 0;
   const { data: todayActivity } = useActivity();
   const [menuPosition] = useMenuPosition();
+  const [viewsRef, viewsFade] = useEdgeFade<HTMLDivElement>([
+    !!state,
+    panelView,
+    tasksEnabled,
+    bookmarkAccess,
+  ]);
+  /** Only the current view is named; a narrow panel, or one with the work day chip, has icons only. */
+  const viewLabel = (view: typeof panelView) =>
+    panelView === view
+      ? 'max-[340px]:sr-only max-[410px]:group-has-[[data-workday-chip]]/views:sr-only'
+      : 'sr-only';
+  useEffect(() => {
+    const strip = viewsRef.current;
+    if (!strip) return;
+    // Also on resize: the work day chip shows up a moment after the view and takes room.
+    const observer = new ResizeObserver(() =>
+      strip
+        .querySelector('[aria-pressed="true"]')
+        ?.scrollIntoView({ block: 'nearest', inline: 'nearest' }),
+    );
+    observer.observe(strip);
+    return () => observer.disconnect();
+  }, [panelView, viewsRef, !!state]);
   const trackedMs = (todayActivity?.rows ?? []).reduce(
     (sum, row) => sum + Math.max(0, row.end - row.start),
     0,
@@ -2497,14 +2521,23 @@ export default function TabPanel() {
 
         {toastBar}
         <MenuBar>
-          <nav aria-label={t('Panel views')} className="flex h-10 shrink-0 items-center gap-1 px-2">
-            <div className="flex items-center gap-0.5 rounded-lg bg-muted p-0.5">
+          <nav
+            aria-label={t('Panel views')}
+            className="group/views flex h-10 shrink-0 items-center gap-1 px-2"
+          >
+            {/* Scrolls when the bar runs out of room, so the tools on the right stay in reach. */}
+            <m.div
+              ref={viewsRef}
+              layoutScroll
+              style={fadeMask(viewsFade)}
+              className="scrollbar-none flex min-w-0 scroll-px-6 items-center gap-0.5 overflow-x-auto rounded-lg bg-muted p-0.5 *:focus-visible:-outline-offset-2"
+            >
               <Button
                 size="xs"
                 variant="ghost"
-                className="relative isolate h-7 gap-1.5 rounded-md px-2 text-xs hover:bg-transparent aria-pressed:text-foreground"
+                className="relative isolate h-7 gap-1.5 rounded-md px-2 text-xs max-[375px]:gap-1 hover:bg-transparent aria-pressed:text-foreground"
                 aria-pressed={panelView === 'tabs'}
-                title={panelView === 'tabs' ? undefined : t('Tabs')}
+                title={t('Tabs')}
                 onClick={() => {
                   setPanelView('tabs');
                   void locateActive(true).catch(() => {});
@@ -2512,42 +2545,41 @@ export default function TabPanel() {
               >
                 {panelView === 'tabs' && <Pill id="panel-view" />}
                 <ListTree className="size-3.5" />
-                {panelView === 'tabs' ? t('Tabs') : <span className="sr-only">{t('Tabs')}</span>}
+                <span className={viewLabel('tabs')}>{t('Tabs')}</span>
               </Button>
               {bookmarkAccess && (
                 <Button
                   size="xs"
                   variant="ghost"
-                  className="relative isolate h-7 gap-1.5 rounded-md px-2 text-xs hover:bg-transparent aria-pressed:text-foreground"
+                  className="relative isolate h-7 gap-1.5 rounded-md px-2 text-xs max-[375px]:gap-1 hover:bg-transparent aria-pressed:text-foreground"
                   aria-pressed={panelView === 'bookmarks'}
-                  title={panelView === 'bookmarks' ? undefined : t('Bookmarks')}
+                  title={t('Bookmarks')}
                   onClick={() => setPanelView('bookmarks')}
                 >
                   {panelView === 'bookmarks' && <Pill id="panel-view" />}
                   <Bookmark className="size-3.5" />
-                  <span className={panelView === 'bookmarks' ? undefined : 'sr-only'}>
-                    {t('Bookmarks')}
-                  </span>
+                  <span className={viewLabel('bookmarks')}>{t('Bookmarks')}</span>
                 </Button>
               )}
               <Button
                 size="xs"
                 variant="ghost"
-                className="relative isolate h-7 gap-1.5 rounded-md px-2 text-xs hover:bg-transparent aria-pressed:text-foreground aria-pressed:[--muted-foreground:var(--foreground)]"
+                className="relative isolate h-7 gap-1.5 rounded-md px-2 text-xs max-[375px]:gap-1 hover:bg-transparent aria-pressed:text-foreground aria-pressed:[--muted-foreground:var(--foreground)]"
                 aria-label={t('Tracker')}
                 aria-pressed={panelView === 'tracker'}
-                title={panelView === 'tracker' ? undefined : t('Tracker')}
+                title={t('Tracker')}
                 aria-describedby="tracker-tracked-today"
                 onClick={() => setPanelView('tracker')}
               >
                 {panelView === 'tracker' && <Pill id="panel-view" />}
                 <Clock3 className="size-3.5" />
-                <span className={panelView === 'tracker' ? undefined : 'sr-only'}>
-                  {t('Tracker')}
-                </span>
+                <span className={viewLabel('tracker')}>{t('Tracker')}</span>
                 {showClock && (
                   <span
-                    className="text-[10px] tabular-nums text-muted-foreground"
+                    className={cn(
+                      'text-[10px] tabular-nums text-muted-foreground max-[300px]:sr-only max-[410px]:group-has-[[data-workday-chip]]/views:sr-only',
+                      (panelView === 'bookmarks' || panelView === 'tasks') && 'max-[375px]:sr-only',
+                    )}
                     aria-label={t('Tracked today')}
                     title={`${t('Tracked today')}: ${formatActivity(trackedMs)}`}
                   >
@@ -2562,17 +2594,15 @@ export default function TabPanel() {
                 <Button
                   size="xs"
                   variant="ghost"
-                  className="relative isolate h-7 gap-1.5 rounded-md px-2 text-xs hover:bg-transparent aria-pressed:text-foreground aria-pressed:[--muted-foreground:var(--foreground)]"
+                  className="relative isolate h-7 gap-1.5 rounded-md px-2 text-xs max-[375px]:gap-1 hover:bg-transparent aria-pressed:text-foreground aria-pressed:[--muted-foreground:var(--foreground)]"
                   aria-label={t('Tasks')}
                   aria-pressed={panelView === 'tasks'}
-                  title={panelView === 'tasks' ? undefined : t('Tasks')}
+                  title={t('Tasks')}
                   onClick={() => setPanelView('tasks')}
                 >
                   {panelView === 'tasks' && <Pill id="panel-view" />}
                   <ListTodo className="size-3.5" />
-                  <span className={panelView === 'tasks' ? undefined : 'sr-only'}>
-                    {t('Tasks')}
-                  </span>
+                  <span className={viewLabel('tasks')}>{t('Tasks')}</span>
                   {tasksDue > 0 && (
                     <span
                       data-tasks-due
@@ -2589,7 +2619,7 @@ export default function TabPanel() {
                   )}
                 </Button>
               )}
-            </div>
+            </m.div>
             {/* The tracker shows the whole card, so the chip would only repeat it. */}
             {panelView !== 'tracker' && (
               <WorkdayChip side={menuPosition === 'top' ? 'bottom' : 'top'} />
@@ -2624,7 +2654,8 @@ export default function TabPanel() {
               </IconButton>
               <IconButton
                 label={isDarkTheme(theme) ? t('Switch to light theme') : t('Switch to dark theme')}
-                className="size-7"
+                // The narrowest panels have no room for it; Settings > Appearance has the themes.
+                className="size-7 max-[260px]:hidden max-[320px]:group-has-[[data-workday-chip]]/views:hidden"
                 onClick={toggleTheme}
               >
                 <m.span

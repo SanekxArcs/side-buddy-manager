@@ -1,5 +1,7 @@
 # Changelog
 
+- The settings button always stays in the bottom bar: in a narrow panel the views shrink to icons and the tracked time shows only where it fits.
+
 - Selecting several items: the count and **Remove tabs** are always shown in full, and **Remove tabs** is the last button, so the second click cannot land on another one.
 
 - Easier to read: small badges such as **Current** in every theme, and secondary text in Slate, Solarized and Petrol.
