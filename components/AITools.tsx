@@ -635,7 +635,7 @@ export function AITools({
                                     'shrink-0 rounded px-1 text-[10px]',
                                     g.folderId
                                       ? 'bg-muted text-muted-foreground'
-                                      : 'bg-primary/15 text-primary',
+                                      : 'bg-primary/15 text-foreground',
                                   )}
                                 >
                                   {g.folderId ? t('Existing folder') : t('New folder')}
@@ -829,7 +829,10 @@ export function AITools({
                   </div>
                 )}
                 {report && (
-                  <p role="status" className="rounded-md bg-primary/10 p-2 text-2xs text-primary">
+                  <p
+                    role="status"
+                    className="rounded-md bg-primary/10 p-2 text-2xs text-foreground"
+                  >
                     {report}
                   </p>
                 )}

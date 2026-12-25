@@ -1,5 +1,7 @@
 # Changelog
 
+- Easier to read: small badges such as **Current** in every theme, and secondary text in Slate, Solarized and Petrol.
+
 - A long value in a drop-down ends with … instead of a cut letter; point at it to read it in full.
 
 - Settings in a narrow panel: a control that does not fit beside its label moves below it, so words no longer break in the middle, and the **Work day** page is no longer cut off on the right.

@@ -366,7 +366,7 @@ export function WorkspaceSettings({
                       </span>
                     )}
                     {n.id === activeWorkspace && (
-                      <span className="shrink-0 rounded bg-primary/15 px-1 text-[9px] font-normal text-primary">
+                      <span className="shrink-0 rounded bg-primary/15 px-1 text-[9px] font-normal text-foreground">
                         {t('Current')}
                       </span>
                     )}

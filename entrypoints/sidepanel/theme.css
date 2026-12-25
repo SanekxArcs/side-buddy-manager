@@ -199,7 +199,7 @@ body {
   --secondary: #3b4252;
   --secondary-foreground: #e5e9f0;
   --muted: #3b4252;
-  --muted-foreground: #a7b1c2;
+  --muted-foreground: #b4bdcc;
   --accent: #434c5e;
   --accent-foreground: #eceff4;
   --border: #4c566a;
@@ -284,7 +284,7 @@ body {
   --secondary: #0b4250;
   --secondary-foreground: #eee8d5;
   --muted: #073642;
-  --muted-foreground: #9aa7a5;
+  --muted-foreground: #a9b3ae;
   --accent: #0f4a59;
   --accent-foreground: #fdf6e3;
   --border: #1b5361;
@@ -301,7 +301,7 @@ body {
   --secondary: #0a6c81;
   --secondary-foreground: #dff3f7;
   --muted: #08667b;
-  --muted-foreground: #cbe8ee;
+  --muted-foreground: #d3ebf1;
   --accent: #11788d;
   --accent-foreground: #f0fcfe;
   --border: #1b7a8d;

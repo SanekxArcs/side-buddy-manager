@@ -21,7 +21,7 @@ export function Badge({
       className={cn(
         'inline-flex h-[18px] shrink-0 items-center rounded px-1.5 text-2xs font-medium',
         tone === 'neutral' && 'bg-muted text-muted-foreground',
-        tone === 'accent' && 'bg-primary/10 text-primary',
+        tone === 'accent' && 'bg-primary/10 text-foreground',
         tone === 'success' && 'bg-success/12 text-success-text',
         tone === 'warning' && 'bg-warning/12 text-warning-text',
         tone === 'danger' && 'bg-destructive/12 text-destructive-text',
