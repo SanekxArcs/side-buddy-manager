@@ -326,11 +326,14 @@ export class Engine {
   }
   /** Tabs opened now, by the user or a page, as opposed to those Chrome restored. */
   private openedNow = new Set<number>();
+  /** When each background tab opened: one that joins an agent's group right away is its own. */
+  private openedBehind = new Map<number, number>();
   observeNewTab(tabId: number, tab?: chrome.tabs.Tab): void {
     // A restored tab may still carry the time it was last looked at.
     if (tab && restoredTab(tab)) return;
     // Chrome restores tabs in the background and without an opener.
     if (!tab || tab.active || tab.openerTabId != null) this.openedNow.add(tabId);
+    if (tab && !tab.active) this.openedBehind.set(tabId, Date.now());
     this.newTabs.set(tabId, {
       until: Date.now() + NEW_TAB_WINDOW,
       settles: Date.now() + GROUPING_TIME,
@@ -346,6 +349,7 @@ export class Engine {
     this.linkTargets.delete(tabId);
     this.newTabs.delete(tabId);
     this.openedNow.delete(tabId);
+    this.openedBehind.delete(tabId);
     this.invalidate();
   }
   /** Chrome listeners call this synchronously, before their debounced refresh. */
@@ -967,7 +971,7 @@ export class Engine {
       const mapped = s.mappings.find((m) => m.groupId === t.groupId && m.windowId === t.windowId);
       if (mapped) {
         if (n.parentId !== mapped.folderId && wasOpen.has(t.id!))
-          this.noteBorrowed(s, n, node(mapped.folderId), byId);
+          this.noteBorrowed(s, n, node(mapped.folderId), byId, t.id!);
         n.parentId = mapped.folderId;
       } else if (
         b.groupId !== -1 &&
@@ -1191,12 +1195,18 @@ export class Engine {
       s.mappings.filter((m) => agentIds.has(m.groupId)).map((m) => m.folderId),
     );
     const gone = new Set(dropped.map((d) => d.tabId));
+    // Another new tab may still turn out to be an agent's; its own check comes later.
+    const undecided = (tabId: number) => {
+      const other = this.newTabs.get(tabId);
+      return !!other && other.checked !== url;
+    };
     const open = s.bindings
       .filter(
         (x) =>
           x.tabId !== t.id &&
           live.has(x.tabId) &&
           !gone.has(x.tabId) &&
+          !undecided(x.tabId) &&
           byId.get(x.nodeId)?.url === url,
       )
       .sort(
@@ -1297,10 +1307,19 @@ export class Engine {
    * Claude in Chrome takes the tab it works on into its own group). Remember the folder
    * and the entry after it, once, so the tab can go back when the group closes.
    */
-  private noteBorrowed(s: State, n: TreeNode, to: TreeNode, byId: Map<string, TreeNode>) {
+  private noteBorrowed(
+    s: State,
+    n: TreeNode,
+    to: TreeNode,
+    byId: Map<string, TreeNode>,
+    tabId: number,
+  ) {
     if (n.type !== 'tab' || n.borrowedFrom || !to.importedGroup || !n.parentId) return;
     const from = byId.get(n.parentId);
     if (!from || from.type === 'tab' || isAgentGroup(s, from, byId)) return;
+    // The agent opens its tab first and groups it after; seen in between, it is still its own.
+    const opened = this.openedBehind.get(tabId);
+    if (from.type === 'workspace' && opened && Date.now() - opened < NEW_TAB_WINDOW) return;
     const siblings = children(s, from.id);
     const next = siblings[siblings.findIndex((x) => x.id === n.id) + 1];
     n.borrowedFrom = { parentId: from.id, ...(next ? { beforeId: next.id } : {}) };

@@ -178,6 +178,39 @@ describe('prevent duplicates', () => {
       expect(e.recheckIn()).toBeUndefined();
     });
 
+    it("keeps the user's tab when an agent has just opened a copy of it", async () => {
+      const h = setup();
+      h.addTab(1, 'https://other.test');
+      const e = new Engine(h.api, h.repo);
+      await e.execute({ type: 'read' });
+      await open(h, e, 2, page);
+      wait(600);
+      // The agent's copy is grouped, but the group has no name yet.
+      group(h, 7, '');
+      await open(h, e, 3, page, { groupId: 7 });
+      wait(600); // The user's tab is checked now, the agent's is not yet.
+      await e.execute({ type: 'reconcile' });
+      expect(h.mocks.tabs.remove).not.toHaveBeenCalled();
+      h.groups[0]!.title = '⌛ Task';
+      await e.execute({ type: 'reconcile' });
+      wait(1500);
+      await e.execute({ type: 'reconcile' });
+      expect(h.mocks.tabs.remove).not.toHaveBeenCalled();
+    });
+
+    it('closes the later of two copies opened in the background together', async () => {
+      const h = setup();
+      h.addTab(1, 'https://other.test');
+      const e = new Engine(h.api, h.repo);
+      await e.execute({ type: 'read' });
+      await open(h, e, 2, page);
+      await open(h, e, 3, 'https://between.test');
+      await open(h, e, 4, page);
+      wait(1500);
+      await e.execute({ type: 'reconcile' });
+      expect(h.mocks.tabs.remove.mock.calls).toEqual([[4]]);
+    });
+
     it("does not send the user to the agent's copy", async () => {
       const seed = initialState();
       const saved = { ...makeNode('tab', 'Doc', INBOX, 0), url: page };
