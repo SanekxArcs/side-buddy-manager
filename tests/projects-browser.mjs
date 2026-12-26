@@ -145,13 +145,14 @@ try {
     );
   }, folder.id);
   console.log('PASS status, custom icon, domain rule and new Chrome tab routing');
-  // Auto-follow moved the panel to the newly active ordinary page in Inbox.
-  await panel.waitForFunction(() =>
-    document.querySelector('[aria-label="Workspace"]')?.textContent.includes('Inbox'),
-  );
+  // A new tab joins the workspace shown in the panel, so the panel stays there.
+  s = await cmd({ type: 'read' });
+  assert.equal(s.nodes.find((x) => x.url === 'https://project.test/video').parentId, ws.id);
   await panel.bringToFront();
-  await panel.getByRole('combobox', { name: 'Workspace', exact: true }).click();
-  await panel.getByRole('option', { name: 'Acme client', exact: true }).click();
+  await panel
+    .getByRole('combobox', { name: 'Workspace', exact: true })
+    .filter({ hasText: 'Acme client' })
+    .waitFor();
 
   await panel.locator(`[data-node-id="${n.id}"][data-tree-view="main"]`).focus();
   await panel.keyboard.press('Space');
@@ -161,7 +162,10 @@ try {
     false,
     'Selecting a saved tab must not open it',
   );
-  await panel.getByRole('checkbox', { name: `Select ${copy.title}`, exact: true }).check();
+  await panel
+    .locator(`[data-node-id="${copy.id}"][data-tree-view="main"]`)
+    .getByRole('checkbox', { name: `Select ${copy.title}`, exact: true })
+    .check();
   await panel.getByRole('combobox', { name: 'Move selected items to', exact: true }).click();
   await panel.getByRole('option', { name: 'Acme client · Workspace root', exact: true }).click();
   await panel.waitForFunction(
@@ -176,11 +180,17 @@ try {
     },
     [n.id, copy.id, ws.id],
   );
-  await panel.getByRole('button', { name: 'Clear selection', exact: true }).click();
+  // The selection ends by itself once the move is done.
+  await panel
+    .getByRole('button', { name: 'Clear selection', exact: true })
+    .waitFor({ state: 'hidden' });
   await panel.getByRole('button', { name: 'Workspace settings', exact: true }).click();
   await expandSection(panel, 'More');
   await panel.getByRole('button', { name: 'Snapshot', exact: true }).click();
-  await panel.getByRole('button', { name: 'Close item details', exact: true }).click();
+  // The menu closes by itself once the snapshot is made.
+  await panel
+    .getByRole('button', { name: 'Close item details', exact: true })
+    .waitFor({ state: 'hidden' });
   await panel.getByRole('button', { name: 'General settings', exact: true }).click();
   await panel
     .getByRole('navigation', { name: 'Settings sections' })
@@ -211,7 +221,7 @@ try {
     await palette
       .getByRole('option')
       .first()
-      .locator('span.font-semibold.text-primary')
+      .locator('span.search-mark')
       .first()
       .textContent(),
     'Client',

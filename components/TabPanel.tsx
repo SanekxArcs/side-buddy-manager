@@ -796,7 +796,7 @@ export default function TabPanel() {
   const pending = state.nodes.filter((n) => n.pending);
   const liveCount = scope.filter((n) => bindings.has(n.id)).length;
   const recentFolders = scope
-    .filter((n) => n.type === 'folder' && !isArchived(state, n.id))
+    .filter((n) => n.type === 'folder' && !indexed!.archived.has(n.id))
     .map((folder) => ({
       folder,
       recent: (indexed!.byParent.get(folder.id) ?? []).reduce(

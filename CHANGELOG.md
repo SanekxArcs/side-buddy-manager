@@ -1,5 +1,11 @@
 # Changelog
 
+- Prevent duplicates no longer closes your tab when an AI agent has just opened a copy of the same page and has not named its group yet.
+
+- The × on the Agents heading closes every tab the agent opened. One caught before the agent grouped it used to move to Inbox instead.
+
+- The panel stays quick with very deep folder trees.
+
 - The settings button always stays in the bottom bar: in a narrow panel the views shrink to icons and the tracked time shows only where it fits.
 
 - Selecting several items: the count and **Remove tabs** are always shown in full, and **Remove tabs** is the last button, so the second click cannot land on another one.

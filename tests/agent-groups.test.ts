@@ -155,6 +155,27 @@ describe('agent tab groups', () => {
       if (!h.tabs.some((t) => t.groupId === h.groups[i]!.id)) h.groups.splice(i, 1);
   }
 
+  it('closes a tab the agent opened itself, also when it was seen before it was grouped', async () => {
+    const h = harness();
+    h.addTab(1, 'https://mine.test');
+    const e = new Engine(h.api, h.repo);
+    await e.execute({ type: 'read' });
+    e.observeNewTab(2, h.addTab(2, 'https://agent.test'));
+    await e.execute({ type: 'reconcile' });
+    h.groups.push({
+      id: 7,
+      windowId: 1,
+      title: '⌛ Task',
+      color: 'grey',
+      collapsed: false,
+      shared: false,
+    });
+    for (const t of h.tabs) t.groupId = 7; // The agent also borrows the user's tab.
+    await e.execute({ type: 'reconcile' });
+    await e.execute({ type: 'closeAgentGroups' });
+    expect(h.mocks.tabs.remove.mock.calls).toEqual([[2]]);
+    expect(h.tabs.map((t) => t.id)).toEqual([1]);
+  });
   it('returns a tab an agent took from a group to its place when the agent group closes', async () => {
     const h = harness();
     group(h, 9, 'Research');
