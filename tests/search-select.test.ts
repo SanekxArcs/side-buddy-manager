@@ -36,6 +36,24 @@ describe('project choices', () => {
     });
     expect(items.at(-1)!.label).toMatch(/Zeta \/ Client 2 \/ Archive$/);
   });
+  it('gives every folder of a very deep tree its path without stalling', () => {
+    const state = fixture();
+    const base = state.nodes.find((n) => n.type === 'folder')!;
+    let parentId = state.nodes.find((n) => n.type === 'workspace')!.id;
+    for (let i = 0; i < 2500; i++) {
+      state.nodes.push({ ...base, id: `deep-${i}`, title: `Depth ${i}`, parentId });
+      parentId = `deep-${i}`;
+    }
+    const started = performance.now();
+    const items = containerItems(
+      state,
+      state.nodes.filter((n) => n.type !== 'tab'),
+    );
+    expect(performance.now() - started).toBeLessThan(500);
+    const last = items.find((i) => i.id === 'deep-2499')!;
+    expect(last.label.endsWith('Depth 2498 / Depth 2499')).toBe(true);
+    expect(last.label.split(' / ')).toHaveLength(2501);
+  });
   it('finds by the first letters, names that start with them first, and by the path', () => {
     const state = fixture();
     const items = containerItems(
