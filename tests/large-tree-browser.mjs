@@ -77,7 +77,14 @@ try {
     rect.y >= bounds.y - 1 && rect.y + rect.height <= bounds.y + bounds.height + 1,
     'Revealed row is visible',
   );
-  const revision = (await command({ type: 'read' })).revision;
+  // Chrome events from the import may still be reconciled; wait until the revision holds still.
+  let revision = -1;
+  for (let i = 0, same = 0; i < 40 && same < 3; i++) {
+    const now = (await command({ type: 'read' })).revision;
+    same = now === revision ? same + 1 : 0;
+    revision = now;
+    await page.waitForTimeout(250);
+  }
   const previous = await page.evaluate(async () => {
     const db = await new Promise((resolve) => {
       const r = indexedDB.open('nested-tabs-v1');

@@ -90,7 +90,8 @@ try {
   ];
   await openTab('https://example.net/?between2');
   const user = await openTab(doc);
-  for (let i = 0; i < 40 && (await alive(user)); i++) await page.waitForTimeout(100);
+  // Generous: on a cold CI machine the browser is still busy starting.
+  for (let i = 0; i < 120 && (await alive(user)); i++) await page.waitForTimeout(100);
   assert.equal(await alive(user), false, "the user's copy closes");
   await page.waitForTimeout(3000); // Past the empty tab grace period.
   for (const [i, id] of mine.entries()) assert.equal(await alive(id), true, `agent tab ${i} stays`);

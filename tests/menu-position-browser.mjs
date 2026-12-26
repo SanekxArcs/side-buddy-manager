@@ -51,12 +51,12 @@ try {
   await page.reload();
   await page.getByLabel('Workspace folders and tabs').waitFor();
   assert.equal(await bar.getAttribute('data-menu-position'), 'top');
-  await bar.getByRole('button', { name: 'Bookmarks' }).click({ button: 'right' });
+  await bar.getByRole('button', { name: 'Tabs', exact: true }).click({ button: 'right' });
   await menu.waitFor();
   await page.keyboard.press('Escape');
   await menu.waitFor({ state: 'hidden' });
   assert.equal(await bar.getAttribute('data-menu-position'), 'top', 'Escape changes nothing');
-  await bar.getByRole('button', { name: 'Bookmarks' }).click({ button: 'right' });
+  await bar.getByRole('button', { name: 'Tabs', exact: true }).click({ button: 'right' });
   await menu.getByRole('menuitemradio', { name: 'Menu at the bottom' }).click();
   await page.waitForFunction(
     () => document.querySelector('footer[data-menu-position]')?.dataset.menuPosition === 'bottom',
