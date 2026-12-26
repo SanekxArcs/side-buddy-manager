@@ -64,6 +64,7 @@
   },
   "devDependencies": {
     "@types/chrome": "^0.1.0",
+    "@types/node": "^26.6.5",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
     "@wxt-dev/module-react": "^1.1.3",
