@@ -113,7 +113,7 @@ export function AboutSettings() {
           <h3 className="text-xs font-medium">{t('About the author')}</h3>
           <p className="text-2xs leading-relaxed text-muted-foreground">
             {t(
-              'Made by Oleksandr Dzisiak (SanekxArcs), a front-end developer from Ukraine who builds small tools that make everyday work calmer. This extension started as a personal fix for tab overload and grew into a project shared with everyone.',
+              'Made by Sanekx Arcs, a front-end developer from Ukraine who builds small tools that make everyday work calmer. This extension started as a personal fix for tab overload and grew into a project shared with everyone.',
             )}
           </p>
         </div>

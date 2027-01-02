@@ -2,7 +2,7 @@
 
 Last updated: 2 January 2027. Applies to release 1.8.8.
 
-Side Buddy Manager is maintained by Oleksandr Dzisiak (SanekxArcs). It organizes, preserves and helps you resume browser work in a sidebar. It requires no account for core features. There is no advertising analytics, telemetry, sale of user data, or use of data to determine creditworthiness. Local processing still involves user data. Optional external features are described below.
+Side Buddy Manager is maintained by Sanekx Arcs. It organizes, preserves and helps you resume browser work in a sidebar. It requires no account for core features. There is no advertising analytics, telemetry, sale of user data, or use of data to determine creditworthiness. Local processing still involves user data. Optional external features are described below.
 
 Privacy questions: [project support](https://github.com/SanekxArcs/side-buddy-manager/issues). This is a public issue tracker: describe the question without posting private URLs, page captures, keys or backups. The publisher contact in the Chrome Web Store listing is an additional contact route once published.
 
