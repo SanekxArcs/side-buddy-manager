@@ -43,6 +43,9 @@ _Screenshots use demonstration data from automated browser scenarios, not a live
 - **Recovery and backups.** Use undo/redo, snapshots, automatic 15-minute snapshots, Recently removed, workspace exports, Markdown/HTML/links export, and full JSON backup/restore with a review step.
 - **Keyboard and right-click.** Bind commands for the panel, save & close, sleep, jump to the current tab and workspace switching; file pages and links from the context menu.
 - **Make it yours.** Dark and light themes, a separate accent color, reduced-motion support, and English, Ukrainian, and Polish interfaces.
+- **Tasks and habits.** Keep tasks with due dates, priorities, reminders and repeats, link them to projects, and track habits with schedules and streaks.
+- **Optional Habit Wall sync.** Keep tasks and habits the same in Side Buddy and in Habit Wall, a Windows desktop app on the same computer. Off by default.
+- **Optional work day timer.** Start and end the day by hand, take lunch and breaks, get reminders, and see overtime and hours per project. Off by default.
 - **Optional activity tracking.** Record foreground activity with privacy controls, retention, project attribution, and day exports. Export all retained history as JSON for Claude from the Day recap section, including recorded intervals, tracker settings, rules, and saved AI recaps. The file stays local until you choose to upload it; deleted or expired history cannot be recovered. Share with AI agents mirrors the history to local files that Claude Code, Codex and other agents read by date through a local MCP server (see [agent-bridge](agent-bridge/README.md)). New installations start paused.
 - **Optional Gemini AI.** Review grouping suggestions, find related links, or prepare a day recap using your own API key. Tab grouping suggestions require review. Separately enabled automatic bookmark filing can call Gemini and move new bookmarks automatically; it starts off for fresh settings.
 
@@ -68,7 +71,7 @@ npm run build:check
 
 After updating the source, rebuild and click **Reload** on the extension's card. Keep loading the same directory to preserve its unpacked identity and local data. Export a backup before moving the installation or removing the extension.
 
-> **Store submission:** see [the Chrome Web Store preparation pack](docs/chrome-web-store/README.uk.md) for listing text, permissions, privacy declarations and images. `npm run store:zip` builds, checks the store metadata and creates the upload ZIP.
+> **Store submission:** see [the Chrome Web Store preparation pack](docs/chrome-web-store/) for listing text, permissions, privacy declarations and images. To create the upload ZIP, run `npm run build:check`, then `npx wxt zip -b chrome`. The ZIP appears in `.output/`.
 
 ### First steps
 
@@ -99,13 +102,14 @@ The tab library lives in the extension's local IndexedDB; settings use local Chr
 | `debugger`               | Capture a requested page as full-page PNG, PDF or MHTML in a temporary tab. Chrome shows a debugging banner while capturing. |
 | `offscreen`              | Record a spoken search phrase for the on-page search after the microphone button is pressed. |
 | `bookmarks` — optional   | Read, search, create, edit, move and delete real Chrome bookmarks after permission is granted. |
-
 | `notifications` — optional | Local bookmark-filing notifications, optionally with Undo. |
 | `webNavigation` — optional | Detailed navigation types for the activity view. |
+| `nativeMessaging` (optional) | Share with AI agents: pass activity history to the agent bridge on this computer. |
 
 Additional host access is optional:
 
 - **HTTP(S) websites:** optional media controls and full-status bookmark link checks. Basic link checks still contact target websites without broad grants.
+- **Habit Wall:** `http://127.0.0.1/*`, to sync tasks and habits with the desktop app on this computer.
 - **Google Gemini:** `generativelanguage.googleapis.com`, for explicit AI actions using your key. Review selected titles, URLs, or recap evidence before sending.
 
 **Backups are unencrypted.** Full backups include library data, retained activity, recaps, and preferences; a Gemini key can be explicitly included. Never commit backups or personal screenshots to GitHub.
@@ -119,7 +123,7 @@ npm ci
 npm run dev
 ```
 
-The dev command starts WXT's Chrome development workflow. Use `npm run build:check` for a production build that does not touch another installation.
+The dev command starts WXT's Chrome development workflow. Use `npm run build:check` for a production build. It runs the same command as `npm run build` and writes to `.output/chrome-mv3`, so an extension loaded from that folder gets the new build after **Reload**.
 
 ### Validation
 
