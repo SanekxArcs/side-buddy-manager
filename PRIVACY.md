@@ -1,6 +1,6 @@
 # Privacy · Side Buddy Manager
 
-Last updated: 9 November 2026. Applies to release 0.8.34.
+Last updated: 2 January 2027. Applies to release 1.8.8.
 
 Side Buddy Manager is maintained by Oleksandr Dzisiak (SanekxArcs). It organizes, preserves and helps you resume browser work in a sidebar. It requires no account for core features. There is no advertising analytics, telemetry, sale of user data, or use of data to determine creditworthiness. Local processing still involves user data. Optional external features are described below.
 
@@ -57,6 +57,12 @@ Full addresses and page/project titles may contain private information; review t
 ## Work day
 
 The optional work day keeps, in local extension storage only, when each day started and ended, its lunch and breaks, day marks such as vacation, overtime taken back, hours per project name and the schedule you set. Nothing of it leaves the device except inside a full backup file you export yourself. While Share with AI agents is on, the work days are copied with the activity days to the same folder on this computer. Reminder sounds are generated in the extension; no audio file is downloaded. Turning the feature off stops reminders and keeps the recorded days; deleting a day removes it.
+
+## Sync with Habit Wall
+
+Sync with Habit Wall, a separate desktop app for Windows, is off until you turn it on, allow access to `http://127.0.0.1/*` and enter the pairing code from Habit Wall. While it is on, the extension sends your whole list of tasks and habits, including notes, dates, reminders and the habit log, to Habit Wall on the same computer, about once a minute and shortly after a change. Habit Wall merges the two lists and the extension stores the result. The connection goes only to this computer, not to the internet, and uses unencrypted HTTP.
+
+The pairing code, the time or error of the last sync and its ID are kept in local extension storage and are not part of a full backup. Turning sync off stops the exchange; the tasks already copied stay in both apps. Habit Wall handles its own copy under its own settings.
 
 ## Diagnostic sharing and project attribution · 0.8.0
 

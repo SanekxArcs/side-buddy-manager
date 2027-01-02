@@ -90,6 +90,12 @@
     "evidence": "components/ActivityTracker.tsx; entrypoints/background.ts; core/activity-service.ts"
   },
   {
+    "permission": "nativeMessaging",
+    "kind": "optional",
+    "justification": "When the user turns on Share with AI agents, pass recorded activity days and work days to the Side Buddy agent bridge, a native program the user installs on the same computer. The bridge writes them to local files that the user’s own coding agents can read. Off by default; nothing is sent online.",
+    "evidence": "core/agent-share.ts; agent-bridge/"
+  },
+  {
     "permission": "https://generativelanguage.googleapis.com/*",
     "kind": "optional_host",
     "justification": "Connect directly to Google Gemini with the user’s own API key for requested grouping, bookmark organization, related-item search, model listing and reviewed activity recaps. Payloads include relevant titles, URLs, folder metadata and the user’s request. If the user enables automatic bookmark filing, eligible new bookmarks can trigger Gemini requests without a separate prompt. Requests are HTTPS JSON; responses are validated data, not executable code.",
@@ -98,8 +104,8 @@
   {
     "permission": "http://*/*",
     "kind": "optional_host",
-    "justification": "Optional HTTP site access supports user-enabled media playback controls on arbitrary HTTP pages and full-status checking of user-selected HTTP bookmarks. Media code is bundled and inspects player state/buttons; it does not transmit page content. Link checks contact the bookmarked site and its root directly, omit cookies, follow redirects and store status results locally. Basic checks can make no-cors requests without this permission. HTTP traffic to an HTTP site is not encrypted.",
-    "evidence": "lib/media.ts; lib/media-script.ts; lib/bookmarks/site-check.ts"
+    "justification": "Optional HTTP site access supports user-enabled media playback controls on arbitrary HTTP pages and full-status checking of user-selected HTTP bookmarks. Media code is bundled and inspects player state/buttons; it does not transmit page content. Link checks contact the bookmarked site and its root directly, omit cookies, follow redirects and store status results locally. Basic checks can make no-cors requests without this permission. HTTP traffic to an HTTP site is not encrypted. Optional Habit Wall sync asks only for http://127.0.0.1/*, to exchange tasks and habits with the user’s desktop app on the same computer.",
+    "evidence": "lib/media.ts; lib/media-script.ts; lib/bookmarks/site-check.ts; core/habit-wall-sync.ts"
   },
   {
     "permission": "https://*/*",

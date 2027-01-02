@@ -71,7 +71,7 @@ npm run build:check
 
 After updating the source, rebuild and click **Reload** on the extension's card. Keep loading the same directory to preserve its unpacked identity and local data. Export a backup before moving the installation or removing the extension.
 
-> **Store submission:** see [the Chrome Web Store preparation pack](docs/chrome-web-store/) for listing text, permissions, privacy declarations and images. To create the upload ZIP, run `npm run build:check`, then `npx wxt zip -b chrome`. The ZIP appears in `.output/`.
+> **Store submission:** see [the Chrome Web Store preparation pack](docs/chrome-web-store/) for listing text, permissions, privacy declarations and images. `npm run store:zip` builds, checks the store material against the build and creates the upload ZIP in `.output/`.
 
 ### First steps
 
